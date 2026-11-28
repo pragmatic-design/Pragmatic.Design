@@ -127,21 +127,46 @@ internal static class PixelRows
         if (image.Format == PixelFormat.Rgba8)
             return IsOpaqueRgba8(image.Pixels);
 
-        var floats = image.Format == PixelFormat.RgbaFloat;
         for (var y = 0; y < image.Height; y++)
         {
-            var row = image.Row(y);
-            for (var x = 0; x < image.Width; x++)
-            {
-                var opaque = floats
-                    ? MemoryMarshal.Cast<byte, float>(row)[x * 4 + 3] >= 1f
-                    : MemoryMarshal.Cast<byte, ushort>(row)[x * 4 + 3] == ushort.MaxValue;
-                if (!opaque)
-                    return false;
-            }
+            if (!IsOpaqueRow(image.Format, image.Row(y)))
+                return false;
         }
 
         return true;
+    }
+
+    /// <summary>
+    ///     The same question for one row: what an operation asks of a row it is reading anyway, so the answer costs a
+    ///     pass over memory already in cache rather than one over the whole image.
+    /// </summary>
+    public static bool IsOpaqueRow(PixelFormat format, ReadOnlySpan<byte> row)
+    {
+        switch (format)
+        {
+            case PixelFormat.Rgba8:
+                return IsOpaqueRgba8(row);
+            case PixelFormat.Rgba16:
+                var samples = MemoryMarshal.Cast<byte, ushort>(row);
+                for (var i = 3; i < samples.Length; i += 4)
+                {
+                    if (samples[i] != ushort.MaxValue)
+                        return false;
+                }
+
+                return true;
+            case PixelFormat.RgbaFloat:
+                var floats = MemoryMarshal.Cast<byte, float>(row);
+                for (var i = 3; i < floats.Length; i += 4)
+                {
+                    if (!(floats[i] >= 1f))
+                        return false;
+                }
+
+                return true;
+            default:
+                return true;
+        }
     }
 
     /// <summary>Colour times alpha over the scale, pixel by pixel: the form in which a weighted sum does not darken edges.</summary>

@@ -7,10 +7,11 @@ namespace Pragmatic.Imaging.Codecs.Transforms;
 ///     A separable Gaussian blur and the unsharp mask built on it, with the kernel the <c>image</c> crate
 ///     builds for the same sigma (its size and its weights), edges clamped, horizontal pass first, every
 ///     channel alpha included, rounded to nearest at the end. Summation order differs from the crate's,
-///     so a channel can land one unit away from the native library's on a rounding boundary. An image
-///     with any translucent pixel is filtered premultiplied, so the colour of a pixel nobody sees does not
-///     leak into its visible neighbours; an opaque one, where premultiplying changes nothing, takes the
-///     straight path, the native library's arithmetic.
+///     so a channel can land one unit away from the native library's on a rounding boundary. A row with
+///     any translucent pixel is filtered premultiplied, so the colour of a pixel nobody sees does not leak
+///     into its visible neighbours; an opaque row, where premultiplying changes nothing, stays straight.
+///     So an opaque image takes exactly the native library's arithmetic, and pays nothing for the check:
+///     each row is asked while it is being read.
 /// </summary>
 /// <remarks>
 ///     The crate converts the whole image to floats twice over (16 bytes a pixel each). Here the
@@ -26,7 +27,7 @@ public static class GaussianBlur
     public static PixelBuffer Blur(PixelBuffer source, float sigma)
     {
         ArgumentNullException.ThrowIfNull(source);
-        return Convolve(source, Kernel(sigma == 0f ? 0.8f : sigma), !PixelRows.IsOpaque(source));
+        return Convolve(source, Kernel(sigma == 0f ? 0.8f : sigma));
     }
 
     /// <summary>
@@ -36,95 +37,84 @@ public static class GaussianBlur
     public static PixelBuffer Unsharpen(PixelBuffer source, float sigma, int threshold)
     {
         ArgumentNullException.ThrowIfNull(source);
-        var translucent = !PixelRows.IsOpaque(source);
-        var result = Convolve(source, Kernel(sigma), translucent);
-        if (translucent)
+        var result = Convolve(source, Kernel(sigma));
+        var format = source.Format;
+        var scale = PixelRows.Scale(format);
+        var limit = threshold * scale / 255f;
+        var floats = source.Width * 4;
+        var pool = ArrayPool<float>.Shared;
+        var original = pool.Rent(floats);
+        var blurred = pool.Rent(floats);
+        try
         {
-            UnsharpenPremultiplied(source, result, threshold);
-            return result;
+            for (var y = 0; y < source.Height; y++)
+            {
+                var from = source.Row(y);
+                var to = result.Row(y);
+                // Both rows are read by the rule anyway: asking them first costs a pass over memory in cache.
+                if (format.HasAlpha() && !(PixelRows.IsOpaqueRow(format, from) && PixelRows.IsOpaqueRow(format, to)))
+                    SharpenPremultipliedRow(format, from, to, original.AsSpan(0, floats), blurred.AsSpan(0, floats), scale, limit);
+                else if (format == PixelFormat.Rgba8)
+                    SharpenRgba8Row(from, to, threshold);
+                else
+                    SharpenRow(format, from, to, original.AsSpan(0, floats), blurred.AsSpan(0, floats), scale, limit);
+            }
         }
-
-        if (source.Format != PixelFormat.Rgba8)
+        catch
         {
-            UnsharpenAnyFormat(source, result, threshold);
-            return result;
+            result.Dispose();
+            throw;
         }
-
-        var original = source.Pixels;
-        var blurred = result.Pixels;
-        for (var i = 0; i < original.Length; i++)
+        finally
         {
-            var diff = original[i] - blurred[i];
-            blurred[i] = Math.Abs(diff) > threshold ? (byte)Math.Clamp(original[i] + diff, 0, 255) : original[i];
+            pool.Return(original);
+            pool.Return(blurred);
         }
 
         return result;
     }
 
-    // The same rule on any other format, the threshold in 8-bit steps scaled to the format's.
-    private static void UnsharpenAnyFormat(PixelBuffer source, PixelBuffer result, int threshold)
+    // The crate's rule, in integers, on 8-bit RGBA.
+    private static void SharpenRgba8Row(ReadOnlySpan<byte> original, Span<byte> blurred, int threshold)
     {
-        var scale = PixelRows.Scale(source.Format);
-        var limit = threshold * scale / 255f;
-        var pool = ArrayPool<float>.Shared;
-        var original = pool.Rent(source.Width * 4);
-        var blurred = pool.Rent(source.Width * 4);
-        try
+        for (var i = 0; i < original.Length; i++)
         {
-            for (var y = 0; y < source.Height; y++)
-            {
-                PixelRows.Widen(source.Format, source.Row(y), original);
-                PixelRows.Widen(source.Format, result.Row(y), blurred);
-                for (var i = 0; i < source.Width * 4; i++)
-                {
-                    var diff = original[i] - blurred[i];
-                    blurred[i] = MathF.Abs(diff) > limit ? Math.Clamp(original[i] + diff, 0f, scale) : original[i];
-                }
-
-                PixelRows.Narrow(source.Format, blurred.AsSpan(0, source.Width * 4), result.Row(y));
-            }
-        }
-        finally
-        {
-            pool.Return(original);
-            pool.Return(blurred);
+            var diff = original[i] - blurred[i];
+            blurred[i] = Math.Abs(diff) > threshold ? (byte)Math.Clamp(original[i] + diff, 0, 255) : original[i];
         }
     }
 
-    // The rule on premultiplied pixels, the threshold in 8-bit steps scaled to the format's. Colour and alpha are
-    // sharpened alike, so their ratio, the colour that shows, holds; the colour is divided back by the alpha before
-    // the alpha is clamped, or an alpha pushed past opaque would brighten it.
-    private static void UnsharpenPremultiplied(PixelBuffer source, PixelBuffer result, int threshold)
+    // The same rule on any other format, the threshold in 8-bit steps scaled to the format's.
+    private static void SharpenRow(PixelFormat format, ReadOnlySpan<byte> from, Span<byte> to, Span<float> original, Span<float> blurred, float scale, float limit)
     {
-        var scale = PixelRows.Scale(source.Format);
-        var limit = threshold * scale / 255f;
-        var pool = ArrayPool<float>.Shared;
-        var original = pool.Rent(source.Width * 4);
-        var blurred = pool.Rent(source.Width * 4);
-        try
+        PixelRows.Widen(format, from, original);
+        PixelRows.Widen(format, to, blurred);
+        for (var i = 0; i < original.Length; i++)
         {
-            var row = source.Width * 4;
-            for (var y = 0; y < source.Height; y++)
-            {
-                PixelRows.Widen(source.Format, source.Row(y), original);
-                PixelRows.Widen(source.Format, result.Row(y), blurred);
-                PixelRows.Premultiply(original.AsSpan(0, row), scale);
-                PixelRows.Premultiply(blurred.AsSpan(0, row), scale);
-                for (var i = 0; i < row; i++)
-                {
-                    var diff = original[i] - blurred[i];
-                    blurred[i] = MathF.Abs(diff) > limit ? original[i] + diff : original[i];
-                }
+            var diff = original[i] - blurred[i];
+            blurred[i] = MathF.Abs(diff) > limit ? Math.Clamp(original[i] + diff, 0f, scale) : original[i];
+        }
 
-                PixelRows.Unpremultiply(blurred.AsSpan(0, row), scale);
-                PixelRows.Narrow(source.Format, blurred.AsSpan(0, row), result.Row(y));
-            }
-        }
-        finally
+        PixelRows.Narrow(format, blurred, to);
+    }
+
+    // The rule on premultiplied pixels. Colour and alpha are sharpened alike, so their ratio, the colour that shows,
+    // holds; the colour is divided back by the alpha before the alpha is clamped, or an alpha pushed past opaque would
+    // brighten it.
+    private static void SharpenPremultipliedRow(PixelFormat format, ReadOnlySpan<byte> from, Span<byte> to, Span<float> original, Span<float> blurred, float scale, float limit)
+    {
+        PixelRows.Widen(format, from, original);
+        PixelRows.Widen(format, to, blurred);
+        PixelRows.Premultiply(original, scale);
+        PixelRows.Premultiply(blurred, scale);
+        for (var i = 0; i < original.Length; i++)
         {
-            pool.Return(original);
-            pool.Return(blurred);
+            var diff = original[i] - blurred[i];
+            blurred[i] = MathF.Abs(diff) > limit ? original[i] + diff : original[i];
         }
+
+        PixelRows.Unpremultiply(blurred, scale);
+        PixelRows.Narrow(format, blurred, to);
     }
 
     /// <summary>The crate's kernel: odd size from sigma (at least 3), Gaussian weights normalised to one.</summary>
@@ -158,9 +148,11 @@ public static class GaussianBlur
         return kernel;
     }
 
-    private static PixelBuffer Convolve(PixelBuffer source, float[] kernel, bool premultiply)
+    private static PixelBuffer Convolve(PixelBuffer source, float[] kernel)
     {
-        var scale = PixelRows.Scale(source.Format);
+        var format = source.Format;
+        var hasAlpha = format.HasAlpha();
+        var scale = PixelRows.Scale(format);
         var (width, height) = (source.Width, source.Height);
         var size = kernel.Length;
         var half = size / 2;
@@ -169,27 +161,36 @@ public static class GaussianBlur
         var padded = pool.Rent((width + 2 * half) * 4);
         var ring = pool.Rent(size * rowFloats);
         var sum = pool.Rent(rowFloats);
-        var result = new PixelBuffer(width, height, source.Format);
+        // Which rows of the ring were premultiplied, slot for slot.
+        var translucent = ArrayPool<bool>.Shared.Rent(size);
+        var result = new PixelBuffer(width, height, format);
         try
         {
             var loaded = -1;
             for (var y = 0; y < height; y++)
             {
                 for (; loaded < Math.Min(height - 1, y + half); loaded++)
-                    FilterRow(source.Format, source.Row(loaded + 1), width, padded, kernel, ring.AsSpan((loaded + 1) % size * rowFloats, rowFloats), premultiply);
+                {
+                    var slot = (loaded + 1) % size;
+                    translucent[slot] = FilterRow(format, source.Row(loaded + 1), width, padded, kernel, ring.AsSpan(slot * rowFloats, rowFloats), hasAlpha, scale);
+                }
 
                 var acc = sum.AsSpan(0, rowFloats);
                 acc.Clear();
+                var mixed = false;
                 for (var k = 0; k < size; k++)
                 {
                     var sy = Math.Clamp(y + k - half, 0, height - 1);
                     MultiplyAdd(ring.AsSpan(sy % size * rowFloats, rowFloats), kernel[k], acc);
+                    mixed |= translucent[sy % size];
                 }
 
-                if (premultiply)
+                // A premultiplied row among the ones summed makes the sum premultiplied: an opaque row is the same in
+                // either form, so the sum divides back as a whole.
+                if (mixed)
                     PixelRows.Unpremultiply(acc, scale);
 
-                if (source.Format == PixelFormat.Rgba8)
+                if (format == PixelFormat.Rgba8)
                 {
                     // The crate's rounding, half away from zero: adding a half and truncating rounds up a sum just
                     // below a half whose low bits the addition drops.
@@ -199,7 +200,7 @@ public static class GaussianBlur
                 }
                 else
                 {
-                    PixelRows.Narrow(source.Format, acc, result.Row(y));
+                    PixelRows.Narrow(format, acc, result.Row(y));
                 }
             }
 
@@ -215,21 +216,23 @@ public static class GaussianBlur
             pool.Return(padded);
             pool.Return(ring);
             pool.Return(sum);
+            ArrayPool<bool>.Shared.Return(translucent);
         }
     }
 
     /// <summary>
-    ///     One source row, widened to floats in place inside its padding (premultiplied when asked), its edge pixels
-    ///     repeated, convolved horizontally.
+    ///     One source row, widened to floats in place inside its padding, its edge pixels repeated, convolved
+    ///     horizontally. A row with a translucent pixel is premultiplied first; the return says whether it was.
     /// </summary>
-    private static void FilterRow(PixelFormat format, ReadOnlySpan<byte> row, int width, float[] padded, float[] kernel, Span<float> output, bool premultiply)
+    private static bool FilterRow(PixelFormat format, ReadOnlySpan<byte> row, int width, float[] padded, float[] kernel, Span<float> output, bool hasAlpha, float scale)
     {
         var half = kernel.Length / 2;
         var line = padded.AsSpan(0, (width + 2 * half) * 4);
         var pixels = line.Slice(half * 4, width * 4);
         PixelRows.Widen(format, row, pixels);
-        if (premultiply)
-            PixelRows.Premultiply(pixels, PixelRows.Scale(format));
+        var translucent = hasAlpha && !PixelRows.IsOpaqueRow(format, row);
+        if (translucent)
+            PixelRows.Premultiply(pixels, scale);
         var first = line.Slice(half * 4, 4);
         var last = line.Slice((half + width - 1) * 4, 4);
         for (var p = 0; p < half; p++)
@@ -241,6 +244,7 @@ public static class GaussianBlur
         output.Clear();
         for (var k = 0; k < kernel.Length; k++)
             MultiplyAdd(line.Slice(k * 4, output.Length), kernel[k], output);
+        return translucent;
     }
 
     /// <summary><paramref name="accumulator" /> += <paramref name="weight" /> × <paramref name="values" />, a vector at a time.</summary>
