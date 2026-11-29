@@ -859,7 +859,145 @@ def icc_files():
                 'date': TODAY,
             }
     icc_grey_files(entries, lcms, srgb, intent)
+    icc_lut_files(entries, lcms, srgb, intent, chart)
     write_manifest(ICC, entries)
+
+
+# LUT-based profiles, written here: Adobe RGB's colorants (D50) and a gamma of 2.2, sampled into each of the three
+# A2B tag types the engine reads. The transform is a known one; what the tests check is the reading of the tables
+# (curves, CLUT order, interpolation, the connection space's encoding), with LittleCMS reading the same bytes.
+# Each row sums to D50's X, Y and Z, so that the grey axis is grey: RGB 1, 1, 1 is the white point.
+ICC_LUT_COLORANTS = np.array([[0.6097, 0.2053, 0.1492], [0.3111, 0.6257, 0.0632], [0.0195, 0.0609, 0.7445]])
+ICC_LUT_GAMMA = 2.2
+ICC_LUT_GRID = 17
+ICC_D50 = np.array([0.9642, 1.0, 0.8249])
+
+
+def icc_lut_xyz(rgb):
+    """XYZ (D50) of linear RGB in 0..1, rows of three."""
+    return rgb @ ICC_LUT_COLORANTS.T
+
+
+def icc_lut_lab(xyz):
+    t = xyz / ICC_D50
+    f = np.where(t > (6 / 29) ** 3, np.cbrt(t), t / (3 * (6 / 29) ** 2) + 4 / 29)
+    return np.stack([116 * f[:, 1] - 16, 500 * (f[:, 0] - f[:, 1]), 200 * (f[:, 1] - f[:, 2])], axis=1)
+
+
+def icc_lut_grid():
+    """The CLUT's nodes, linear RGB, the first channel varying slowest as ICC orders them."""
+    levels = np.linspace(0, 1, ICC_LUT_GRID)
+    return np.array([(r, g, b) for r in levels for g in levels for b in levels])
+
+
+def icc_lut_profile(version, tag, a2b0):
+    """A monitor profile of the RGB colour space: a 'wtpt' of D50 and an 'A2B0' of the given bytes."""
+    import struct
+
+    def s15(v):
+        return struct.pack('>i', round(v * 65536))
+
+    pcs = b'Lab ' if tag == 'lab' else b'XYZ '
+    d50 = b''.join(s15(v) for v in ICC_D50)
+    tags = [(b'wtpt', b'XYZ ' + b'\0' * 4 + d50), (b'A2B0', a2b0)]
+    offset = 128 + 4 + 12 * len(tags)
+    table, body = b'', b''
+    for signature, data in tags:
+        while (offset + len(body)) % 4:
+            body += b'\0'
+        table += signature + struct.pack('>II', offset + len(body), len(data))
+        body += data
+    size = offset + len(body)
+    major = bytes([4, 0x30, 0, 0]) if version == 4 else bytes([2, 0x10, 0, 0])
+    header = (struct.pack('>I', size) + b'\0' * 4 + major + b'mntrRGB ' + pcs + b'\0' * 12 + b'acsp'
+              + b'\0' * 24 + struct.pack('>I', 0) + d50 + b'\0' * 48)
+    assert len(header) == 128
+    return header + struct.pack('>I', len(tags)) + table + body
+
+
+def icc_lut_mft2_xyz():
+    """lut16Type: identity matrix, 256-entry input curves of the gamma, the CLUT of XYZ in u1Fixed15 (1.0 at 0x8000),
+    two-entry identity output curves."""
+    import struct
+    xyz = icc_lut_xyz(icc_lut_grid())
+    entries = 256
+    data = b'mft2' + b'\0' * 4 + bytes([3, 3, ICC_LUT_GRID, 0])
+    data += b''.join(struct.pack('>i', 65536 if i % 4 == 0 else 0) for i in range(9))
+    data += struct.pack('>HH', entries, 2)
+    curve = np.round((np.linspace(0, 1, entries) ** ICC_LUT_GAMMA) * 65535).astype('>u2').tobytes()
+    data += curve * 3
+    data += np.clip(np.round(xyz * 32768), 0, 65535).astype('>u2').tobytes()
+    data += struct.pack('>HH', 0, 65535) * 3
+    return data
+
+
+def icc_lut_mft1_lab():
+    """lut8Type: identity matrix, 256-entry input curves of the gamma, the CLUT of Lab in 8 bits (L * 255 / 100,
+    a and b + 128), identity output curves."""
+    import struct
+    lab = icc_lut_lab(icc_lut_xyz(icc_lut_grid()))
+    data = b'mft1' + b'\0' * 4 + bytes([3, 3, ICC_LUT_GRID, 0])
+    data += b''.join(struct.pack('>i', 65536 if i % 4 == 0 else 0) for i in range(9))
+    curve = np.round((np.linspace(0, 1, 256) ** ICC_LUT_GAMMA) * 255).astype(np.uint8).tobytes()
+    data += curve * 3
+    encoded = np.stack([lab[:, 0] * 255 / 100, lab[:, 1] + 128, lab[:, 2] + 128], axis=1)
+    data += np.clip(np.round(encoded), 0, 255).astype(np.uint8).tobytes()
+    data += np.arange(256, dtype=np.uint8).tobytes() * 3
+    return data
+
+
+def icc_lut_mab_lab():
+    """lutAtoBType: A curves a 'para' gamma, a 16-bit CLUT of Lab in the version 4 encoding (L * 65535 / 100,
+    (a + 128) * 65535 / 255), B curves the identity; no M curves, no matrix."""
+    import struct
+    lab = icc_lut_lab(icc_lut_xyz(icc_lut_grid()))
+    para = b'para' + b'\0' * 4 + struct.pack('>H', 0) + b'\0' * 2 + struct.pack('>i', round(ICC_LUT_GAMMA * 65536))
+    identity = b'curv' + b'\0' * 4 + struct.pack('>I', 0)
+    header = 32
+    b_curves = identity * 3
+    clut_at = header + len(b_curves)
+    encoded = np.stack([lab[:, 0] / 100, (lab[:, 1] + 128) / 255, (lab[:, 2] + 128) / 255], axis=1)
+    clut = bytes([ICC_LUT_GRID] * 3 + [0] * 13) + bytes([2, 0, 0, 0])
+    clut += np.clip(np.round(encoded * 65535), 0, 65535).astype('>u2').tobytes()
+    while len(clut) % 4:
+        clut += b'\0'
+    a_at = clut_at + len(clut)
+    data = b'mAB ' + b'\0' * 4 + bytes([3, 3, 0, 0]) + struct.pack('>IIIII', header, 0, 0, clut_at, a_at)
+    assert len(data) == header
+    return data + b_curves + clut + para * 3
+
+
+def icc_lut_files(entries, lcms, srgb, intent, chart):
+    """The chart tagged with each LUT profile, as PNG, and what LittleCMS makes of each in sRGB."""
+    import io
+    from PIL import ImageCms
+    profiles = {
+        'Lut-mft2-XYZ-v2.icc': icc_lut_profile(2, 'xyz', icc_lut_mft2_xyz()),
+        'Lut-mft1-Lab-v2.icc': icc_lut_profile(2, 'lab', icc_lut_mft1_lab()),
+        'Lut-mAB-Lab-v4.icc': icc_lut_profile(4, 'lab', icc_lut_mab_lab()),
+    }
+    for name, profile in profiles.items():
+        (ICC / name).write_bytes(profile)
+        entries[name] = {
+            'origin': f'made here: Adobe RGB colorants (D50) and a gamma of {ICC_LUT_GAMMA} sampled into an A2B0 '
+                      f'({name.split("-")[1]}, {name.split("-")[2]} connection space, a {ICC_LUT_GRID}-point grid)',
+            'licence': 'made for these tests',
+            'producedBy': 'scripts/visual-references.py icc: icc_lut_profile, the bytes written by hand to ICC.1', 'date': TODAY,
+        }
+        stem = Path(name).stem
+        source = ImageCms.ImageCmsProfile(io.BytesIO(profile))
+        chart.save(ICC / f'chart-{stem}.png', icc_profile=profile)
+        entries[f'chart-{stem}.png'] = {
+            'origin': f'chart.png tagged with {name}', 'licence': 'made for these tests',
+            'producedBy': f'scripts/visual-references.py icc, Pillow {PIL.__version__}: the pixels of chart.png, the profile in iCCP',
+            'date': TODAY,
+        }
+        ImageCms.profileToProfile(chart, source, srgb, renderingIntent=intent, outputMode='RGB').save(ICC / f'chart-{stem}-srgb.png')
+        entries[f'chart-{stem}-srgb.png'] = {
+            'origin': f'chart-{stem}.png converted to sRGB', 'licence': 'made for these tests',
+            'producedBy': f'scripts/visual-references.py icc, {lcms}: {name} to LittleCMS\'s built-in sRGB, relative colorimetric',
+            'date': TODAY,
+        }
 
 
 # Grey profiles. The repository's sGrey has sRGB's curve, so it checks that a grey profile is read and changes next to

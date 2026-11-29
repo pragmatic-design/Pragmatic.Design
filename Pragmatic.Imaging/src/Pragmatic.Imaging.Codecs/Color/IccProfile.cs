@@ -5,16 +5,18 @@ namespace Pragmatic.Imaging.Codecs.Color;
 /// <summary>
 ///     An ICC profile (ICC.1, versions 2 and 4): its header, and the matrix/TRC model of an RGB profile when it has one,
 ///     the three colorants (<c>rXYZ</c>, <c>gXYZ</c>, <c>bXYZ</c>, relative to the D50 connection space) and the three
-///     tone curves (<c>rTRC</c>, <c>gTRC</c>, <c>bTRC</c>), and the tone curve of a grey profile (<c>kTRC</c>). A
-///     profile of another model (LUT-based, CMYK) is read too, with neither.
+///     tone curves (<c>rTRC</c>, <c>gTRC</c>, <c>bTRC</c>), the lookup table of an RGB profile (<c>A2B1</c> or
+///     <c>A2B0</c>), and the tone curve of a grey profile (<c>kTRC</c>). A profile of another model (CMYK) is read too,
+///     with none of them.
 /// </summary>
 public sealed class IccProfile
 {
     private const int HeaderSize = 128;
 
     private IccProfile(byte[] data, int majorVersion, string deviceClass, string colorSpace, string connectionSpace, IccMatrixShaper? matrixShaper,
-        IccCurve? grayTrc)
+        IccCurve? grayTrc, IccLut? deviceToPcs)
     {
+        DeviceToPcs = deviceToPcs;
         Data = data;
         MajorVersion = majorVersion;
         DeviceClass = deviceClass;
@@ -47,6 +49,16 @@ public sealed class IccProfile
     /// </summary>
     public IccCurve? GrayTrc { get; }
 
+    /// <summary>
+    ///     The lookup-table transform of an RGB profile for the relative colorimetric intent: its <c>A2B1</c> tag, or its
+    ///     <c>A2B0</c> when it has no <c>A2B1</c>, as LittleCMS falls back; null when it has neither. A profile with both
+    ///     a table and a matrix/TRC model converts through the table, as LittleCMS does.
+    /// </summary>
+    internal IccLut? DeviceToPcs { get; }
+
+    /// <summary>Whether the profile converts through a lookup table (<see cref="DeviceToPcs" />).</summary>
+    public bool HasLookupTable => DeviceToPcs is not null;
+
     /// <exception cref="ImageDecodeException">The bytes are not an ICC profile, or a tag it needs is malformed.</exception>
     public static IccProfile Parse(ReadOnlySpan<byte> data)
     {
@@ -75,8 +87,12 @@ public sealed class IccProfile
         }
 
         var grayTrc = colorSpace == "GRAY" && tags.TryGetValue("kTRC", out var k) ? Curve(data, k) : null;
+        var connectionSpace = Signature(data[20..]);
+        var deviceToPcs = colorSpace == "RGB " && (tags.TryGetValue("A2B1", out var lut) || tags.TryGetValue("A2B0", out lut))
+            ? IccLutReader.Read(data.Slice(lut.Offset, lut.Size), connectionSpace == "Lab ")
+            : null;
 
-        return new IccProfile(data.ToArray(), data[8], Signature(data[12..]), colorSpace, Signature(data[20..]), matrixShaper, grayTrc);
+        return new IccProfile(data.ToArray(), data[8], Signature(data[12..]), colorSpace, connectionSpace, matrixShaper, grayTrc, deviceToPcs);
     }
 
     // The tag table: each signature with where its data sits.
@@ -110,43 +126,8 @@ public sealed class IccProfile
         xyz[2] = S15Fixed16(bytes[16..]);
     }
 
-    // A curveType ('curv': none, a u8Fixed8 gamma, or a table of u16) or a parametricCurveType ('para').
-    private static IccCurve Curve(ReadOnlySpan<byte> data, (int Offset, int Size) tag)
-    {
-        var bytes = data.Slice(tag.Offset, tag.Size);
-        if (bytes.Length < 12)
-            throw new ImageDecodeException("An ICC curve tag is shorter than its header.");
-        if (bytes.StartsWith("curv"u8))
-        {
-            var count = BinaryPrimitives.ReadUInt32BigEndian(bytes[8..]);
-            if (count > (uint)(bytes.Length - 12) / 2)
-                throw new ImageDecodeException($"An ICC curve lists {count} entries, more than its tag holds.");
-            if (count == 0)
-                return IccCurve.Identity;
-            if (count == 1)
-                return IccCurve.Gamma(BinaryPrimitives.ReadUInt16BigEndian(bytes[12..]) / 256f);
-            var samples = new float[count];
-            for (var i = 0; i < count; i++)
-                samples[i] = BinaryPrimitives.ReadUInt16BigEndian(bytes[(12 + i * 2)..]) / 65535f;
-            return IccCurve.Table(samples);
-        }
-
-        if (bytes.StartsWith("para"u8))
-        {
-            int function = BinaryPrimitives.ReadUInt16BigEndian(bytes[8..]);
-            int[] counts = [1, 3, 4, 5, 7];
-            if (function > 4)
-                throw new ImageDecodeException($"An ICC parametric curve names function {function}; ICC defines 0 to 4.");
-            var parameters = new float[counts[function]];
-            if (bytes.Length < 12 + parameters.Length * 4)
-                throw new ImageDecodeException("An ICC parametric curve is shorter than its parameters.");
-            for (var i = 0; i < parameters.Length; i++)
-                parameters[i] = S15Fixed16(bytes[(12 + i * 4)..]);
-            return IccCurve.Parametric(function, parameters);
-        }
-
-        throw new ImageDecodeException($"An ICC tone curve of type '{Signature(bytes)}' is not one of 'curv' or 'para'.");
-    }
+    private static IccCurve Curve(ReadOnlySpan<byte> data, (int Offset, int Size) tag) =>
+        IccCurveReader.Read(data.Slice(tag.Offset, tag.Size), out _);
 
     private static float S15Fixed16(ReadOnlySpan<byte> bytes) => BinaryPrimitives.ReadInt32BigEndian(bytes) / 65536f;
 

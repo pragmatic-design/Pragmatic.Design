@@ -170,8 +170,10 @@ TIFF, AVIF) is written from a copy converted to sRGB, so its colours are still r
 kept: the image loads as it does by default.
 
 Today the conversion covers the matrix/TRC profiles, which is what RGB photographs carry, and grey profiles (a grey
-PNG or JPEG through its `kTRC` curve, within ΔE2000 1 of LittleCMS too). A LUT-based profile or a CMYK one leaves the
-pixels as stored, as before. Those profiles, CMYK and YCCK JPEGs and the four rendering intents follow in #984. `IccProfile`, `EmbeddedProfiles` and `SrgbConversion` in `Pragmatic.Imaging.Codecs.Color` are
+PNG or JPEG through its `kTRC` curve), and LUT-based RGB profiles (`mft1`, `mft2` and `mAB`, Lab or XYZ connection
+space, the relative colorimetric table `A2B1` or, without it, `A2B0`), all within ΔE2000 1 of LittleCMS. A profile with
+both a table and a matrix converts through the table, as LittleCMS does. A CMYK profile leaves the pixels as stored, as
+before. CMYK and YCCK JPEGs, the other rendering intents and black-point compensation follow in #984. `IccProfile`, `EmbeddedProfiles` and `SrgbConversion` in `Pragmatic.Imaging.Codecs.Color` are
 the engine.
 
 The conversion is not free: on the benchmark's 4 MP JPEG it takes longer than the decode itself
