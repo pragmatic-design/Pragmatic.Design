@@ -169,9 +169,9 @@ The pixels stay as stored and an RGB profile stays with them: a JPEG or PNG enco
 TIFF, AVIF) is written from a copy converted to sRGB, so its colours are still right. A profile that is not RGB is not
 kept: the image loads as it does by default.
 
-Today the conversion covers the matrix/TRC profiles, which is what RGB photographs carry. A LUT-based profile, a CMYK
-one or a grey one leaves the pixels as stored, as before. Those profiles, CMYK and YCCK JPEGs and the four rendering
-intents follow in #984. `IccProfile`, `EmbeddedProfiles` and `SrgbConversion` in `Pragmatic.Imaging.Codecs.Color` are
+Today the conversion covers the matrix/TRC profiles, which is what RGB photographs carry, and grey profiles (a grey
+PNG or JPEG through its `kTRC` curve, within ΔE2000 1 of LittleCMS too). A LUT-based profile or a CMYK one leaves the
+pixels as stored, as before. Those profiles, CMYK and YCCK JPEGs and the four rendering intents follow in #984. `IccProfile`, `EmbeddedProfiles` and `SrgbConversion` in `Pragmatic.Imaging.Codecs.Color` are
 the engine.
 
 The conversion is not free: on the benchmark's 4 MP JPEG it takes longer than the decode itself

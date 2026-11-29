@@ -5,14 +5,15 @@ namespace Pragmatic.Imaging.Codecs.Color;
 /// <summary>
 ///     An ICC profile (ICC.1, versions 2 and 4): its header, and the matrix/TRC model of an RGB profile when it has one,
 ///     the three colorants (<c>rXYZ</c>, <c>gXYZ</c>, <c>bXYZ</c>, relative to the D50 connection space) and the three
-///     tone curves (<c>rTRC</c>, <c>gTRC</c>, <c>bTRC</c>). A profile of another model (LUT-based, CMYK, grey) is read
-///     too, with no <see cref="MatrixShaper" />.
+///     tone curves (<c>rTRC</c>, <c>gTRC</c>, <c>bTRC</c>), and the tone curve of a grey profile (<c>kTRC</c>). A
+///     profile of another model (LUT-based, CMYK) is read too, with neither.
 /// </summary>
 public sealed class IccProfile
 {
     private const int HeaderSize = 128;
 
-    private IccProfile(byte[] data, int majorVersion, string deviceClass, string colorSpace, string connectionSpace, IccMatrixShaper? matrixShaper)
+    private IccProfile(byte[] data, int majorVersion, string deviceClass, string colorSpace, string connectionSpace, IccMatrixShaper? matrixShaper,
+        IccCurve? grayTrc)
     {
         Data = data;
         MajorVersion = majorVersion;
@@ -20,6 +21,7 @@ public sealed class IccProfile
         ColorSpace = colorSpace;
         ConnectionSpace = connectionSpace;
         MatrixShaper = matrixShaper;
+        GrayTrc = grayTrc;
     }
 
     /// <summary>The profile's bytes, as read: what an encoder writes back.</summary>
@@ -38,6 +40,12 @@ public sealed class IccProfile
 
     /// <summary>The matrix/TRC model, when the profile is RGB and carries the six tags it needs; null otherwise.</summary>
     public IccMatrixShaper? MatrixShaper { get; }
+
+    /// <summary>
+    ///     The tone curve of a grey profile (<c>kTRC</c>), from the device's level to the luminance Y of the connection
+    ///     space's grey axis; null when the profile is not grey or has no such curve.
+    /// </summary>
+    public IccCurve? GrayTrc { get; }
 
     /// <exception cref="ImageDecodeException">The bytes are not an ICC profile, or a tag it needs is malformed.</exception>
     public static IccProfile Parse(ReadOnlySpan<byte> data)
@@ -62,7 +70,9 @@ public sealed class IccProfile
                 Curve(data, rc), Curve(data, gc), Curve(data, bc));
         }
 
-        return new IccProfile(data.ToArray(), data[8], Signature(data[12..]), colorSpace, Signature(data[20..]), matrixShaper);
+        var grayTrc = colorSpace == "GRAY" && tags.TryGetValue("kTRC", out var k) ? Curve(data, k) : null;
+
+        return new IccProfile(data.ToArray(), data[8], Signature(data[12..]), colorSpace, Signature(data[20..]), matrixShaper, grayTrc);
     }
 
     // The tag table: each signature with where its data sits.

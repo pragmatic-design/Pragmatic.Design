@@ -858,7 +858,113 @@ def icc_files():
                 'producedBy': f'scripts/visual-references.py icc, {lcms}: {name} to LittleCMS\'s built-in sRGB, relative colorimetric',
                 'date': TODAY,
             }
+    icc_grey_files(entries, lcms, srgb, intent)
     write_manifest(ICC, entries)
+
+
+# Grey profiles. The repository's sGrey has sRGB's curve, so it checks that a grey profile is read and changes next to
+# nothing; the gamma 1.8 one, written here, is the conversion that moves the levels.
+ICC_GREY_PROFILES = {
+    'sGrey-v4.icc': '00c0f94e09127520a17dc0e1d9264b5702081d96dbdb1549ee88e3631ce42a9d',
+}
+ICC_GREY_GAMMA = 1.8
+
+
+def icc_grey_profile(gamma):
+    """A version 2 monitor profile of the GRAY colour space with the XYZ connection space: a 'wtpt' of D50 and a
+    'kTRC' of one u8Fixed8 gamma. The least a grey profile is, as ICC.1 describes it."""
+    import struct
+
+    def s15(v):
+        return struct.pack('>i', round(v * 65536))
+
+    d50 = s15(0.9642) + s15(1.0) + s15(0.8249)
+    wtpt = b'XYZ ' + b'\0' * 4 + d50
+    ktrc = b'curv' + b'\0' * 4 + struct.pack('>IH', 1, round(gamma * 256)) + b'\0' * 2
+    tags = [(b'wtpt', wtpt), (b'kTRC', ktrc)]
+    offset = 128 + 4 + 12 * len(tags)
+    table, body = b'', b''
+    for signature, data in tags:
+        table += signature + struct.pack('>II', offset + len(body), len(data))
+        body += data
+    size = offset + len(body)
+    header = (struct.pack('>I', size) + b'\0' * 4 + bytes([2, 0x10, 0, 0]) + b'mntrGRAYXYZ ' + b'\0' * 12 + b'acsp'
+              + b'\0' * 24 + struct.pack('>I', 0) + d50 + b'\0' * 48)
+    assert len(header) == 128
+    return header + struct.pack('>I', len(tags)) + table + body
+
+
+def icc_grey_ramp():
+    """Every grey level 0 to 255, one 8 x 8 patch each, on a 16 x 16 grid of patches."""
+    pixels = np.zeros((16 * ICC_PATCH, 16 * ICC_PATCH), dtype=np.uint8)
+    for v in range(256):
+        y, x = divmod(v, 16)
+        pixels[y * ICC_PATCH:(y + 1) * ICC_PATCH, x * ICC_PATCH:(x + 1) * ICC_PATCH] = v
+    return Image.fromarray(pixels, 'L')
+
+
+def icc_grey_files(entries, lcms, srgb, intent):
+    """The grey ramp tagged with each grey profile, as an 8-bit grey PNG and a one-component JPEG at quality 100, and
+    what LittleCMS makes of each in sRGB."""
+    import hashlib
+    import io
+    from PIL import ImageCms
+    ramp = icc_grey_ramp()
+    ramp.save(ICC / 'grey-ramp.png')
+    entries['grey-ramp.png'] = {
+        'origin': 'made here: the 256 grey levels, one 8 x 8 patch each', 'licence': 'made for these tests',
+        'producedBy': f'scripts/visual-references.py icc, NumPy {np.__version__} and Pillow {PIL.__version__}', 'date': TODAY,
+    }
+    profiles = {}
+    for name, sha256 in ICC_GREY_PROFILES.items():
+        url = f'https://raw.githubusercontent.com/saucecontrol/Compact-ICC-Profiles/{ICC_COMMIT}/profiles/{name}'
+        with urllib.request.urlopen(url) as response:
+            profile = response.read()
+        if hashlib.sha256(profile).hexdigest() != sha256:
+            raise SystemExit(f'{url}: the SHA-256 is not the one recorded')
+        profiles[name] = profile
+        entries[name] = {
+            'origin': f'{ICC_REPOSITORY}, profiles/{name} at commit {ICC_COMMIT}', 'licence': ICC_LICENCE,
+            'producedBy': f'scripts/visual-references.py icc: copied byte for byte, SHA-256 {sha256}', 'date': TODAY,
+        }
+    made = f'Grey-g{round(ICC_GREY_GAMMA * 10)}.icc'
+    profiles[made] = icc_grey_profile(ICC_GREY_GAMMA)
+    entries[made] = {
+        'origin': f'made here: a version 2 grey profile, D50 white point, kTRC a gamma of {ICC_GREY_GAMMA}',
+        'licence': 'made for these tests',
+        'producedBy': 'scripts/visual-references.py icc: icc_grey_profile, the bytes written by hand to ICC.1', 'date': TODAY,
+    }
+
+    for name, profile in profiles.items():
+        (ICC / name).write_bytes(profile)
+        stem = Path(name).stem
+        source = ImageCms.ImageCmsProfile(io.BytesIO(profile))
+        ramp.save(ICC / f'grey-{stem}.png', icc_profile=profile)
+        entries[f'grey-{stem}.png'] = {
+            'origin': f'grey-ramp.png tagged with {name}', 'licence': 'made for these tests',
+            'producedBy': f'scripts/visual-references.py icc, Pillow {PIL.__version__}: 8-bit grey, the profile in iCCP',
+            'date': TODAY,
+        }
+        ImageCms.profileToProfile(ramp, source, srgb, renderingIntent=intent, outputMode='RGB').save(ICC / f'grey-{stem}-srgb.png')
+        entries[f'grey-{stem}-srgb.png'] = {
+            'origin': f'grey-{stem}.png converted to sRGB', 'licence': 'made for these tests',
+            'producedBy': f'scripts/visual-references.py icc, {lcms}: {name} to LittleCMS\'s built-in sRGB, relative colorimetric',
+            'date': TODAY,
+        }
+        ramp.save(ICC / f'grey-{stem}.jpg', quality=100, icc_profile=profile)
+        entries[f'grey-{stem}.jpg'] = {
+            'origin': f'grey-ramp.png tagged with {name}', 'licence': 'made for these tests',
+            'producedBy': f'scripts/visual-references.py icc, Pillow {PIL.__version__} (libjpeg {features.version("jpg")}): '
+                          'one component, quality 100, the profile in APP2',
+            'date': TODAY,
+        }
+        decoded = Image.open(ICC / f'grey-{stem}.jpg').convert('L')
+        ImageCms.profileToProfile(decoded, source, srgb, renderingIntent=intent, outputMode='RGB').save(ICC / f'grey-{stem}-jpeg-srgb.png')
+        entries[f'grey-{stem}-jpeg-srgb.png'] = {
+            'origin': f'grey-{stem}.jpg as Pillow decodes it, converted to sRGB', 'licence': 'made for these tests',
+            'producedBy': f'scripts/visual-references.py icc, {lcms}: {name} to LittleCMS\'s built-in sRGB, relative colorimetric',
+            'date': TODAY,
+        }
 
 
 COMMANDS = {'photographs': photographs, 'metrics': metric_fixtures, 'webp': webp_files, 'bmp': bmp_files, 'gif': gif_files,

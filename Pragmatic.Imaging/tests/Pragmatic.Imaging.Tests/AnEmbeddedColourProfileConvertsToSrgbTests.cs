@@ -37,6 +37,18 @@ public class AnEmbeddedColourProfileConvertsToSrgbTests
     public void A_jpeg_with_a_profile_loads_as_the_colours_littlecms_gives(string profile) =>
         AssertMatches($"chart-{profile}.jpg", $"chart-{profile}-jpeg-srgb.png");
 
+    [Theory]
+    [InlineData("Grey-g18")] // a gamma of 1.8, written by the reference script: the levels move
+    [InlineData("sGrey-v4")] // sRGB's curve: next to nothing moves
+    public void A_grey_png_with_a_grey_profile_loads_as_the_levels_littlecms_gives(string profile) =>
+        AssertMatches($"grey-{profile}.png", $"grey-{profile}-srgb.png");
+
+    [Theory]
+    [InlineData("Grey-g18")]
+    [InlineData("sGrey-v4")]
+    public void A_grey_jpeg_with_a_grey_profile_loads_as_the_levels_littlecms_gives(string profile) =>
+        AssertMatches($"grey-{profile}.jpg", $"grey-{profile}-jpeg-srgb.png");
+
     private static void AssertMatches(string file, string reference)
     {
         using var pipeline = ImagePipeline.Load(File.ReadAllBytes(Path.Combine(Files, file)));

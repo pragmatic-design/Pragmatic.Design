@@ -19,6 +19,12 @@
       "producedBy": "scripts/visual-references.py icc: copied byte for byte, SHA-256 cb51de38e482ee974c0c76b9689e16aad04bad16e226fed2f30c842d15ff3a3d",
       "date": "2026-11-29"
     },
+    "Grey-g18.icc": {
+      "origin": "made here: a version 2 grey profile, D50 white point, kTRC a gamma of 1.8",
+      "licence": "made for these tests",
+      "producedBy": "scripts/visual-references.py icc: icc_grey_profile, the bytes written by hand to ICC.1",
+      "date": "2026-11-29"
+    },
     "ProPhoto-v4.icc": {
       "origin": "https://github.com/saucecontrol/Compact-ICC-Profiles, profiles/ProPhoto-v4.icc at commit bdd84663061bc4ae95ca70decff54f581e27f702",
       "licence": "CC0-1.0, as the repository states: \"Creative Commons Zero v1.0 Universal\" (LICENSE in the repository)",
@@ -131,6 +137,66 @@
       "origin": "made here: 256 colours, one 8 x 8 patch each (the 6 x 6 x 6 cube of 0, 51, ..., 255, then 40 greys)",
       "licence": "made for these tests",
       "producedBy": "scripts/visual-references.py icc, NumPy 2.5.5 and Pillow 13.0.0",
+      "date": "2026-11-29"
+    },
+    "grey-Grey-g18-jpeg-srgb.png": {
+      "origin": "grey-Grey-g18.jpg as Pillow decodes it, converted to sRGB",
+      "licence": "made for these tests",
+      "producedBy": "scripts/visual-references.py icc, LittleCMS 2.19 through Pillow 13.0.0: Grey-g18.icc to LittleCMS's built-in sRGB, relative colorimetric",
+      "date": "2026-11-29"
+    },
+    "grey-Grey-g18-srgb.png": {
+      "origin": "grey-Grey-g18.png converted to sRGB",
+      "licence": "made for these tests",
+      "producedBy": "scripts/visual-references.py icc, LittleCMS 2.19 through Pillow 13.0.0: Grey-g18.icc to LittleCMS's built-in sRGB, relative colorimetric",
+      "date": "2026-11-29"
+    },
+    "grey-Grey-g18.jpg": {
+      "origin": "grey-ramp.png tagged with Grey-g18.icc",
+      "licence": "made for these tests",
+      "producedBy": "scripts/visual-references.py icc, Pillow 13.0.0 (libjpeg 8.0): one component, quality 100, the profile in APP2",
+      "date": "2026-11-29"
+    },
+    "grey-Grey-g18.png": {
+      "origin": "grey-ramp.png tagged with Grey-g18.icc",
+      "licence": "made for these tests",
+      "producedBy": "scripts/visual-references.py icc, Pillow 13.0.0: 8-bit grey, the profile in iCCP",
+      "date": "2026-11-29"
+    },
+    "grey-ramp.png": {
+      "origin": "made here: the 256 grey levels, one 8 x 8 patch each",
+      "licence": "made for these tests",
+      "producedBy": "scripts/visual-references.py icc, NumPy 2.5.5 and Pillow 13.0.0",
+      "date": "2026-11-29"
+    },
+    "grey-sGrey-v4-jpeg-srgb.png": {
+      "origin": "grey-sGrey-v4.jpg as Pillow decodes it, converted to sRGB",
+      "licence": "made for these tests",
+      "producedBy": "scripts/visual-references.py icc, LittleCMS 2.19 through Pillow 13.0.0: sGrey-v4.icc to LittleCMS's built-in sRGB, relative colorimetric",
+      "date": "2026-11-29"
+    },
+    "grey-sGrey-v4-srgb.png": {
+      "origin": "grey-sGrey-v4.png converted to sRGB",
+      "licence": "made for these tests",
+      "producedBy": "scripts/visual-references.py icc, LittleCMS 2.19 through Pillow 13.0.0: sGrey-v4.icc to LittleCMS's built-in sRGB, relative colorimetric",
+      "date": "2026-11-29"
+    },
+    "grey-sGrey-v4.jpg": {
+      "origin": "grey-ramp.png tagged with sGrey-v4.icc",
+      "licence": "made for these tests",
+      "producedBy": "scripts/visual-references.py icc, Pillow 13.0.0 (libjpeg 8.0): one component, quality 100, the profile in APP2",
+      "date": "2026-11-29"
+    },
+    "grey-sGrey-v4.png": {
+      "origin": "grey-ramp.png tagged with sGrey-v4.icc",
+      "licence": "made for these tests",
+      "producedBy": "scripts/visual-references.py icc, Pillow 13.0.0: 8-bit grey, the profile in iCCP",
+      "date": "2026-11-29"
+    },
+    "sGrey-v4.icc": {
+      "origin": "https://github.com/saucecontrol/Compact-ICC-Profiles, profiles/sGrey-v4.icc at commit bdd84663061bc4ae95ca70decff54f581e27f702",
+      "licence": "CC0-1.0, as the repository states: \"Creative Commons Zero v1.0 Universal\" (LICENSE in the repository)",
+      "producedBy": "scripts/visual-references.py icc: copied byte for byte, SHA-256 00c0f94e09127520a17dc0e1d9264b5702081d96dbdb1549ee88e3631ce42a9d",
       "date": "2026-11-29"
     },
     "sRGB-v2-micro.icc": {
