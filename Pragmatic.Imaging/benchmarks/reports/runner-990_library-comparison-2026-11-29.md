@@ -9,6 +9,21 @@ run of `.github/workflows/imaging-comparison.yml` on the CI runner:
 
 A report of one day on one runner, never a baseline. Every number below is copied from the run's artifact.
 
+## Versions and licences
+
+The versions are those the run reports (the table under "Sizes and quality"). Each licence is the expression the
+package declares on nuget.org, read on 2026-11-28; Pragmatic.Imaging's is in `docs/LICENSING.md`. The comparison
+packages are referenced by the benchmark project only, and `scripts/comparison-libraries.mjs` fails the gate if a shipped
+package depends on one.
+
+| Library | Package and version | Licence |
+|---|---|---|
+| Pragmatic.Imaging | this commit | PolyForm Small Business, commercial per project above its threshold |
+| SkiaSharp | SkiaSharp 4.153.1 (+ NativeAssets.Linux.NoDependencies) | MIT |
+| Magick.NET | Magick.NET-Q8-AnyCPU 15.1.1, ImageMagick 7.1.2-36 Q8 | Apache-2.0 |
+| NetVips | NetVips 3.2.0 | MIT |
+| libvips | NetVips.Native.linux-x64 8.18.8 | LGPL-3.0-or-later: run by the benchmark, never redistributed |
+
 ## How each library is driven
 
 Every library runs on one thread, and each takes its own fastest path:
