@@ -162,10 +162,27 @@ Display P3, ProPhoto or Rec. 2020 shows the colours its profile describes, not i
 conversion is the relative colorimetric one, matched against LittleCMS within ΔE2000 1. A profile that is sRGB in
 all but name changes nothing and costs nothing. A broken profile is ignored, and the image reads as sRGB.
 
-Today that covers the matrix/TRC profiles, which is what RGB photographs carry. A LUT-based profile, a CMYK one or a
-grey one leaves the pixels as stored, as before. Those profiles, CMYK and YCCK JPEGs, the four rendering intents,
-keeping the profile instead of converting, and writing it on encode follow in #984. `IccProfile`,
-`EmbeddedProfiles` and `SrgbConversion` in `Pragmatic.Imaging.Codecs.Color` are the engine.
+To keep the file's colour space instead, load with `ColorProfileHandling.Keep`:
+
+```csharp
+var options = new ImagingOptions { ColorProfile = ColorProfileHandling.Keep };
+using var pipeline = ImagePipeline.Load(adobeRgbJpeg, options);
+var jpeg = pipeline.Thumbnail(1200, 800).Encode(ImageFormat.Jpeg); // still Adobe RGB, its profile embedded
+```
+
+The pixels stay as stored and an RGB profile stays with them: a JPEG or PNG encode writes it back byte for byte
+(`APP2` segments, split when it needs more than one; `iCCP`), and a format that cannot carry it here (WebP, BMP, GIF,
+TIFF, AVIF) is written from a copy converted to sRGB, so its colours are still right. A profile that is not RGB is not
+kept: the image loads as it does by default.
+
+Today the conversion covers the matrix/TRC profiles, which is what RGB photographs carry. A LUT-based profile, a CMYK
+one or a grey one leaves the pixels as stored, as before. Those profiles, CMYK and YCCK JPEGs and the four rendering
+intents follow in #984. `IccProfile`, `EmbeddedProfiles` and `SrgbConversion` in `Pragmatic.Imaging.Codecs.Color` are
+the engine.
+
+The conversion is not free: on the benchmark's 4 MP JPEG it takes longer than the decode itself
+(`ColourProfileBenchmarks`). A file with no profile, or one that is sRGB, pays nothing, and so does a load that keeps
+the profile.
 
 Important public entrypoints:
 

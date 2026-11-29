@@ -54,8 +54,13 @@ internal static class ImageDecoding
     }
 
     /// <summary>Decodes the whole file. <paramref name="format" /> is what <see cref="Identify" /> answered.</summary>
-    public static PixelBuffer Decode(ReadOnlyMemory<byte> data, ImageFormat format)
+    /// <param name="data">The file.</param>
+    /// <param name="format">What <see cref="Identify" /> answered.</param>
+    /// <param name="handling">Whether an embedded profile converts the pixels to sRGB or stays with them.</param>
+    /// <param name="kept">The profile left with the pixels, when <paramref name="handling" /> keeps it; null otherwise.</param>
+    public static PixelBuffer Decode(ReadOnlyMemory<byte> data, ImageFormat format, ColorProfileHandling handling, out IccProfile? kept)
     {
+        kept = null;
         var span = data.Span;
         PixelBuffer image;
         try
@@ -85,7 +90,12 @@ internal static class ImageDecoding
             return image;
         try
         {
-            ToSrgb(image, format, span);
+            var profile = format == ImageFormat.Png ? EmbeddedProfiles.FromPng(span) : EmbeddedProfiles.FromJpeg(span);
+            if (profile is not null && handling == ColorProfileHandling.Keep && CanKeep(image, profile))
+                kept = profile;
+            else if (profile is not null)
+                // The colours the profile describes, as sRGB: what every operation and encoder after the load assumes.
+                SrgbConversion.Convert(image, profile);
         }
         catch (ImageDecodeException e)
         {
@@ -96,13 +106,10 @@ internal static class ImageDecoding
         return ExifOrientation.Apply(image, ExifOrientation.Read(span));
     }
 
-    // The colours an embedded ICC profile describes, as sRGB: what every operation and encoder after the load assumes.
-    private static void ToSrgb(PixelBuffer image, ImageFormat format, ReadOnlySpan<byte> data)
-    {
-        var profile = format == ImageFormat.Png ? EmbeddedProfiles.FromPng(data) : EmbeddedProfiles.FromJpeg(data);
-        if (profile is not null)
-            SrgbConversion.Convert(image, profile);
-    }
+    // An RGB profile on colour pixels is one a JPEG or PNG encoder can write back. A CMYK profile on a JPEG the native
+    // library decoded to RGB, or an RGB one on a grey PNG, describes pixels that are not there.
+    private static bool CanKeep(PixelBuffer image, IccProfile profile) =>
+        profile.ColorSpace == "RGB " && image.Format is not (PixelFormat.Gray8 or PixelFormat.Gray16);
 
     /// <summary>The core reports a file it cannot read with its own exception; callers of this module get the module's.</summary>
     private static ImagingException Failed(Exception e) => new(e.Message, e, ImagingError.DecodeFailed);

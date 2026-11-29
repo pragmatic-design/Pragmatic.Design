@@ -85,6 +85,7 @@ public sealed partial class ImagePipeline
         options.ValidateDecoded(info.Width, info.Height);
         options.ValidateFormat(info.Format);
 
-        return new ImagePipeline(ImageDecoding.Decode(data, info.Format));
+        var image = ImageDecoding.Decode(data, info.Format, options.ColorProfile, out var profile);
+        return new ImagePipeline(image, profile);
     }
 }
