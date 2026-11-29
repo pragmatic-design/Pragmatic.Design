@@ -65,9 +65,13 @@ public sealed class IccProfile
         if (colorSpace == "RGB " && tags.TryGetValue("rXYZ", out var r) && tags.TryGetValue("gXYZ", out var g) && tags.TryGetValue("bXYZ", out var b)
             && tags.TryGetValue("rTRC", out var rc) && tags.TryGetValue("gTRC", out var gc) && tags.TryGetValue("bTRC", out var bc))
         {
-            matrixShaper = new IccMatrixShaper(
-                [.. Xyz(data, r), .. Xyz(data, g), .. Xyz(data, b)],
-                Curve(data, rc), Curve(data, gc), Curve(data, bc));
+            // Read straight into the one array the model keeps: three temporaries joined would cost the heap whenever the
+            // JIT does not inline Xyz and stack-allocate them, which changes with the shape of this method.
+            var colorants = new float[9];
+            Xyz(data, r, colorants);
+            Xyz(data, g, colorants.AsSpan(3));
+            Xyz(data, b, colorants.AsSpan(6));
+            matrixShaper = new IccMatrixShaper(colorants, Curve(data, rc), Curve(data, gc), Curve(data, bc));
         }
 
         var grayTrc = colorSpace == "GRAY" && tags.TryGetValue("kTRC", out var k) ? Curve(data, k) : null;
@@ -96,12 +100,14 @@ public sealed class IccProfile
     }
 
     // An XYZType tag: three s15Fixed16 numbers after the type signature and four reserved bytes.
-    private static float[] Xyz(ReadOnlySpan<byte> data, (int Offset, int Size) tag)
+    private static void Xyz(ReadOnlySpan<byte> data, (int Offset, int Size) tag, Span<float> xyz)
     {
         var bytes = data.Slice(tag.Offset, tag.Size);
         if (bytes.Length < 20 || !bytes.StartsWith("XYZ "u8))
             throw new ImageDecodeException("An ICC colorant tag is not an XYZType of three numbers.");
-        return [S15Fixed16(bytes[8..]), S15Fixed16(bytes[12..]), S15Fixed16(bytes[16..])];
+        xyz[0] = S15Fixed16(bytes[8..]);
+        xyz[1] = S15Fixed16(bytes[12..]);
+        xyz[2] = S15Fixed16(bytes[16..]);
     }
 
     // A curveType ('curv': none, a u8Fixed8 gamma, or a table of u16) or a parametricCurveType ('para').
