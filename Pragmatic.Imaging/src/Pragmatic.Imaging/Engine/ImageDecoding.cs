@@ -1,5 +1,6 @@
 using Pragmatic.Imaging.Codecs;
 using Pragmatic.Imaging.Codecs.Bmp;
+using Pragmatic.Imaging.Codecs.Color;
 using Pragmatic.Imaging.Codecs.Gif;
 using Pragmatic.Imaging.Codecs.Tiff;
 using Pragmatic.Imaging.Codecs.Jpeg;
@@ -79,9 +80,28 @@ internal static class ImageDecoding
             // The PNG decoder inflates through ZLibStream, which reports corrupt deflate data this way.
             throw Failed(e);
         }
-        return format is ImageFormat.Png or ImageFormat.Jpeg
-            ? ExifOrientation.Apply(image, ExifOrientation.Read(span))
-            : image;
+
+        if (format is not (ImageFormat.Png or ImageFormat.Jpeg))
+            return image;
+        try
+        {
+            ToSrgb(image, format, span);
+        }
+        catch (ImageDecodeException e)
+        {
+            image.Dispose();
+            throw Failed(e);
+        }
+
+        return ExifOrientation.Apply(image, ExifOrientation.Read(span));
+    }
+
+    // The colours an embedded ICC profile describes, as sRGB: what every operation and encoder after the load assumes.
+    private static void ToSrgb(PixelBuffer image, ImageFormat format, ReadOnlySpan<byte> data)
+    {
+        var profile = format == ImageFormat.Png ? EmbeddedProfiles.FromPng(data) : EmbeddedProfiles.FromJpeg(data);
+        if (profile is not null)
+            SrgbConversion.Convert(image, profile);
     }
 
     /// <summary>The core reports a file it cannot read with its own exception; callers of this module get the module's.</summary>

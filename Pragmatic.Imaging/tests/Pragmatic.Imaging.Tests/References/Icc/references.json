@@ -1,0 +1,143 @@
+{
+  "about": "Every reference in this directory, with what produced it. Regenerate with scripts/visual-references.py; a reference is never produced by the code it checks.",
+  "references": {
+    "AdobeCompat-v2.icc": {
+      "origin": "https://github.com/saucecontrol/Compact-ICC-Profiles, profiles/AdobeCompat-v2.icc at commit bdd84663061bc4ae95ca70decff54f581e27f702",
+      "licence": "CC0-1.0, as the repository states: \"Creative Commons Zero v1.0 Universal\" (LICENSE in the repository)",
+      "producedBy": "scripts/visual-references.py icc: copied byte for byte, SHA-256 60fb2adecacf82132db0b1c09b303316f3bbd9e2823e7ba096d01627d12d57c9",
+      "date": "2026-11-29"
+    },
+    "AdobeCompat-v4.icc": {
+      "origin": "https://github.com/saucecontrol/Compact-ICC-Profiles, profiles/AdobeCompat-v4.icc at commit bdd84663061bc4ae95ca70decff54f581e27f702",
+      "licence": "CC0-1.0, as the repository states: \"Creative Commons Zero v1.0 Universal\" (LICENSE in the repository)",
+      "producedBy": "scripts/visual-references.py icc: copied byte for byte, SHA-256 1e35b53d118eba6835a7bac06137ea87cd5ad6eee97b20a88b29ab6356b00e43",
+      "date": "2026-11-29"
+    },
+    "DisplayP3-v4.icc": {
+      "origin": "https://github.com/saucecontrol/Compact-ICC-Profiles, profiles/DisplayP3-v4.icc at commit bdd84663061bc4ae95ca70decff54f581e27f702",
+      "licence": "CC0-1.0, as the repository states: \"Creative Commons Zero v1.0 Universal\" (LICENSE in the repository)",
+      "producedBy": "scripts/visual-references.py icc: copied byte for byte, SHA-256 cb51de38e482ee974c0c76b9689e16aad04bad16e226fed2f30c842d15ff3a3d",
+      "date": "2026-11-29"
+    },
+    "ProPhoto-v4.icc": {
+      "origin": "https://github.com/saucecontrol/Compact-ICC-Profiles, profiles/ProPhoto-v4.icc at commit bdd84663061bc4ae95ca70decff54f581e27f702",
+      "licence": "CC0-1.0, as the repository states: \"Creative Commons Zero v1.0 Universal\" (LICENSE in the repository)",
+      "producedBy": "scripts/visual-references.py icc: copied byte for byte, SHA-256 090daf740c136b4a63bf979d64f034b4a65aa5abbb04a0917729222afe2bb5c2",
+      "date": "2026-11-29"
+    },
+    "Rec2020-v4.icc": {
+      "origin": "https://github.com/saucecontrol/Compact-ICC-Profiles, profiles/Rec2020-v4.icc at commit bdd84663061bc4ae95ca70decff54f581e27f702",
+      "licence": "CC0-1.0, as the repository states: \"Creative Commons Zero v1.0 Universal\" (LICENSE in the repository)",
+      "producedBy": "scripts/visual-references.py icc: copied byte for byte, SHA-256 135ebd418b668c0ca56a8dea6d262c4deccae8166e0ca8264b7d7f35863ccb4b",
+      "date": "2026-11-29"
+    },
+    "chart-AdobeCompat-v2-srgb.png": {
+      "origin": "chart-AdobeCompat-v2.png converted to sRGB",
+      "licence": "made for these tests",
+      "producedBy": "scripts/visual-references.py icc, LittleCMS 2.19 through Pillow 13.0.0: AdobeCompat-v2.icc to LittleCMS's built-in sRGB, relative colorimetric",
+      "date": "2026-11-29"
+    },
+    "chart-AdobeCompat-v2.png": {
+      "origin": "chart.png tagged with AdobeCompat-v2.icc",
+      "licence": "made for these tests",
+      "producedBy": "scripts/visual-references.py icc, Pillow 13.0.0: the pixels of chart.png, the profile in iCCP",
+      "date": "2026-11-29"
+    },
+    "chart-AdobeCompat-v4-jpeg-srgb.png": {
+      "origin": "chart-AdobeCompat-v4.jpg as Pillow decodes it, converted to sRGB",
+      "licence": "made for these tests",
+      "producedBy": "scripts/visual-references.py icc, LittleCMS 2.19 through Pillow 13.0.0: AdobeCompat-v4.icc to LittleCMS's built-in sRGB, relative colorimetric",
+      "date": "2026-11-29"
+    },
+    "chart-AdobeCompat-v4-srgb.png": {
+      "origin": "chart-AdobeCompat-v4.png converted to sRGB",
+      "licence": "made for these tests",
+      "producedBy": "scripts/visual-references.py icc, LittleCMS 2.19 through Pillow 13.0.0: AdobeCompat-v4.icc to LittleCMS's built-in sRGB, relative colorimetric",
+      "date": "2026-11-29"
+    },
+    "chart-AdobeCompat-v4.jpg": {
+      "origin": "chart.png tagged with AdobeCompat-v4.icc",
+      "licence": "made for these tests",
+      "producedBy": "scripts/visual-references.py icc, Pillow 13.0.0 (libjpeg 8.0): quality 100, 4:4:4, the profile in APP2",
+      "date": "2026-11-29"
+    },
+    "chart-AdobeCompat-v4.png": {
+      "origin": "chart.png tagged with AdobeCompat-v4.icc",
+      "licence": "made for these tests",
+      "producedBy": "scripts/visual-references.py icc, Pillow 13.0.0: the pixels of chart.png, the profile in iCCP",
+      "date": "2026-11-29"
+    },
+    "chart-DisplayP3-v4-jpeg-srgb.png": {
+      "origin": "chart-DisplayP3-v4.jpg as Pillow decodes it, converted to sRGB",
+      "licence": "made for these tests",
+      "producedBy": "scripts/visual-references.py icc, LittleCMS 2.19 through Pillow 13.0.0: DisplayP3-v4.icc to LittleCMS's built-in sRGB, relative colorimetric",
+      "date": "2026-11-29"
+    },
+    "chart-DisplayP3-v4-srgb.png": {
+      "origin": "chart-DisplayP3-v4.png converted to sRGB",
+      "licence": "made for these tests",
+      "producedBy": "scripts/visual-references.py icc, LittleCMS 2.19 through Pillow 13.0.0: DisplayP3-v4.icc to LittleCMS's built-in sRGB, relative colorimetric",
+      "date": "2026-11-29"
+    },
+    "chart-DisplayP3-v4.jpg": {
+      "origin": "chart.png tagged with DisplayP3-v4.icc",
+      "licence": "made for these tests",
+      "producedBy": "scripts/visual-references.py icc, Pillow 13.0.0 (libjpeg 8.0): quality 100, 4:4:4, the profile in APP2",
+      "date": "2026-11-29"
+    },
+    "chart-DisplayP3-v4.png": {
+      "origin": "chart.png tagged with DisplayP3-v4.icc",
+      "licence": "made for these tests",
+      "producedBy": "scripts/visual-references.py icc, Pillow 13.0.0: the pixels of chart.png, the profile in iCCP",
+      "date": "2026-11-29"
+    },
+    "chart-ProPhoto-v4-srgb.png": {
+      "origin": "chart-ProPhoto-v4.png converted to sRGB",
+      "licence": "made for these tests",
+      "producedBy": "scripts/visual-references.py icc, LittleCMS 2.19 through Pillow 13.0.0: ProPhoto-v4.icc to LittleCMS's built-in sRGB, relative colorimetric",
+      "date": "2026-11-29"
+    },
+    "chart-ProPhoto-v4.png": {
+      "origin": "chart.png tagged with ProPhoto-v4.icc",
+      "licence": "made for these tests",
+      "producedBy": "scripts/visual-references.py icc, Pillow 13.0.0: the pixels of chart.png, the profile in iCCP",
+      "date": "2026-11-29"
+    },
+    "chart-Rec2020-v4-srgb.png": {
+      "origin": "chart-Rec2020-v4.png converted to sRGB",
+      "licence": "made for these tests",
+      "producedBy": "scripts/visual-references.py icc, LittleCMS 2.19 through Pillow 13.0.0: Rec2020-v4.icc to LittleCMS's built-in sRGB, relative colorimetric",
+      "date": "2026-11-29"
+    },
+    "chart-Rec2020-v4.png": {
+      "origin": "chart.png tagged with Rec2020-v4.icc",
+      "licence": "made for these tests",
+      "producedBy": "scripts/visual-references.py icc, Pillow 13.0.0: the pixels of chart.png, the profile in iCCP",
+      "date": "2026-11-29"
+    },
+    "chart-sRGB-v2-micro-srgb.png": {
+      "origin": "chart-sRGB-v2-micro.png converted to sRGB",
+      "licence": "made for these tests",
+      "producedBy": "scripts/visual-references.py icc, LittleCMS 2.19 through Pillow 13.0.0: sRGB-v2-micro.icc to LittleCMS's built-in sRGB, relative colorimetric",
+      "date": "2026-11-29"
+    },
+    "chart-sRGB-v2-micro.png": {
+      "origin": "chart.png tagged with sRGB-v2-micro.icc",
+      "licence": "made for these tests",
+      "producedBy": "scripts/visual-references.py icc, Pillow 13.0.0: the pixels of chart.png, the profile in iCCP",
+      "date": "2026-11-29"
+    },
+    "chart.png": {
+      "origin": "made here: 256 colours, one 8 x 8 patch each (the 6 x 6 x 6 cube of 0, 51, ..., 255, then 40 greys)",
+      "licence": "made for these tests",
+      "producedBy": "scripts/visual-references.py icc, NumPy 2.5.5 and Pillow 13.0.0",
+      "date": "2026-11-29"
+    },
+    "sRGB-v2-micro.icc": {
+      "origin": "https://github.com/saucecontrol/Compact-ICC-Profiles, profiles/sRGB-v2-micro.icc at commit bdd84663061bc4ae95ca70decff54f581e27f702",
+      "licence": "CC0-1.0, as the repository states: \"Creative Commons Zero v1.0 Universal\" (LICENSE in the repository)",
+      "producedBy": "scripts/visual-references.py icc: copied byte for byte, SHA-256 0a8a33aea66a6f154a5642ebe168ef287e73265d9f7b51c42a45e6eedbacda7a",
+      "date": "2026-11-29"
+    }
+  }
+}

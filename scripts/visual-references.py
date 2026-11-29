@@ -8,6 +8,7 @@ recorded for them.
     python -I scripts/visual-references.py gif           # GIF files Pillow wrote, for the managed GIF decoder
     python -I scripts/visual-references.py tiff          # libtiff's test images and TIFF files made here, for the managed TIFF decoder
     python -I scripts/visual-references.py ccitt         # fax streams libtiff coded, for the core's CCITT decoder
+    python -I scripts/visual-references.py icc           # ICC profiles, and charts LittleCMS converted, for the colour engine
 
 Needs scikit-image, Pillow and NumPy (pip install scikit-image pillow, in a virtual environment: docs/TESTING.md,
 "Images and PDF pages, compared visually"); `metrics` also downloads the CIEDE2000 test data from scikit-image's
@@ -39,6 +40,7 @@ BMP = ROOT / 'Pragmatic.Imaging' / 'tests' / 'Pragmatic.Imaging.Tests' / 'Refere
 GIF = ROOT / 'Pragmatic.Imaging' / 'tests' / 'Pragmatic.Imaging.Tests' / 'References' / 'Gif'
 TIFF = ROOT / 'Pragmatic.Imaging' / 'tests' / 'Pragmatic.Imaging.Tests' / 'References' / 'Tiff'
 CCITT = ROOT / 'Pragmatic.Imaging' / 'tests' / 'Pragmatic.Imaging.Codecs.Tests' / 'References' / 'Ccitt'
+ICC = ROOT / 'Pragmatic.Imaging' / 'tests' / 'Pragmatic.Imaging.Tests' / 'References' / 'Icc'
 TODAY = datetime.date.today().isoformat()
 TOOLS = f'scikit-image {skimage.__version__}, Pillow {PIL.__version__}, NumPy {np.__version__}'
 SKIMAGE_DATA = Path(data.__file__).parent
@@ -762,8 +764,105 @@ def ccitt_files():
     write_manifest(CCITT, entries)
 
 
+# The ICC profiles of Clinton Ingram's Compact ICC Profiles (CC0-1.0), at one commit, each checked against its SHA-256.
+# Matrix/TRC profiles of the kinds the colour engine reads first: a pure gamma as 'curv' (v2) and as 'para' (v4), the
+# sRGB parametric curve (Display P3), ProPhoto, Rec. 2020, and a tabulated 'curv' with few points (sRGB-v2-micro).
+ICC_REPOSITORY = 'https://github.com/saucecontrol/Compact-ICC-Profiles'
+ICC_COMMIT = 'bdd84663061bc4ae95ca70decff54f581e27f702'
+ICC_LICENCE = 'CC0-1.0, as the repository states: "Creative Commons Zero v1.0 Universal" (LICENSE in the repository)'
+ICC_PROFILES = {
+    'AdobeCompat-v2.icc': '60fb2adecacf82132db0b1c09b303316f3bbd9e2823e7ba096d01627d12d57c9',
+    'AdobeCompat-v4.icc': '1e35b53d118eba6835a7bac06137ea87cd5ad6eee97b20a88b29ab6356b00e43',
+    'DisplayP3-v4.icc': 'cb51de38e482ee974c0c76b9689e16aad04bad16e226fed2f30c842d15ff3a3d',
+    'ProPhoto-v4.icc': '090daf740c136b4a63bf979d64f034b4a65aa5abbb04a0917729222afe2bb5c2',
+    'Rec2020-v4.icc': '135ebd418b668c0ca56a8dea6d262c4deccae8166e0ca8264b7d7f35863ccb4b',
+    'sRGB-v2-micro.icc': '0a8a33aea66a6f154a5642ebe168ef287e73265d9f7b51c42a45e6eedbacda7a',
+}
+# The profiles that also get a JPEG, for the APP2 path.
+ICC_JPEG = ['AdobeCompat-v4.icc', 'DisplayP3-v4.icc']
+ICC_PATCH = 8
+
+
+def icc_chart():
+    """A chart of 256 colours, one 8 x 8 patch each, on a 16 x 16 grid of patches: the 6 x 6 x 6 cube of 0, 51, ...,
+    255 per channel, then 40 greys. 8 x 8 keeps every patch on JPEG blocks of its own."""
+    levels = [0, 51, 102, 153, 204, 255]
+    colours = [(r, g, b) for r in levels for g in levels for b in levels]
+    colours += [(v, v, v) for v in np.linspace(0, 255, 40).round().astype(int)]
+    pixels = np.zeros((16 * ICC_PATCH, 16 * ICC_PATCH, 3), dtype=np.uint8)
+    for i, colour in enumerate(colours):
+        y, x = divmod(i, 16)
+        pixels[y * ICC_PATCH:(y + 1) * ICC_PATCH, x * ICC_PATCH:(x + 1) * ICC_PATCH] = colour
+    return Image.fromarray(pixels, 'RGB')
+
+
+def icc_files():
+    """The chart tagged with each profile, as PNG (iCCP) and, for two of them, as JPEG at quality 100, 4:4:4 (APP2);
+    and what LittleCMS makes of each, through Pillow's ImageCms: the pixels converted to its built-in sRGB with the
+    relative colorimetric intent. For a JPEG, LittleCMS converts the pixels Pillow decoded."""
+    import hashlib
+    import io
+    from PIL import ImageCms
+    ICC.mkdir(parents=True, exist_ok=True)
+    lcms = f'LittleCMS {ImageCms.core.littlecms_version} through Pillow {PIL.__version__}'
+    srgb = ImageCms.createProfile('sRGB')
+    intent = ImageCms.Intent.RELATIVE_COLORIMETRIC
+    entries = {}
+    chart = icc_chart()
+    chart.save(ICC / 'chart.png')
+    entries['chart.png'] = {
+        'origin': 'made here: 256 colours, one 8 x 8 patch each (the 6 x 6 x 6 cube of 0, 51, ..., 255, then 40 greys)',
+        'licence': 'made for these tests',
+        'producedBy': f'scripts/visual-references.py icc, NumPy {np.__version__} and Pillow {PIL.__version__}',
+        'date': TODAY,
+    }
+    for name, sha256 in ICC_PROFILES.items():
+        url = f'https://raw.githubusercontent.com/saucecontrol/Compact-ICC-Profiles/{ICC_COMMIT}/profiles/{name}'
+        with urllib.request.urlopen(url) as response:
+            profile = response.read()
+        if hashlib.sha256(profile).hexdigest() != sha256:
+            raise SystemExit(f'{url}: the SHA-256 is not the one recorded')
+        (ICC / name).write_bytes(profile)
+        entries[name] = {
+            'origin': f'{ICC_REPOSITORY}, profiles/{name} at commit {ICC_COMMIT}', 'licence': ICC_LICENCE,
+            'producedBy': f'scripts/visual-references.py icc: copied byte for byte, SHA-256 {sha256}', 'date': TODAY,
+        }
+
+        stem = Path(name).stem
+        source = ImageCms.ImageCmsProfile(io.BytesIO(profile))
+        chart.save(ICC / f'chart-{stem}.png', icc_profile=profile)
+        entries[f'chart-{stem}.png'] = {
+            'origin': f'chart.png tagged with {name}', 'licence': 'made for these tests',
+            'producedBy': f'scripts/visual-references.py icc, Pillow {PIL.__version__}: the pixels of chart.png, the profile in iCCP',
+            'date': TODAY,
+        }
+        ImageCms.profileToProfile(chart, source, srgb, renderingIntent=intent, outputMode='RGB').save(ICC / f'chart-{stem}-srgb.png')
+        entries[f'chart-{stem}-srgb.png'] = {
+            'origin': f'chart-{stem}.png converted to sRGB', 'licence': 'made for these tests',
+            'producedBy': f'scripts/visual-references.py icc, {lcms}: {name} to LittleCMS\'s built-in sRGB, relative colorimetric',
+            'date': TODAY,
+        }
+
+        if name in ICC_JPEG:
+            chart.save(ICC / f'chart-{stem}.jpg', quality=100, subsampling=0, icc_profile=profile)
+            entries[f'chart-{stem}.jpg'] = {
+                'origin': f'chart.png tagged with {name}', 'licence': 'made for these tests',
+                'producedBy': f'scripts/visual-references.py icc, Pillow {PIL.__version__} (libjpeg {features.version("jpg")}): '
+                              'quality 100, 4:4:4, the profile in APP2',
+                'date': TODAY,
+            }
+            decoded = Image.open(ICC / f'chart-{stem}.jpg').convert('RGB')
+            ImageCms.profileToProfile(decoded, source, srgb, renderingIntent=intent, outputMode='RGB').save(ICC / f'chart-{stem}-jpeg-srgb.png')
+            entries[f'chart-{stem}-jpeg-srgb.png'] = {
+                'origin': f'chart-{stem}.jpg as Pillow decodes it, converted to sRGB', 'licence': 'made for these tests',
+                'producedBy': f'scripts/visual-references.py icc, {lcms}: {name} to LittleCMS\'s built-in sRGB, relative colorimetric',
+                'date': TODAY,
+            }
+    write_manifest(ICC, entries)
+
+
 COMMANDS = {'photographs': photographs, 'metrics': metric_fixtures, 'webp': webp_files, 'bmp': bmp_files, 'gif': gif_files,
-            'ccitt': ccitt_files,
+            'ccitt': ccitt_files, 'icc': icc_files,
             'tiff': tiff_files}
 
 if __name__ == '__main__':

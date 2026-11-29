@@ -403,6 +403,7 @@ python -m venv artifacts/visual-venv      # once, under the ignored artifacts/
 artifacts/visual-venv/Scripts/python -m pip install scikit-image pillow   # bin/ instead of Scripts/ on Linux
 artifacts/visual-venv/Scripts/python -I scripts/visual-references.py photographs   # Pragmatic.Imaging.Tests/References/Photographs
 artifacts/visual-venv/Scripts/python -I scripts/visual-references.py metrics       # shared/VisualTesting.Tests/References
+artifacts/visual-venv/Scripts/python -I scripts/visual-references.py icc           # Pragmatic.Imaging.Tests/References/Icc: LittleCMS's conversions
 ```
 
 The script writes the files and their manifest entries together. No test runs it: a regenerated reference is a
