@@ -108,6 +108,81 @@ public class TheColourEngineReadsAndConvertsProfilesTests
         profile.MatrixShaper.Should().NotBeNull();
     }
 
+    [Fact]
+    public void A_grey_profile_is_read_with_its_tone_curve()
+    {
+        var profile = Profile("Grey-g18.icc");
+
+        profile.ColorSpace.Should().Be("GRAY");
+        profile.GrayTrc.Should().NotBeNull();
+        profile.MatrixShaper.Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData(PixelFormat.Rgba16)]
+    [InlineData(PixelFormat.RgbaFloat)]
+    [InlineData(PixelFormat.Gray16)]
+    public void A_deep_buffer_with_a_grey_profile_converts_to_what_the_8_bit_path_gives(PixelFormat format)
+    {
+        var profile = Profile("Grey-g18.icc");
+        using var narrow = new PixelBuffer(256, 1);
+        for (var v = 0; v < 256; v++)
+            narrow.Pixels.Slice(v * 4, 4).Fill((byte)v);
+        using var deep = format == PixelFormat.Gray16 ? Grey16(narrow) : Widen(narrow, format);
+
+        SrgbConversion.Convert(narrow, profile).Should().BeTrue();
+        SrgbConversion.Convert(deep, profile).Should().BeTrue();
+
+        for (var v = 0; v < 256; v++)
+        {
+            var expected = narrow.Pixels[v * 4];
+            var actual = Level(deep, v);
+            Math.Abs(actual - expected).Should().BeLessThanOrEqualTo(1, $"{format}: level {v} gives {actual}, the 8-bit path {expected}");
+        }
+    }
+
+    [Fact]
+    public void A_grey_profile_leaves_alpha_alone()
+    {
+        using var image = new PixelBuffer(1, 1);
+        image.Pixels.Fill(100);
+
+        SrgbConversion.Convert(image, Profile("Grey-g18.icc")).Should().BeTrue();
+
+        image.Pixels[3].Should().Be(100);
+        image.Pixels[0].Should().NotBe(100);
+    }
+
+    [Fact]
+    public void A_grey_profile_is_converted_even_when_profiles_are_kept()
+    {
+        var options = new ImagingOptions { ColorProfile = ColorProfileHandling.Keep };
+        using var kept = ImagePipeline.Load(File.ReadAllBytes(Path.Combine(Files, "grey-Grey-g18.png")), options);
+        using var converted = ImagePipeline.Load(File.ReadAllBytes(Path.Combine(Files, "grey-Grey-g18.png")));
+
+        var png = kept.Encode(ImageFormat.Png);
+
+        EmbeddedProfiles.FromPng(png).Should().BeNull("a grey profile cannot ride on the RGB PNG the pipeline writes");
+        png.Should().Equal(converted.Encode(ImageFormat.Png));
+    }
+
+    private static PixelBuffer Grey16(PixelBuffer rgba)
+    {
+        var grey = new PixelBuffer(rgba.Width, rgba.Height, PixelFormat.Gray16);
+        var samples = MemoryMarshal.Cast<byte, ushort>(grey.Pixels);
+        for (var i = 0; i < samples.Length; i++)
+            samples[i] = (ushort)(rgba.Pixels[i * 4] * 257);
+        return grey;
+    }
+
+    // The level of pixel v of a deep buffer, on the 8-bit scale.
+    private static int Level(PixelBuffer deep, int v) => deep.Format switch
+    {
+        PixelFormat.RgbaFloat => (int)Math.Round(MemoryMarshal.Cast<byte, float>(deep.Pixels)[v * 4] * 255),
+        PixelFormat.Gray16 => (int)Math.Round(MemoryMarshal.Cast<byte, ushort>(deep.Pixels)[v] / 257.0),
+        _ => (int)Math.Round(MemoryMarshal.Cast<byte, ushort>(deep.Pixels)[v * 4] / 257.0),
+    };
+
     private static PixelBuffer Chart() => PngDecoder.Decode(File.ReadAllBytes(Path.Combine(Files, "chart.png")));
 
     private static PixelBuffer Widen(PixelBuffer rgba, PixelFormat format)

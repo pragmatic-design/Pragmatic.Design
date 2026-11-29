@@ -25,7 +25,7 @@ Pragmatic.Imaging takes a different shape: a small, purposeful API over its own 
 - **Native library, for the rest**: AVIF is decoded and encoded by the Rust library, as is a JPEG the managed decoder does not handle (CMYK, 12-bit, arithmetic-coded, lossless). Nothing else reaches it.
 - **Controlled native memory**: decoded pixels live in a `PixelBuffer`, native memory from a pool the garbage collector does not move or count, whichever engine decoded them.
 - **The file's own depth**: a 16-bit PNG or TIFF stays 16-bit (a float TIFF stays float) through every operation, and PNG and TIFF write it back at 16 bits; the 8-bit formats narrow it at the encode. Files of 8 bits or fewer are 8-bit RGBA throughout.
-- **Colour profiles**: a JPEG or PNG with an embedded matrix/TRC ICC profile (Adobe RGB, Display P3, ProPhoto, Rec. 2020) loads as sRGB, relative colorimetric, within ΔE2000 1 of LittleCMS; a profile that is sRGB changes nothing. LUT-based, CMYK and grey profiles leave the pixels as stored for now. With `ImagingOptions.ColorProfile = ColorProfileHandling.Keep` an RGB profile stays with the pixels and is written back on a JPEG or PNG encode.
+- **Colour profiles**: a JPEG or PNG with an embedded matrix/TRC ICC profile (Adobe RGB, Display P3, ProPhoto, Rec. 2020) loads as sRGB, relative colorimetric, within ΔE2000 1 of LittleCMS; a profile that is sRGB changes nothing. A grey profile converts a grey PNG or JPEG through its tone curve, also within ΔE2000 1 of LittleCMS. LUT-based and CMYK profiles leave the pixels as stored for now. With `ImagingOptions.ColorProfile = ColorProfileHandling.Keep` an RGB profile stays with the pixels and is written back on a JPEG or PNG encode.
 
 ```
     ┌──────────────────────────────────────────────────┐
