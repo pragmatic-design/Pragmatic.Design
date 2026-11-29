@@ -38,6 +38,13 @@ public class AnEmbeddedColourProfileConvertsToSrgbTests
         AssertMatches($"chart-{profile}.jpg", $"chart-{profile}-jpeg-srgb.png");
 
     [Theory]
+    [InlineData("Lut-mft2-XYZ-v2")] // lut16Type, XYZ connection space
+    [InlineData("Lut-mft1-Lab-v2")] // lut8Type, Lab
+    [InlineData("Lut-mAB-Lab-v4")] // lutAtoBType: A curves, a CLUT, B curves, Lab in the version 4 encoding
+    public void A_png_with_a_lut_profile_loads_as_the_colours_littlecms_gives(string profile) =>
+        AssertMatches($"chart-{profile}.png", $"chart-{profile}-srgb.png");
+
+    [Theory]
     [InlineData("Grey-g18")] // a gamma of 1.8, written by the reference script: the levels move
     [InlineData("sGrey-v4")] // sRGB's curve: next to nothing moves
     public void A_grey_png_with_a_grey_profile_loads_as_the_levels_littlecms_gives(string profile) =>

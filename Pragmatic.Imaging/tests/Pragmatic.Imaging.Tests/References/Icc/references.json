@@ -25,6 +25,24 @@
       "producedBy": "scripts/visual-references.py icc: icc_grey_profile, the bytes written by hand to ICC.1",
       "date": "2026-11-29"
     },
+    "Lut-mAB-Lab-v4.icc": {
+      "origin": "made here: Adobe RGB colorants (D50) and a gamma of 2.2 sampled into an A2B0 (mAB, Lab connection space, a 17-point grid)",
+      "licence": "made for these tests",
+      "producedBy": "scripts/visual-references.py icc: icc_lut_profile, the bytes written by hand to ICC.1",
+      "date": "2026-11-29"
+    },
+    "Lut-mft1-Lab-v2.icc": {
+      "origin": "made here: Adobe RGB colorants (D50) and a gamma of 2.2 sampled into an A2B0 (mft1, Lab connection space, a 17-point grid)",
+      "licence": "made for these tests",
+      "producedBy": "scripts/visual-references.py icc: icc_lut_profile, the bytes written by hand to ICC.1",
+      "date": "2026-11-29"
+    },
+    "Lut-mft2-XYZ-v2.icc": {
+      "origin": "made here: Adobe RGB colorants (D50) and a gamma of 2.2 sampled into an A2B0 (mft2, XYZ connection space, a 17-point grid)",
+      "licence": "made for these tests",
+      "producedBy": "scripts/visual-references.py icc: icc_lut_profile, the bytes written by hand to ICC.1",
+      "date": "2026-11-29"
+    },
     "ProPhoto-v4.icc": {
       "origin": "https://github.com/saucecontrol/Compact-ICC-Profiles, profiles/ProPhoto-v4.icc at commit bdd84663061bc4ae95ca70decff54f581e27f702",
       "licence": "CC0-1.0, as the repository states: \"Creative Commons Zero v1.0 Universal\" (LICENSE in the repository)",
@@ -93,6 +111,42 @@
     },
     "chart-DisplayP3-v4.png": {
       "origin": "chart.png tagged with DisplayP3-v4.icc",
+      "licence": "made for these tests",
+      "producedBy": "scripts/visual-references.py icc, Pillow 13.0.0: the pixels of chart.png, the profile in iCCP",
+      "date": "2026-11-29"
+    },
+    "chart-Lut-mAB-Lab-v4-srgb.png": {
+      "origin": "chart-Lut-mAB-Lab-v4.png converted to sRGB",
+      "licence": "made for these tests",
+      "producedBy": "scripts/visual-references.py icc, LittleCMS 2.19 through Pillow 13.0.0: Lut-mAB-Lab-v4.icc to LittleCMS's built-in sRGB, relative colorimetric",
+      "date": "2026-11-29"
+    },
+    "chart-Lut-mAB-Lab-v4.png": {
+      "origin": "chart.png tagged with Lut-mAB-Lab-v4.icc",
+      "licence": "made for these tests",
+      "producedBy": "scripts/visual-references.py icc, Pillow 13.0.0: the pixels of chart.png, the profile in iCCP",
+      "date": "2026-11-29"
+    },
+    "chart-Lut-mft1-Lab-v2-srgb.png": {
+      "origin": "chart-Lut-mft1-Lab-v2.png converted to sRGB",
+      "licence": "made for these tests",
+      "producedBy": "scripts/visual-references.py icc, LittleCMS 2.19 through Pillow 13.0.0: Lut-mft1-Lab-v2.icc to LittleCMS's built-in sRGB, relative colorimetric",
+      "date": "2026-11-29"
+    },
+    "chart-Lut-mft1-Lab-v2.png": {
+      "origin": "chart.png tagged with Lut-mft1-Lab-v2.icc",
+      "licence": "made for these tests",
+      "producedBy": "scripts/visual-references.py icc, Pillow 13.0.0: the pixels of chart.png, the profile in iCCP",
+      "date": "2026-11-29"
+    },
+    "chart-Lut-mft2-XYZ-v2-srgb.png": {
+      "origin": "chart-Lut-mft2-XYZ-v2.png converted to sRGB",
+      "licence": "made for these tests",
+      "producedBy": "scripts/visual-references.py icc, LittleCMS 2.19 through Pillow 13.0.0: Lut-mft2-XYZ-v2.icc to LittleCMS's built-in sRGB, relative colorimetric",
+      "date": "2026-11-29"
+    },
+    "chart-Lut-mft2-XYZ-v2.png": {
+      "origin": "chart.png tagged with Lut-mft2-XYZ-v2.icc",
       "licence": "made for these tests",
       "producedBy": "scripts/visual-references.py icc, Pillow 13.0.0: the pixels of chart.png, the profile in iCCP",
       "date": "2026-11-29"

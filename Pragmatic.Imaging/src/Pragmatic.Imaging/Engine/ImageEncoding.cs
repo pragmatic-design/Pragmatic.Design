@@ -157,11 +157,12 @@ internal static class ImageEncoding
 
     /// <summary>
     ///     A copy of <paramref name="image" /> converted from <paramref name="profile" /> to sRGB, for a format that cannot
-    ///     carry the profile; null when the profile has no conversion here (LUT-based) and the pixels go as stored.
+    ///     carry the profile; null when the profile has no conversion here (neither a table nor a matrix/TRC model) and the
+    ///     pixels go as stored.
     /// </summary>
     private static PixelBuffer? InSrgb(PixelBuffer image, IccProfile profile)
     {
-        if (profile.MatrixShaper is null)
+        if (profile.MatrixShaper is null && !profile.HasLookupTable)
             return null;
         var copy = new PixelBuffer(image.Width, image.Height, image.Format);
         image.Pixels.CopyTo(copy.Pixels);

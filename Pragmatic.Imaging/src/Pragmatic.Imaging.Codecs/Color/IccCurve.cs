@@ -20,6 +20,9 @@ public sealed class IccCurve
 
     public static IccCurve Identity { get; } = new([], [1f], 0);
 
+    /// <summary>Whether the curve is a sampled table, which LittleCMS evaluates on 16-bit words.</summary>
+    internal bool IsSampled => _function < 0;
+
     public static IccCurve Gamma(float gamma) => new([], [gamma], 0);
 
     /// <summary>A sampled curve: <paramref name="samples" /> at equal steps from 0 to 1, each 0 to 1.</summary>

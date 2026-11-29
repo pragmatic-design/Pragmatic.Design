@@ -166,6 +166,52 @@ public class TheColourEngineReadsAndConvertsProfilesTests
         png.Should().Equal(converted.Encode(ImageFormat.Png));
     }
 
+    [Fact]
+    public void A_lut_profile_is_read_with_its_table()
+    {
+        foreach (var name in new[] { "Lut-mft2-XYZ-v2.icc", "Lut-mft1-Lab-v2.icc", "Lut-mAB-Lab-v4.icc" })
+        {
+            var profile = Profile(name);
+            profile.HasLookupTable.Should().BeTrue(name);
+            profile.MatrixShaper.Should().BeNull(name);
+        }
+
+        Profile("AdobeCompat-v4.icc").HasLookupTable.Should().BeFalse();
+    }
+
+    // Greys only: they are inside sRGB, where the float path's exact stages and the 8 and 16-bit paths' 33-point grid
+    // agree; on colours out of sRGB's gamut the grid, LittleCMS's as much as this engine's, can be several levels off.
+    [Theory]
+    [InlineData(PixelFormat.Rgba16)]
+    [InlineData(PixelFormat.RgbaFloat)]
+    public void A_deep_buffer_with_a_lut_profile_converts_to_what_the_8_bit_path_gives(PixelFormat format)
+    {
+        var profile = Profile("Lut-mAB-Lab-v4.icc");
+        using var narrow = new PixelBuffer(256, 1);
+        for (var v = 0; v < 256; v++)
+        {
+            narrow.Pixels.Slice(v * 4, 3).Fill((byte)v);
+            narrow.Pixels[v * 4 + 3] = 255;
+        }
+
+        using var deep = Widen(narrow, format);
+
+        SrgbConversion.Convert(narrow, profile).Should().BeTrue();
+        SrgbConversion.Convert(deep, profile).Should().BeTrue();
+
+        for (var v = 0; v < 256; v++)
+        {
+            for (var c = 0; c < 3; c++)
+            {
+                var expected = narrow.Pixels[v * 4 + c];
+                var actual = format == PixelFormat.RgbaFloat
+                    ? (int)Math.Round(MemoryMarshal.Cast<byte, float>(deep.Pixels)[v * 4 + c] * 255)
+                    : (int)Math.Round(MemoryMarshal.Cast<byte, ushort>(deep.Pixels)[v * 4 + c] / 257.0);
+                Math.Abs(actual - expected).Should().BeLessThanOrEqualTo(1, $"{format}: grey {v}, channel {c} gives {actual}, the 8-bit path {expected}");
+            }
+        }
+    }
+
     private static PixelBuffer Grey16(PixelBuffer rgba)
     {
         var grey = new PixelBuffer(rgba.Width, rgba.Height, PixelFormat.Gray16);
