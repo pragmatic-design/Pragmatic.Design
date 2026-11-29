@@ -149,6 +149,18 @@ A `PixelBuffer` has a `PixelFormat`: `Rgba8` (the default), `Rgba16`, `RgbaFloat
 So a 16-bit PNG cropped and saved as PNG comes out with every sample it had.
 `PixelConversion.ToRgba8` and `ToRgba16` convert a buffer when code of your own needs one layout.
 
+### Colour profiles
+
+A JPEG or PNG with an embedded ICC profile (`APP2 ICC_PROFILE`, `iCCP`) loads as sRGB: a photograph in Adobe RGB,
+Display P3, ProPhoto or Rec. 2020 shows the colours its profile describes, not its raw numbers read as sRGB. The
+conversion is the relative colorimetric one, matched against LittleCMS within ΔE2000 1. A profile that is sRGB in
+all but name changes nothing and costs nothing. A broken profile is ignored, and the image reads as sRGB.
+
+Today that covers the matrix/TRC profiles, which is what RGB photographs carry. A LUT-based profile, a CMYK one or a
+grey one leaves the pixels as stored, as before. Those profiles, CMYK and YCCK JPEGs, the four rendering intents,
+keeping the profile instead of converting, and writing it on encode follow in #984. `IccProfile`,
+`EmbeddedProfiles` and `SrgbConversion` in `Pragmatic.Imaging.Codecs.Color` are the engine.
+
 Important public entrypoints:
 
 - `ImagePipeline`
