@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The imaging libraries an application would otherwise use, timed on Pragmatic.Imaging.Benchmarks' workload
+       (#990). Not in scripts/benchmarks.mjs' SUITES: no pull request runs it and the allocation ratchet never reads
+       it. The imaging-comparison workflow runs it on the runner, by hand, and the report is committed under
+       benchmarks/reports. -->
+  <PropertyGroup>
+    <!-- BenchmarkDotNet requires instance methods. -->
+    <NoWarn>$(NoWarn);CA1822</NoWarn>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The workload and the managed pipeline, as the regular benchmarks run them. -->
+    <ProjectReference Include="..\Pragmatic.Imaging.Benchmarks\Pragmatic.Imaging.Benchmarks.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Magick.NET-Q8-AnyCPU" />
+    <PackageReference Include="NetVips" />
+    <PackageReference Include="NetVips.Native.linux-x64" />
+    <PackageReference Include="NetVips.Native.win-x64" />
+    <PackageReference Include="SkiaSharp" />
+    <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" />
+  </ItemGroup>
+
+  <!-- The SSIM of the report: the visual tests' metric, not one of the libraries under measure. -->
+  <ItemGroup>
+    <Compile Include="$(PragmaticRoot)shared\VisualTesting\Ssim.cs" Link="Shared\VisualTesting\Ssim.cs" />
+    <Compile Include="$(PragmaticRoot)shared\VisualTesting\RgbaImage.cs" Link="Shared\VisualTesting\RgbaImage.cs" />
+  </ItemGroup>
+
+</Project>

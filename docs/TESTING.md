@@ -308,6 +308,18 @@ that measures nothing fails the run, named in the report: BenchmarkDotNet skips 
 `[GlobalSetup]` throws and still exits 0, and a class that never ran has no baseline entry to go
 missing from (#183).
 
+**The comparison with other imaging libraries runs on its own** (#990).
+`Pragmatic.Imaging.Comparison.Benchmarks` times Pragmatic.Imaging, SkiaSharp, Magick.NET and NetVips on the stages
+of `UploadPathBenchmarks`, each library through its own fastest path and on one thread. It is not in `SUITES`, so no
+pull request runs it and the allocation ratchet never reads another library's allocations.
+`.github/workflows/imaging-comparison.yml` runs it by hand on the runner:
+1. Every library's every stage runs once and its output is checked: the sizes, a PNG round trip identical to the
+   source, JPEGs an independent decoder reads. A wrong output stops the run before anything is timed.
+2. BenchmarkDotNet times all the libraries in the same run, and the job summary shows the tables.
+
+The report, with its date, goes under `Pragmatic.Imaging/benchmarks/reports/`; it is never a baseline.
+`scripts/comparison-libraries.mjs` fails the gate if a shipped package depends on one of these libraries.
+
 ## Fuzzing
 
 The parsers that read untrusted input (`docs/security/untrusted-input.md`) are fuzzed two ways (#158):

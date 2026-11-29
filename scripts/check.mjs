@@ -77,6 +77,7 @@ import { supplyChain } from './supply-chain.mjs';
 import { nativeNameMismatch, packageId, packagesWrittenSince, packedSince } from './lib/packed-packages.mjs';
 import { zipEntries } from './package-markdown-links.mjs';
 import { REQUIRED_TARGETS, targetProblems } from './package-targets.mjs';
+import { comparisonDependencies, nuspecOf } from './comparison-libraries.mjs';
 import { skillCoverage, BUDGET as SKILL_BUDGET } from './skill-coverage.mjs';
 import { silentDrops, BUDGET as SILENT_BUDGET } from './silent-drops.mjs';
 import { hostProvidedContracts, BUDGET as CONTRACTS_BUDGET } from './host-provided-contracts.mjs';
@@ -609,7 +610,7 @@ let lastBuildStartedAt = 0;
  * rather than passes, because then this measures nothing.
  */
 function onlyPragmaticPackagesArePacked() {
-  process.stdout.write('  the build packs only Pragmatic packages, natives loadable by name … ');
+  process.stdout.write('  the build packs only Pragmatic packages, natives loadable by name, no comparison library … ');
   const test = 'scripts/packed-packages.test.mjs';
   if (existsSync(test)) {
     const self = spawnSync(process.execPath, ['--test', test], { encoding: 'utf8' });
@@ -651,6 +652,16 @@ function onlyPragmaticPackagesArePacked() {
     console.log(bad(`FAIL — ${narrowed.length} package(s) miss a target of ${REQUIRED_TARGETS.join(', ')}`));
     for (const line of narrowed) console.log(`    ${line}`);
     console.log('    Directory.Build.props gives every package under Pragmatic.* both: a project-level <TargetFramework> narrows it.');
+    return false;
+  }
+
+  // The libraries the benchmarks compare against stay in the benchmark projects (#990).
+  const comparison = comparisonDependencies(new Map(packagesWrittenSince('artifacts/build/package', lastBuildStartedAt)
+    .map((file) => [basename(file), nuspecOf(readFileSync(file))])));
+  if (comparison.length > 0) {
+    console.log(bad(`FAIL — ${comparison.length} dependency(ies) of a shipped package on a library the benchmarks compare against`));
+    for (const line of comparison) console.log(`    ${line}`);
+    console.log('    Comparison libraries belong to benchmark projects only: scripts/comparison-libraries.mjs lists them.');
     return false;
   }
   console.log(`${ok('ok')} ${dim(`(${ids.length} packages)`)}`);
@@ -2873,6 +2884,7 @@ function sourceChecks() {
     && nodeTestCases('scripts/build-warnings.test.mjs', 'a build warning counts once, whatever the target')
     && nodeTestCases('scripts/test-counts.test.mjs', 'every target of a test project is counted')
     && nodeTestCases('scripts/package-targets.test.mjs', 'the package-targets check refuses a package on one target')
+    && nodeTestCases('scripts/comparison-libraries.test.mjs', 'no shipped package depends on a comparison library')
     && contractsRatchetReadsWhatItClaims()
     && suiteRunnerOverlaps()
     && silentDropRuleHolds()

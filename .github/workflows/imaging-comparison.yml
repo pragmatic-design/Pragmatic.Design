@@ -1,0 +1,87 @@
+name: Imaging comparison
+
+# Pragmatic.Imaging against the libraries an application would otherwise use (#990): SkiaSharp, Magick.NET and
+# NetVips, on the workload of Pragmatic.Imaging.Benchmarks, all in one run on one runner. Run by hand when a report
+# is wanted; the report is committed under Pragmatic.Imaging/benchmarks/reports with its date, never compared with a
+# stored history and never failing anything but a wrong output.
+#
+# The project is not in scripts/benchmarks.mjs' SUITES: no pull request runs it, and the allocation ratchet never
+# reads the comparison libraries.
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: imaging-comparison
+  cancel-in-progress: false
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: true
+
+permissions:
+  contents: read
+
+jobs:
+  comparison:
+    name: Imaging libraries compared
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    permissions:
+      contents: read
+      actions: read     # the native libraries, from the runs that built them
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+          # The benchmarks target net10.0: the 10 runtime runs them, the SDK global.json names builds them.
+          dotnet-version: '10.0.404'
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+
+      # Pragmatic.Imaging still ships its native library for AVIF; the comparison does not call it, but the module
+      # it builds against expects the file in place, as in the benchmark workflow.
+      - name: Native libraries
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/fetch-native.mjs --rid linux-x64
+
+      # Every library's every stage once, its output checked; the sizes and the quality go to the report. A wrong
+      # output stops the run here, before anything is timed.
+      - name: Verify the outputs
+        run: >
+          dotnet run -c Release
+          --project Pragmatic.Imaging/benchmarks/Pragmatic.Imaging.Comparison.Benchmarks/Pragmatic.Imaging.Comparison.Benchmarks.csproj
+          -- verify results/quality.md
+
+      - name: Time every library
+        run: >
+          dotnet run -c Release
+          --project Pragmatic.Imaging/benchmarks/Pragmatic.Imaging.Comparison.Benchmarks/Pragmatic.Imaging.Comparison.Benchmarks.csproj
+          -- --filter "*" --exporters json github --artifacts results/bdn
+
+      - name: Summary
+        run: |
+          {
+            echo "## Sizes and quality"
+            cat results/quality.md
+            echo
+            for report in results/bdn/results/*-report-github.md; do cat "$report"; echo; done
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: imaging-comparison
+          path: results/
+          if-no-files-found: error

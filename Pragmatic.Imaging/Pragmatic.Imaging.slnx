@@ -20,5 +20,6 @@
   </Folder>
   <Folder Name="/benchmarks/">
     <Project Path="benchmarks/Pragmatic.Imaging.Benchmarks/Pragmatic.Imaging.Benchmarks.csproj" />
+    <Project Path="benchmarks/Pragmatic.Imaging.Comparison.Benchmarks/Pragmatic.Imaging.Comparison.Benchmarks.csproj" />
   </Folder>
 </Solution>
