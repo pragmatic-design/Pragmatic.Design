@@ -1,4 +1,5 @@
 using Pragmatic.Imaging.Codecs;
+using Pragmatic.Imaging.Codecs.Color;
 using Pragmatic.Imaging.Codecs.Transforms;
 using Pragmatic.Imaging.Engine;
 
@@ -25,7 +26,14 @@ public sealed partial class ImagePipeline : IDisposable, IAsyncDisposable
     private PixelBuffer _image;
     private bool _disposed;
 
-    private ImagePipeline(PixelBuffer image) => _image = image;
+    // The profile the pixels are in, kept by ColorProfileHandling.Keep; null when they are sRGB.
+    private readonly IccProfile? _profile;
+
+    private ImagePipeline(PixelBuffer image, IccProfile? profile = null)
+    {
+        _image = image;
+        _profile = profile;
+    }
 
     /// <summary>Current image width.</summary>
     public uint Width { get { ThrowIfDisposed(); return (uint)_image.Width; } }
@@ -171,7 +179,7 @@ public sealed partial class ImagePipeline : IDisposable, IAsyncDisposable
     public byte[] Encode(ImageFormat format = ImageFormat.Png, byte quality = 90)
     {
         ThrowIfDisposed();
-        return ImageEncoding.Encode(_image, format, quality);
+        return ImageEncoding.Encode(_image, format, quality, _profile);
     }
 
     /// <summary>Encode and write to a stream.</summary>
@@ -180,7 +188,7 @@ public sealed partial class ImagePipeline : IDisposable, IAsyncDisposable
     {
         ArgumentNullException.ThrowIfNull(output);
         ThrowIfDisposed();
-        ImageEncoding.Encode(_image, format, quality, output);
+        ImageEncoding.Encode(_image, format, quality, output, _profile);
     }
 
     /// <summary>Encode the current image as WebP, lossless or lossy.</summary>
@@ -190,7 +198,7 @@ public sealed partial class ImagePipeline : IDisposable, IAsyncDisposable
     public byte[] EncodeWebP(WebPEncoding encoding, byte quality = 75)
     {
         ThrowIfDisposed();
-        return ImageEncoding.EncodeWebP(_image, encoding, quality);
+        return ImageEncoding.EncodeWebP(_image, encoding, quality, _profile);
     }
 
     /// <summary>Encode the current image as WebP, lossless or lossy, and write it to a stream.</summary>
@@ -202,7 +210,7 @@ public sealed partial class ImagePipeline : IDisposable, IAsyncDisposable
     {
         ArgumentNullException.ThrowIfNull(output);
         ThrowIfDisposed();
-        ImageEncoding.EncodeWebP(_image, encoding, quality, output);
+        ImageEncoding.EncodeWebP(_image, encoding, quality, output, _profile);
     }
 
     /// <summary>Encode asynchronously.</summary>

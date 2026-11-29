@@ -24,6 +24,13 @@ public sealed record ImagingOptions
     /// </summary>
     public IReadOnlyCollection<ImageFormat>? AllowedFormats { get; init; }
 
+    /// <summary>
+    /// What a load does with a JPEG's or PNG's embedded ICC profile. <see cref="ColorProfileHandling.ConvertToSrgb"/>
+    /// (default) converts the pixels and drops the profile; <see cref="ColorProfileHandling.Keep"/> keeps both, and
+    /// writes the profile back on a JPEG or PNG encode.
+    /// </summary>
+    public ColorProfileHandling ColorProfile { get; init; } = ColorProfileHandling.ConvertToSrgb;
+
     /// <summary>Default options with safe limits.</summary>
     public static ImagingOptions Default { get; } = new();
 

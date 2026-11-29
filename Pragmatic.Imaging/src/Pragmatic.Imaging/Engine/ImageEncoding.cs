@@ -1,6 +1,7 @@
 using System.IO.Compression;
 using Pragmatic.Imaging.Codecs;
 using Pragmatic.Imaging.Codecs.Bmp;
+using Pragmatic.Imaging.Codecs.Color;
 using Pragmatic.Imaging.Codecs.Gif;
 using Pragmatic.Imaging.Codecs.Tiff;
 using Pragmatic.Imaging.Codecs.Jpeg;
@@ -45,15 +46,38 @@ internal static class ImageEncoding
     }
 
     /// <summary>Writes <paramref name="image" /> to <paramref name="output" />. <paramref name="quality" /> is JPEG's, 1 to 100.</summary>
-    public static void Encode(PixelBuffer image, ImageFormat format, byte quality, Stream output)
+    /// <param name="image">The pixels.</param>
+    /// <param name="format">The format to write.</param>
+    /// <param name="quality">JPEG's, 1 to 100.</param>
+    /// <param name="output">Where the file goes.</param>
+    /// <param name="profile">
+    ///     The profile the pixels are in, or null for sRGB. A JPEG or PNG carries it; any other format is written from a copy
+    ///     converted to sRGB.
+    /// </param>
+    public static void Encode(PixelBuffer image, ImageFormat format, byte quality, Stream output, IccProfile? profile = null)
     {
+        if (profile is not null && format is not (ImageFormat.Png or ImageFormat.Jpeg))
+        {
+            using var srgb = InSrgb(image, profile);
+            Encode(srgb ?? image, format, quality, output);
+            return;
+        }
+
         switch (format)
         {
-            case ImageFormat.Png:
+            case ImageFormat.Png when profile is null:
                 PngEncoder.Write(image, output, PngCompression);
                 return;
-            case ImageFormat.Jpeg:
+            case ImageFormat.Png:
+                // A profile the encoder cannot carry (the wrong colour space) is refused like an image too large.
+                Sized(() => PngEncoder.Write(image, output, PngCompression, profile));
+                return;
+            case ImageFormat.Jpeg when profile is null:
                 JpegEncoder.Write(image, output, quality);
+                return;
+            case ImageFormat.Jpeg:
+                // A profile over 255 segments is refused like an image too large.
+                Sized(() => JpegEncoder.Write(image, output, quality, profile: profile));
                 return;
             case ImageFormat.WebP:
                 // Lossless whatever the quality, as it always was; lossy is an explicit opt-in (#853).
@@ -78,15 +102,23 @@ internal static class ImageEncoding
     }
 
     /// <summary>The WebP file of <paramref name="image" />, lossless or, at <paramref name="quality" />, lossy.</summary>
-    public static byte[] EncodeWebP(PixelBuffer image, WebPEncoding encoding, byte quality) => encoding switch
+    /// <remarks>Pixels in a <paramref name="profile" /> are written from a copy converted to sRGB: this encoder writes no <c>ICCP</c> chunk.</remarks>
+    public static byte[] EncodeWebP(PixelBuffer image, WebPEncoding encoding, byte quality, IccProfile? profile = null)
     {
-        WebPEncoding.Lossless => WebPEncoder.EncodeLossless(image),
-        WebPEncoding.Lossy => WebPEncoder.EncodeLossy(image, quality),
-        _ => throw new ArgumentOutOfRangeException(nameof(encoding), encoding, "Not a WebP encoding."),
-    };
+        using var srgb = profile is null ? null : InSrgb(image, profile);
+        image = srgb ?? image;
+        return encoding switch
+        {
+            WebPEncoding.Lossless => WebPEncoder.EncodeLossless(image),
+            WebPEncoding.Lossy => WebPEncoder.EncodeLossy(image, quality),
+            _ => throw new ArgumentOutOfRangeException(nameof(encoding), encoding, "Not a WebP encoding."),
+        };
+    }
 
-    public static void EncodeWebP(PixelBuffer image, WebPEncoding encoding, byte quality, Stream output)
+    public static void EncodeWebP(PixelBuffer image, WebPEncoding encoding, byte quality, Stream output, IccProfile? profile = null)
     {
+        using var srgb = profile is null ? null : InSrgb(image, profile);
+        image = srgb ?? image;
         switch (encoding)
         {
             case WebPEncoding.Lossless:
@@ -100,8 +132,14 @@ internal static class ImageEncoding
         }
     }
 
-    public static byte[] Encode(PixelBuffer image, ImageFormat format, byte quality)
+    public static byte[] Encode(PixelBuffer image, ImageFormat format, byte quality, IccProfile? profile = null)
     {
+        if (profile is not null && format is not (ImageFormat.Png or ImageFormat.Jpeg))
+        {
+            using var srgb = InSrgb(image, profile);
+            return Encode(srgb ?? image, format, quality);
+        }
+
         // The WebP encoder knows its size once it has written: one array, without a stream growing.
         if (format == ImageFormat.WebP)
             return WebPEncoder.EncodeLossless(image);
@@ -113,7 +151,21 @@ internal static class ImageEncoding
             return Sized(() => TiffEncoder.Encode(image));
 
         using var output = new MemoryStream();
-        Encode(image, format, quality, output);
+        Encode(image, format, quality, output, profile);
         return output.ToArray();
+    }
+
+    /// <summary>
+    ///     A copy of <paramref name="image" /> converted from <paramref name="profile" /> to sRGB, for a format that cannot
+    ///     carry the profile; null when the profile has no conversion here (LUT-based) and the pixels go as stored.
+    /// </summary>
+    private static PixelBuffer? InSrgb(PixelBuffer image, IccProfile profile)
+    {
+        if (profile.MatrixShaper is null)
+            return null;
+        var copy = new PixelBuffer(image.Width, image.Height, image.Format);
+        image.Pixels.CopyTo(copy.Pixels);
+        SrgbConversion.Convert(copy, profile);
+        return copy;
     }
 }

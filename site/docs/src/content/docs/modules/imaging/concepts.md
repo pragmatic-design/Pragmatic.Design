@@ -25,7 +25,7 @@ Pragmatic.Imaging takes a different shape: a small, purposeful API over its own 
 - **Native library, for the rest**: AVIF is decoded and encoded by the Rust library, as is a JPEG the managed decoder does not handle (CMYK, 12-bit, arithmetic-coded, lossless). Nothing else reaches it.
 - **Controlled native memory**: decoded pixels live in a `PixelBuffer`, native memory from a pool the garbage collector does not move or count, whichever engine decoded them.
 - **The file's own depth**: a 16-bit PNG or TIFF stays 16-bit (a float TIFF stays float) through every operation, and PNG and TIFF write it back at 16 bits; the 8-bit formats narrow it at the encode. Files of 8 bits or fewer are 8-bit RGBA throughout.
-- **Colour profiles**: a JPEG or PNG with an embedded matrix/TRC ICC profile (Adobe RGB, Display P3, ProPhoto, Rec. 2020) loads as sRGB, relative colorimetric, within ΔE2000 1 of LittleCMS; a profile that is sRGB changes nothing. LUT-based, CMYK and grey profiles leave the pixels as stored for now.
+- **Colour profiles**: a JPEG or PNG with an embedded matrix/TRC ICC profile (Adobe RGB, Display P3, ProPhoto, Rec. 2020) loads as sRGB, relative colorimetric, within ΔE2000 1 of LittleCMS; a profile that is sRGB changes nothing. LUT-based, CMYK and grey profiles leave the pixels as stored for now. With `ImagingOptions.ColorProfile = ColorProfileHandling.Keep` an RGB profile stays with the pixels and is written back on a JPEG or PNG encode.
 
 ```
     ┌──────────────────────────────────────────────────┐
@@ -152,6 +152,7 @@ using var pipe = ImagePipeline.Load(bytes, options);
 | `MaxMegapixels` | Decoded megapixel cap | 100 MP |
 | `MaxWidth` / `MaxHeight` | Per-dimension pixel caps (`0` = unlimited) | `0` |
 | `AllowedFormats` | Fail-closed format allow-list (`null` = any) | `null` |
+| `ColorProfile` | An embedded ICC profile converts the pixels to sRGB (`ConvertToSrgb`), or stays with them and is written back on a JPEG or PNG encode (`Keep`) | `ConvertToSrgb` |
 
 Three presets are provided: `ImagingOptions.Default`, `ImagingOptions.Strict` (20 MB / 25 MP, for user uploads), `ImagingOptions.Relaxed` (500 MB / 500 MP, for trusted batch work). The presets leave `MaxWidth`/`MaxHeight`/`AllowedFormats` unset; add them for untrusted input.
 

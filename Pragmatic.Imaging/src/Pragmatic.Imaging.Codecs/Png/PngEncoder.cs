@@ -3,6 +3,7 @@ using System.Buffers.Binary;
 using System.IO.Compression;
 using System.Numerics;
 using System.Runtime.InteropServices;
+using Pragmatic.Imaging.Codecs.Color;
 
 namespace Pragmatic.Imaging.Codecs.Png;
 
@@ -20,7 +21,12 @@ public static class PngEncoder
 
     private static ReadOnlySpan<byte> Signature => [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
 
-    public static void Write(PixelBuffer image, Stream output, CompressionLevel level = CompressionLevel.Optimal)
+    /// <param name="image">The pixels, read as the colours <paramref name="profile" /> describes, or as sRGB without one.</param>
+    /// <param name="output">Where the file is written.</param>
+    /// <param name="level">The deflate level of the image data.</param>
+    /// <param name="profile">A profile to embed in an <c>iCCP</c> chunk, or null for none.</param>
+    /// <exception cref="ArgumentException"><paramref name="profile" /> is not of the pixels' colour space: RGB on a colour image, grey on a grey one.</exception>
+    public static void Write(PixelBuffer image, Stream output, CompressionLevel level = CompressionLevel.Optimal, IccProfile? profile = null)
     {
         ArgumentNullException.ThrowIfNull(image);
         ArgumentNullException.ThrowIfNull(output);
@@ -31,9 +37,13 @@ public static class PngEncoder
         var channels = layout.BytesPerPixel;
         var rowBytes = image.Width * channels;
         var filteredRowBytes = rowBytes + 1;
+        if (profile is not null)
+            PngProfileChunk.Check(profile, layout.ColorType);
 
         output.Write(Signature);
         WriteHeader(output, image.Width, image.Height, layout.ColorType, layout.BitDepth);
+        if (profile is not null)
+            PngProfileChunk.Write(output, profile);
 
         using var idat = new PngIdatWriter(output);
         var pool = ArrayPool<byte>.Shared;

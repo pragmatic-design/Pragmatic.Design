@@ -1,5 +1,6 @@
 using System.Buffers;
 using System.Buffers.Binary;
+using Pragmatic.Imaging.Codecs.Color;
 
 namespace Pragmatic.Imaging.Codecs.Jpeg;
 
@@ -16,10 +17,18 @@ public static class JpegEncoder
     /// <summary>Luma Y: id 1, 2×2 sampling, table 0; Cb and Cr: ids 2 and 3, 1×1, table 1.</summary>
     private const int McuBlocks = 6;
 
-    public static void Write(PixelBuffer image, Stream output, int quality = 85, bool optimizeCoding = true)
+    /// <param name="image">The pixels, read as the colours <paramref name="profile" /> describes, or as sRGB without one.</param>
+    /// <param name="output">Where the file is written.</param>
+    /// <param name="quality">1 to 100, on libjpeg's scale.</param>
+    /// <param name="optimizeCoding">Huffman tables fitted to the file, or the standard ones of Annex K.3.</param>
+    /// <param name="profile">An RGB profile to embed in <c>APP2 ICC_PROFILE</c> segments, or null for none.</param>
+    /// <exception cref="ArgumentException"><paramref name="profile" /> is not RGB, or too large for 255 segments.</exception>
+    public static void Write(PixelBuffer image, Stream output, int quality = 85, bool optimizeCoding = true, IccProfile? profile = null)
     {
         ArgumentNullException.ThrowIfNull(image);
         ArgumentNullException.ThrowIfNull(output);
+        if (profile is not null)
+            JpegProfileSegments.Check(profile);
         using var lease = new Rgba8Lease(image);
         image = lease.Image;
 
@@ -27,14 +36,14 @@ public static class JpegEncoder
         using var planes = JpegPlanes.From(image);
 
         if (optimizeCoding)
-            WriteOptimized(planes, image, output, lumaQuant, chromaQuant);
+            WriteOptimized(planes, image, output, lumaQuant, chromaQuant, profile);
         else
-            WriteSinglePass(planes, image, output, lumaQuant, chromaQuant);
+            WriteSinglePass(planes, image, output, lumaQuant, chromaQuant, profile);
 
         output.Write([0xFF, JpegMarker.Eoi]);
     }
 
-    private static void WriteOptimized(JpegPlanes planes, PixelBuffer image, Stream output, byte[] lumaQuant, byte[] chromaQuant)
+    private static void WriteOptimized(JpegPlanes planes, PixelBuffer image, Stream output, byte[] lumaQuant, byte[] chromaQuant, IccProfile? profile)
     {
         var blockCount = planes.McusPerLine * planes.McusPerColumn * McuBlocks;
         // At most 65 symbols a block: a DC and one per AC position, counting the ZRLs as a position's worth.
@@ -52,7 +61,7 @@ public static class JpegEncoder
             Span<uint> codes = stackalloc uint[4 * 256];
             JpegEncodingTable.Flatten(tables.Item1, tables.Item2, tables.Item3, tables.Item4, codes);
 
-            WriteHeaders(output, image.Width, image.Height, lumaQuant, chromaQuant, tables.Item1, tables.Item2, tables.Item3, tables.Item4);
+            WriteHeaders(output, image.Width, image.Height, lumaQuant, chromaQuant, tables.Item1, tables.Item2, tables.Item3, tables.Item4, profile);
             var writer = new JpegBitWriter(output);
             emitter.WriteStream(writer, codes);
             writer.Finish();
@@ -63,10 +72,10 @@ public static class JpegEncoder
         }
     }
 
-    private static void WriteSinglePass(JpegPlanes planes, PixelBuffer image, Stream output, byte[] lumaQuant, byte[] chromaQuant)
+    private static void WriteSinglePass(JpegPlanes planes, PixelBuffer image, Stream output, byte[] lumaQuant, byte[] chromaQuant, IccProfile? profile)
     {
         WriteHeaders(output, image.Width, image.Height, lumaQuant, chromaQuant,
-            JpegStandardHuffmanTables.DcLuma, JpegStandardHuffmanTables.AcLuma, JpegStandardHuffmanTables.DcChroma, JpegStandardHuffmanTables.AcChroma);
+            JpegStandardHuffmanTables.DcLuma, JpegStandardHuffmanTables.AcLuma, JpegStandardHuffmanTables.DcChroma, JpegStandardHuffmanTables.AcChroma, profile);
         var writer = new JpegBitWriter(output);
         var emitter = new JpegDirectEmitter(writer, JpegStandardHuffmanTables.Flattened);
         Walk(planes, lumaQuant, chromaQuant, ref emitter);
@@ -150,12 +159,14 @@ public static class JpegEncoder
     }
 
     private static void WriteHeaders(Stream output, int width, int height, byte[] lumaQuant, byte[] chromaQuant,
-        JpegEncodingTable dcLuma, JpegEncodingTable acLuma, JpegEncodingTable dcChroma, JpegEncodingTable acChroma)
+        JpegEncodingTable dcLuma, JpegEncodingTable acLuma, JpegEncodingTable dcChroma, JpegEncodingTable acChroma, IccProfile? profile)
     {
         output.Write([0xFF, JpegMarker.Soi]);
 
         // APP0: JFIF 1.01, no density, no thumbnail.
         WriteSegment(output, JpegMarker.App0, [(byte)'J', (byte)'F', (byte)'I', (byte)'F', 0, 1, 1, 0, 0, 1, 0, 1, 0, 0]);
+        if (profile is not null)
+            JpegProfileSegments.Write(output, profile);
 
         var zigzag = JpegMarker.Zigzag;
         Span<byte> dqt = stackalloc byte[2 * 65];
