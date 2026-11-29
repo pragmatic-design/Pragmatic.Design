@@ -56,9 +56,10 @@ public class AnEmbeddedColourProfileConvertsToSrgbTests
     public void A_grey_jpeg_with_a_grey_profile_loads_as_the_levels_littlecms_gives(string profile) =>
         AssertMatches($"grey-{profile}.jpg", $"grey-{profile}-jpeg-srgb.png");
 
-    private static void AssertMatches(string file, string reference)
+    /// <summary>The file loaded with <paramref name="options" /> against LittleCMS's conversion, patch by patch, within ΔE2000 1.</summary>
+    internal static void AssertMatches(string file, string reference, ImagingOptions? options = null)
     {
-        using var pipeline = ImagePipeline.Load(File.ReadAllBytes(Path.Combine(Files, file)));
+        using var pipeline = ImagePipeline.Load(File.ReadAllBytes(Path.Combine(Files, file)), options);
         var actual = DecodeWithSkia(pipeline.Encode(ImageFormat.Png));
         var expected = DecodeWithSkia(File.ReadAllBytes(Path.Combine(Files, reference)));
         (actual.Width, actual.Height).Should().Be((expected.Width, expected.Height));

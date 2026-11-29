@@ -31,6 +31,19 @@ public sealed record ImagingOptions
     /// </summary>
     public ColorProfileHandling ColorProfile { get; init; } = ColorProfileHandling.ConvertToSrgb;
 
+    /// <summary>
+    /// The intent an embedded profile is converted to sRGB with. <see cref="Imaging.RenderingIntent.RelativeColorimetric"/>
+    /// (default) is what a browser shows. The intents differ only for a profile with a table for each, or a media white
+    /// other than D50; for a matrix profile, what most photographs carry, perceptual and saturation are the relative one.
+    /// </summary>
+    public RenderingIntent RenderingIntent { get; init; } = RenderingIntent.RelativeColorimetric;
+
+    /// <summary>
+    /// With the relative intent, map the profile's black point to sRGB's black instead of clipping or lifting the shadows.
+    /// Off by default, as in LittleCMS. The perceptual and saturation intents always compensate; the absolute one never does.
+    /// </summary>
+    public bool BlackPointCompensation { get; init; }
+
     /// <summary>Default options with safe limits.</summary>
     public static ImagingOptions Default { get; } = new();
 

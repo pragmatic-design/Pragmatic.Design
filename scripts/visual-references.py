@@ -860,7 +860,143 @@ def icc_files():
             }
     icc_grey_files(entries, lcms, srgb, intent)
     icc_lut_files(entries, lcms, srgb, intent, chart)
+    icc_intent_files(entries, lcms, srgb, chart)
     write_manifest(ICC, entries)
+
+
+# The rendering intents. Two LUT profiles with a different table for each intent, each with a black above zero so that
+# black-point compensation has something to move; a scanner profile whose media white is D65, the case where the
+# absolute intent differs from the relative one. The matrix profiles above are converted with every intent too.
+ICC_PROPHOTO_COLORANTS = np.array([[0.7977, 0.1352, 0.0313], [0.2880, 0.7119, 0.0001], [0.0000, 0.0000, 0.8249]])
+ICC_D65 = np.array([0.9505, 1.0, 1.0891])
+def icc_intent_tables():
+    """Each intent's table: colorants, gamma, and the black as a share of D50 (XYZ = colorants x linear x (1 - k) + D50 x k)."""
+    return {
+        b'A2B0': (ICC_LUT_COLORANTS, 2.2, 0.01),
+        b'A2B1': (ICC_LUT_COLORANTS, 2.2, 0.004),
+        b'A2B2': (ICC_PROPHOTO_COLORANTS, 1.8, 0.0),
+    }
+
+
+ICC_INTENTS = {'perceptual': 0, 'relative': 1, 'saturation': 2, 'absolute': 3}
+
+
+def icc_profile(version, device_class, pcs, tags, white=None):
+    """An RGB profile of the given class and connection space, with a 'wtpt' of `white` (D50 if none) and the given tags."""
+    import struct
+    white = ICC_D50 if white is None else white
+
+    def s15(v):
+        return struct.pack('>i', round(v * 65536))
+
+    tags = [(b'wtpt', b'XYZ ' + b'\0' * 4 + b''.join(s15(v) for v in white))] + tags
+    offset = 128 + 4 + 12 * len(tags)
+    table, body = b'', b''
+    for signature, data in tags:
+        while (offset + len(body)) % 4:
+            body += b'\0'
+        table += signature + struct.pack('>II', offset + len(body), len(data))
+        body += data
+    major = bytes([4, 0x30, 0, 0]) if version == 4 else bytes([2, 0x10, 0, 0])
+    header = (struct.pack('>I', offset + len(body)) + b'\0' * 4 + major + device_class + b'RGB ' + pcs + b'\0' * 12
+              + b'acsp' + b'\0' * 24 + struct.pack('>I', 0) + b''.join(s15(v) for v in ICC_D50) + b'\0' * 48)
+    assert len(header) == 128
+    return header + struct.pack('>I', len(tags)) + table + body
+
+
+def icc_table_xyz(colorants, gamma, black):
+    """The XYZ (D50) at the CLUT's nodes for a table of these colorants and black; the gamma is the input curves'."""
+    return icc_lut_grid() @ colorants.T * (1 - black) + ICC_D50 * black
+
+
+def icc_mft2_xyz_table(colorants, gamma, black):
+    import struct
+    xyz = icc_table_xyz(colorants, gamma, black)
+    data = b'mft2' + b'\0' * 4 + bytes([3, 3, ICC_LUT_GRID, 0])
+    data += b''.join(struct.pack('>i', 65536 if i % 4 == 0 else 0) for i in range(9))
+    data += struct.pack('>HH', 256, 2)
+    data += np.round((np.linspace(0, 1, 256) ** gamma) * 65535).astype('>u2').tobytes() * 3
+    data += np.clip(np.round(xyz * 32768), 0, 65535).astype('>u2').tobytes()
+    data += struct.pack('>HH', 0, 65535) * 3
+    return data
+
+
+def icc_mab_lab_table(colorants, gamma, black):
+    import struct
+    lab = icc_lut_lab(icc_table_xyz(colorants, gamma, black))
+    para = b'para' + b'\0' * 4 + struct.pack('>H', 0) + b'\0' * 2 + struct.pack('>i', round(gamma * 65536))
+    identity = b'curv' + b'\0' * 4 + struct.pack('>I', 0)
+    header = 32
+    b_curves = identity * 3
+    clut_at = header + len(b_curves)
+    encoded = np.stack([lab[:, 0] / 100, (lab[:, 1] + 128) / 255, (lab[:, 2] + 128) / 255], axis=1)
+    clut = bytes([ICC_LUT_GRID] * 3 + [0] * 13) + bytes([2, 0, 0, 0])
+    clut += np.clip(np.round(encoded * 65535), 0, 65535).astype('>u2').tobytes()
+    while len(clut) % 4:
+        clut += b'\0'
+    data = b'mAB ' + b'\0' * 4 + bytes([3, 3, 0, 0]) + struct.pack('>IIIII', header, 0, 0, clut_at, clut_at + len(clut))
+    return data + b_curves + clut + para * 3
+
+
+def icc_scanner_profile():
+    """A version 2 input (scanner) profile, matrix/TRC: Adobe RGB colorants (D50), a 'curv' gamma of 2.2, and a media
+    white of D65, which the absolute intent scales by and the relative one does not."""
+    import struct
+
+    def xyz(values):
+        return b'XYZ ' + b'\0' * 4 + b''.join(struct.pack('>i', round(v * 65536)) for v in values)
+
+    curve = b'curv' + b'\0' * 4 + struct.pack('>IH', 1, round(2.2 * 256)) + b'\0' * 2
+    colorants = ICC_LUT_COLORANTS.T
+    tags = [(b'rXYZ', xyz(colorants[0])), (b'gXYZ', xyz(colorants[1])), (b'bXYZ', xyz(colorants[2])),
+            (b'rTRC', curve), (b'gTRC', curve), (b'bTRC', curve)]
+    return icc_profile(2, b'scnr', b'XYZ ', tags, white=ICC_D65)
+
+
+def icc_intent_files(entries, lcms, srgb, chart):
+    """Each intent profile, and two of the matrix profiles above, converted with each intent, and with the relative one
+    and black-point compensation."""
+    import io
+    from PIL import ImageCms
+    made = {
+        'Intents-mft2-XYZ-v2.icc': icc_profile(2, b'mntr', b'XYZ ', [(t, icc_mft2_xyz_table(*v)) for t, v in icc_intent_tables().items()]),
+        'Intents-mAB-Lab-v4.icc': icc_profile(4, b'mntr', b'Lab ', [(t, icc_mab_lab_table(*v)) for t, v in icc_intent_tables().items()]),
+        'Scanner-v2.icc': icc_scanner_profile(),
+    }
+    for name, profile in made.items():
+        (ICC / name).write_bytes(profile)
+        entries[name] = {
+            'origin': 'made here: ' + ('a scanner profile, Adobe RGB colorants (D50), gamma 2.2, media white D65' if name.startswith('Scanner')
+                                       else f'an A2B0, A2B1 and A2B2 of different colorants, gammas and blacks, a {ICC_LUT_GRID}-point grid'),
+            'licence': 'made for these tests',
+            'producedBy': 'scripts/visual-references.py icc: icc_profile, the bytes written by hand to ICC.1', 'date': TODAY,
+        }
+        stem = Path(name).stem
+        chart.save(ICC / f'chart-{stem}.png', icc_profile=profile)
+        entries[f'chart-{stem}.png'] = {
+            'origin': f'chart.png tagged with {name}', 'licence': 'made for these tests',
+            'producedBy': f'scripts/visual-references.py icc, Pillow {PIL.__version__}: the pixels of chart.png, the profile in iCCP',
+            'date': TODAY,
+        }
+
+    for stem in ['Intents-mft2-XYZ-v2', 'Intents-mAB-Lab-v4', 'Scanner-v2', 'DisplayP3-v4', 'AdobeCompat-v2']:
+        source = ImageCms.ImageCmsProfile(io.BytesIO((ICC / f'{stem}.icc').read_bytes()))
+        # The LUT profiles' references are LittleCMS's resampling, as the engine's (see above); a matrix profile's are
+        # LittleCMS's default, its matrix/TRC optimisation.
+        lut = ImageCms.Flags.FORCE_CLUT if stem.startswith('Intents') else ImageCms.Flags.NONE
+        variants = [(n, i, lut) for n, i in ICC_INTENTS.items()]
+        variants.append(('relative-bpc', 1, lut | ImageCms.Flags.BLACKPOINTCOMPENSATION))
+        for variant, intent, flags in variants:
+            out = f'intent-{stem}-{variant}.png'
+            ImageCms.profileToProfile(chart, source, srgb, renderingIntent=ImageCms.Intent(intent), outputMode='RGB', flags=flags).save(ICC / out)
+            entries[out] = {
+                'origin': f'chart-{stem}.png converted to sRGB', 'licence': 'made for these tests',
+                'producedBy': f'scripts/visual-references.py icc, {lcms}: {stem}.icc to LittleCMS\'s built-in sRGB, '
+                              f'intent {variant.replace("-bpc", "")}'
+                              + (', black-point compensation' if flags & ImageCms.Flags.BLACKPOINTCOMPENSATION else '')
+                              + (', FORCE_CLUT' if lut else ''),
+                'date': TODAY,
+            }
 
 
 # LUT-based profiles, written here: Adobe RGB's colorants (D50) and a gamma of 2.2, sampled into each of the three
@@ -992,12 +1128,19 @@ def icc_lut_files(entries, lcms, srgb, intent, chart):
             'producedBy': f'scripts/visual-references.py icc, Pillow {PIL.__version__}: the pixels of chart.png, the profile in iCCP',
             'date': TODAY,
         }
-        ImageCms.profileToProfile(chart, source, srgb, renderingIntent=intent, outputMode='RGB').save(ICC / f'chart-{stem}-srgb.png')
+        ImageCms.profileToProfile(chart, source, srgb, renderingIntent=intent, outputMode='RGB',
+                                  flags=ImageCms.Flags.FORCE_CLUT).save(ICC / f'chart-{stem}-srgb.png')
         entries[f'chart-{stem}-srgb.png'] = {
             'origin': f'chart-{stem}.png converted to sRGB', 'licence': 'made for these tests',
-            'producedBy': f'scripts/visual-references.py icc, {lcms}: {name} to LittleCMS\'s built-in sRGB, relative colorimetric',
+            'producedBy': f'scripts/visual-references.py icc, {lcms}: {name} to LittleCMS\'s built-in sRGB, relative colorimetric, '
+                          'FORCE_CLUT',
             'date': TODAY,
         }
+
+
+# A LUT profile's references are LittleCMS's 33-point resampling of the transform (Flags.FORCE_CLUT), which the engine
+# reproduces. Without it, LittleCMS picks the resampling or, for some tables, OptimizeByComputingLinearization, whose
+# results differ from the resampling's by a level here and there and are no closer to the profile (#984).
 
 
 # Grey profiles. The repository's sGrey has sRGB's curve, so it checks that a grey profile is read and changes next to

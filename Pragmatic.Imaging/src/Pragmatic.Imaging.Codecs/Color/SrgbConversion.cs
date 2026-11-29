@@ -27,20 +27,46 @@ public static class SrgbConversion
     ///     pixels untouched, when the profile has none of the three (CMYK), when the image is grey and the profile RGB, or
     ///     when a matrix/TRC profile is sRGB to 8 bits.
     /// </summary>
-    public static bool Convert(PixelBuffer image, IccProfile profile)
+    /// <param name="image">The pixels, converted in place.</param>
+    /// <param name="profile">The profile they are in.</param>
+    /// <param name="intent">
+    ///     Which of the profile's tables to use, and how to treat its white: relative colorimetric (the default) maps the
+    ///     source's white to sRGB's, absolute keeps it. For a matrix/TRC profile the perceptual and saturation intents are
+    ///     the relative one, as their tables are the same transform.
+    /// </param>
+    /// <param name="blackPointCompensation">
+    ///     With the relative intent, map the source's black point to sRGB's black instead of clipping or lifting the
+    ///     shadows. LittleCMS applies it to the perceptual and saturation intents toward sRGB whatever this says, and so
+    ///     does this engine; the absolute intent ignores it.
+    /// </param>
+    public static bool Convert(PixelBuffer image, IccProfile profile, IccRenderingIntent intent = IccRenderingIntent.RelativeColorimetric,
+        bool blackPointCompensation = false)
     {
         ArgumentNullException.ThrowIfNull(image);
         ArgumentNullException.ThrowIfNull(profile);
+        if (!Enum.IsDefined(intent))
+            throw new ArgumentOutOfRangeException(nameof(intent), intent, "Not a rendering intent.");
+        var adjustment = IccIntentAdjustment.For(profile, intent, blackPointCompensation);
         if (profile.GrayTrc is { } grey)
-            return SrgbGreyConversion.Convert(image, grey);
-        if (profile.DeviceToPcs is { } lut)
-            return !image.Format.IsGray() && SrgbLutConversion.Convert(image, lut);
+            return SrgbGreyConversion.Convert(image, grey, adjustment);
+        if (profile.Table(intent) is { } lut)
+            return !image.Format.IsGray() && SrgbLutConversion.Convert(image, lut, adjustment);
         if (profile.MatrixShaper is not { } shaper || image.Format.IsGray())
             return false;
 
-        var matrix = Matrix3.Multiply(SrgbSpace.FromXyz, ToDouble(shaper.ToXyz()));
-        var m = Array.ConvertAll(matrix, v => (float)v);
+        // The identity, the default, composes nothing and allocates nothing more than the conversion did without intents,
+        // and its loops add no offset: NoShift compiles to nothing.
         IccCurve[] curves = [shaper.Red, shaper.Green, shaper.Blue];
+        if (adjustment.IsIdentity)
+            return ConvertMatrix(image, Single(Matrix3.Multiply(SrgbSpace.FromXyz, ToDouble(shaper.ToXyz()))), curves, default(NoShift));
+        var (toSrgb, offset) = adjustment.ThenToSrgb();
+        return ConvertMatrix(image, Single(Matrix3.Multiply(toSrgb, ToDouble(shaper.ToXyz()))), curves,
+            new Shift((float)offset[0], (float)offset[1], (float)offset[2]));
+    }
+
+    private static bool ConvertMatrix<TShift>(PixelBuffer image, float[] m, IccCurve[] curves, TShift shift)
+        where TShift : struct, IPcsShift
+    {
         var channels = image.Format.Channels();
         switch (image.Format.BitsPerChannel())
         {
@@ -48,10 +74,10 @@ public static class SrgbConversion
             {
                 var input = InputTables(curves, 256);
                 var output = Output8.Value;
-                if (IsIdentity(input, m, output))
+                if (IsIdentity(input, m, shift, output))
                     return false;
                 for (var y = 0; y < image.Height; y++)
-                    Convert8(image.Row(y), channels, input, m, output);
+                    Convert8(image.Row(y), channels, input, m, shift, output);
                 return true;
             }
             case 16:
@@ -59,15 +85,17 @@ public static class SrgbConversion
                 var input = InputTables(curves, 65536);
                 var output = Output16.Value;
                 for (var y = 0; y < image.Height; y++)
-                    Convert16(MemoryMarshal.Cast<byte, ushort>(image.Row(y)), channels, input, m, output);
+                    Convert16(MemoryMarshal.Cast<byte, ushort>(image.Row(y)), channels, input, m, shift, output);
                 return true;
             }
             default:
                 for (var y = 0; y < image.Height; y++)
-                    ConvertFloat(MemoryMarshal.Cast<byte, float>(image.Row(y)), channels, curves, m);
+                    ConvertFloat(MemoryMarshal.Cast<byte, float>(image.Row(y)), channels, curves, m, shift);
                 return true;
         }
     }
+
+    private static float[] Single(double[] values) => Array.ConvertAll(values, v => (float)v);
 
     private static T[] OutputTable<T>(int top, Func<int, T> cast)
     {
@@ -95,7 +123,8 @@ public static class SrgbConversion
 
     private static int Index(float linear) => (int)(Math.Clamp(linear, 0f, 1f) * (OutputSteps - 1) + 0.5f);
 
-    private static void Convert8(Span<byte> row, int channels, float[][] input, float[] m, byte[] output)
+    private static void Convert8<TShift>(Span<byte> row, int channels, float[][] input, float[] m, TShift shift, byte[] output)
+        where TShift : struct, IPcsShift
     {
         var (red, green, blue) = (input[0], input[1], input[2]);
         for (var i = 0; i + 2 < row.Length; i += channels)
@@ -103,13 +132,14 @@ public static class SrgbConversion
             var r = red[row[i]];
             var g = green[row[i + 1]];
             var b = blue[row[i + 2]];
-            row[i] = output[Index(m[0] * r + m[1] * g + m[2] * b)];
-            row[i + 1] = output[Index(m[3] * r + m[4] * g + m[5] * b)];
-            row[i + 2] = output[Index(m[6] * r + m[7] * g + m[8] * b)];
+            row[i] = output[Index(shift.Red(m[0] * r + m[1] * g + m[2] * b))];
+            row[i + 1] = output[Index(shift.Green(m[3] * r + m[4] * g + m[5] * b))];
+            row[i + 2] = output[Index(shift.Blue(m[6] * r + m[7] * g + m[8] * b))];
         }
     }
 
-    private static void Convert16(Span<ushort> row, int channels, float[][] input, float[] m, ushort[] output)
+    private static void Convert16<TShift>(Span<ushort> row, int channels, float[][] input, float[] m, TShift shift, ushort[] output)
+        where TShift : struct, IPcsShift
     {
         var (red, green, blue) = (input[0], input[1], input[2]);
         for (var i = 0; i + 2 < row.Length; i += channels)
@@ -117,27 +147,29 @@ public static class SrgbConversion
             var r = red[row[i]];
             var g = green[row[i + 1]];
             var b = blue[row[i + 2]];
-            row[i] = output[Index(m[0] * r + m[1] * g + m[2] * b)];
-            row[i + 1] = output[Index(m[3] * r + m[4] * g + m[5] * b)];
-            row[i + 2] = output[Index(m[6] * r + m[7] * g + m[8] * b)];
+            row[i] = output[Index(shift.Red(m[0] * r + m[1] * g + m[2] * b))];
+            row[i + 1] = output[Index(shift.Green(m[3] * r + m[4] * g + m[5] * b))];
+            row[i + 2] = output[Index(shift.Blue(m[6] * r + m[7] * g + m[8] * b))];
         }
     }
 
-    private static void ConvertFloat(Span<float> row, int channels, IccCurve[] curves, float[] m)
+    private static void ConvertFloat<TShift>(Span<float> row, int channels, IccCurve[] curves, float[] m, TShift shift)
+        where TShift : struct, IPcsShift
     {
         for (var i = 0; i + 2 < row.Length; i += channels)
         {
             var r = curves[0].Evaluate(row[i]);
             var g = curves[1].Evaluate(row[i + 1]);
             var b = curves[2].Evaluate(row[i + 2]);
-            row[i] = (float)SrgbSpace.Encode(m[0] * r + m[1] * g + m[2] * b);
-            row[i + 1] = (float)SrgbSpace.Encode(m[3] * r + m[4] * g + m[5] * b);
-            row[i + 2] = (float)SrgbSpace.Encode(m[6] * r + m[7] * g + m[8] * b);
+            row[i] = (float)SrgbSpace.Encode(shift.Red(m[0] * r + m[1] * g + m[2] * b));
+            row[i + 1] = (float)SrgbSpace.Encode(shift.Green(m[3] * r + m[4] * g + m[5] * b));
+            row[i + 2] = (float)SrgbSpace.Encode(shift.Blue(m[6] * r + m[7] * g + m[8] * b));
         }
     }
 
     // Whether the 8-bit conversion gives back every colour of a 9-level cube and every level of each channel's ramp.
-    private static bool IsIdentity(float[][] input, float[] m, byte[] output)
+    private static bool IsIdentity<TShift>(float[][] input, float[] m, TShift shift, byte[] output)
+        where TShift : struct, IPcsShift
     {
         var pixel = new byte[3];
         byte[] levels = [0, 32, 64, 96, 128, 160, 192, 224, 255];
@@ -166,7 +198,7 @@ public static class SrgbConversion
             pixel[0] = r;
             pixel[1] = g;
             pixel[2] = b;
-            Convert8(pixel, 3, input, m, output);
+            Convert8(pixel, 3, input, m, shift, output);
             return pixel[0] == r && pixel[1] == g && pixel[2] == b;
         }
     }
