@@ -50,19 +50,20 @@ internal static class ImageEncoding
     /// <param name="format">The format to write.</param>
     /// <param name="quality">JPEG's, 1 to 100.</param>
     /// <param name="output">Where the file goes.</param>
-    /// <param name="profile">
+    /// <param name="kept">
     ///     The profile the pixels are in, or null for sRGB. A JPEG or PNG carries it; any other format is written from a copy
-    ///     converted to sRGB.
+    ///     converted to sRGB with the load's intent.
     /// </param>
-    public static void Encode(PixelBuffer image, ImageFormat format, byte quality, Stream output, IccProfile? profile = null)
+    public static void Encode(PixelBuffer image, ImageFormat format, byte quality, Stream output, KeptProfile? kept = null)
     {
-        if (profile is not null && format is not (ImageFormat.Png or ImageFormat.Jpeg))
+        if (kept is { } k && format is not (ImageFormat.Png or ImageFormat.Jpeg))
         {
-            using var srgb = InSrgb(image, profile);
+            using var srgb = InSrgb(image, k);
             Encode(srgb ?? image, format, quality, output);
             return;
         }
 
+        var profile = kept?.Profile;
         switch (format)
         {
             case ImageFormat.Png when profile is null:
@@ -102,10 +103,10 @@ internal static class ImageEncoding
     }
 
     /// <summary>The WebP file of <paramref name="image" />, lossless or, at <paramref name="quality" />, lossy.</summary>
-    /// <remarks>Pixels in a <paramref name="profile" /> are written from a copy converted to sRGB: this encoder writes no <c>ICCP</c> chunk.</remarks>
-    public static byte[] EncodeWebP(PixelBuffer image, WebPEncoding encoding, byte quality, IccProfile? profile = null)
+    /// <remarks>Pixels in a <paramref name="kept" /> profile are written from a copy converted to sRGB: this encoder writes no <c>ICCP</c> chunk.</remarks>
+    public static byte[] EncodeWebP(PixelBuffer image, WebPEncoding encoding, byte quality, KeptProfile? kept = null)
     {
-        using var srgb = profile is null ? null : InSrgb(image, profile);
+        using var srgb = kept is { } k ? InSrgb(image, k) : null;
         image = srgb ?? image;
         return encoding switch
         {
@@ -115,9 +116,9 @@ internal static class ImageEncoding
         };
     }
 
-    public static void EncodeWebP(PixelBuffer image, WebPEncoding encoding, byte quality, Stream output, IccProfile? profile = null)
+    public static void EncodeWebP(PixelBuffer image, WebPEncoding encoding, byte quality, Stream output, KeptProfile? kept = null)
     {
-        using var srgb = profile is null ? null : InSrgb(image, profile);
+        using var srgb = kept is { } k ? InSrgb(image, k) : null;
         image = srgb ?? image;
         switch (encoding)
         {
@@ -132,11 +133,11 @@ internal static class ImageEncoding
         }
     }
 
-    public static byte[] Encode(PixelBuffer image, ImageFormat format, byte quality, IccProfile? profile = null)
+    public static byte[] Encode(PixelBuffer image, ImageFormat format, byte quality, KeptProfile? kept = null)
     {
-        if (profile is not null && format is not (ImageFormat.Png or ImageFormat.Jpeg))
+        if (kept is { } k && format is not (ImageFormat.Png or ImageFormat.Jpeg))
         {
-            using var srgb = InSrgb(image, profile);
+            using var srgb = InSrgb(image, k);
             return Encode(srgb ?? image, format, quality);
         }
 
@@ -151,22 +152,23 @@ internal static class ImageEncoding
             return Sized(() => TiffEncoder.Encode(image));
 
         using var output = new MemoryStream();
-        Encode(image, format, quality, output, profile);
+        Encode(image, format, quality, output, kept);
         return output.ToArray();
     }
 
     /// <summary>
-    ///     A copy of <paramref name="image" /> converted from <paramref name="profile" /> to sRGB, for a format that cannot
-    ///     carry the profile; null when the profile has no conversion here (neither a table nor a matrix/TRC model) and the
-    ///     pixels go as stored.
+    ///     A copy of <paramref name="image" /> converted from the kept profile to sRGB with the load's intent, for a format
+    ///     that cannot carry the profile; null when the profile has no conversion here (neither a table nor a matrix/TRC
+    ///     model) and the pixels go as stored.
     /// </summary>
-    private static PixelBuffer? InSrgb(PixelBuffer image, IccProfile profile)
+    private static PixelBuffer? InSrgb(PixelBuffer image, KeptProfile kept)
     {
+        var profile = kept.Profile;
         if (profile.MatrixShaper is null && !profile.HasLookupTable)
             return null;
         var copy = new PixelBuffer(image.Width, image.Height, image.Format);
         image.Pixels.CopyTo(copy.Pixels);
-        SrgbConversion.Convert(copy, profile);
+        SrgbConversion.Convert(copy, profile, kept.Intent, kept.BlackPointCompensation);
         return copy;
     }
 }

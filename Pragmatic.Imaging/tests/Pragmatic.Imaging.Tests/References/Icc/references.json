@@ -25,6 +25,18 @@
       "producedBy": "scripts/visual-references.py icc: icc_grey_profile, the bytes written by hand to ICC.1",
       "date": "2026-11-29"
     },
+    "Intents-mAB-Lab-v4.icc": {
+      "origin": "made here: an A2B0, A2B1 and A2B2 of different colorants, gammas and blacks, a 17-point grid",
+      "licence": "made for these tests",
+      "producedBy": "scripts/visual-references.py icc: icc_profile, the bytes written by hand to ICC.1",
+      "date": "2026-11-29"
+    },
+    "Intents-mft2-XYZ-v2.icc": {
+      "origin": "made here: an A2B0, A2B1 and A2B2 of different colorants, gammas and blacks, a 17-point grid",
+      "licence": "made for these tests",
+      "producedBy": "scripts/visual-references.py icc: icc_profile, the bytes written by hand to ICC.1",
+      "date": "2026-11-29"
+    },
     "Lut-mAB-Lab-v4.icc": {
       "origin": "made here: Adobe RGB colorants (D50) and a gamma of 2.2 sampled into an A2B0 (mAB, Lab connection space, a 17-point grid)",
       "licence": "made for these tests",
@@ -53,6 +65,12 @@
       "origin": "https://github.com/saucecontrol/Compact-ICC-Profiles, profiles/Rec2020-v4.icc at commit bdd84663061bc4ae95ca70decff54f581e27f702",
       "licence": "CC0-1.0, as the repository states: \"Creative Commons Zero v1.0 Universal\" (LICENSE in the repository)",
       "producedBy": "scripts/visual-references.py icc: copied byte for byte, SHA-256 135ebd418b668c0ca56a8dea6d262c4deccae8166e0ca8264b7d7f35863ccb4b",
+      "date": "2026-11-29"
+    },
+    "Scanner-v2.icc": {
+      "origin": "made here: a scanner profile, Adobe RGB colorants (D50), gamma 2.2, media white D65",
+      "licence": "made for these tests",
+      "producedBy": "scripts/visual-references.py icc: icc_profile, the bytes written by hand to ICC.1",
       "date": "2026-11-29"
     },
     "chart-AdobeCompat-v2-srgb.png": {
@@ -115,10 +133,22 @@
       "producedBy": "scripts/visual-references.py icc, Pillow 13.0.0: the pixels of chart.png, the profile in iCCP",
       "date": "2026-11-29"
     },
+    "chart-Intents-mAB-Lab-v4.png": {
+      "origin": "chart.png tagged with Intents-mAB-Lab-v4.icc",
+      "licence": "made for these tests",
+      "producedBy": "scripts/visual-references.py icc, Pillow 13.0.0: the pixels of chart.png, the profile in iCCP",
+      "date": "2026-11-29"
+    },
+    "chart-Intents-mft2-XYZ-v2.png": {
+      "origin": "chart.png tagged with Intents-mft2-XYZ-v2.icc",
+      "licence": "made for these tests",
+      "producedBy": "scripts/visual-references.py icc, Pillow 13.0.0: the pixels of chart.png, the profile in iCCP",
+      "date": "2026-11-29"
+    },
     "chart-Lut-mAB-Lab-v4-srgb.png": {
       "origin": "chart-Lut-mAB-Lab-v4.png converted to sRGB",
       "licence": "made for these tests",
-      "producedBy": "scripts/visual-references.py icc, LittleCMS 2.19 through Pillow 13.0.0: Lut-mAB-Lab-v4.icc to LittleCMS's built-in sRGB, relative colorimetric",
+      "producedBy": "scripts/visual-references.py icc, LittleCMS 2.19 through Pillow 13.0.0: Lut-mAB-Lab-v4.icc to LittleCMS's built-in sRGB, relative colorimetric, FORCE_CLUT",
       "date": "2026-11-29"
     },
     "chart-Lut-mAB-Lab-v4.png": {
@@ -130,7 +160,7 @@
     "chart-Lut-mft1-Lab-v2-srgb.png": {
       "origin": "chart-Lut-mft1-Lab-v2.png converted to sRGB",
       "licence": "made for these tests",
-      "producedBy": "scripts/visual-references.py icc, LittleCMS 2.19 through Pillow 13.0.0: Lut-mft1-Lab-v2.icc to LittleCMS's built-in sRGB, relative colorimetric",
+      "producedBy": "scripts/visual-references.py icc, LittleCMS 2.19 through Pillow 13.0.0: Lut-mft1-Lab-v2.icc to LittleCMS's built-in sRGB, relative colorimetric, FORCE_CLUT",
       "date": "2026-11-29"
     },
     "chart-Lut-mft1-Lab-v2.png": {
@@ -142,7 +172,7 @@
     "chart-Lut-mft2-XYZ-v2-srgb.png": {
       "origin": "chart-Lut-mft2-XYZ-v2.png converted to sRGB",
       "licence": "made for these tests",
-      "producedBy": "scripts/visual-references.py icc, LittleCMS 2.19 through Pillow 13.0.0: Lut-mft2-XYZ-v2.icc to LittleCMS's built-in sRGB, relative colorimetric",
+      "producedBy": "scripts/visual-references.py icc, LittleCMS 2.19 through Pillow 13.0.0: Lut-mft2-XYZ-v2.icc to LittleCMS's built-in sRGB, relative colorimetric, FORCE_CLUT",
       "date": "2026-11-29"
     },
     "chart-Lut-mft2-XYZ-v2.png": {
@@ -171,6 +201,12 @@
     },
     "chart-Rec2020-v4.png": {
       "origin": "chart.png tagged with Rec2020-v4.icc",
+      "licence": "made for these tests",
+      "producedBy": "scripts/visual-references.py icc, Pillow 13.0.0: the pixels of chart.png, the profile in iCCP",
+      "date": "2026-11-29"
+    },
+    "chart-Scanner-v2.png": {
+      "origin": "chart.png tagged with Scanner-v2.icc",
       "licence": "made for these tests",
       "producedBy": "scripts/visual-references.py icc, Pillow 13.0.0: the pixels of chart.png, the profile in iCCP",
       "date": "2026-11-29"
@@ -245,6 +281,156 @@
       "origin": "grey-ramp.png tagged with sGrey-v4.icc",
       "licence": "made for these tests",
       "producedBy": "scripts/visual-references.py icc, Pillow 13.0.0: 8-bit grey, the profile in iCCP",
+      "date": "2026-11-29"
+    },
+    "intent-AdobeCompat-v2-absolute.png": {
+      "origin": "chart-AdobeCompat-v2.png converted to sRGB",
+      "licence": "made for these tests",
+      "producedBy": "scripts/visual-references.py icc, LittleCMS 2.19 through Pillow 13.0.0: AdobeCompat-v2.icc to LittleCMS's built-in sRGB, intent absolute",
+      "date": "2026-11-29"
+    },
+    "intent-AdobeCompat-v2-perceptual.png": {
+      "origin": "chart-AdobeCompat-v2.png converted to sRGB",
+      "licence": "made for these tests",
+      "producedBy": "scripts/visual-references.py icc, LittleCMS 2.19 through Pillow 13.0.0: AdobeCompat-v2.icc to LittleCMS's built-in sRGB, intent perceptual",
+      "date": "2026-11-29"
+    },
+    "intent-AdobeCompat-v2-relative-bpc.png": {
+      "origin": "chart-AdobeCompat-v2.png converted to sRGB",
+      "licence": "made for these tests",
+      "producedBy": "scripts/visual-references.py icc, LittleCMS 2.19 through Pillow 13.0.0: AdobeCompat-v2.icc to LittleCMS's built-in sRGB, intent relative, black-point compensation",
+      "date": "2026-11-29"
+    },
+    "intent-AdobeCompat-v2-relative.png": {
+      "origin": "chart-AdobeCompat-v2.png converted to sRGB",
+      "licence": "made for these tests",
+      "producedBy": "scripts/visual-references.py icc, LittleCMS 2.19 through Pillow 13.0.0: AdobeCompat-v2.icc to LittleCMS's built-in sRGB, intent relative",
+      "date": "2026-11-29"
+    },
+    "intent-AdobeCompat-v2-saturation.png": {
+      "origin": "chart-AdobeCompat-v2.png converted to sRGB",
+      "licence": "made for these tests",
+      "producedBy": "scripts/visual-references.py icc, LittleCMS 2.19 through Pillow 13.0.0: AdobeCompat-v2.icc to LittleCMS's built-in sRGB, intent saturation",
+      "date": "2026-11-29"
+    },
+    "intent-DisplayP3-v4-absolute.png": {
+      "origin": "chart-DisplayP3-v4.png converted to sRGB",
+      "licence": "made for these tests",
+      "producedBy": "scripts/visual-references.py icc, LittleCMS 2.19 through Pillow 13.0.0: DisplayP3-v4.icc to LittleCMS's built-in sRGB, intent absolute",
+      "date": "2026-11-29"
+    },
+    "intent-DisplayP3-v4-perceptual.png": {
+      "origin": "chart-DisplayP3-v4.png converted to sRGB",
+      "licence": "made for these tests",
+      "producedBy": "scripts/visual-references.py icc, LittleCMS 2.19 through Pillow 13.0.0: DisplayP3-v4.icc to LittleCMS's built-in sRGB, intent perceptual",
+      "date": "2026-11-29"
+    },
+    "intent-DisplayP3-v4-relative-bpc.png": {
+      "origin": "chart-DisplayP3-v4.png converted to sRGB",
+      "licence": "made for these tests",
+      "producedBy": "scripts/visual-references.py icc, LittleCMS 2.19 through Pillow 13.0.0: DisplayP3-v4.icc to LittleCMS's built-in sRGB, intent relative, black-point compensation",
+      "date": "2026-11-29"
+    },
+    "intent-DisplayP3-v4-relative.png": {
+      "origin": "chart-DisplayP3-v4.png converted to sRGB",
+      "licence": "made for these tests",
+      "producedBy": "scripts/visual-references.py icc, LittleCMS 2.19 through Pillow 13.0.0: DisplayP3-v4.icc to LittleCMS's built-in sRGB, intent relative",
+      "date": "2026-11-29"
+    },
+    "intent-DisplayP3-v4-saturation.png": {
+      "origin": "chart-DisplayP3-v4.png converted to sRGB",
+      "licence": "made for these tests",
+      "producedBy": "scripts/visual-references.py icc, LittleCMS 2.19 through Pillow 13.0.0: DisplayP3-v4.icc to LittleCMS's built-in sRGB, intent saturation",
+      "date": "2026-11-29"
+    },
+    "intent-Intents-mAB-Lab-v4-absolute.png": {
+      "origin": "chart-Intents-mAB-Lab-v4.png converted to sRGB",
+      "licence": "made for these tests",
+      "producedBy": "scripts/visual-references.py icc, LittleCMS 2.19 through Pillow 13.0.0: Intents-mAB-Lab-v4.icc to LittleCMS's built-in sRGB, intent absolute, FORCE_CLUT",
+      "date": "2026-11-29"
+    },
+    "intent-Intents-mAB-Lab-v4-perceptual.png": {
+      "origin": "chart-Intents-mAB-Lab-v4.png converted to sRGB",
+      "licence": "made for these tests",
+      "producedBy": "scripts/visual-references.py icc, LittleCMS 2.19 through Pillow 13.0.0: Intents-mAB-Lab-v4.icc to LittleCMS's built-in sRGB, intent perceptual, FORCE_CLUT",
+      "date": "2026-11-29"
+    },
+    "intent-Intents-mAB-Lab-v4-relative-bpc.png": {
+      "origin": "chart-Intents-mAB-Lab-v4.png converted to sRGB",
+      "licence": "made for these tests",
+      "producedBy": "scripts/visual-references.py icc, LittleCMS 2.19 through Pillow 13.0.0: Intents-mAB-Lab-v4.icc to LittleCMS's built-in sRGB, intent relative, black-point compensation, FORCE_CLUT",
+      "date": "2026-11-29"
+    },
+    "intent-Intents-mAB-Lab-v4-relative.png": {
+      "origin": "chart-Intents-mAB-Lab-v4.png converted to sRGB",
+      "licence": "made for these tests",
+      "producedBy": "scripts/visual-references.py icc, LittleCMS 2.19 through Pillow 13.0.0: Intents-mAB-Lab-v4.icc to LittleCMS's built-in sRGB, intent relative, FORCE_CLUT",
+      "date": "2026-11-29"
+    },
+    "intent-Intents-mAB-Lab-v4-saturation.png": {
+      "origin": "chart-Intents-mAB-Lab-v4.png converted to sRGB",
+      "licence": "made for these tests",
+      "producedBy": "scripts/visual-references.py icc, LittleCMS 2.19 through Pillow 13.0.0: Intents-mAB-Lab-v4.icc to LittleCMS's built-in sRGB, intent saturation, FORCE_CLUT",
+      "date": "2026-11-29"
+    },
+    "intent-Intents-mft2-XYZ-v2-absolute.png": {
+      "origin": "chart-Intents-mft2-XYZ-v2.png converted to sRGB",
+      "licence": "made for these tests",
+      "producedBy": "scripts/visual-references.py icc, LittleCMS 2.19 through Pillow 13.0.0: Intents-mft2-XYZ-v2.icc to LittleCMS's built-in sRGB, intent absolute, FORCE_CLUT",
+      "date": "2026-11-29"
+    },
+    "intent-Intents-mft2-XYZ-v2-perceptual.png": {
+      "origin": "chart-Intents-mft2-XYZ-v2.png converted to sRGB",
+      "licence": "made for these tests",
+      "producedBy": "scripts/visual-references.py icc, LittleCMS 2.19 through Pillow 13.0.0: Intents-mft2-XYZ-v2.icc to LittleCMS's built-in sRGB, intent perceptual, FORCE_CLUT",
+      "date": "2026-11-29"
+    },
+    "intent-Intents-mft2-XYZ-v2-relative-bpc.png": {
+      "origin": "chart-Intents-mft2-XYZ-v2.png converted to sRGB",
+      "licence": "made for these tests",
+      "producedBy": "scripts/visual-references.py icc, LittleCMS 2.19 through Pillow 13.0.0: Intents-mft2-XYZ-v2.icc to LittleCMS's built-in sRGB, intent relative, black-point compensation, FORCE_CLUT",
+      "date": "2026-11-29"
+    },
+    "intent-Intents-mft2-XYZ-v2-relative.png": {
+      "origin": "chart-Intents-mft2-XYZ-v2.png converted to sRGB",
+      "licence": "made for these tests",
+      "producedBy": "scripts/visual-references.py icc, LittleCMS 2.19 through Pillow 13.0.0: Intents-mft2-XYZ-v2.icc to LittleCMS's built-in sRGB, intent relative, FORCE_CLUT",
+      "date": "2026-11-29"
+    },
+    "intent-Intents-mft2-XYZ-v2-saturation.png": {
+      "origin": "chart-Intents-mft2-XYZ-v2.png converted to sRGB",
+      "licence": "made for these tests",
+      "producedBy": "scripts/visual-references.py icc, LittleCMS 2.19 through Pillow 13.0.0: Intents-mft2-XYZ-v2.icc to LittleCMS's built-in sRGB, intent saturation, FORCE_CLUT",
+      "date": "2026-11-29"
+    },
+    "intent-Scanner-v2-absolute.png": {
+      "origin": "chart-Scanner-v2.png converted to sRGB",
+      "licence": "made for these tests",
+      "producedBy": "scripts/visual-references.py icc, LittleCMS 2.19 through Pillow 13.0.0: Scanner-v2.icc to LittleCMS's built-in sRGB, intent absolute",
+      "date": "2026-11-29"
+    },
+    "intent-Scanner-v2-perceptual.png": {
+      "origin": "chart-Scanner-v2.png converted to sRGB",
+      "licence": "made for these tests",
+      "producedBy": "scripts/visual-references.py icc, LittleCMS 2.19 through Pillow 13.0.0: Scanner-v2.icc to LittleCMS's built-in sRGB, intent perceptual",
+      "date": "2026-11-29"
+    },
+    "intent-Scanner-v2-relative-bpc.png": {
+      "origin": "chart-Scanner-v2.png converted to sRGB",
+      "licence": "made for these tests",
+      "producedBy": "scripts/visual-references.py icc, LittleCMS 2.19 through Pillow 13.0.0: Scanner-v2.icc to LittleCMS's built-in sRGB, intent relative, black-point compensation",
+      "date": "2026-11-29"
+    },
+    "intent-Scanner-v2-relative.png": {
+      "origin": "chart-Scanner-v2.png converted to sRGB",
+      "licence": "made for these tests",
+      "producedBy": "scripts/visual-references.py icc, LittleCMS 2.19 through Pillow 13.0.0: Scanner-v2.icc to LittleCMS's built-in sRGB, intent relative",
+      "date": "2026-11-29"
+    },
+    "intent-Scanner-v2-saturation.png": {
+      "origin": "chart-Scanner-v2.png converted to sRGB",
+      "licence": "made for these tests",
+      "producedBy": "scripts/visual-references.py icc, LittleCMS 2.19 through Pillow 13.0.0: Scanner-v2.icc to LittleCMS's built-in sRGB, intent saturation",
       "date": "2026-11-29"
     },
     "sGrey-v4.icc": {

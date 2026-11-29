@@ -56,9 +56,12 @@ internal static class ImageDecoding
     /// <summary>Decodes the whole file. <paramref name="format" /> is what <see cref="Identify" /> answered.</summary>
     /// <param name="data">The file.</param>
     /// <param name="format">What <see cref="Identify" /> answered.</param>
-    /// <param name="handling">Whether an embedded profile converts the pixels to sRGB or stays with them.</param>
-    /// <param name="kept">The profile left with the pixels, when <paramref name="handling" /> keeps it; null otherwise.</param>
-    public static PixelBuffer Decode(ReadOnlyMemory<byte> data, ImageFormat format, ColorProfileHandling handling, out IccProfile? kept)
+    /// <param name="options">
+    ///     Whether an embedded profile converts the pixels to sRGB or stays with them, and the intent and black-point
+    ///     compensation it converts with.
+    /// </param>
+    /// <param name="kept">The profile left with the pixels, when <paramref name="options" /> keep it; null otherwise.</param>
+    public static PixelBuffer Decode(ReadOnlyMemory<byte> data, ImageFormat format, ImagingOptions options, out IccProfile? kept)
     {
         kept = null;
         var span = data.Span;
@@ -91,11 +94,11 @@ internal static class ImageDecoding
         try
         {
             var profile = format == ImageFormat.Png ? EmbeddedProfiles.FromPng(span) : EmbeddedProfiles.FromJpeg(span);
-            if (profile is not null && handling == ColorProfileHandling.Keep && CanKeep(image, profile))
+            if (profile is not null && options.ColorProfile == ColorProfileHandling.Keep && CanKeep(image, profile))
                 kept = profile;
             else if (profile is not null)
                 // The colours the profile describes, as sRGB: what every operation and encoder after the load assumes.
-                SrgbConversion.Convert(image, profile);
+                SrgbConversion.Convert(image, profile, IntentMapping.ToIcc(options.RenderingIntent), options.BlackPointCompensation);
         }
         catch (ImageDecodeException e)
         {

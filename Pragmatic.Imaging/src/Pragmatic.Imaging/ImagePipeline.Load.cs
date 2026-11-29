@@ -85,7 +85,7 @@ public sealed partial class ImagePipeline
         options.ValidateDecoded(info.Width, info.Height);
         options.ValidateFormat(info.Format);
 
-        var image = ImageDecoding.Decode(data, info.Format, options.ColorProfile, out var profile);
-        return new ImagePipeline(image, profile);
+        var image = ImageDecoding.Decode(data, info.Format, options, out var profile);
+        return new ImagePipeline(image, profile, IntentMapping.ToIcc(options.RenderingIntent), options.BlackPointCompensation);
     }
 }

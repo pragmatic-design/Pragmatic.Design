@@ -171,10 +171,28 @@ kept: the image loads as it does by default.
 
 Today the conversion covers the matrix/TRC profiles, which is what RGB photographs carry, and grey profiles (a grey
 PNG or JPEG through its `kTRC` curve), and LUT-based RGB profiles (`mft1`, `mft2` and `mAB`, Lab or XYZ connection
-space, the relative colorimetric table `A2B1` or, without it, `A2B0`), all within ΔE2000 1 of LittleCMS. A profile with
-both a table and a matrix converts through the table, as LittleCMS does. A CMYK profile leaves the pixels as stored, as
-before. CMYK and YCCK JPEGs, the other rendering intents and black-point compensation follow in #984. `IccProfile`, `EmbeddedProfiles` and `SrgbConversion` in `Pragmatic.Imaging.Codecs.Color` are
-the engine.
+space), all within ΔE2000 1 of LittleCMS. A profile with both a table and a matrix converts through the table, as
+LittleCMS does. A CMYK profile leaves the pixels as stored, as before; CMYK and YCCK JPEGs follow in #984.
+`IccProfile`, `EmbeddedProfiles` and `SrgbConversion` in `Pragmatic.Imaging.Codecs.Color` are the engine.
+
+The intent is the relative colorimetric one unless you ask for another:
+
+```csharp
+var options = new ImagingOptions
+{
+    RenderingIntent = RenderingIntent.Perceptual, // or Saturation, AbsoluteColorimetric
+    BlackPointCompensation = true,                // with the relative intent: shadows mapped to sRGB's black
+};
+```
+
+They behave as LittleCMS 2.19's toward its sRGB:
+- **Perceptual and saturation** read the profile's `A2B0` and `A2B2` tables, or `A2B0` when the profile has no table of
+  its own for the intent, and always compensate the black point.
+- **Absolute** keeps the source medium's white: a scan of yellowed paper stays yellowed. A version 2 display profile's
+  white is D50, so there it is the relative intent.
+- **Black-point compensation**, off by default, maps the profile's black to sRGB's with the relative intent.
+
+For a matrix profile, what most photographs carry, perceptual and saturation are the relative intent.
 
 The conversion is not free: on the benchmark's 4 MP JPEG it takes longer than the decode itself
 (`ColourProfileBenchmarks`). A file with no profile, or one that is sRGB, pays nothing, and so does a load that keeps

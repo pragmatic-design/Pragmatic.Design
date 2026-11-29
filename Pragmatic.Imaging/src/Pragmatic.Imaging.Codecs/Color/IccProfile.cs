@@ -59,6 +59,43 @@ public sealed class IccProfile
     /// <summary>Whether the profile converts through a lookup table (<see cref="DeviceToPcs" />).</summary>
     public bool HasLookupTable => DeviceToPcs is not null;
 
+    // The tag each intent reads, as LittleCMS's Device2PCS16 table gives it: absolute uses the relative table.
+    private static readonly string[] IntentTags = ["A2B0", "A2B1", "A2B2", "A2B1"];
+
+    /// <summary>
+    ///     The lookup table for <paramref name="intent" />: its own tag, or <c>A2B0</c> when the profile has no such tag, as
+    ///     LittleCMS falls back; null when the profile has no table. The relative table is read with the profile, the
+    ///     others from <see cref="Data" /> when asked for, so a profile that is never converted with them costs nothing.
+    /// </summary>
+    internal IccLut? Table(IccRenderingIntent intent)
+    {
+        if (DeviceToPcs is null || intent is IccRenderingIntent.RelativeColorimetric or IccRenderingIntent.AbsoluteColorimetric)
+            return DeviceToPcs;
+        var tags = Tags(Data);
+        return tags.TryGetValue(IntentTags[(int)intent], out var tag) || tags.TryGetValue("A2B0", out tag)
+            ? IccLutReader.Read(Data.AsSpan(tag.Offset, tag.Size), ConnectionSpace == "Lab ")
+            : null;
+    }
+
+    /// <summary>Whether the profile has the table of <paramref name="intent" /> itself, not by falling back to <c>A2B0</c>.</summary>
+    internal bool HasTableOf(IccRenderingIntent intent) => Tags(Data).ContainsKey(IntentTags[(int)intent]);
+
+    /// <summary>
+    ///     The media white, as LittleCMS reads it: the <c>wtpt</c> tag, but D50 when the profile has none and when it is a
+    ///     version 2 display profile, whose <c>wtpt</c> held the display's white rather than the medium's.
+    /// </summary>
+    internal (double X, double Y, double Z) MediaWhite()
+    {
+        var d50 = (0.9642, 1.0, 0.8249);
+        if (MajorVersion < 4 && DeviceClass == "mntr")
+            return d50;
+        if (!Tags(Data).TryGetValue("wtpt", out var tag))
+            return d50;
+        Span<float> white = stackalloc float[3];
+        Xyz(Data, tag, white);
+        return (white[0], white[1], white[2]);
+    }
+
     /// <exception cref="ImageDecodeException">The bytes are not an ICC profile, or a tag it needs is malformed.</exception>
     public static IccProfile Parse(ReadOnlySpan<byte> data)
     {

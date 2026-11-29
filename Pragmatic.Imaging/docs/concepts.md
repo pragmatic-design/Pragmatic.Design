@@ -148,6 +148,8 @@ using var pipe = ImagePipeline.Load(bytes, options);
 | `MaxWidth` / `MaxHeight` | Per-dimension pixel caps (`0` = unlimited) | `0` |
 | `AllowedFormats` | Fail-closed format allow-list (`null` = any) | `null` |
 | `ColorProfile` | An embedded ICC profile converts the pixels to sRGB (`ConvertToSrgb`), or stays with them and is written back on a JPEG or PNG encode (`Keep`) | `ConvertToSrgb` |
+| `RenderingIntent` | The intent a profile converts with: `RelativeColorimetric`, `Perceptual`, `Saturation`, `AbsoluteColorimetric` | `RelativeColorimetric` |
+| `BlackPointCompensation` | With the relative intent, map the profile's black to sRGB's | `false` |
 
 Three presets are provided: `ImagingOptions.Default`, `ImagingOptions.Strict` (20 MB / 25 MP, for user uploads), `ImagingOptions.Relaxed` (500 MB / 500 MP, for trusted batch work). The presets leave `MaxWidth`/`MaxHeight`/`AllowedFormats` unset; add them for untrusted input.
 
