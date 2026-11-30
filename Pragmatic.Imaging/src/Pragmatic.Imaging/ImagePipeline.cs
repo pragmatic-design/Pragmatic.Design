@@ -179,6 +179,53 @@ public sealed partial class ImagePipeline : IDisposable, IAsyncDisposable
         return this;
     }
 
+    /// <summary>Scale saturation: 0 is greyscale, 1 the image as it is, above 1 more vivid (CSS <c>saturate()</c>).</summary>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="amount"/> is negative, NaN or infinite.</exception>
+    public ImagePipeline Saturate(float amount)
+    {
+        ThrowIfDisposed();
+        ColourMatrix.Saturate(_image, amount);
+        return this;
+    }
+
+    /// <summary>Rotate every hue by an angle in degrees, keeping luma (CSS <c>hue-rotate()</c>).</summary>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="degrees"/> is NaN or infinite.</exception>
+    public ImagePipeline HueRotate(float degrees)
+    {
+        ThrowIfDisposed();
+        ColourMatrix.HueRotate(_image, degrees);
+        return this;
+    }
+
+    /// <summary>Tone toward sepia: 0 is the image as it is, 1 full sepia (CSS <c>sepia()</c>).</summary>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="amount"/> is outside 0..1.</exception>
+    public ImagePipeline Sepia(float amount = 1f)
+    {
+        ThrowIfDisposed();
+        ColourMatrix.Sepia(_image, amount);
+        return this;
+    }
+
+    /// <summary>Invert the colours; alpha is kept (CSS <c>invert(1)</c>).</summary>
+    public ImagePipeline Invert()
+    {
+        ThrowIfDisposed();
+        ColourMatrix.Invert(_image);
+        return this;
+    }
+
+    /// <summary>
+    /// Tint toward a colour: each pixel's luma times the colour, mixed with the pixel by <paramref name="amount"/>.
+    /// 1 makes a duotone from black to the colour.
+    /// </summary>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="amount"/> is outside 0..1.</exception>
+    public ImagePipeline Tint(byte red, byte green, byte blue, float amount = 1f)
+    {
+        ThrowIfDisposed();
+        ColourMatrix.Tint(_image, red, green, blue, amount);
+        return this;
+    }
+
     // --- Encode ---
 
     /// <summary>Encode the current image to the specified format.</summary>
