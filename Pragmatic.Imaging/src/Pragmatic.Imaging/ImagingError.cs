@@ -40,8 +40,8 @@ public enum ImagingError
     FormatNotAllowed,
 
     /// <summary>
-    /// A metadata block was refused as hostile: larger than its limit, more directories or entries than allowed, or a
-    /// directory loop. A merely damaged block is read as far as it goes instead.
+    /// A metadata block was refused as hostile: larger than its limit, more directories or entries than allowed, a
+    /// directory loop, XMP nested too deep or declaring a DTD. A merely damaged block is read as far as it goes instead.
     /// </summary>
     InvalidMetadata,
 }

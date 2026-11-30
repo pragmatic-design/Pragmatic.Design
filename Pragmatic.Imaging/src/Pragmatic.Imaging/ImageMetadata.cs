@@ -4,38 +4,47 @@ using Pragmatic.Imaging.Codecs.Metadata;
 namespace Pragmatic.Imaging;
 
 /// <summary>
-/// What an image file says about itself, read without decoding its pixels: today its EXIF, from a JPEG, PNG, WebP or
+/// What an image file says about itself, read without decoding its pixels: its EXIF and XMP, from a JPEG, PNG, WebP or
 /// TIFF. A JPEG's or PNG's EXIF can be edited, its GPS removed, and its metadata stripped to a declared set, all without
-/// re-encoding. XMP and IPTC follow (#985).
+/// re-encoding. IPTC, and writing XMP, follow (#985).
 /// </summary>
 /// <example>
 /// <code>
-/// var exif = ImageMetadata.Read(upload).Exif;
-/// if (exif?.Gps is { } where)
+/// var metadata = ImageMetadata.Read(upload);
+/// if (metadata.Exif?.Gps is { } where)
 ///     Console.WriteLine($"taken at {where.Latitude}, {where.Longitude}");
+/// Console.WriteLine($"{metadata.Xmp?.Title} by {string.Join(", ", metadata.Xmp?.Creators ?? [])}");
 /// </code>
 /// </example>
 public sealed class ImageMetadata
 {
-    private ImageMetadata(ExifData? exif) => Exif = exif;
+    private ImageMetadata(ExifData? exif, XmpData? xmp)
+    {
+        Exif = exif;
+        Xmp = xmp;
+    }
 
     /// <summary>The EXIF block, or null when the file carries none.</summary>
     public ExifData? Exif { get; }
 
+    /// <summary>The XMP packet, with a JPEG's extended packet, or null when the file carries none.</summary>
+    public XmpData? Xmp { get; }
+
     /// <summary>Reads the metadata of an encoded image.</summary>
     /// <param name="data">The file's bytes.</param>
     /// <param name="options"><see cref="ImagingOptions.MaxInputBytes"/> applies to <paramref name="data"/>. Defaults to <see cref="ImagingOptions.Default"/>.</param>
-    /// <param name="limits">Bounds on the EXIF block. Defaults to <see cref="ExifLimits.Default"/>.</param>
+    /// <param name="limits">Bounds on the EXIF block and the XMP packet. Defaults to <see cref="MetadataLimits.Default"/>.</param>
     /// <exception cref="ImagingException">
-    /// <see cref="ImagingError.InvalidMetadata"/> for a block over the limits or one that loops;
-    /// <see cref="ImagingError.DecodeFailed"/> for a container too damaged to find it in.
+    /// <see cref="ImagingError.InvalidMetadata"/> for a block over the limits, an EXIF block that loops, or an XMP packet that
+    /// nests too deep or declares a DTD; <see cref="ImagingError.DecodeFailed"/> for a container too damaged to find them in.
+    /// A damaged block is read as far as it goes: an XMP packet that is not well-formed XML gives a null <see cref="Xmp"/>.
     /// </exception>
-    public static ImageMetadata Read(ReadOnlySpan<byte> data, ImagingOptions? options = null, ExifLimits? limits = null)
+    public static ImageMetadata Read(ReadOnlySpan<byte> data, ImagingOptions? options = null, MetadataLimits? limits = null)
     {
         (options ?? ImagingOptions.Default).ValidateInput(data.Length);
         try
         {
-            return new ImageMetadata(ExifReader.FromImage(data, limits));
+            return new ImageMetadata(ExifReader.FromImage(data, limits), XmpReader.FromImage(data, limits));
         }
         catch (Exception e) when (Translate(e) is { } translated)
         {
@@ -60,7 +69,7 @@ public sealed class ImageMetadata
     /// <see cref="ImagingError.DecodeFailed"/> for a damaged container.
     /// </exception>
     public static byte[] EditExif(
-        ReadOnlySpan<byte> data, Action<ExifEditor> edit, ImagingOptions? options = null, ExifLimits? limits = null)
+        ReadOnlySpan<byte> data, Action<ExifEditor> edit, ImagingOptions? options = null, MetadataLimits? limits = null)
     {
         (options ?? ImagingOptions.Default).ValidateInput(data.Length);
         RequireJpegOrPng(data);
@@ -79,7 +88,7 @@ public sealed class ImageMetadata
     /// comes back unchanged. A position written in XMP is not reached yet.
     /// </summary>
     /// <exception cref="ImagingException">As for <see cref="EditExif"/>.</exception>
-    public static byte[] RemoveGps(ReadOnlySpan<byte> data, ImagingOptions? options = null, ExifLimits? limits = null)
+    public static byte[] RemoveGps(ReadOnlySpan<byte> data, ImagingOptions? options = null, MetadataLimits? limits = null)
     {
         (options ?? ImagingOptions.Default).ValidateInput(data.Length);
         RequireJpegOrPng(data);

@@ -12,7 +12,7 @@ Image processing for .NET: a managed engine for PNG, JPEG, WebP, BMP, GIF, TIFF 
 - QR code generation
 - EXIF orientation applied on load: a portrait phone photo comes out upright
 - Metadata stripping without re-encoding for JPEG and PNG, to a declared set (orientation, copyright, colour profile)
-- EXIF reading from JPEG, PNG, WebP and TIFF, typed for the common tags, without decoding the pixels
+- EXIF and XMP reading from JPEG, PNG, WebP and TIFF, typed for the common tags, without decoding the pixels
 - EXIF editing and GPS removal for JPEG and PNG, the compressed image data untouched
 - Batch processing with bounded concurrency
 - Safety limits through `ImagingOptions`, checked from the header before any pixel is allocated
@@ -218,8 +218,29 @@ var camera = $"{exif?.Make} {exif?.Model}, {exif?.ExposureTime} s at f/{exif?.FN
 - **Unread on purpose:** the maker note is kept as the bytes it is, and the thumbnail IFD1 locates is in `Thumbnail`.
 - **Checked against ExifTool:** the values are compared with ExifTool's on its own test images, from ten camera makers
   and three phones.
-- **Hostile blocks:** a block larger than `ExifLimits`, with too many directories or entries, or with a directory loop,
+- **Hostile blocks:** a block larger than `MetadataLimits`, with too many directories or entries, or with a directory loop,
   is refused with `ImagingError.InvalidMetadata`. A damaged one is read as far as it goes.
+
+Its XMP comes the same way, from a JPEG (APP1, with the extended packet a phone spreads across segments), PNG (`iTXt`,
+compressed or not), WebP (`XMP `) or TIFF (tag 700); `XmpReader.Read` reads a sidecar `.xmp` file.
+
+```csharp
+var xmp = ImageMetadata.Read(upload).Xmp;
+var caption = $"{xmp?.Title} by {string.Join(", ", xmp?.Creators ?? [])}, {xmp?.Rights}";
+var region = xmp?.Find("http://www.metadataworkinggroup.com/schemas/regions/", "Regions"); // any property, as a tree
+```
+
+- **Typed properties:** title, description, rights, creators, keywords, create and modify dates, creator tool, rating,
+  label, headline, city, state, country, credit.
+- **Every property:** `Properties` holds each as written, a simple value, a structure of fields or an array of items,
+  with its namespace, the language of each alternative, and the packet's bytes as stored in `Packet`.
+- **Checked against ExifTool:** the packet found is the one ExifTool extracts, byte for byte, and every property is the
+  value ExifTool reads, on its own test images and packets: UTF-16 packets, the attribute shorthand, language
+  alternatives in arrays, Google's extended packet.
+- **Hostile packets:** one declaring a DTD is refused before it is parsed, so no entity is expanded and nothing is
+  fetched; one larger than `MetadataLimits.MaximumXmpBytes`, or nesting deeper than `MaximumXmpDepth`, is refused too.
+  A packet that is not well-formed XML is damaged, not hostile: `Xmp` is null and the EXIF is still read.
+- **Not read:** a node shared between properties with `rdf:nodeID`, which RDF allows and XMP does not.
 
 A JPEG's or PNG's metadata is changed without re-encoding: the file is copied with its EXIF block replaced, so the
 compressed image data and every other segment or chunk come out byte for byte.
@@ -249,7 +270,7 @@ var clean = ImageMetadata.Strip(upload, KeptMetadata.Orientation | KeptMetadata.
 - **Limits:** a block too large for a JPEG segment (65,527 bytes of TIFF) is refused with `InvalidMetadata`. WebP and
   TIFF are not written yet (`UnsupportedFormat`).
 
-XMP and IPTC reading and writing, and AVIF/HEIF, follow in #985.
+Writing XMP, IPTC reading and writing, and AVIF/HEIF, follow in #985.
 
 Important public entrypoints:
 
