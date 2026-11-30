@@ -10,7 +10,7 @@ namespace Pragmatic.Imaging.Codecs.Metadata;
 /// <remarks>
 ///     Every offset is checked against the block. A damaged block, an entry or directory pointing past its end, is read as
 ///     far as it goes, as ExifTool reads it. A hostile one is refused with a <see cref="MetadataException" />: over
-///     <see cref="ExifLimits" />, or a directory pointing back to one already read.
+///     <see cref="MetadataLimits" />, or a directory pointing back to one already read.
 /// </remarks>
 public static class ExifReader
 {
@@ -21,9 +21,9 @@ public static class ExifReader
     ///     chunk, or a TIFF's own directories. Null when the file carries none, or is none of these.
     /// </summary>
     /// <exception cref="MetadataException">The block is over <paramref name="limits" />, or loops.</exception>
-    public static ExifData? FromImage(ReadOnlySpan<byte> file, ExifLimits? limits = null)
+    public static ExifData? FromImage(ReadOnlySpan<byte> file, MetadataLimits? limits = null)
     {
-        limits ??= ExifLimits.Default;
+        limits ??= MetadataLimits.Default;
         if (IsTiff(file))
             return Read(file, limits, wholeFile: true);
         var block = EmbeddedExif.Find(file);
@@ -35,14 +35,14 @@ public static class ExifReader
     ///     does not start with a TIFF header.
     /// </summary>
     /// <exception cref="MetadataException">The block is over <paramref name="limits" />, or loops.</exception>
-    public static ExifData? Read(ReadOnlySpan<byte> block, ExifLimits? limits = null) => Read(block, limits ?? ExifLimits.Default, wholeFile: false);
+    public static ExifData? Read(ReadOnlySpan<byte> block, MetadataLimits? limits = null) => Read(block, limits ?? MetadataLimits.Default, wholeFile: false);
 
-    private static ExifData? Read(ReadOnlySpan<byte> block, ExifLimits limits, bool wholeFile)
+    private static ExifData? Read(ReadOnlySpan<byte> block, MetadataLimits limits, bool wholeFile)
     {
         if (block.StartsWith(ExifTiff.ExifHeader))
             block = block[ExifTiff.ExifHeader.Length..];
-        if (!wholeFile && block.Length > limits.MaximumBlockBytes)
-            throw new MetadataException($"The EXIF block is {block.Length} bytes; the limit is {limits.MaximumBlockBytes}.", MetadataError.TooLarge);
+        if (!wholeFile && block.Length > limits.MaximumExifBytes)
+            throw new MetadataException($"The EXIF block is {block.Length} bytes; the limit is {limits.MaximumExifBytes}.", MetadataError.TooLarge);
         if (!IsTiff(block))
             return null;
 
@@ -54,7 +54,7 @@ public static class ExifReader
     private static bool IsTiff(ReadOnlySpan<byte> data) =>
         data.Length >= 8 && (data.StartsWith("II*\0"u8) || data.StartsWith("MM\0*"u8));
 
-    private ref struct Walker(ReadOnlySpan<byte> block, bool bigEndian, ExifLimits limits)
+    private ref struct Walker(ReadOnlySpan<byte> block, bool bigEndian, MetadataLimits limits)
     {
         private readonly ReadOnlySpan<byte> _block = block;
         private readonly HashSet<uint> _read = [];

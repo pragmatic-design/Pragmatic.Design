@@ -11,6 +11,7 @@ recorded for them.
     python -I scripts/visual-references.py icc           # ICC profiles, and charts LittleCMS converted, for the colour engine
     python -I scripts/visual-references.py exif          # ExifTool's test images, and what ExifTool reads from them
     python -I scripts/visual-references.py exif-written  # what ExifTool reads from the EXIF Pragmatic.Imaging writes
+    python -I scripts/visual-references.py xmp           # ExifTool's XMP test images and packets, and what it reads from them
 
 Needs scikit-image, Pillow and NumPy (pip install scikit-image pillow, in a virtual environment: docs/TESTING.md,
 "Images and PDF pages, compared visually"); `metrics` also downloads the CIEDE2000 test data from scikit-image's
@@ -45,6 +46,7 @@ TIFF = ROOT / 'Pragmatic.Imaging' / 'tests' / 'Pragmatic.Imaging.Tests' / 'Refer
 CCITT = ROOT / 'Pragmatic.Imaging' / 'tests' / 'Pragmatic.Imaging.Codecs.Tests' / 'References' / 'Ccitt'
 ICC = ROOT / 'Pragmatic.Imaging' / 'tests' / 'Pragmatic.Imaging.Tests' / 'References' / 'Icc'
 EXIF = ROOT / 'Pragmatic.Imaging' / 'tests' / 'Pragmatic.Imaging.Tests' / 'References' / 'Exif'
+XMP = ROOT / 'Pragmatic.Imaging' / 'tests' / 'Pragmatic.Imaging.Tests' / 'References' / 'Xmp'
 TODAY = datetime.date.today().isoformat()
 TOOLS = f'scikit-image {skimage.__version__}, Pillow {PIL.__version__}, NumPy {np.__version__}'
 SKIMAGE_DATA = Path(data.__file__).parent
@@ -1337,6 +1339,52 @@ def exif_files():
     write_manifest(EXIF, entries)
 
 
+# ExifTool's test images and packets carrying XMP: a packet in a JPEG, one extended across APP1 segments, in a PNG
+# iTXt and a WebP chunk, a phone's, and the RDF forms its sidecar files exercise.
+XMP_FIXTURES = ['XMP.jpg', 'ExtendedXMP.jpg', 'ExifTool.jpg', 'Google.jpg', 'MWG.jpg', 'PhotoMechanic.jpg', 'PNG.png',
+                'RIFF.webp', 'PLUS.xmp', 'XMP.xmp', 'XMP2.xmp', 'XMP3.xmp', 'XMP4.xmp', 'XMP5.xmp', 'XMP6.xmp', 'XMP7.xmp',
+                'XMP8.xmp', 'XMP9.xmp']
+
+
+def xmp_files():
+    """The XMP fixtures, and what ExifTool reads from each: every XMP property as a structure (-struct), numbers without
+    print conversion (-n), and the packet itself as stored (-b -XMP), base64. One process a file."""
+    import base64
+    import subprocess
+    import tempfile
+    XMP.mkdir(parents=True, exist_ok=True)
+    entries = {}
+    records = []
+    with tempfile.TemporaryDirectory() as work:
+        perl, tool = exiftool(work)
+        for name in XMP_FIXTURES:
+            shutil.copyfile(tool / 't' / 'images' / name, XMP / name)
+            entries[name] = {
+                'origin': f'ExifTool {EXIFTOOL_VERSION}, t/images/{name}, from {EXIFTOOL_URL}', 'licence': EXIFTOOL_LICENCE,
+                'producedBy': f'scripts/visual-references.py xmp: copied byte for byte, the tarball checked against SHA-256 {EXIFTOOL_SHA256}',
+                'date': TODAY,
+            }
+            path = str(XMP / name)
+            record = json.loads(subprocess.run([perl, str(tool / 'exiftool'), '-j', '-n', '-G1', '-struct', '-XMP:all', path],
+                                               capture_output=True, check=True).stdout)[0]
+            packet = json.loads(subprocess.run([perl, str(tool / 'exiftool'), '-j', '-b', '-XMP', path],
+                                               capture_output=True, check=True).stdout)[0]
+            record['SourceFile'] = name
+            # ExifTool writes a packet that is valid UTF-8 as text and anything else as base64; both are kept as base64,
+            # which the text's UTF-8 is byte for byte.
+            stored = packet.get('XMP')
+            record['Packet'] = stored if stored.startswith('base64:') else 'base64:' + base64.b64encode(stored.encode('utf-8')).decode('ascii')
+            records.append(record)
+    (XMP / 'exiftool.json').write_text(json.dumps(records, indent=1, ensure_ascii=False) + '\n', encoding='utf-8')
+    entries['exiftool.json'] = {
+        'origin': 'what ExifTool reads from each file here', 'licence': 'made for these tests',
+        'producedBy': f'scripts/visual-references.py xmp, ExifTool {EXIFTOOL_VERSION} on Perl: -j -n -G1 -struct -XMP:all, '
+                      'and -j -b -XMP for the packet ("Packet", base64)',
+        'date': TODAY,
+    }
+    write_manifest(XMP, entries)
+
+
 def exif_written():
     """What ExifTool reads from the files Pragmatic.Imaging writes, with each file's SHA-256, and from their sources.
 
@@ -1383,7 +1431,7 @@ def exif_written():
 
 
 COMMANDS = {'photographs': photographs, 'metrics': metric_fixtures, 'webp': webp_files, 'bmp': bmp_files, 'gif': gif_files,
-            'ccitt': ccitt_files, 'icc': icc_files, 'exif': exif_files, 'exif-written': exif_written,
+            'ccitt': ccitt_files, 'icc': icc_files, 'exif': exif_files, 'exif-written': exif_written, 'xmp': xmp_files,
             'tiff': tiff_files}
 
 if __name__ == '__main__':

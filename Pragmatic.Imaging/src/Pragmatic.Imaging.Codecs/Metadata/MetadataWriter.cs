@@ -27,7 +27,7 @@ public static class MetadataWriter
     /// </summary>
     /// <exception cref="NotSupportedException">The file is neither a JPEG nor a PNG.</exception>
     /// <exception cref="MetadataException">The block read is over <paramref name="limits" /> or loops, or the one written is too large.</exception>
-    public static byte[] EditExif(ReadOnlySpan<byte> file, Action<ExifEditor> edit, ExifLimits? limits = null)
+    public static byte[] EditExif(ReadOnlySpan<byte> file, Action<ExifEditor> edit, MetadataLimits? limits = null)
     {
         ArgumentNullException.ThrowIfNull(edit);
         if (!IsJpeg(file) && !IsPng(file))
@@ -45,7 +45,7 @@ public static class MetadataWriter
     /// <remarks>A position written in XMP (<c>exif:GPSLatitude</c>) is not reached: XMP is not read yet.</remarks>
     /// <exception cref="NotSupportedException">The file is neither a JPEG nor a PNG.</exception>
     /// <exception cref="MetadataException">The block is over <paramref name="limits" /> or loops.</exception>
-    public static byte[] RemoveGps(ReadOnlySpan<byte> file, ExifLimits? limits = null)
+    public static byte[] RemoveGps(ReadOnlySpan<byte> file, MetadataLimits? limits = null)
     {
         if (!IsJpeg(file) && !IsPng(file))
             throw new NotSupportedException("Writing EXIF is supported for JPEG and PNG.");

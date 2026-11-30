@@ -53,7 +53,7 @@ public class AHostileExifBlockIsRefusedTests
         var extended = new byte[block.Length + 6];
         block.CopyTo(extended, 0);
 
-        var refused = Assert.Throws<MetadataException>(() => ExifReader.Read(extended, new ExifLimits { MaximumDirectories = 1 }));
+        var refused = Assert.Throws<MetadataException>(() => ExifReader.Read(extended, new MetadataLimits { MaximumDirectories = 1 }));
 
         refused.Reason.Should().Be(MetadataError.TooManyEntries);
     }
@@ -64,7 +64,7 @@ public class AHostileExifBlockIsRefusedTests
         var block = new byte[200];
         Header(block, 8);
 
-        var refused = Assert.Throws<MetadataException>(() => ExifReader.Read(block, new ExifLimits { MaximumBlockBytes = 100 }));
+        var refused = Assert.Throws<MetadataException>(() => ExifReader.Read(block, new MetadataLimits { MaximumExifBytes = 100 }));
 
         refused.Reason.Should().Be(MetadataError.TooLarge);
     }
