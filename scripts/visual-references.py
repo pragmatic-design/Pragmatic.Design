@@ -16,6 +16,7 @@ recorded for them.
     python -I scripts/visual-references.py iptc          # ExifTool's IPTC test images, files it writes, and what it reads
     python -I scripts/visual-references.py iptc-written  # what ExifTool reads from the IPTC Pragmatic.Imaging writes
     python -I scripts/visual-references.py webp-written  # what ExifTool reads from the EXIF and XMP Pragmatic.Imaging writes into WebP
+    python -I scripts/visual-references.py operations    # gamma, levels, curves and threshold applied to the photographs by NumPy and SciPy
 
 Needs scikit-image, Pillow and NumPy (pip install scikit-image pillow, in a virtual environment: docs/TESTING.md,
 "Images and PDF pages, compared visually"); `metrics` also downloads the CIEDE2000 test data from scikit-image's
@@ -42,6 +43,7 @@ from skimage import color, data, metrics
 
 ROOT = Path(__file__).resolve().parent.parent
 PHOTOGRAPHS = ROOT / 'Pragmatic.Imaging' / 'tests' / 'Pragmatic.Imaging.Tests' / 'References' / 'Photographs'
+OPERATIONS = ROOT / 'Pragmatic.Imaging' / 'tests' / 'Pragmatic.Imaging.Tests' / 'References' / 'Operations'
 METRICS = ROOT / 'shared' / 'VisualTesting.Tests' / 'References'
 WEBP = ROOT / 'Pragmatic.Imaging' / 'tests' / 'Pragmatic.Imaging.Codecs.Tests' / 'References' / 'WebP'
 BMP = ROOT / 'Pragmatic.Imaging' / 'tests' / 'Pragmatic.Imaging.Tests' / 'References' / 'Bmp'
@@ -1264,6 +1266,61 @@ def icc_grey_files(entries, lcms, srgb, intent):
         }
 
 
+# The point adjustments, each on a photograph, by name: what the file is called, the photograph, and how. Values on a
+# 0..1 scale (8-bit over 255), computed in float64, rounded half up; alpha, where there is any, kept.
+POINT_OPERATIONS = {
+    'gamma-2.2': ('astronaut.png', 'gamma', {'gamma': 2.2}),
+    'gamma-0.5': ('coffee.png', 'gamma', {'gamma': 0.5}),
+    'levels-30-220-1.3-10-240': ('astronaut.png', 'levels', {'low': 30, 'high': 220, 'gamma': 1.3, 'out_low': 10, 'out_high': 240}),
+    'levels-0-128': ('coffee.png', 'levels', {'low': 0, 'high': 128, 'gamma': 1.0, 'out_low': 0, 'out_high': 255}),
+    'curves-s': ('astronaut.png', 'curves', {'points': [(0, 0), (64, 40), (128, 128), (192, 215), (255, 255)]}),
+    'curves-inverse': ('coffee.png', 'curves', {'points': [(0, 255), (255, 0)]}),
+    'curves-peak': ('chelsea.png', 'curves', {'points': [(20, 0), (128, 200), (230, 100)]}),
+    'threshold-128': ('astronaut.png', 'threshold', {'level': 128}),
+    'threshold-90': ('coffee.png', 'threshold', {'level': 90}),
+}
+
+
+def point_operations():
+    """Each point adjustment applied to a photograph by NumPy, or SciPy's PchipInterpolator for a curve: the reference the
+    managed adjustments are held to. The functions are written here from their definitions, not from the module's code."""
+    from scipy.interpolate import PchipInterpolator
+    import scipy
+    OPERATIONS.mkdir(parents=True, exist_ok=True)
+    entries = {}
+    for name, (photo, kind, arguments) in POINT_OPERATIONS.items():
+        rgba = np.asarray(Image.open(PHOTOGRAPHS / photo).convert('RGBA'))
+        rgb = rgba[..., :3].astype(np.float64) / 255.0
+        if kind == 'gamma':
+            result = np.power(rgb, 1.0 / arguments['gamma'])
+            how = f'v ** (1 / {arguments["gamma"]})'
+        elif kind == 'levels':
+            low, span = arguments['low'] / 255.0, (arguments['high'] - arguments['low']) / 255.0
+            out_low, out_span = arguments['out_low'] / 255.0, (arguments['out_high'] - arguments['out_low']) / 255.0
+            result = out_low + np.power(np.clip((rgb - low) / span, 0.0, 1.0), 1.0 / arguments['gamma']) * out_span
+            how = f'levels {arguments}'
+        elif kind == 'curves':
+            points = np.array(arguments['points'], dtype=np.float64) / 255.0
+            curve = PchipInterpolator(points[:, 0], points[:, 1])
+            result = curve(np.clip(rgb, points[0, 0], points[-1, 0]))
+            how = f'SciPy {scipy.__version__} PchipInterpolator through {arguments["points"]}, clamped to the first and last input'
+        else:
+            r, g, b = (rgba[..., c].astype(np.int64) for c in range(3))
+            luma = (2126 * r + 7152 * g + 722 * b + 5000) // 10000
+            white = (luma >= arguments['level'])[..., None]
+            result = np.where(white, 1.0, 0.0) * np.ones_like(rgb)
+            how = f'Rec. 709 luma (2126 R + 7152 G + 722 B + 5000) // 10000 >= {arguments["level"]}'
+        out = rgba.copy()
+        out[..., :3] = np.clip(np.floor(result * 255.0 + 0.5), 0, 255).astype(np.uint8)
+        Image.fromarray(out, 'RGBA').save(OPERATIONS / f'{name}.png', optimize=False)
+        entries[f'{name}.png'] = {
+            'origin': f'Photographs/{photo}, {kind}',
+            'licence': f'that of Photographs/{photo}, as References/Photographs/references.json states it',
+            'producedBy': f'scripts/visual-references.py operations, {TOOLS}: {how}, rounded half up', 'date': TODAY,
+        }
+    write_manifest(OPERATIONS, entries)
+
+
 # ExifTool, the oracle for EXIF, and its own test images, the fixtures: real files from cameras and phones, a few KB
 # each. One tagged release from the official GitHub mirror, checked against its SHA-256; run with any Perl 5.
 EXIFTOOL_VERSION = '13.64'
@@ -1688,6 +1745,7 @@ def xmp_written():
 COMMANDS = {'photographs': photographs, 'metrics': metric_fixtures, 'webp': webp_files, 'bmp': bmp_files, 'gif': gif_files,
             'ccitt': ccitt_files, 'icc': icc_files, 'exif': exif_files, 'exif-written': exif_written, 'xmp': xmp_files,
             'xmp-written': xmp_written, 'iptc': iptc_files, 'iptc-written': iptc_written, 'webp-written': webp_written,
+            'operations': point_operations,
             'tiff': tiff_files}
 
 if __name__ == '__main__':

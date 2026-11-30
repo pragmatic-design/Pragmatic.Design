@@ -107,6 +107,20 @@ public unsafe class OperationBenchmarks
     [Benchmark, BenchmarkCategory("Tint")]
     public void Tint_Managed() => ColourMatrix.Tint(_image, 230, 120, 40, 0.6f);
 
+    // The point adjustments: a 256-entry table built per call, then applied in place.
+
+    [Benchmark, BenchmarkCategory("Gamma 2.2")]
+    public void Gamma_Managed() => PointAdjustments.Gamma(_image, 2.2f);
+
+    [Benchmark, BenchmarkCategory("Levels")]
+    public void Levels_Managed() => PointAdjustments.Levels(_image, 30, 220, 1.3f, 10, 240);
+
+    [Benchmark, BenchmarkCategory("Curves, five points")]
+    public void Curves_Managed() => PointAdjustments.Curves(_image, [(0, 0), (64, 40), (128, 128), (192, 215), (255, 255)]);
+
+    [Benchmark, BenchmarkCategory("Threshold 128")]
+    public void Threshold_Managed() => PointAdjustments.Threshold(_image, 128);
+
     private delegate int NativeOperation(byte* rgba, nuint length, nint* output, nuint* outputLength);
 
     private (nint Pointer, nuint Length) Native(NativeOperation operation)

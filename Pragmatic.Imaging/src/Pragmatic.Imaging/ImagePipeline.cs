@@ -226,6 +226,47 @@ public sealed partial class ImagePipeline : IDisposable, IAsyncDisposable
         return this;
     }
 
+    /// <summary>Gamma correction: each value <c>v</c> (0..1) becomes <c>v^(1/gamma)</c>; above 1 brightens the mid-tones.</summary>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="gamma"/> is not a positive, finite number.</exception>
+    public ImagePipeline Gamma(float gamma)
+    {
+        ThrowIfDisposed();
+        PointAdjustments.Gamma(_image, gamma);
+        return this;
+    }
+
+    /// <summary>
+    /// Levels, on the 8-bit scale: the input range is stretched to the output range, through a gamma; values outside the
+    /// input range clip.
+    /// </summary>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when the input black is not below the input white, or the gamma is not positive and finite.</exception>
+    public ImagePipeline Levels(byte inputBlack, byte inputWhite, float gamma = 1f, byte outputBlack = 0, byte outputWhite = 255)
+    {
+        ThrowIfDisposed();
+        PointAdjustments.Levels(_image, inputBlack, inputWhite, gamma, outputBlack, outputWhite);
+        return this;
+    }
+
+    /// <summary>
+    /// A tone curve through points (input, output, on the 8-bit scale), monotone between them; flat before the first and after
+    /// the last.
+    /// </summary>
+    /// <exception cref="ArgumentException">Thrown for fewer than two points, or inputs not strictly increasing.</exception>
+    public ImagePipeline Curves(params ReadOnlySpan<(byte Input, byte Output)> points)
+    {
+        ThrowIfDisposed();
+        PointAdjustments.Curves(_image, points);
+        return this;
+    }
+
+    /// <summary>Black and white: a pixel whose Rec. 709 luma reaches <paramref name="level"/> becomes white, any other black.</summary>
+    public ImagePipeline Threshold(byte level = 128)
+    {
+        ThrowIfDisposed();
+        PointAdjustments.Threshold(_image, level);
+        return this;
+    }
+
     // --- Encode ---
 
     /// <summary>Encode the current image to the specified format.</summary>
