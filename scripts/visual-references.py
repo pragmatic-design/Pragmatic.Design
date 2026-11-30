@@ -9,14 +9,17 @@ recorded for them.
     python -I scripts/visual-references.py tiff          # libtiff's test images and TIFF files made here, for the managed TIFF decoder
     python -I scripts/visual-references.py ccitt         # fax streams libtiff coded, for the core's CCITT decoder
     python -I scripts/visual-references.py icc           # ICC profiles, and charts LittleCMS converted, for the colour engine
+    python -I scripts/visual-references.py exif          # ExifTool's test images, and what ExifTool reads from them
+    python -I scripts/visual-references.py exif-written  # what ExifTool reads from the EXIF Pragmatic.Imaging writes
 
 Needs scikit-image, Pillow and NumPy (pip install scikit-image pillow, in a virtual environment: docs/TESTING.md,
 "Images and PDF pages, compared visually"); `metrics` also downloads the CIEDE2000 test data from scikit-image's
 repository at the tag of the installed version.
 
 The rule this exists for: a reference is never produced by the code it checks. Every file written here
-comes from scikit-image, Pillow or NumPy, never from a Pragmatic assembly, and the manifest beside it
-(`references.json`) says which tool, which version and what was done. No test runs this script: a
+comes from scikit-image, Pillow, NumPy, LittleCMS or ExifTool, never from a Pragmatic assembly, and the manifest
+beside it (`references.json`) says which tool, which version and what was done. `exif-written` runs Pragmatic code
+to have ExifTool read what it writes, and commits only ExifTool's reading (see there). No test runs this script: a
 regenerated reference is a change to commit, and shows up in the diff of the pull request.
 """
 import datetime
@@ -66,6 +69,11 @@ def write_manifest(directory, entries):
         'references': dict(sorted(entries.items())),
     }
     (directory / 'references.json').write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
+
+
+def read_manifest(directory):
+    path = directory / 'references.json'
+    return json.loads(path.read_text(encoding='utf-8'))['references'] if path.exists() else {}
 
 
 def photographs():
@@ -1261,29 +1269,38 @@ EXIF_FIXTURES = ['Apple.jpg', 'Canon.jpg', 'FujiFilm.jpg', 'Google.jpg', 'GoPro.
                  'Nikon.jpg', 'Olympus.jpg', 'Panasonic.jpg', 'Pentax.jpg', 'Sony.jpg', 'ExifTool.tif']
 
 
+EXIFTOOL_URL = f'https://github.com/exiftool/exiftool/archive/refs/tags/{EXIFTOOL_VERSION}.tar.gz'
+
+
+def exiftool(work):
+    """ExifTool's release, checked against its SHA-256 and unpacked into work: (perl, the release's directory)."""
+    import hashlib
+    import io
+    import tarfile
+    perl = shutil.which('perl')
+    if perl is None:
+        raise SystemExit('ExifTool needs Perl 5 on the PATH (Git for Windows ships one).')
+    with urllib.request.urlopen(EXIFTOOL_URL) as response:
+        tarball = response.read()
+    if hashlib.sha256(tarball).hexdigest() != EXIFTOOL_SHA256:
+        raise SystemExit(f'{EXIFTOOL_URL}: the SHA-256 is not the one recorded')
+    with tarfile.open(fileobj=io.BytesIO(tarball), mode='r:gz') as archive:
+        archive.extractall(work, filter='data')
+    return perl, Path(work) / f'exiftool-{EXIFTOOL_VERSION}'
+
+
 def exif_files():
     """The fixtures, the GPS block also carried by a PNG (eXIf) and a WebP (EXIF chunk), and what ExifTool reads from each:
     every EXIF tag with its IFD and ID, numbers without print conversion (-n), unknown tags too (-u), duplicates (-a), and
     the signed GPS position."""
-    import hashlib
-    import io
     import subprocess
-    import tarfile
     import tempfile
-    perl = shutil.which('perl')
-    if perl is None:
-        raise SystemExit('ExifTool needs Perl 5 on the PATH (Git for Windows ships one).')
-    url = f'https://github.com/exiftool/exiftool/archive/refs/tags/{EXIFTOOL_VERSION}.tar.gz'
-    with urllib.request.urlopen(url) as response:
-        tarball = response.read()
-    if hashlib.sha256(tarball).hexdigest() != EXIFTOOL_SHA256:
-        raise SystemExit(f'{url}: the SHA-256 is not the one recorded')
+    url = EXIFTOOL_URL
     EXIF.mkdir(parents=True, exist_ok=True)
-    entries = {}
+    # exif-written keeps its own entry in the same manifest.
+    entries = {name: entry for name, entry in read_manifest(EXIF).items() if name == 'exiftool-written.json'}
     with tempfile.TemporaryDirectory() as work:
-        with tarfile.open(fileobj=io.BytesIO(tarball), mode='r:gz') as archive:
-            archive.extractall(work, filter='data')
-        tool = Path(work) / f'exiftool-{EXIFTOOL_VERSION}'
+        perl, tool = exiftool(work)
         for name in EXIF_FIXTURES:
             shutil.copyfile(tool / 't' / 'images' / name, EXIF / name)
             entries[name] = {
@@ -1320,8 +1337,53 @@ def exif_files():
     write_manifest(EXIF, entries)
 
 
+def exif_written():
+    """What ExifTool reads from the files Pragmatic.Imaging writes, with each file's SHA-256, and from their sources.
+
+    The one command here that runs Pragmatic code, and why the rule above still holds: the files it writes are what is
+    checked, not references, and are never committed. ExifTool reads them in a temporary directory; what is committed is
+    its reading, all groups, the maker's own included, and the hash that ties the reading to those bytes. A test then
+    writes the same files again and fails when their hash is not the one ExifTool read."""
+    import hashlib
+    import os
+    import subprocess
+    import tempfile
+    tests = ROOT / 'Pragmatic.Imaging' / 'tests' / 'Pragmatic.Imaging.Tests' / 'Pragmatic.Imaging.Tests.csproj'
+    sources = [r['SourceFile'] for r in json.loads((EXIF / 'exiftool.json').read_text(encoding='utf-8'))
+               if r['SourceFile'].endswith(('.jpg', '.png'))]
+    with tempfile.TemporaryDirectory() as work:
+        perl, tool = exiftool(Path(work) / 'exiftool')
+        written = Path(work) / 'written'
+        subprocess.run(['dotnet', 'test', str(tests), '-f', 'net10.0',
+                        '--filter', 'FullyQualifiedName~ExifIsWrittenAsExifToolReadsItTests.ExifTool_read_these_very_bytes'],
+                       env={**os.environ, 'PRAGMATIC_EXIF_WRITTEN_TO': str(written)}, check=True)
+        outputs = sorted(p.relative_to(written).as_posix() for p in written.rglob('*') if p.is_file())
+        if not outputs:
+            raise SystemExit('the test wrote no file')
+        files = [str(EXIF / s) for s in sources] + [str(written / o) for o in outputs]
+        # One process a file: ExifTool 13.64 decodes Google's HDR+ maker note differently the second time in a process,
+        # the same file read twice included.
+        tags = [json.loads(subprocess.run([perl, str(tool / 'exiftool'), '-j', '-n', '-G1', '-D', '-u', '-a', '-all', '--System:all', f],
+                                          capture_output=True, check=True).stdout)[0] for f in files]
+        hashes = {o: hashlib.sha256((written / o).read_bytes()).hexdigest() for o in outputs}
+    for record, name in zip(tags, sources + outputs):
+        record['SourceFile'] = name
+        if name in hashes:
+            record['Sha256'] = hashes[name]
+    (EXIF / 'exiftool-written.json').write_text(json.dumps(tags, indent=1, ensure_ascii=False) + '\n', encoding='utf-8')
+    entries = read_manifest(EXIF)
+    entries['exiftool-written.json'] = {
+        'origin': 'what ExifTool reads from the JPEG and PNG fixtures here, and from those files as Pragmatic.Imaging writes '
+                  'them with an Artist set and with the GPS removed (the written files are not kept: each record has their SHA-256)',
+        'licence': 'made for these tests',
+        'producedBy': f'scripts/visual-references.py exif-written, ExifTool {EXIFTOOL_VERSION} on Perl: -j -n -G1 -D -u -a -all --System:all',
+        'date': TODAY,
+    }
+    write_manifest(EXIF, entries)
+
+
 COMMANDS = {'photographs': photographs, 'metrics': metric_fixtures, 'webp': webp_files, 'bmp': bmp_files, 'gif': gif_files,
-            'ccitt': ccitt_files, 'icc': icc_files, 'exif': exif_files,
+            'ccitt': ccitt_files, 'icc': icc_files, 'exif': exif_files, 'exif-written': exif_written,
             'tiff': tiff_files}
 
 if __name__ == '__main__':

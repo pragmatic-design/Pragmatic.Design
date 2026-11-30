@@ -11,8 +11,9 @@ Image processing for .NET: a managed engine for PNG, JPEG, WebP, BMP, GIF, TIFF 
 - Filters: grayscale, blur, sharpen, brightness, contrast
 - QR code generation
 - EXIF orientation applied on load: a portrait phone photo comes out upright
-- Metadata stripping without re-encoding for JPEG and PNG
+- Metadata stripping without re-encoding for JPEG and PNG, to a declared set (orientation, copyright, colour profile)
 - EXIF reading from JPEG, PNG, WebP and TIFF, typed for the common tags, without decoding the pixels
+- EXIF editing and GPS removal for JPEG and PNG, the compressed image data untouched
 - Batch processing with bounded concurrency
 - Safety limits through `ImagingOptions`, checked from the header before any pixel is allocated
 
@@ -220,7 +221,35 @@ var camera = $"{exif?.Make} {exif?.Model}, {exif?.ExposureTime} s at f/{exif?.FN
 - **Hostile blocks:** a block larger than `ExifLimits`, with too many directories or entries, or with a directory loop,
   is refused with `ImagingError.InvalidMetadata`. A damaged one is read as far as it goes.
 
-Writing and editing tags, removing GPS, a selective strip, and XMP and IPTC follow in #985.
+A JPEG's or PNG's metadata is changed without re-encoding: the file is copied with its EXIF block replaced, so the
+compressed image data and every other segment or chunk come out byte for byte.
+
+```csharp
+// Credit a photo.
+var credited = ImageMetadata.EditExif(photo, exif => exif
+    .SetText(ExifIfd.Image, ExifTags.Artist, "Ada Lovelace")
+    .SetText(ExifIfd.Image, ExifTags.Copyright, "(c) 2026 Ada Lovelace"));
+
+// Publish an upload without saying where it was taken.
+var located = ImageMetadata.RemoveGps(upload);
+
+// Or keep only what the page needs, and nothing about the camera or the place.
+var clean = ImageMetadata.Strip(upload, KeptMetadata.Orientation | KeptMetadata.Copyright | KeptMetadata.ColourProfile);
+```
+
+- **Editing:** `ExifEditor` holds every tag the file carries; set or remove single tags, a whole directory, or the
+  thumbnail. The directory pointers and the thumbnail's offset are the writer's. The block keeps the source's byte
+  order, and the maker note stays at its offset, since makers address its inside from the block's start.
+- **Removing GPS:** the GPS directory goes, every other tag stays. A position written in XMP is not reached yet.
+- **Selective strip:** `KeptMetadata` names what stays (orientation, copyright and artist, colour profile, comments,
+  IPTC); XMP, the camera's tags and every other application segment go. What the image needs to decode and show right
+  always stays. `ImageConverter.StripExif` is this strip with `MetadataStripper.StripExifKeeps`.
+- **Checked against ExifTool:** every fixture is written with a tag set, and every one carrying GPS without it, and
+  ExifTool reads back every tag of the source, the maker's own groups included, and no GPS after the removal.
+- **Limits:** a block too large for a JPEG segment (65,527 bytes of TIFF) is refused with `InvalidMetadata`. WebP and
+  TIFF are not written yet (`UnsupportedFormat`).
+
+XMP and IPTC reading and writing, and AVIF/HEIF, follow in #985.
 
 Important public entrypoints:
 
@@ -245,7 +274,7 @@ filters, and the QR, Code 128, Code 39 and EAN symbologies as matrices and bar w
 code only, with AVX2 paths where they pay.
 
 It also holds the pixel operations (`PixelGeometry`, `PixelAdjustments`, `GaussianBlur`) and the
-EXIF tools (`ExifOrientation`, `MetadataStripper`), which the PDF engine needs for the images it embeds
+EXIF tools (`ExifOrientation`, `ExifReader`, `ExifEditor`, `MetadataWriter`, `MetadataStripper`), which the PDF engine needs for the images it embeds
 as much as imaging does.
 
 It is the **low-level layer** under `Pragmatic.Imaging` and `Pragmatic.Documents.Pdf`: its types are
@@ -268,8 +297,9 @@ path at 32.6 ms on v2 and 27.4 ms on v3 (one run each, 2026-10-17). To target ol
   and dispose their own pipelines.
 - **EXIF orientation.** `ImagePipeline.Load` and `ImageInfo.FromBytes` apply a JPEG's or PNG's
   orientation tag: the image is the size and way up it is shown. Do not rotate by the tag yourself.
-- **`StripExif`** removes EXIF and XMP from a JPEG or PNG by copying the file without them: no decode,
-  no quality loss. The orientation is kept, alone in a new EXIF block. Other formats are re-encoded.
+- **`StripExif`** removes EXIF, XMP and the other application segments from a JPEG or PNG by copying the
+  file without them: no decode, no quality loss. The orientation is kept, alone in a new EXIF block, and so
+  are the colour profile, comments and IPTC. Other formats are re-encoded.
 
 ## Status
 

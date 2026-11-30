@@ -37,9 +37,10 @@ public static class ImageConverter
     /// </summary>
     /// <remarks>
     /// <para>
-    /// A JPEG or PNG is not decoded: the file is copied without its metadata segments (JPEG APP1, PNG
-    /// eXIf), so a JPEG keeps its exact compressed data and loses no quality. The EXIF orientation is
-    /// kept, alone in a new EXIF block, so a photo still shows upright; camera, GPS and timestamps go.
+    /// A JPEG or PNG is not decoded: it is the selective strip <see cref="ImageMetadata.Strip"/> with
+    /// <see cref="MetadataStripper.StripExifKeeps"/>, so a JPEG keeps its exact compressed data and loses no
+    /// quality. The EXIF orientation is kept, alone in a new EXIF block, so a photo still shows upright;
+    /// camera, GPS and timestamps go, and so do XMP, a PNG's tIME and a JPEG's other application segments.
     /// Colour profiles, comments, IPTC (APP13) and PNG text chunks stay.
     /// </para>
     /// <para>
@@ -117,9 +118,9 @@ public static class ImageConverter
             switch (info.Format)
             {
                 case ImageFormat.Jpeg:
-                    return MetadataStripper.StripJpeg(data);
+                    return MetadataStripper.StripJpeg(data, MetadataStripper.StripExifKeeps);
                 case ImageFormat.Png:
-                    return MetadataStripper.StripPng(data);
+                    return MetadataStripper.StripPng(data, MetadataStripper.StripExifKeeps);
             }
         }
         catch (ImageDecodeException e)

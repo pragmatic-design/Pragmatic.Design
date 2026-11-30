@@ -405,10 +405,16 @@ artifacts/visual-venv/Scripts/python -I scripts/visual-references.py photographs
 artifacts/visual-venv/Scripts/python -I scripts/visual-references.py metrics       # shared/VisualTesting.Tests/References
 artifacts/visual-venv/Scripts/python -I scripts/visual-references.py icc           # Pragmatic.Imaging.Tests/References/Icc: LittleCMS's conversions
 artifacts/visual-venv/Scripts/python -I scripts/visual-references.py exif          # Pragmatic.Imaging.Tests/References/Exif: ExifTool's test images and what it reads (needs Perl 5)
+artifacts/visual-venv/Scripts/python -I scripts/visual-references.py exif-written  # …/Exif/exiftool-written.json: what ExifTool reads from the EXIF the module writes
 ```
 
 The script writes the files and their manifest entries together. No test runs it: a regenerated reference is a
 change in the diff of its pull request, read like any other.
+
+`exif-written` is the one command that runs Pragmatic code, because what it checks is a writer: it has
+`ExifIsWrittenAsExifToolReadsItTests` write its files into a temporary directory (`PRAGMATIC_EXIF_WRITTEN_TO`), has
+ExifTool read them, and commits only ExifTool's reading with each file's SHA-256. The written files are not kept; the
+test writes them again and fails when their hash is not the one ExifTool read.
 
 ## The three traps this replaces
 

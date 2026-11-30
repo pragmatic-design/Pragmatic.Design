@@ -217,7 +217,7 @@ byte[] clean = ImageConverter.StripExif(bytes);   // drop EXIF and XMP, keep the
 byte[] thumb2 = await ImageConverter.ThumbnailAsync(bytes, 400, 400, ct: ct);
 ```
 
-`StripExif(image, quality = 95, options)` removes EXIF and XMP. A JPEG or PNG is not decoded: the file is copied without its APP1 segments (JPEG) or eXIf chunks (PNG), so a JPEG keeps its exact compressed data. The orientation tag is kept, alone in a new EXIF block, so the photo still shows upright; camera, GPS and timestamps go, while colour profiles, comments, IPTC and PNG text chunks stay. Other formats are decoded and re-encoded in the same format, and `quality` applies only there. Every method takes an optional `ImagingOptions`.
+`StripExif(image, quality = 95, options)` removes EXIF and XMP. A JPEG or PNG is not decoded: it is `ImageMetadata.Strip` with `MetadataStripper.StripExifKeeps`, so a JPEG keeps its exact compressed data. The orientation tag is kept, alone in a new EXIF block, so the photo still shows upright; camera, GPS and timestamps go, and so do a PNG's tIME and a JPEG's application segments other than JFIF, Adobe, the colour profile and IPTC, while colour profiles, comments, IPTC and PNG text chunks stay. To keep a different set (the copyright, say), call `ImageMetadata.Strip` with your own `KeptMetadata`. Other formats are decoded and re-encoded in the same format, and `quality` applies only there. Every method takes an optional `ImagingOptions`.
 
 ---
 
