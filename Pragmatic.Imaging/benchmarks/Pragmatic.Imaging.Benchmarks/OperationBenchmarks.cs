@@ -89,6 +89,24 @@ public unsafe class OperationBenchmarks
     [Benchmark, BenchmarkCategory("Sharpen sigma 1")]
     public void Sharpen_Managed() => GaussianBlur.Unsharpen(_image, 1f, 1).Dispose();
 
+    // The colour matrices the native library never had: managed alone, in place, so each row is its compute and nothing
+    // else, and allocates nothing.
+
+    [Benchmark, BenchmarkCategory("Saturate 1.5")]
+    public void Saturate_Managed() => ColourMatrix.Saturate(_image, 1.5f);
+
+    [Benchmark, BenchmarkCategory("Hue rotate 90")]
+    public void HueRotate_Managed() => ColourMatrix.HueRotate(_image, 90f);
+
+    [Benchmark, BenchmarkCategory("Sepia")]
+    public void Sepia_Managed() => ColourMatrix.Sepia(_image, 1f);
+
+    [Benchmark, BenchmarkCategory("Invert")]
+    public void Invert_Managed() => ColourMatrix.Invert(_image);
+
+    [Benchmark, BenchmarkCategory("Tint")]
+    public void Tint_Managed() => ColourMatrix.Tint(_image, 230, 120, 40, 0.6f);
+
     private delegate int NativeOperation(byte* rgba, nuint length, nint* output, nuint* outputLength);
 
     private (nint Pointer, nuint Length) Native(NativeOperation operation)
