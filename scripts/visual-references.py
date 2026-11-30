@@ -16,7 +16,7 @@ recorded for them.
     python -I scripts/visual-references.py iptc          # ExifTool's IPTC test images, files it writes, and what it reads
     python -I scripts/visual-references.py iptc-written  # what ExifTool reads from the IPTC Pragmatic.Imaging writes
     python -I scripts/visual-references.py webp-written  # what ExifTool reads from the EXIF and XMP Pragmatic.Imaging writes into WebP
-    python -I scripts/visual-references.py operations    # gamma, levels, curves and threshold applied to the photographs by NumPy and SciPy
+    python -I scripts/visual-references.py operations    # tone and geometry applied to the photographs by NumPy, SciPy, scikit-image and Pillow
 
 Needs scikit-image, Pillow and NumPy (pip install scikit-image pillow, in a virtual environment: docs/TESTING.md,
 "Images and PDF pages, compared visually"); `metrics` also downloads the CIEDE2000 test data from scikit-image's
@@ -1318,7 +1318,93 @@ def point_operations():
             'licence': f'that of Photographs/{photo}, as References/Photographs/references.json states it',
             'producedBy': f'scripts/visual-references.py operations, {TOOLS}: {how}, rounded half up', 'date': TODAY,
         }
+    entries.update(geometry_operations())
     write_manifest(OPERATIONS, entries)
+
+
+def geometry_operations():
+    """Rotation, affine and perspective transforms by scikit-image's warp (bilinear, order=1, a constant background,
+    pixel centres at integer coordinates), and padding and trimming by Pillow: the references ImageGeometry is held to."""
+    from PIL import ImageChops, ImageOps
+    from skimage import transform
+    entries = {}
+
+    def photo(name):
+        return np.asarray(Image.open(PHOTOGRAPHS / name).convert('RGB'))
+
+    def save(name, pixels, origin, how):
+        Image.fromarray(np.clip(np.floor(pixels + 0.5), 0, 255).astype(np.uint8), 'RGB').save(OPERATIONS / f'{name}.png')
+        entries[f'{name}.png'] = {
+            'origin': origin, 'licence': f'that of {origin.split(",")[0]}, as References/Photographs/references.json states it',
+            'producedBy': f'scripts/visual-references.py operations, {TOOLS}: {how}', 'date': TODAY,
+        }
+
+    # A clockwise angle is scikit-image's counter-clockwise one negated.
+    for name, source, degrees, resize, background in [('rotate-30-expand', 'astronaut.png', 30, True, 255),
+                                                      ('rotate-17.5-crop', 'coffee.png', 17.5, False, 0)]:
+        rotated = transform.rotate(photo(source), -degrees, resize=resize, order=1, mode='constant', cval=background,
+                                   preserve_range=True)
+        save(name, rotated, f'Photographs/{source}, rotated',
+             f'skimage.transform.rotate(-{degrees}, resize={resize}, order=1, mode="constant", cval={background}, preserve_range=True), rounded half up')
+
+    image = photo('chelsea.png')
+    forward = np.array([[0.8, 0.2, 10.0], [-0.1, 0.9, 20.0], [0, 0, 1]])
+    affine = transform.warp(image, transform.AffineTransform(matrix=forward).inverse, output_shape=(300, 400), order=1,
+                            mode='constant', cval=128, preserve_range=True)
+    save('affine', affine, 'Photographs/chelsea.png, affine',
+         f'skimage.transform.warp(AffineTransform(matrix={forward[:2].tolist()}).inverse, output_shape=(300, 400), order=1, cval=128, preserve_range=True), rounded half up')
+
+    image = photo('rocket.png')
+    h, w = image.shape[0] - 1, image.shape[1] - 1
+    source = np.array([[0, 0], [w, 0], [w, h], [0, h]], dtype=np.float64)
+    target = np.array([[30, 10], [w - 20, 40], [w - 50, h - 10], [10, h - 30]], dtype=np.float64)
+    projective = transform.ProjectiveTransform.from_estimate(source, target)
+    perspective = transform.warp(image, projective.inverse, output_shape=image.shape[:2], order=1, mode='constant', cval=0,
+                                 preserve_range=True)
+    save('perspective', perspective, 'Photographs/rocket.png, perspective',
+         f'skimage.transform.ProjectiveTransform.from_estimate(image corners, {target.tolist()}), warp(inverse, order=1, cval=0, preserve_range=True), rounded half up')
+
+    # Padding, and the trim that takes it off again: exactly, and within a tolerance of noise in the border.
+    crop = Image.fromarray(photo('astronaut.png')[100:260, 150:330])
+    crop.save(OPERATIONS / 'pad-source.png')
+    entries['pad-source.png'] = {
+        'origin': 'Photographs/astronaut.png, rows 100-259, columns 150-329',
+        'licence': 'that of Photographs/astronaut.png, as References/Photographs/references.json states it',
+        'producedBy': f'scripts/visual-references.py operations, {TOOLS}: a crop', 'date': TODAY,
+    }
+    padded = ImageOps.expand(crop, border=(12, 7, 20, 3), fill=(255, 0, 255))
+    padded.save(OPERATIONS / 'pad.png')
+    entries['pad.png'] = {
+        'origin': 'pad-source.png, padded', 'licence': 'that of Photographs/astronaut.png',
+        'producedBy': f'scripts/visual-references.py operations, Pillow {PIL.__version__}: ImageOps.expand(border=(12, 7, 20, 3), fill=(255, 0, 255))',
+        'date': TODAY,
+    }
+    rng = np.random.default_rng(986)
+    noisy = np.asarray(padded).astype(np.int32)
+    inside = np.zeros(noisy.shape[:2], dtype=bool)
+    inside[7:7 + crop.height, 12:12 + crop.width] = True
+    noise = rng.integers(-3, 4, size=noisy.shape)
+    noisy[~inside] = np.clip(noisy[~inside] + noise[~inside], 0, 255)
+    noisy[0, 0] = (255, 0, 255)
+    noisy_image = Image.fromarray(noisy.astype(np.uint8), 'RGB')
+    noisy_image.save(OPERATIONS / 'pad-noisy.png')
+    entries['pad-noisy.png'] = {
+        'origin': 'pad.png with its border jittered by up to 3 steps (NumPy, seed 986), its top-left pixel kept',
+        'licence': 'that of Photographs/astronaut.png',
+        'producedBy': f'scripts/visual-references.py operations, {TOOLS}', 'date': TODAY,
+    }
+    for name, source_image, tolerance in [('trim', padded, 0), ('trim-noisy-3', noisy_image, 3)]:
+        background = Image.new('RGB', source_image.size, source_image.getpixel((0, 0)))
+        difference = ImageChops.difference(source_image, background).point(lambda v: 255 if v > tolerance else 0)
+        box = difference.getbbox(alpha_only=False)
+        source_image.crop(box).save(OPERATIONS / f'{name}.png')
+        entries[f'{name}.png'] = {
+            'origin': f'{"pad.png" if tolerance == 0 else "pad-noisy.png"}, trimmed', 'licence': 'that of Photographs/astronaut.png',
+            'producedBy': f'scripts/visual-references.py operations, Pillow {PIL.__version__}: the bounding box of ImageChops.difference '
+                          f'from the top-left pixel\'s colour, above {tolerance} on any channel; crop',
+            'date': TODAY,
+        }
+    return entries
 
 
 # ExifTool, the oracle for EXIF, and its own test images, the fixtures: real files from cameras and phones, a few KB

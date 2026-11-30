@@ -17,6 +17,8 @@ Image processing for .NET: a managed engine for PNG, JPEG, WebP, BMP, GIF, TIFF 
 - Filters: grayscale, blur, sharpen, brightness, contrast
 - Colour: saturate, hue rotate, sepia, invert and tint, the CSS Filter Effects matrices, checked against Skia's
 - Tone: gamma, levels, curves (monotone, as SciPy's PCHIP) and threshold, checked against NumPy and SciPy
+- Geometry: rotation by any angle, affine and perspective transforms (bilinear, premultiplied, checked against
+  scikit-image's `warp`), padding and trimming a uniform border (checked against Pillow)
 - QR code generation
 - EXIF orientation applied on load: a portrait phone photo comes out upright
 - Metadata stripping without re-encoding for JPEG and PNG, to a declared set (orientation, copyright, colour profile)
