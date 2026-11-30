@@ -24,5 +24,14 @@ public sealed record MetadataLimits
     /// <summary>How deep XMP structures and arrays may nest. Default: 32; real packets go a few levels down.</summary>
     public int MaximumXmpDepth { get; init; } = 32;
 
+    /// <summary>
+    ///     The largest IPTC-IIM block read, and the Photoshop resources a JPEG carries it in, in bytes. A block may carry a
+    ///     preview image (2:202). Default: 4 MiB.
+    /// </summary>
+    public int MaximumIptcBytes { get; init; } = 4 * 1024 * 1024;
+
+    /// <summary>The most IPTC datasets read. Default: 4096; an agency's block lists a few dozen, keywords included.</summary>
+    public int MaximumIptcDataSets { get; init; } = 4096;
+
     public static MetadataLimits Default { get; } = new();
 }

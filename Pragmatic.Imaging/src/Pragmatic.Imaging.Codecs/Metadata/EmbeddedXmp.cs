@@ -1,5 +1,4 @@
 using System.Buffers.Binary;
-using System.IO.Compression;
 
 namespace Pragmatic.Imaging.Codecs.Metadata;
 
@@ -110,34 +109,10 @@ internal static class EmbeddedXmp
                 rest = rest[(nul + 1)..];
             }
 
-            return compressed ? Inflate(rest, limits) : rest.ToArray();
+            return compressed ? MetadataInflater.Inflate(rest, limits.MaximumXmpBytes, "XMP packet") : rest.ToArray();
         }
 
         return null;
-    }
-
-    private static byte[] Inflate(ReadOnlySpan<byte> zlib, MetadataLimits limits)
-    {
-        using var input = new MemoryStream(zlib.ToArray());
-        using var inflater = new ZLibStream(input, CompressionMode.Decompress);
-        using var output = new MemoryStream();
-        var buffer = new byte[81920];
-        try
-        {
-            int read;
-            while ((read = inflater.Read(buffer)) > 0)
-            {
-                if (output.Length + read > limits.MaximumXmpBytes)
-                    throw new MetadataException($"The compressed XMP packet inflates past {limits.MaximumXmpBytes} bytes.", MetadataError.TooLarge);
-                output.Write(buffer, 0, read);
-            }
-        }
-        catch (InvalidDataException e)
-        {
-            throw new MetadataException($"The compressed XMP packet does not inflate: {e.Message}", MetadataError.Malformed);
-        }
-
-        return output.ToArray();
     }
 
     private static byte[]? WebP(ReadOnlySpan<byte> webp)

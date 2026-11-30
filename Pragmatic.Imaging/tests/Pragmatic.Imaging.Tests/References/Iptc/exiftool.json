@@ -1,0 +1,859 @@
+[
+ {
+  "SourceFile": "IPTC.jpg",
+  "IPTC:ApplicationRecordVersion": {
+   "id": 0,
+   "val": 2
+  },
+  "IPTC:Caption-Abstract": {
+   "id": 120,
+   "val": "A witty caption"
+  },
+  "IPTC:Writer-Editor": {
+   "id": 122,
+   "val": "I wrote it"
+  },
+  "IPTC:Headline": {
+   "id": 105,
+   "val": "No headline"
+  },
+  "IPTC:SpecialInstructions": {
+   "id": 40,
+   "val": "What instructions"
+  },
+  "IPTC:By-line": {
+   "id": 80,
+   "val": "Phil Harvey"
+  },
+  "IPTC:By-lineTitle": {
+   "id": 85,
+   "val": "My Position"
+  },
+  "IPTC:Credit": {
+   "id": 110,
+   "val": "My Credit"
+  },
+  "IPTC:ObjectName": {
+   "id": 5,
+   "val": "Test IPTC picture"
+  },
+  "IPTC:DateCreated": {
+   "id": 55,
+   "val": "2004:02:26"
+  },
+  "IPTC:City": {
+   "id": 90,
+   "val": "Kingston"
+  },
+  "IPTC:Province-State": {
+   "id": 95,
+   "val": "Ont"
+  },
+  "IPTC:Country-PrimaryLocationName": {
+   "id": 101,
+   "val": "Canada"
+  },
+  "IPTC:OriginalTransmissionReference": {
+   "id": 103,
+   "val": "What is a transmission reference"
+  },
+  "IPTC:Category": {
+   "id": 15,
+   "val": 1
+  },
+  "IPTC:SupplementalCategories": {
+   "id": 20,
+   "val": [
+    "amazing",
+    "image",
+    "utilities"
+   ]
+  },
+  "IPTC:Keywords": {
+   "id": 25,
+   "val": [
+    "ExifTool",
+    "Test",
+    "IPTC"
+   ]
+  },
+  "IPTC:CopyrightNotice": {
+   "id": 116,
+   "val": "Copyright 2004 Phil Harvey"
+  },
+  "IPTC:Urgency": {
+   "id": 10,
+   "val": 8
+  },
+  "IPTC:Source": {
+   "id": 115,
+   "val": "I'm the source"
+  }
+ },
+ {
+  "SourceFile": "ExifTool.jpg",
+  "IPTC:ApplicationRecordVersion": {
+   "id": 0,
+   "val": 2
+  },
+  "IPTC:Caption-Abstract": {
+   "id": 120,
+   "val": "A witty caption"
+  },
+  "IPTC:Writer-Editor": {
+   "id": 122,
+   "val": "I wrote it"
+  },
+  "IPTC:Headline": {
+   "id": 105,
+   "val": "No headline"
+  },
+  "IPTC:SpecialInstructions": {
+   "id": 40,
+   "val": "What instructions"
+  },
+  "IPTC:By-line": {
+   "id": 80,
+   "val": "Phil Harvey"
+  },
+  "IPTC:By-lineTitle": {
+   "id": 85,
+   "val": "My Position"
+  },
+  "IPTC:Credit": {
+   "id": 110,
+   "val": "My Credit"
+  },
+  "IPTC:ObjectName": {
+   "id": 5,
+   "val": "Test IPTC picture"
+  },
+  "IPTC:DateCreated": {
+   "id": 55,
+   "val": "2004:02:26"
+  },
+  "IPTC:City": {
+   "id": 90,
+   "val": "Kingston"
+  },
+  "IPTC:Province-State": {
+   "id": 95,
+   "val": "Ont"
+  },
+  "IPTC:Country-PrimaryLocationName": {
+   "id": 101,
+   "val": "Canada"
+  },
+  "IPTC:OriginalTransmissionReference": {
+   "id": 103,
+   "val": "What is a transmission reference"
+  },
+  "IPTC:Category": {
+   "id": 15,
+   "val": 1
+  },
+  "IPTC:SupplementalCategories": {
+   "id": 20,
+   "val": [
+    "amazing",
+    "image",
+    "utilities"
+   ]
+  },
+  "IPTC:CopyrightNotice": {
+   "id": 116,
+   "val": "Copyright 2004 Phil Harvey"
+  },
+  "IPTC:Urgency": {
+   "id": 10,
+   "val": 8
+  },
+  "IPTC:Source": {
+   "id": 115,
+   "val": "I'm the source"
+  },
+  "IPTC:Keywords": {
+   "id": 25,
+   "val": "jambalaya"
+  },
+  "IPTC2:ApplicationRecordVersion": {
+   "id": 0,
+   "val": 2
+  },
+  "IPTC3:ApplicationRecordVersion": {
+   "id": 0,
+   "val": 2
+  },
+  "IPTC3:Category": {
+   "id": 15,
+   "val": "p"
+  },
+  "IPTC3:DateCreated": {
+   "id": 55,
+   "val": "2005:12:23"
+  },
+  "IPTC3:ObjectName": {
+   "id": 5,
+   "val": "object name"
+  },
+  "IPTC3:Urgency": {
+   "id": 10,
+   "val": 2
+  },
+  "IPTC3:SupplementalCategories": {
+   "id": 20,
+   "val": "supp cat"
+  },
+  "IPTC3:SpecialInstructions": {
+   "id": 40,
+   "val": "special instructions"
+  },
+  "IPTC3:By-line": {
+   "id": 80,
+   "val": "byline"
+  },
+  "IPTC3:By-lineTitle": {
+   "id": 85,
+   "val": "byline title"
+  },
+  "IPTC3:City": {
+   "id": 90,
+   "val": "city"
+  },
+  "IPTC3:Country-PrimaryLocationName": {
+   "id": 101,
+   "val": "country name"
+  },
+  "IPTC3:OriginalTransmissionReference": {
+   "id": 103,
+   "val": "otr"
+  },
+  "IPTC3:Headline": {
+   "id": 105,
+   "val": "headline"
+  },
+  "IPTC3:Credit": {
+   "id": 110,
+   "val": "credit"
+  },
+  "IPTC3:Source": {
+   "id": 115,
+   "val": "source"
+  },
+  "IPTC3:CopyrightNotice": {
+   "id": 116,
+   "val": "copy freely"
+  },
+  "IPTC3:Caption-Abstract": {
+   "id": 120,
+   "val": "ExifTool AFCP test"
+  },
+  "IPTC3:Writer-Editor": {
+   "id": 122,
+   "val": "caption writer"
+  },
+  "IPTC3:Province-State": {
+   "id": 95,
+   "val": "state"
+  },
+  "IPTC3:Keywords": {
+   "id": 25,
+   "val": "jambalaya"
+  }
+ },
+ {
+  "SourceFile": "ExifTool.tif",
+  "IPTC:ApplicationRecordVersion": {
+   "id": 0,
+   "val": 2
+  },
+  "IPTC:Caption-Abstract": {
+   "id": 120,
+   "val": "The picture caption"
+  },
+  "IPTC:Writer-Editor": {
+   "id": 122,
+   "val": "I wrote it"
+  },
+  "IPTC:SpecialInstructions": {
+   "id": 40,
+   "val": "no instructions"
+  },
+  "IPTC:By-line": {
+   "id": 80,
+   "val": "I'm the author"
+  },
+  "IPTC:By-lineTitle": {
+   "id": 85,
+   "val": "On top"
+  },
+  "IPTC:Credit": {
+   "id": 110,
+   "val": "Phil Harvey"
+  },
+  "IPTC:Source": {
+   "id": 115,
+   "val": "My camera"
+  },
+  "IPTC:ObjectName": {
+   "id": 5,
+   "val": "This is the title"
+  },
+  "IPTC:DateCreated": {
+   "id": 55,
+   "val": "2004:02:20"
+  },
+  "IPTC:City": {
+   "id": 90,
+   "val": "Kingston"
+  },
+  "IPTC:Province-State": {
+   "id": 95,
+   "val": "Ontario"
+  },
+  "IPTC:Country-PrimaryLocationName": {
+   "id": 101,
+   "val": "Canada"
+  },
+  "IPTC:OriginalTransmissionReference": {
+   "id": 103,
+   "val": "no reference"
+  },
+  "IPTC:Keywords": {
+   "id": 25,
+   "val": [
+    "exiftool",
+    "test",
+    "picture"
+   ]
+  },
+  "IPTC:CopyrightNotice": {
+   "id": 116,
+   "val": "Copyright notice"
+  },
+  "IPTC:Headline": {
+   "id": 105,
+   "val": "headline"
+  }
+ },
+ {
+  "SourceFile": "GPS.jpg",
+  "IPTC:ApplicationRecordVersion": {
+   "id": 0,
+   "val": 2
+  },
+  "IPTC:Caption-Abstract": {
+   "id": 120,
+   "val": "Communications"
+  },
+  "IPTC:Writer-Editor": {
+   "id": 122,
+   "val": "Ian Britton"
+  },
+  "IPTC:Headline": {
+   "id": 105,
+   "val": "Communications"
+  },
+  "IPTC:By-line": {
+   "id": 80,
+   "val": "Ian Britton"
+  },
+  "IPTC:By-lineTitle": {
+   "id": 85,
+   "val": "Photographer"
+  },
+  "IPTC:Credit": {
+   "id": 110,
+   "val": "Ian Britton"
+  },
+  "IPTC:Source": {
+   "id": 115,
+   "val": "FreeFoto.com"
+  },
+  "IPTC:ObjectName": {
+   "id": 5,
+   "val": "Communications"
+  },
+  "IPTC:DateCreated": {
+   "id": 55,
+   "val": "2002:06:20"
+  },
+  "IPTC:City": {
+   "id": 90,
+   "val": " "
+  },
+  "IPTC:Province-State": {
+   "id": 95,
+   "val": " "
+  },
+  "IPTC:Country-PrimaryLocationName": {
+   "id": 101,
+   "val": "United Kingdom"
+  },
+  "IPTC:Category": {
+   "id": 15,
+   "val": "BUS"
+  },
+  "IPTC:SupplementalCategories": {
+   "id": 20,
+   "val": "Communications"
+  },
+  "IPTC:Urgency": {
+   "id": 10,
+   "val": 5
+  },
+  "IPTC:Keywords": {
+   "id": 25,
+   "val": "Communications"
+  },
+  "IPTC:CopyrightNotice": {
+   "id": 116,
+   "val": "ian Britton - FreeFoto.com"
+  }
+ },
+ {
+  "SourceFile": "MWG.jpg",
+  "IPTC:ApplicationRecordVersion": {
+   "id": 0,
+   "val": 2
+  },
+  "IPTC:DateCreated": {
+   "id": 55,
+   "val": "1992:01:01"
+  },
+  "IPTC:TimeCreated": {
+   "id": 60,
+   "val": "02:11:11+01:00"
+  },
+  "IPTC:DigitalCreationDate": {
+   "id": 62,
+   "val": "2002:02:02"
+  },
+  "IPTC:DigitalCreationTime": {
+   "id": 63,
+   "val": "02:22:22+02:00"
+  },
+  "IPTC:Keywords": {
+   "id": 25,
+   "val": [
+    "WRONG1of2-IPTC-Keywords",
+    "WRONG2of2-IPTC-Keywords"
+   ]
+  },
+  "IPTC:By-line": {
+   "id": 80,
+   "val": [
+    "WRONG1of2-IPTC-Creator",
+    "WRONG2of2-IPTC-Creator"
+   ]
+  },
+  "IPTC:City": {
+   "id": 90,
+   "val": "WRONG-IPTC-City"
+  },
+  "IPTC:Sub-location": {
+   "id": 92,
+   "val": "RIGHT-IPTC-Location"
+  },
+  "IPTC:Province-State": {
+   "id": 95,
+   "val": "RIGHT-IPTC-State"
+  },
+  "IPTC:Country-PrimaryLocationName": {
+   "id": 101,
+   "val": "RIGHT-IPTC-Country"
+  },
+  "IPTC:CopyrightNotice": {
+   "id": 116,
+   "val": "WRONG-IPTC-Copyright"
+  },
+  "IPTC:Caption-Abstract": {
+   "id": 120,
+   "val": "WRONG-IPTC-Description"
+  }
+ },
+ {
+  "SourceFile": "PhotoMechanic.jpg",
+  "IPTC:ApplicationRecordVersion": {
+   "id": 0,
+   "val": 3
+  },
+  "IPTC:DateCreated": {
+   "id": 55,
+   "val": "2006:10:29"
+  },
+  "IPTC:TimeCreated": {
+   "id": 60,
+   "val": "06:27:51-05:00"
+  },
+  "IPTC:City": {
+   "id": 90,
+   "val": "kingston"
+  },
+  "IPTC:Province-State": {
+   "id": 95,
+   "val": "State"
+  },
+  "IPTC:Country-PrimaryLocationName": {
+   "id": 101,
+   "val": "Country"
+  },
+  "IPTC:Country-PrimaryLocationCode": {
+   "id": 100,
+   "val": "COD"
+  },
+  "IPTC:ObjectName": {
+   "id": 5,
+   "val": "Object Name"
+  },
+  "IPTC:Category": {
+   "id": 15,
+   "val": "Category"
+  },
+  "IPTC:SupplementalCategories": {
+   "id": 20,
+   "val": [
+    "Supp Cat 1",
+    "Supp Cat 2"
+   ]
+  },
+  "IPTC:Keywords": {
+   "id": 25,
+   "val": [
+    "Keywords",
+    "one",
+    "three",
+    "two"
+   ]
+  },
+  "IPTC:EditStatus": {
+   "id": 7,
+   "val": "Edit Status"
+  },
+  "IPTC:By-line": {
+   "id": 80,
+   "val": "Photographer"
+  },
+  "IPTC:By-lineTitle": {
+   "id": 85,
+   "val": "Title"
+  },
+  "IPTC:Credit": {
+   "id": 110,
+   "val": "Credit"
+  },
+  "IPTC:Source": {
+   "id": 115,
+   "val": "Source"
+  },
+  "IPTC:Writer-Editor": {
+   "id": 122,
+   "val": "Writers"
+  },
+  "IPTC:Caption-Abstract": {
+   "id": 120,
+   "val": "Caption"
+  },
+  "IPTC:Headline": {
+   "id": 105,
+   "val": "Headline"
+  },
+  "IPTC:SpecialInstructions": {
+   "id": 40,
+   "val": "Special ins"
+  },
+  "IPTC:Urgency": {
+   "id": 10,
+   "val": 8
+  },
+  "IPTC:CopyrightNotice": {
+   "id": 116,
+   "val": "Copyright"
+  },
+  "IPTC:Prefs": {
+   "id": 221,
+   "val": "0:0:0:-00001"
+  }
+ },
+ {
+  "SourceFile": "IPTC.png",
+  "IPTC:ApplicationRecordVersion": {
+   "id": 0,
+   "val": 2
+  },
+  "IPTC:ObjectName": {
+   "id": 5,
+   "val": "Test IPTC picture"
+  },
+  "IPTC:Urgency": {
+   "id": 10,
+   "val": 8
+  },
+  "IPTC:Category": {
+   "id": 15,
+   "val": 1
+  },
+  "IPTC:SupplementalCategories": {
+   "id": 20,
+   "val": [
+    "amazing",
+    "image",
+    "utilities"
+   ]
+  },
+  "IPTC:Keywords": {
+   "id": 25,
+   "val": [
+    "ExifTool",
+    "Test",
+    "IPTC"
+   ]
+  },
+  "IPTC:SpecialInstructions": {
+   "id": 40,
+   "val": "What instructions"
+  },
+  "IPTC:DateCreated": {
+   "id": 55,
+   "val": "2004:02:26"
+  },
+  "IPTC:By-line": {
+   "id": 80,
+   "val": "Phil Harvey"
+  },
+  "IPTC:By-lineTitle": {
+   "id": 85,
+   "val": "My Position"
+  },
+  "IPTC:City": {
+   "id": 90,
+   "val": "Kingston"
+  },
+  "IPTC:Province-State": {
+   "id": 95,
+   "val": "Ont"
+  },
+  "IPTC:Country-PrimaryLocationName": {
+   "id": 101,
+   "val": "Canada"
+  },
+  "IPTC:OriginalTransmissionReference": {
+   "id": 103,
+   "val": "What is a transmission reference"
+  },
+  "IPTC:Headline": {
+   "id": 105,
+   "val": "No headline"
+  },
+  "IPTC:Credit": {
+   "id": 110,
+   "val": "My Credit"
+  },
+  "IPTC:Source": {
+   "id": 115,
+   "val": "I'm the source"
+  },
+  "IPTC:CopyrightNotice": {
+   "id": 116,
+   "val": "Copyright 2004 Phil Harvey"
+  },
+  "IPTC:Caption-Abstract": {
+   "id": 120,
+   "val": "A witty caption"
+  },
+  "IPTC:Writer-Editor": {
+   "id": 122,
+   "val": "I wrote it"
+  }
+ },
+ {
+  "SourceFile": "Utf8.jpg",
+  "IPTC:CodedCharacterSet": {
+   "id": 90,
+   "val": "\u001b%G"
+  },
+  "IPTC:EnvelopeRecordVersion": {
+   "id": 0,
+   "val": 4
+  },
+  "IPTC:ApplicationRecordVersion": {
+   "id": 0,
+   "val": 2
+  },
+  "IPTC:Caption-Abstract": {
+   "id": 120,
+   "val": "Ünïcödé — 写真 €"
+  },
+  "IPTC:Writer-Editor": {
+   "id": 122,
+   "val": "I wrote it"
+  },
+  "IPTC:Headline": {
+   "id": 105,
+   "val": "No headline"
+  },
+  "IPTC:SpecialInstructions": {
+   "id": 40,
+   "val": "What instructions"
+  },
+  "IPTC:By-line": {
+   "id": 80,
+   "val": "Phil Harvey"
+  },
+  "IPTC:By-lineTitle": {
+   "id": 85,
+   "val": "My Position"
+  },
+  "IPTC:Credit": {
+   "id": 110,
+   "val": "My Credit"
+  },
+  "IPTC:ObjectName": {
+   "id": 5,
+   "val": "Test IPTC picture"
+  },
+  "IPTC:DateCreated": {
+   "id": 55,
+   "val": "2004:02:26"
+  },
+  "IPTC:City": {
+   "id": 90,
+   "val": "Città"
+  },
+  "IPTC:Province-State": {
+   "id": 95,
+   "val": "Ont"
+  },
+  "IPTC:Country-PrimaryLocationName": {
+   "id": 101,
+   "val": "Canada"
+  },
+  "IPTC:OriginalTransmissionReference": {
+   "id": 103,
+   "val": "What is a transmission reference"
+  },
+  "IPTC:Category": {
+   "id": 15,
+   "val": 1
+  },
+  "IPTC:SupplementalCategories": {
+   "id": 20,
+   "val": [
+    "amazing",
+    "image",
+    "utilities"
+   ]
+  },
+  "IPTC:Keywords": {
+   "id": 25,
+   "val": [
+    "ExifTool",
+    "Test",
+    "IPTC"
+   ]
+  },
+  "IPTC:CopyrightNotice": {
+   "id": 116,
+   "val": "Copyright 2004 Phil Harvey"
+  },
+  "IPTC:Urgency": {
+   "id": 10,
+   "val": 8
+  },
+  "IPTC:Source": {
+   "id": 115,
+   "val": "I'm the source"
+  }
+ },
+ {
+  "SourceFile": "Latin.jpg",
+  "IPTC:ApplicationRecordVersion": {
+   "id": 0,
+   "val": 2
+  },
+  "IPTC:Caption-Abstract": {
+   "id": 120,
+   "val": "Price 5 € — façade"
+  },
+  "IPTC:Writer-Editor": {
+   "id": 122,
+   "val": "I wrote it"
+  },
+  "IPTC:Headline": {
+   "id": 105,
+   "val": "No headline"
+  },
+  "IPTC:SpecialInstructions": {
+   "id": 40,
+   "val": "What instructions"
+  },
+  "IPTC:By-line": {
+   "id": 80,
+   "val": "Phil Harvey"
+  },
+  "IPTC:By-lineTitle": {
+   "id": 85,
+   "val": "My Position"
+  },
+  "IPTC:Credit": {
+   "id": 110,
+   "val": "My Credit"
+  },
+  "IPTC:ObjectName": {
+   "id": 5,
+   "val": "Test IPTC picture"
+  },
+  "IPTC:DateCreated": {
+   "id": 55,
+   "val": "2004:02:26"
+  },
+  "IPTC:City": {
+   "id": 90,
+   "val": "Zürich"
+  },
+  "IPTC:Province-State": {
+   "id": 95,
+   "val": "Ont"
+  },
+  "IPTC:Country-PrimaryLocationName": {
+   "id": 101,
+   "val": "Canada"
+  },
+  "IPTC:OriginalTransmissionReference": {
+   "id": 103,
+   "val": "What is a transmission reference"
+  },
+  "IPTC:Category": {
+   "id": 15,
+   "val": 1
+  },
+  "IPTC:SupplementalCategories": {
+   "id": 20,
+   "val": [
+    "amazing",
+    "image",
+    "utilities"
+   ]
+  },
+  "IPTC:Keywords": {
+   "id": 25,
+   "val": [
+    "ExifTool",
+    "Test",
+    "IPTC"
+   ]
+  },
+  "IPTC:CopyrightNotice": {
+   "id": 116,
+   "val": "Copyright 2004 Phil Harvey"
+  },
+  "IPTC:Urgency": {
+   "id": 10,
+   "val": 8
+  },
+  "IPTC:Source": {
+   "id": 115,
+   "val": "I'm the source"
+  }
+ }
+]
