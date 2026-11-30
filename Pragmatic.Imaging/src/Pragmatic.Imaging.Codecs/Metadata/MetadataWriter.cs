@@ -1,8 +1,8 @@
 namespace Pragmatic.Imaging.Codecs.Metadata;
 
 /// <summary>
-///     Changes the EXIF of a JPEG or a PNG without decoding it: the file is copied with its EXIF block replaced, so a JPEG's
-///     entropy-coded data and every other segment or chunk come out byte for byte.
+///     Changes the EXIF or the XMP of a JPEG or a PNG without decoding it: the file is copied with the block replaced, so a
+///     JPEG's entropy-coded data and every other segment or chunk come out byte for byte.
 /// </summary>
 public static class MetadataWriter
 {
@@ -40,19 +40,97 @@ public static class MetadataWriter
     }
 
     /// <summary>
-    ///     The file without its EXIF GPS directory, every other tag kept. A file without one comes back unchanged.
+    ///     The file without a position: its EXIF GPS directory, and every XMP property or field named <c>GPS…</c>
+    ///     (<see cref="XmpEditor.RemoveGps" />), a JPEG's extended packet included. Everything else is kept, and a file with
+    ///     no position comes back unchanged.
     /// </summary>
-    /// <remarks>A position written in XMP (<c>exif:GPSLatitude</c>) is not reached: XMP is not read yet.</remarks>
     /// <exception cref="NotSupportedException">The file is neither a JPEG nor a PNG.</exception>
-    /// <exception cref="MetadataException">The block is over <paramref name="limits" /> or loops.</exception>
+    /// <exception cref="MetadataException">
+    ///     The EXIF block is over <paramref name="limits" /> or loops; the XMP packet or its extension is hostile, or not
+    ///     XML, so whether it holds a position cannot be told (a strip removes it whole).
+    /// </exception>
     public static byte[] RemoveGps(ReadOnlySpan<byte> file, MetadataLimits? limits = null)
     {
-        if (!IsJpeg(file) && !IsPng(file))
-            throw new NotSupportedException("Writing EXIF is supported for JPEG and PNG.");
+        RequireJpegOrPng(file, "Writing metadata");
         var exif = ExifReader.FromImage(file, limits);
-        if (exif is null || !exif.Entries.Any(e => e.Ifd == ExifIfd.Gps))
-            return file.ToArray();
-        return EditExif(file, editor => editor.RemoveDirectory(ExifIfd.Gps), limits);
+        var result = exif is not null && exif.Entries.Any(e => e.Ifd == ExifIfd.Gps)
+            ? EditExif(file, editor => editor.RemoveDirectory(ExifIfd.Gps), limits)
+            : file.ToArray();
+
+        if (XmpOf(result, limits, extensionMatters: true) is not { } xmp)
+            return result;
+        var editor = new XmpEditor(xmp);
+        return editor.RemoveGps() == 0 ? result : WriteXmp(result, editor);
+    }
+
+    /// <summary>
+    ///     The file with <paramref name="packet" /> as its XMP, where the old packet was; an empty packet removes it. A JPEG's
+    ///     extended packet goes with the one replaced.
+    /// </summary>
+    /// <exception cref="NotSupportedException">The file is neither a JPEG nor a PNG.</exception>
+    /// <exception cref="MetadataException">The packet is larger than a JPEG segment holds.</exception>
+    public static byte[] ReplaceXmp(ReadOnlySpan<byte> file, ReadOnlySpan<byte> packet)
+    {
+        var jpeg = RequireJpegOrPng(file, "Writing XMP");
+        return jpeg ? XmpRewriter.Jpeg(file, packet, extended: []) : XmpRewriter.Png(file, packet);
+    }
+
+    /// <summary>
+    ///     The file with its XMP as <paramref name="edit" /> leaves it: the editor holds the packet the file carries, or a
+    ///     new one when it carries none. A JPEG's extended packet is kept.
+    /// </summary>
+    /// <exception cref="NotSupportedException">The file is neither a JPEG nor a PNG.</exception>
+    /// <exception cref="MetadataException">
+    ///     The packet read is over <paramref name="limits" />, hostile, or not XML, which an edit would lose; or the one
+    ///     written is too large for a JPEG segment.
+    /// </exception>
+    public static byte[] EditXmp(ReadOnlySpan<byte> file, Action<XmpEditor> edit, MetadataLimits? limits = null)
+    {
+        ArgumentNullException.ThrowIfNull(edit);
+        RequireJpegOrPng(file, "Writing XMP");
+        var xmp = XmpOf(file, limits);
+        var editor = xmp is null ? new XmpEditor() : new XmpEditor(xmp);
+        edit(editor);
+        return WriteXmp(file, editor);
+    }
+
+    // The XMP to edit. Unlike reading, where a damaged packet is left out, a packet that is not XML is refused: an edit
+    // would replace it, and a position in it could not be ruled out. So is a damaged extension, when its position matters.
+    private static XmpData? XmpOf(ReadOnlySpan<byte> file, MetadataLimits? limits, bool extensionMatters = false)
+    {
+        limits ??= MetadataLimits.Default;
+        var (main, parts) = EmbeddedXmp.Find(file, limits);
+        if (main is null)
+            return null;
+        XmpReader.Read(main, limits);
+        var xmp = XmpReader.FromImage(file, limits)!;
+        if (extensionMatters && !xmp.HasExtendedPacket && xmp.Find(XmpNamespaces.Note, "HasExtendedXMP")?.Text is { } guid
+            && parts.Any(p => p.Guid == guid))
+            throw new MetadataException("The extended XMP packet is damaged, so whether it holds a position cannot be told.", MetadataError.Malformed);
+        return xmp;
+    }
+
+    private static byte[] WriteXmp(ReadOnlySpan<byte> file, XmpEditor editor)
+    {
+        byte[]? extended = null;
+        if (editor is { ExtendedChanged: true, Extended: { } document })
+        {
+            extended = XmpEditor.Serialize(document);
+            editor.SetText(XmpNamespaces.Note, "HasExtendedXMP", XmpRewriter.Guid(extended));
+        }
+
+        var packet = editor.ToPacket();
+        return IsJpeg(file) ? XmpRewriter.Jpeg(file, packet, extended) : XmpRewriter.Png(file, packet);
+    }
+
+    // Whether the file is a JPEG (else a PNG); any other format is refused.
+    private static bool RequireJpegOrPng(ReadOnlySpan<byte> file, string what)
+    {
+        if (IsJpeg(file))
+            return true;
+        if (IsPng(file))
+            return false;
+        throw new NotSupportedException($"{what} is supported for JPEG and PNG.");
     }
 
     private static bool IsJpeg(ReadOnlySpan<byte> file) => file.Length >= 2 && file[0] == 0xFF && file[1] == 0xD8;

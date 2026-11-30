@@ -12,6 +12,7 @@ recorded for them.
     python -I scripts/visual-references.py exif          # ExifTool's test images, and what ExifTool reads from them
     python -I scripts/visual-references.py exif-written  # what ExifTool reads from the EXIF Pragmatic.Imaging writes
     python -I scripts/visual-references.py xmp           # ExifTool's XMP test images and packets, and what it reads from them
+    python -I scripts/visual-references.py xmp-written   # what ExifTool reads from the XMP Pragmatic.Imaging writes
 
 Needs scikit-image, Pillow and NumPy (pip install scikit-image pillow, in a virtual environment: docs/TESTING.md,
 "Images and PDF pages, compared visually"); `metrics` also downloads the CIEDE2000 test data from scikit-image's
@@ -19,8 +20,8 @@ repository at the tag of the installed version.
 
 The rule this exists for: a reference is never produced by the code it checks. Every file written here
 comes from scikit-image, Pillow, NumPy, LittleCMS or ExifTool, never from a Pragmatic assembly, and the manifest
-beside it (`references.json`) says which tool, which version and what was done. `exif-written` runs Pragmatic code
-to have ExifTool read what it writes, and commits only ExifTool's reading (see there). No test runs this script: a
+beside it (`references.json`) says which tool, which version and what was done. `exif-written` and `xmp-written` run
+Pragmatic code to have ExifTool read what it writes, and commit only ExifTool's reading (see there). No test runs this script: a
 regenerated reference is a change to commit, and shows up in the diff of the pull request.
 """
 import datetime
@@ -1344,6 +1345,13 @@ def exif_files():
 XMP_FIXTURES = ['XMP.jpg', 'ExtendedXMP.jpg', 'ExifTool.jpg', 'Google.jpg', 'MWG.jpg', 'PhotoMechanic.jpg', 'PNG.png',
                 'RIFF.webp', 'PLUS.xmp', 'XMP.xmp', 'XMP2.xmp', 'XMP3.xmp', 'XMP4.xmp', 'XMP5.xmp', 'XMP6.xmp', 'XMP7.xmp',
                 'XMP8.xmp', 'XMP9.xmp']
+# A position wherever a file can carry one, written by ExifTool into two of them: the EXIF GPS directory, exif:GPS in XMP,
+# and the IPTC Extension's location structure, whose GPS fields sit one level down.
+XMP_GPS = {'XmpGps.jpg': 'XMP.jpg', 'XmpGps.png': 'PNG.png'}
+XMP_GPS_TAGS = ['-EXIF:GPSLatitude=45.4642', '-EXIF:GPSLatitudeRef=N', '-EXIF:GPSLongitude=9.19', '-EXIF:GPSLongitudeRef=E',
+                '-XMP-exif:GPSLatitude=45.4642', '-XMP-exif:GPSLongitude=9.19', '-XMP-exif:GPSAltitude=122',
+                '-XMP-iptcExt:LocationCreatedCity=Milano', '-XMP-iptcExt:LocationCreatedGPSLatitude=45.4642',
+                '-XMP-iptcExt:LocationCreatedGPSLongitude=9.19']
 
 
 def xmp_files():
@@ -1353,7 +1361,8 @@ def xmp_files():
     import subprocess
     import tempfile
     XMP.mkdir(parents=True, exist_ok=True)
-    entries = {}
+    # xmp-written keeps its own entry in the same manifest.
+    entries = {name: entry for name, entry in read_manifest(XMP).items() if name == 'exiftool-written.json'}
     records = []
     with tempfile.TemporaryDirectory() as work:
         perl, tool = exiftool(work)
@@ -1364,6 +1373,22 @@ def xmp_files():
                 'producedBy': f'scripts/visual-references.py xmp: copied byte for byte, the tarball checked against SHA-256 {EXIFTOOL_SHA256}',
                 'date': TODAY,
             }
+        for name, source in XMP_GPS.items():
+            (XMP / name).unlink(missing_ok=True)
+            run = subprocess.run([perl, str(tool / 'exiftool'), '-o', str(XMP / name)] + XMP_GPS_TAGS + [str(XMP / source)],
+                                 capture_output=True, text=True, check=True)
+            # ExifTool skips a tag it cannot write with a warning and still writes the file. A minor one is about the source's
+            # layout (PNG.png has text after its image data, which ExifTool moves before it) and is kept in the manifest.
+            warnings = [w for w in run.stderr.splitlines() if w.strip()]
+            if any(not w.startswith('Warning: [minor]') for w in warnings):
+                raise SystemExit(f'{name}: {run.stderr.strip()}')
+            entries[name] = {
+                'origin': f'{source} with a position written by ExifTool {EXIFTOOL_VERSION}', 'licence': EXIFTOOL_LICENCE,
+                'producedBy': f'scripts/visual-references.py xmp, ExifTool {EXIFTOOL_VERSION} on Perl: {" ".join(XMP_GPS_TAGS)}'
+                              + ''.join(f'; {w.removeprefix("Warning: ").split(" - ")[0]}' for w in warnings),
+                'date': TODAY,
+            }
+        for name in XMP_FIXTURES + list(XMP_GPS):
             path = str(XMP / name)
             record = json.loads(subprocess.run([perl, str(tool / 'exiftool'), '-j', '-n', '-G1', '-struct', '-XMP:all', path],
                                                capture_output=True, check=True).stdout)[0]
@@ -1430,9 +1455,57 @@ def exif_written():
     write_manifest(EXIF, entries)
 
 
+# The files without XMP that the XMP writer adds a packet to, beside the XMP fixtures it edits.
+XMP_ADDED_TO = ['Canon.jpg', 'GPS.png']
+
+
+def xmp_written():
+    """What ExifTool reads from the files Pragmatic.Imaging writes XMP into, with each file's SHA-256, and from their
+    sources: every group (-all), so a GPS tag left anywhere shows. The files written are not kept, as for exif-written."""
+    import hashlib
+    import os
+    import subprocess
+    import tempfile
+    tests = ROOT / 'Pragmatic.Imaging' / 'tests' / 'Pragmatic.Imaging.Tests' / 'Pragmatic.Imaging.Tests.csproj'
+    sources = {f'Xmp/{n}': XMP / n for n in XMP_FIXTURES + list(XMP_GPS) if n.endswith(('.jpg', '.png'))}
+    sources.update({f'Exif/{n}': EXIF / n for n in XMP_ADDED_TO})
+    with tempfile.TemporaryDirectory() as work:
+        perl, tool = exiftool(Path(work) / 'exiftool')
+        written = Path(work) / 'written'
+        subprocess.run(['dotnet', 'test', str(tests), '-f', 'net10.0',
+                        '--filter', 'FullyQualifiedName~XmpIsWrittenAsExifToolReadsItTests.ExifTool_read_these_very_bytes'],
+                       env={**os.environ, 'PRAGMATIC_XMP_WRITTEN_TO': str(written)}, check=True)
+        outputs = sorted(p.relative_to(written).as_posix() for p in written.rglob('*') if p.is_file())
+        if not outputs:
+            raise SystemExit('the test wrote no file')
+        files = {**sources, **{o: written / o for o in outputs}}
+        # One process a file, as for exif-written.
+        records = []
+        for name, path in files.items():
+            record = json.loads(subprocess.run([perl, str(tool / 'exiftool'), '-j', '-n', '-G1', '-a', '-struct', '-all',
+                                                '--System:all', '--File:all', str(path)],
+                                               capture_output=True, check=True).stdout)[0]
+            record['SourceFile'] = name
+            if name in outputs:
+                record['Sha256'] = hashlib.sha256(path.read_bytes()).hexdigest()
+            records.append(record)
+    (XMP / 'exiftool-written.json').write_text(json.dumps(records, indent=1, ensure_ascii=False) + '\n', encoding='utf-8')
+    entries = read_manifest(XMP)
+    entries['exiftool-written.json'] = {
+        'origin': 'what ExifTool reads from the JPEG and PNG files here and two without XMP, and from them as Pragmatic.Imaging '
+                  'writes them: XMP edited or added, the GPS removed, and a JPEG whose extended packet carries a position '
+                  '(the written files are not kept: each record has their SHA-256)',
+        'licence': 'made for these tests',
+        'producedBy': f'scripts/visual-references.py xmp-written, ExifTool {EXIFTOOL_VERSION} on Perl: '
+                      '-j -n -G1 -a -struct -all --System:all --File:all',
+        'date': TODAY,
+    }
+    write_manifest(XMP, entries)
+
+
 COMMANDS = {'photographs': photographs, 'metrics': metric_fixtures, 'webp': webp_files, 'bmp': bmp_files, 'gif': gif_files,
             'ccitt': ccitt_files, 'icc': icc_files, 'exif': exif_files, 'exif-written': exif_written, 'xmp': xmp_files,
-            'tiff': tiff_files}
+            'xmp-written': xmp_written, 'tiff': tiff_files}
 
 if __name__ == '__main__':
     if len(sys.argv) != 2 or sys.argv[1] not in COMMANDS:

@@ -71,10 +71,7 @@ public static class XmpReader
     public static XmpData Read(ReadOnlySpan<byte> packet, MetadataLimits? limits = null)
     {
         limits ??= MetadataLimits.Default;
-        if (packet.Length > limits.MaximumXmpBytes)
-            throw new MetadataException($"The XMP packet is {packet.Length} bytes; the limit is {limits.MaximumXmpBytes}.", MetadataError.TooLarge);
-
-        var document = Parse(Decode(packet), limits);
+        var document = Document(packet, limits);
         var rdf = document.Descendants(Rdf).FirstOrDefault();
         var nodes = new Dictionary<string, XElement>(StringComparer.Ordinal);
         foreach (var node in rdf?.Elements() ?? [])
@@ -95,6 +92,17 @@ public static class XmpReader
         }
 
         return new XmpData(packet.ToArray(), null, document.Root?.Attribute(Toolkit)?.Value, about, properties);
+    }
+
+    /// <summary>
+    ///     The packet as XML, decoded and parsed under the same rules as <see cref="Read" />, white space kept; the depth is
+    ///     not checked here.
+    /// </summary>
+    internal static XDocument Document(ReadOnlySpan<byte> packet, MetadataLimits limits)
+    {
+        if (packet.Length > limits.MaximumXmpBytes)
+            throw new MetadataException($"The XMP packet is {packet.Length} bytes; the limit is {limits.MaximumXmpBytes}.", MetadataError.TooLarge);
+        return Parse(Decode(packet), limits);
     }
 
     // UTF-16 and UTF-32 by their byte order mark, or without one by how the first '<' is spelt (XML 1.0, Appendix F), else
@@ -134,7 +142,8 @@ public static class XmpReader
         try
         {
             using var reader = XmlReader.Create(new StringReader(WithoutControlCharacters(text[start..(end + 1)])), settings);
-            return XDocument.Load(reader);
+            // The reader reports white space, so the document keeps it: an edit leaves the rest of the packet as it was.
+            return XDocument.Load(reader, LoadOptions.PreserveWhitespace);
         }
         catch (XmlException e)
         {

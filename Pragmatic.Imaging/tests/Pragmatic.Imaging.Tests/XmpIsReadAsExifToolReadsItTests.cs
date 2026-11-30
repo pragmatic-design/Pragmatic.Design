@@ -324,8 +324,8 @@ public partial class XmpIsReadAsExifToolReadsItTests
         }
     }
 
-    // A text read against ExifTool's value: a number it gives as a number (-n), a rational as its quotient, true or false as
-    // such, a date in its form, a PLUS vocabulary term without the vocabulary's base.
+    // A text read against ExifTool's value: a number it gives as a number (-n), a rational as its quotient, a GPS coordinate
+    // in signed degrees, true or false as such, a date in its form, a PLUS vocabulary term without the vocabulary's base.
     private static bool Same(string? text, JsonElement expected) => expected.ValueKind switch
     {
         JsonValueKind.String => text == expected.GetString() || ExifToolDate(text) == expected.GetString()
@@ -347,12 +347,25 @@ public partial class XmpIsReadAsExifToolReadsItTests
 
     private static double? Number(string? text)
     {
+        // An XMP GPS coordinate, "DDD,MM.mmk" or "DDD,MM,SSk", which ExifTool gives in signed degrees.
+        if (text is not null && GpsCoordinate().Match(text) is { Success: true } gps)
+        {
+            var degrees = Parse(gps.Groups[1].Value) + Parse(gps.Groups[2].Value) / 60
+                          + (gps.Groups[3].Success ? Parse(gps.Groups[3].Value) / 3600 : 0);
+            return gps.Groups[4].Value is "S" or "W" ? -degrees : degrees;
+        }
+
         if (text?.Split('/') is [var numerator, var denominator]
             && double.TryParse(numerator, NumberStyles.Float, CultureInfo.InvariantCulture, out var n)
             && double.TryParse(denominator, NumberStyles.Float, CultureInfo.InvariantCulture, out var d) && d != 0)
             return n / d;
         return double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var value) ? value : null;
+
+        static double Parse(string number) => double.Parse(number, CultureInfo.InvariantCulture);
     }
+
+    [GeneratedRegex(@"^(\d+),(\d+(?:\.\d+)?)(?:,(\d+(?:\.\d+)?))?([NSEW])$")]
+    private static partial Regex GpsCoordinate();
 
     // ExifTool gives an XMP date with colons in the date and a space before the time, even with -n.
     private static string? ExifToolDate(string? text) =>

@@ -407,6 +407,7 @@ artifacts/visual-venv/Scripts/python -I scripts/visual-references.py icc        
 artifacts/visual-venv/Scripts/python -I scripts/visual-references.py exif          # Pragmatic.Imaging.Tests/References/Exif: ExifTool's test images and what it reads (needs Perl 5)
 artifacts/visual-venv/Scripts/python -I scripts/visual-references.py exif-written  # …/Exif/exiftool-written.json: what ExifTool reads from the EXIF the module writes
 artifacts/visual-venv/Scripts/python -I scripts/visual-references.py xmp           # Pragmatic.Imaging.Tests/References/Xmp: ExifTool's XMP test images and packets, and what it reads
+artifacts/visual-venv/Scripts/python -I scripts/visual-references.py xmp-written   # …/Xmp/exiftool-written.json: what ExifTool reads from the XMP the module writes
 ```
 
 The script writes the files and their manifest entries together. No test runs it: a regenerated reference is a
