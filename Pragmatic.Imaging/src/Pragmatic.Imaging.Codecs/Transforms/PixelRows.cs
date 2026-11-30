@@ -195,6 +195,22 @@ internal static class PixelRows
         }
     }
 
+    /// <summary><paramref name="accumulator" /> += <paramref name="weight" /> × <paramref name="values" />, a vector at a time.</summary>
+    public static void MultiplyAdd(ReadOnlySpan<float> values, float weight, Span<float> accumulator)
+    {
+        var i = 0;
+        if (Vector.IsHardwareAccelerated)
+        {
+            var w = new Vector<float>(weight);
+            var count = Vector<float>.Count;
+            for (; i + count <= accumulator.Length; i += count)
+                (new Vector<float>(accumulator[i..]) + w * new Vector<float>(values[i..])).CopyTo(accumulator[i..]);
+        }
+
+        for (; i < accumulator.Length; i++)
+            accumulator[i] += weight * values[i];
+    }
+
     public static byte To8(float value) => (byte)Math.Clamp(value + 0.5f, 0f, 255f);
 
     public static ushort To16(float value) => (ushort)Math.Clamp(value + 0.5f, 0f, 65535f);

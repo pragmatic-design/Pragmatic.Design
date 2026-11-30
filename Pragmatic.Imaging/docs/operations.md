@@ -90,12 +90,63 @@ pipe.Blur(sigma: 2.0f);
 
 ### `Sharpen(sigma, threshold)`
 
-Unsharp-mask sharpening. `sigma` (default `1.0`, must be positive) controls the underlying blur radius; `threshold` (default `1`) is the minimum channel difference that triggers sharpening. Every channel is sharpened, alpha included. On an image with translucent pixels the difference is taken premultiplied, as for `Blur`, so a hidden colour is not subtracted from a visible edge.
+Unsharp-mask sharpening: `amount` times the difference from a blur is added back. `sigma` (default `1.0`, must be positive) controls the underlying blur radius; `threshold` (default `1`) is the minimum channel difference that triggers sharpening; `amount` (default `1.0`, zero or more) is the strength. Every channel is sharpened, alpha included. On an image with translucent pixels the difference is taken premultiplied, as for `Blur`, so a hidden colour is not subtracted from a visible edge.
 
 ```csharp
-pipe.Sharpen();                              // sigma 1.0, threshold 1
-pipe.Sharpen(sigma: 1.5f, threshold: 3);     // stronger, ignores micro-noise
+pipe.Sharpen();                                       // sigma 1.0, threshold 1, amount 1
+pipe.Sharpen(sigma: 1.5f, threshold: 3);              // wider, ignores micro-noise
+pipe.Sharpen(sigma: 1.5f, threshold: 2, amount: 1.5f); // stronger
 ```
+
+### `Convolve(kernel, kernelWidth, bias)`
+
+Any convolution kernel: `kernel` holds the weights row by row, `kernelWidth` wide, both sides odd. Each weight multiplies the pixel it lies over (the kernel is not flipped, as SciPy's `correlate`), and `bias` is added as a fraction of full scale (`0.5` is mid-grey). Colour is convolved; alpha is kept, so a kernel whose weights sum to zero does not make the image transparent. Edges repeat the border pixels.
+
+```csharp
+pipe.Convolve([-2, -1, 0, -1, 1, 1, 0, 1, 2], kernelWidth: 3);           // emboss
+pipe.Convolve([-1, 0, 1, -2, 0, 2, -1, 0, 1], kernelWidth: 3, bias: 0.5f); // vertical edges on grey
+```
+
+### `Median(radius)`
+
+Each channel, alpha included, replaced by the median of the square of `radius` (default `1`, a 3 × 3 window) around it: removes salt-and-pepper noise and keeps edges. 8-bit images slide a histogram, so the cost grows with the radius, not its square.
+
+### `Sobel()`
+
+Edge detection: the gradient magnitude of the luma, written in grey, alpha kept. The scale is scikit-image's (each kernel over four, magnitude `√((h² + v²) / 2)`), so a hard black-to-white edge reads about 70% of white.
+
+---
+
+## Colour and tone
+
+Each works in place on the colour channels and keeps alpha.
+
+| Operation | What it does |
+|---|---|
+| `Saturate(amount)` | `0` greyscale, `1` unchanged, above `1` more vivid (CSS `saturate()`) |
+| `HueRotate(degrees)` | rotates every hue, keeping luma (CSS `hue-rotate()`) |
+| `Sepia(amount)` | `0` unchanged to `1` full sepia (CSS `sepia()`) |
+| `Invert()` | inverts the colours (CSS `invert(1)`) |
+| `Tint(red, green, blue, amount)` | luma times the colour, mixed with the pixel by `amount` |
+| `Gamma(gamma)` | `v^(1/gamma)`; above `1` brightens the mid-tones |
+| `Levels(inputBlack, inputWhite, gamma, outputBlack, outputWhite)` | stretches the input range to the output range, through a gamma |
+| `Curves(points)` | a monotone tone curve through (input, output) points |
+| `Threshold(level)` | white where the Rec. 709 luma reaches `level`, black elsewhere |
+
+---
+
+## Geometry
+
+| Operation | What it does |
+|---|---|
+| `Rotate(degrees, background, expand)` | clockwise by any angle, bilinear; `expand` grows the canvas to hold the whole image |
+| `Affine(matrix, width, height, background)` | the forward map, six numbers, onto a canvas |
+| `Perspective(corners, background)` | moves the corners (top-left, top-right, bottom-right, bottom-left) to four points |
+| `Pad(left, top, right, bottom, colour)` | extends the canvas |
+| `Trim(tolerance)` | cuts the border of the top-left pixel's colour, within `tolerance` steps on every channel |
+
+The transforms sample premultiplied, so a transparent background does not darken the edge it meets. `Rgba` names a
+colour: `Rgba.Transparent`, `Rgba.White`, `Rgba.Black`, or `new Rgba(r, g, b, a)`.
 
 ### `Brightness(value)`
 
@@ -245,7 +296,6 @@ byte[][] custom = await ImageBatch.ProcessAsync(images, data =>
 
 ## What's not supported
 
-- Arbitrary-angle rotation
 - Text overlay / drawing
 - Colour-space conversion (sRGB assumed throughout)
 - Animation frames (GIF / APNG / animated WebP: first frame only)
