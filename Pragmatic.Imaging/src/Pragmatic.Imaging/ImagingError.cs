@@ -38,4 +38,10 @@ public enum ImagingError
 
     /// <summary>The decoded format was not in <see cref="ImagingOptions.AllowedFormats"/>.</summary>
     FormatNotAllowed,
+
+    /// <summary>
+    /// A metadata block was refused as hostile: larger than its limit, more directories or entries than allowed, or a
+    /// directory loop. A merely damaged block is read as far as it goes instead.
+    /// </summary>
+    InvalidMetadata,
 }
