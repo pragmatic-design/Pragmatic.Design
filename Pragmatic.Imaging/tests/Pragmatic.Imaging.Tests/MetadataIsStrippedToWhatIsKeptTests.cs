@@ -104,11 +104,11 @@ public class MetadataIsStrippedToWhatIsKeptTests
     }
 
     [Fact]
-    public void A_format_other_than_jpeg_or_png_is_refused()
+    public void A_format_other_than_jpeg_png_or_webp_is_refused()
     {
-        var webp = File.ReadAllBytes(Path.Combine(Files, "GPS.webp"));
+        var tiff = File.ReadAllBytes(Path.Combine(Files, "ExifTool.tif"));
 
-        var refused = Assert.Throws<ImagingException>(() => ImageMetadata.Strip(webp, KeptMetadata.None));
+        var refused = Assert.Throws<ImagingException>(() => ImageMetadata.Strip(tiff, KeptMetadata.None));
 
         refused.Reason.Should().Be(ImagingError.UnsupportedFormat);
     }

@@ -1,8 +1,9 @@
 namespace Pragmatic.Imaging.Codecs.Metadata;
 
 /// <summary>
-///     Changes the EXIF, the XMP or the IPTC of a JPEG or a PNG without decoding it: the file is copied with the block
-///     replaced, so a JPEG's entropy-coded data and every other segment or chunk come out byte for byte.
+///     Changes the EXIF or the XMP of a JPEG, PNG or WebP, and the IPTC of a JPEG or PNG, without decoding it: the file is
+///     copied with the block replaced, so a JPEG's entropy-coded data and every other segment or chunk come out byte for
+///     byte.
 /// </summary>
 public static class MetadataWriter
 {
@@ -10,28 +11,25 @@ public static class MetadataWriter
     ///     The file with <paramref name="tiff" /> as its EXIF block (the TIFF structure, as <see cref="ExifEditor.ToBlock" />
     ///     writes it), where the old one was; an empty block removes it.
     /// </summary>
-    /// <exception cref="NotSupportedException">The file is neither a JPEG nor a PNG.</exception>
+    /// <exception cref="NotSupportedException">The file is not a JPEG, PNG or WebP.</exception>
     /// <exception cref="MetadataException">The block is larger than a JPEG segment holds.</exception>
-    public static byte[] ReplaceExif(ReadOnlySpan<byte> file, ReadOnlySpan<byte> tiff)
+    public static byte[] ReplaceExif(ReadOnlySpan<byte> file, ReadOnlySpan<byte> tiff) => Writable(file, "Writing EXIF") switch
     {
-        if (IsJpeg(file))
-            return MetadataRewriter.Jpeg(file, tiff, strip: null);
-        if (IsPng(file))
-            return MetadataRewriter.Png(file, tiff, strip: null);
-        throw new NotSupportedException("Writing EXIF is supported for JPEG and PNG.");
-    }
+        Container.Jpeg => MetadataRewriter.Jpeg(file, tiff, strip: null),
+        Container.Png => MetadataRewriter.Png(file, tiff, strip: null),
+        _ => WebpRewriter.Write(file, exif: tiff.ToArray(), xmp: null),
+    };
 
     /// <summary>
     ///     The file with its EXIF as <paramref name="edit" /> leaves it: the editor holds every tag the file carries, or none
     ///     when it carries no EXIF. An editor left without tags or thumbnail removes the block.
     /// </summary>
-    /// <exception cref="NotSupportedException">The file is neither a JPEG nor a PNG.</exception>
+    /// <exception cref="NotSupportedException">The file is not a JPEG, PNG or WebP.</exception>
     /// <exception cref="MetadataException">The block read is over <paramref name="limits" /> or loops, or the one written is too large.</exception>
     public static byte[] EditExif(ReadOnlySpan<byte> file, Action<ExifEditor> edit, MetadataLimits? limits = null)
     {
         ArgumentNullException.ThrowIfNull(edit);
-        if (!IsJpeg(file) && !IsPng(file))
-            throw new NotSupportedException("Writing EXIF is supported for JPEG and PNG.");
+        Writable(file, "Writing EXIF");
         var exif = ExifReader.FromImage(file, limits);
         var editor = exif is null ? new ExifEditor() : new ExifEditor(exif);
         edit(editor);
@@ -44,14 +42,14 @@ public static class MetadataWriter
     ///     (<see cref="XmpEditor.RemoveGps" />), a JPEG's extended packet included. Everything else is kept, and a file with
     ///     no position comes back unchanged.
     /// </summary>
-    /// <exception cref="NotSupportedException">The file is neither a JPEG nor a PNG.</exception>
+    /// <exception cref="NotSupportedException">The file is not a JPEG, PNG or WebP.</exception>
     /// <exception cref="MetadataException">
     ///     The EXIF block is over <paramref name="limits" /> or loops; the XMP packet or its extension is hostile, or not
     ///     XML, so whether it holds a position cannot be told (a strip removes it whole).
     /// </exception>
     public static byte[] RemoveGps(ReadOnlySpan<byte> file, MetadataLimits? limits = null)
     {
-        RequireJpegOrPng(file, "Writing metadata");
+        Writable(file, "Writing metadata");
         var exif = ExifReader.FromImage(file, limits);
         var result = exif is not null && exif.Entries.Any(e => e.Ifd == ExifIfd.Gps)
             ? EditExif(file, editor => editor.RemoveDirectory(ExifIfd.Gps), limits)
@@ -67,19 +65,20 @@ public static class MetadataWriter
     ///     The file with <paramref name="packet" /> as its XMP, where the old packet was; an empty packet removes it. A JPEG's
     ///     extended packet goes with the one replaced.
     /// </summary>
-    /// <exception cref="NotSupportedException">The file is neither a JPEG nor a PNG.</exception>
+    /// <exception cref="NotSupportedException">The file is not a JPEG, PNG or WebP.</exception>
     /// <exception cref="MetadataException">The packet is larger than a JPEG segment holds.</exception>
-    public static byte[] ReplaceXmp(ReadOnlySpan<byte> file, ReadOnlySpan<byte> packet)
+    public static byte[] ReplaceXmp(ReadOnlySpan<byte> file, ReadOnlySpan<byte> packet) => Writable(file, "Writing XMP") switch
     {
-        var jpeg = RequireJpegOrPng(file, "Writing XMP");
-        return jpeg ? XmpRewriter.Jpeg(file, packet, extended: []) : XmpRewriter.Png(file, packet);
-    }
+        Container.Jpeg => XmpRewriter.Jpeg(file, packet, extended: []),
+        Container.Png => XmpRewriter.Png(file, packet),
+        _ => WebpRewriter.Write(file, exif: null, xmp: packet.ToArray()),
+    };
 
     /// <summary>
     ///     The file with its XMP as <paramref name="edit" /> leaves it: the editor holds the packet the file carries, or a
     ///     new one when it carries none. A JPEG's extended packet is kept.
     /// </summary>
-    /// <exception cref="NotSupportedException">The file is neither a JPEG nor a PNG.</exception>
+    /// <exception cref="NotSupportedException">The file is not a JPEG, PNG or WebP.</exception>
     /// <exception cref="MetadataException">
     ///     The packet read is over <paramref name="limits" />, hostile, or not XML, which an edit would lose; or the one
     ///     written is too large for a JPEG segment.
@@ -87,7 +86,7 @@ public static class MetadataWriter
     public static byte[] EditXmp(ReadOnlySpan<byte> file, Action<XmpEditor> edit, MetadataLimits? limits = null)
     {
         ArgumentNullException.ThrowIfNull(edit);
-        RequireJpegOrPng(file, "Writing XMP");
+        Writable(file, "Writing XMP");
         var xmp = XmpOf(file, limits);
         var editor = xmp is null ? new XmpEditor() : new XmpEditor(xmp);
         edit(editor);
@@ -155,20 +154,38 @@ public static class MetadataWriter
         }
 
         var packet = editor.ToPacket();
-        return IsJpeg(file) ? XmpRewriter.Jpeg(file, packet, extended) : XmpRewriter.Png(file, packet);
+        return Writable(file, "Writing XMP") switch
+        {
+            Container.Jpeg => XmpRewriter.Jpeg(file, packet, extended),
+            Container.Png => XmpRewriter.Png(file, packet),
+            _ => WebpRewriter.Write(file, exif: null, xmp: packet),
+        };
     }
 
-    // Whether the file is a JPEG (else a PNG); any other format is refused.
-    private static bool RequireJpegOrPng(ReadOnlySpan<byte> file, string what)
+    // Whether the file is a JPEG (else a PNG); any other format, WebP included, is refused: IPTC has no place in a WebP.
+    private static bool RequireJpegOrPng(ReadOnlySpan<byte> file, string what) => Writable(file, what) switch
     {
-        if (IsJpeg(file))
-            return true;
-        if (IsPng(file))
-            return false;
-        throw new NotSupportedException($"{what} is supported for JPEG and PNG.");
+        Container.Jpeg => true,
+        Container.Png => false,
+        _ => throw new NotSupportedException($"{what} is supported for JPEG and PNG."),
+    };
+
+    // The container EXIF and XMP are written into; any other format is refused.
+    private static Container Writable(ReadOnlySpan<byte> file, string what)
+    {
+        if (file.Length >= 2 && file[0] == 0xFF && file[1] == 0xD8)
+            return Container.Jpeg;
+        if (file.Length >= 8 && file[0] == 0x89 && file[1..].StartsWith("PNG"u8))
+            return Container.Png;
+        if (file.Length >= 12 && file.StartsWith("RIFF"u8) && file.Slice(8, 4).SequenceEqual("WEBP"u8))
+            return Container.WebP;
+        throw new NotSupportedException($"{what} is supported for JPEG, PNG and WebP.");
     }
 
-    private static bool IsJpeg(ReadOnlySpan<byte> file) => file.Length >= 2 && file[0] == 0xFF && file[1] == 0xD8;
-
-    private static bool IsPng(ReadOnlySpan<byte> file) => file.Length >= 8 && file[0] == 0x89 && file[1..].StartsWith("PNG"u8);
+    private enum Container
+    {
+        Jpeg,
+        Png,
+        WebP,
+    }
 }

@@ -108,6 +108,12 @@
       "licence": "made for these tests",
       "producedBy": "scripts/visual-references.py exif, ExifTool 13.64 on Perl: -j -n -G1 -D -u -a -EXIF:all and the composite GPS latitude, longitude and altitude",
       "date": "2026-11-30"
+    },
+    "webp-written.json": {
+      "origin": "what ExifTool reads from WebP fixtures here and in References/Xmp and the WebP decoder tests, and from them as Pragmatic.Imaging writes EXIF and XMP into them, removes their GPS or strips them (the written files are not kept: each record has their SHA-256)",
+      "licence": "made for these tests",
+      "producedBy": "scripts/visual-references.py webp-written, ExifTool 13.64 on Perl: -j -n -G1 -a -struct -all --System:all --File:all",
+      "date": "2026-11-30"
     }
   }
 }

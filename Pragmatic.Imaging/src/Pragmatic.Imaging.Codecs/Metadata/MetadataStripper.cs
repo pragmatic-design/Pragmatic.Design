@@ -1,8 +1,8 @@
 namespace Pragmatic.Imaging.Codecs.Metadata;
 
 /// <summary>
-///     Removes the metadata of a JPEG or a PNG by copying the file without it: the pixels are never decoded, so a JPEG keeps
-///     its exact compressed data and loses no quality. What stays is what <see cref="KeptMetadata" /> names, and what the
+///     Removes the metadata of a JPEG, PNG or WebP by copying the file without it: the pixels are never decoded, so a JPEG
+///     or a lossy WebP keeps its exact compressed data and loses no quality. What stays is what <see cref="KeptMetadata" /> names, and what the
 ///     image needs to decode and show right.
 /// </summary>
 /// <remarks>
@@ -24,6 +24,13 @@ public static class MetadataStripper
     public static byte[] StripPng(ReadOnlySpan<byte> png, KeptMetadata keep = StripExifKeeps) =>
         MetadataRewriter.Png(png, KeptExif(png, keep), keep);
 
+    /// <summary>
+    ///     The WebP with only what <paramref name="keep" /> names of its metadata: the image chunks, the colour profile when
+    ///     named, and the EXIF tags kept. A WebP holds no comments or IPTC.
+    /// </summary>
+    public static byte[] StripWebp(ReadOnlySpan<byte> webp, KeptMetadata keep = StripExifKeeps) =>
+        WebpRewriter.Write(webp, KeptExif(webp, keep), xmp: [], keep);
+
     // The new EXIF block: the tags kept, or empty for none.
     private static byte[] KeptExif(ReadOnlySpan<byte> file, KeptMetadata keep)
     {
@@ -32,7 +39,11 @@ public static class MetadataStripper
 
         var exif = ReadOrNull(file);
         var editor = new ExifEditor(exif?.BigEndian ?? true);
-        if (keep.HasFlag(KeptMetadata.Orientation) && ExifOrientation.Read(file) is var orientation and not 1)
+        // A JPEG's or PNG's orientation is read the lenient way the decoder reads it; a WebP's, which the decoder does not
+        // apply, from the block.
+        var webp = file.Length >= 12 && file.StartsWith("RIFF"u8);
+        var orientation = webp ? (exif?.Orientation ?? 1) : ExifOrientation.Read(file);
+        if (keep.HasFlag(KeptMetadata.Orientation) && orientation is not 1)
             editor.SetShort(ExifIfd.Image, ExifTags.Orientation, (ushort)orientation);
         if (keep.HasFlag(KeptMetadata.Copyright) && exif is not null)
         {

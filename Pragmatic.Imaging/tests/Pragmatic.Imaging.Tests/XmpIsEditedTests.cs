@@ -218,9 +218,11 @@ public class XmpIsEditedTests
     }
 
     [Fact]
-    public void A_webp_is_not_written()
+    public void A_tiff_is_not_written()
     {
-        var exception = Assert.Throws<ImagingException>(() => ImageMetadata.EditXmp(Fixture("RIFF.webp"), _ => { }));
+        var tiff = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "References", "Exif", "ExifTool.tif"));
+
+        var exception = Assert.Throws<ImagingException>(() => ImageMetadata.EditXmp(tiff, _ => { }));
 
         exception.Reason.Should().Be(ImagingError.UnsupportedFormat);
     }
