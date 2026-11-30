@@ -5,8 +5,8 @@ namespace Pragmatic.Imaging;
 
 /// <summary>
 /// What an image file says about itself, read without decoding its pixels: its EXIF and XMP, from a JPEG, PNG, WebP or
-/// TIFF, and its IPTC-IIM, from a JPEG, PNG or TIFF. A JPEG's or PNG's EXIF and XMP can be edited, its position removed,
-/// and its metadata stripped to a declared set, all without re-encoding. Writing IPTC follows (#985).
+/// TIFF, and its IPTC-IIM, from a JPEG, PNG or TIFF. A JPEG's or PNG's EXIF, XMP and IPTC can be edited, its position
+/// removed, and its metadata stripped to a declared set, all without re-encoding.
 /// </summary>
 /// <example>
 /// <code>
@@ -111,6 +111,37 @@ public sealed class ImageMetadata
         try
         {
             return MetadataWriter.EditXmp(data, edit, limits);
+        }
+        catch (Exception e) when (Translate(e) is { } translated)
+        {
+            throw translated;
+        }
+    }
+
+    /// <summary>
+    /// Changes the IPTC-IIM of a JPEG or PNG without re-encoding it: the editor holds every dataset the file carries, and a
+    /// JPEG's other Photoshop resources are kept. Text that Windows-1252 cannot hold makes the block UTF-8, declared.
+    /// </summary>
+    /// <example>
+    /// <code>
+    /// var filed = ImageMetadata.EditIptc(photo, iptc => iptc
+    ///     .SetText(120, "Harbour at dawn")              // the caption
+    ///     .SetTexts(25, ["harbour", "dawn"]));          // the keywords
+    /// </code>
+    /// </example>
+    /// <exception cref="ImagingException">
+    /// <see cref="ImagingError.UnsupportedFormat"/> for a format other than JPEG or PNG;
+    /// <see cref="ImagingError.InvalidMetadata"/> for a block over the limits, or a damaged block or Photoshop resources an
+    /// edit would lose; <see cref="ImagingError.DecodeFailed"/> for a damaged container.
+    /// </exception>
+    public static byte[] EditIptc(
+        ReadOnlySpan<byte> data, Action<IptcEditor> edit, ImagingOptions? options = null, MetadataLimits? limits = null)
+    {
+        (options ?? ImagingOptions.Default).ValidateInput(data.Length);
+        RequireJpegOrPng(data);
+        try
+        {
+            return MetadataWriter.EditIptc(data, edit, limits);
         }
         catch (Exception e) when (Translate(e) is { } translated)
         {

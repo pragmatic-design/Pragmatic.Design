@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using System.Text;
+using Pragmatic.Imaging.Codecs.Png;
 
 namespace Pragmatic.Imaging.Codecs.Metadata;
 
@@ -62,8 +63,11 @@ internal static class EmbeddedIptc
         return null;
     }
 
-    // A resource may run across APP13 segments: their contents after the header are one stream.
-    private static byte[]? Jpeg(ReadOnlySpan<byte> jpeg, MetadataLimits limits)
+    private static byte[]? Jpeg(ReadOnlySpan<byte> jpeg, MetadataLimits limits) =>
+        JpegResources(jpeg, limits) is { } resources ? FromPhotoshop(resources) : null;
+
+    /// <summary>A JPEG's Photoshop resources: the APP13 segments' contents after their header, which are one stream.</summary>
+    public static byte[]? JpegResources(ReadOnlySpan<byte> jpeg, MetadataLimits limits)
     {
         using var resources = new MemoryStream();
         foreach (var segment in JpegSegments.Read(jpeg, out _, prefixOnly: true))
@@ -76,10 +80,14 @@ internal static class EmbeddedIptc
             resources.Write(data[PhotoshopHeader.Length..]);
         }
 
-        return resources.Length == 0 ? null : FromPhotoshop(resources.GetBuffer().AsSpan(0, (int)resources.Length));
+        return resources.Length == 0 ? null : resources.ToArray();
     }
 
-    private static byte[]? Png(ReadOnlySpan<byte> png, MetadataLimits limits)
+    private static byte[]? Png(ReadOnlySpan<byte> png, MetadataLimits limits) =>
+        PngProfile(png, limits) is not { } profile ? null : profile.AsSpan().StartsWith("8BIM"u8) ? FromPhotoshop(profile) : profile;
+
+    /// <summary>A PNG's IPTC profile as decoded from its text: Photoshop resources, or the datasets alone.</summary>
+    public static byte[]? PngProfile(ReadOnlySpan<byte> png, MetadataLimits limits)
     {
         foreach (var chunk in PngChunks.Read(png))
         {
@@ -93,13 +101,15 @@ internal static class EmbeddedIptc
                 InternationalText => InternationalTextOf(rest, limits),
                 _ => rest.ToArray(),
             };
-            if (text is null || RawProfile(text, limits) is not { } profile)
-                return null;
-            return profile.StartsWith("8BIM"u8) ? FromPhotoshop(profile) : profile;
+            return text is null ? null : RawProfile(text, limits);
         }
 
         return null;
     }
+
+    /// <summary>Whether a PNG chunk is the IPTC profile's text.</summary>
+    public static bool IsPngProfile(ReadOnlySpan<byte> png, PngChunk chunk) =>
+        chunk.Type is Text or CompressedText or InternationalText && png.Slice(chunk.DataOffset, chunk.DataLength).StartsWith(PngKeyword);
 
     // iTXt after the keyword: compression flag, method, language\0, translated keyword\0, text.
     private static byte[]? InternationalTextOf(ReadOnlySpan<byte> rest, MetadataLimits limits)

@@ -14,7 +14,7 @@ Image processing for .NET: a managed engine for PNG, JPEG, WebP, BMP, GIF, TIFF 
 - Metadata stripping without re-encoding for JPEG and PNG, to a declared set (orientation, copyright, colour profile)
 - EXIF and XMP reading from JPEG, PNG, WebP and TIFF, and IPTC from JPEG, PNG and TIFF, typed for the common tags,
   without decoding the pixels
-- EXIF and XMP editing and GPS removal for JPEG and PNG, the compressed image data untouched
+- EXIF, XMP and IPTC editing and GPS removal for JPEG and PNG, the compressed image data untouched
 - Batch processing with bounded concurrency
 - Safety limits through `ImagingOptions`, checked from the header before any pixel is allocated
 
@@ -264,8 +264,8 @@ var caption = iptc?.Find(2, 120)?.Text; // any dataset, by record and number
   block is read as far as it goes.
 - **Not read:** IPTC kept in a trailer after the image (FotoStation, AFCP); a WebP has no place for it.
 
-A JPEG's or PNG's metadata is changed without re-encoding: the file is copied with its EXIF block or XMP packet
-replaced, so the compressed image data and every other segment or chunk come out byte for byte.
+A JPEG's or PNG's metadata is changed without re-encoding: the file is copied with its EXIF block, XMP packet or IPTC
+block replaced, so the compressed image data and every other segment or chunk come out byte for byte.
 
 ```csharp
 // Credit a photo.
@@ -277,6 +277,11 @@ var credited = ImageMetadata.EditExif(photo, exif => exif
 var captioned = ImageMetadata.EditXmp(credited, xmp => xmp
     .SetAlternative(XmpNamespaces.DublinCore, "title", "Harbour at dawn")
     .SetBag(XmpNamespaces.DublinCore, "subject", ["harbour", "dawn"]));
+
+// File it for the agency: the caption (2:120) and keywords (2:25) in IPTC.
+var filed = ImageMetadata.EditIptc(captioned, iptc => iptc
+    .SetText(120, "Harbour at dawn")
+    .SetTexts(25, ["harbour", "dawn"]));
 
 // Publish an upload without saying where it was taken.
 var located = ImageMetadata.RemoveGps(upload);
@@ -292,6 +297,13 @@ var clean = ImageMetadata.Strip(upload, KeptMetadata.Orientation | KeptMetadata.
   or a sequence, or remove a property in whichever form it is written; everything else comes out as it went in. A
   file without XMP gets a new packet. A namespace the packet does not declare takes its usual prefix, or the one
   `DeclareNamespace` names. A JPEG's extended packet is kept.
+- **Editing IPTC:** `IptcEditor` holds every dataset the file carries; set a text, a repeated one (keywords, by-lines),
+  or remove one. The record versions and the character set are the writer's: text stays Windows-1252 while it fits,
+  else the block declares UTF-8 and every text in it is written so. Datasets are written in record and number order.
+  A JPEG's other Photoshop resources are kept, and Photoshop's IPTC digest, when there is one, is the new block's. A
+  damaged block, or damaged Photoshop resources, are refused rather than cut short.
+- **Multi-picture files:** a phone's second image (a depth or gain map) is found through an index in an APP2 segment;
+  when a segment after the index changes size, the index is corrected so it still points at its images.
 - **Removing GPS:** the EXIF GPS directory goes, and every XMP property or structure field named `GPS…`, at any depth
   (`exif:GPSLatitude`, the IPTC Extension's location fields), a JPEG's extended packet included, which is then written
   again under the GUID its new bytes give. Every other tag stays. An XMP packet, or extension, that is not XML is
@@ -302,11 +314,16 @@ var clean = ImageMetadata.Strip(upload, KeptMetadata.Orientation | KeptMetadata.
 - **Checked against ExifTool:** every fixture is written with a tag set, and every one carrying GPS without it, and
   ExifTool reads back every tag of the source, the maker's own groups included, and no GPS after the removal. The same
   for XMP: a title, headline and keywords set on every fixture carrying XMP and on two without, and positions written
-  by ExifTool in EXIF, `exif:` and the IPTC location structure, and by hand in an extended packet, removed.
+  by ExifTool in EXIF, `exif:` and the IPTC location structure, and by hand in an extended packet, removed. The same
+  for IPTC: a name, keywords and a caption outside Windows-1252 set on every fixture and on two without IPTC, and a
+  multi-picture file with its IPTC after the index.
 - **Limits:** a block too large for a JPEG segment (65,527 bytes of TIFF, 65,504 of XMP packet) is refused with
-  `InvalidMetadata`. WebP and TIFF are not written yet (`UnsupportedFormat`).
+  `InvalidMetadata`; Photoshop resources run across as many APP13 segments as they need. WebP and TIFF are not written
+  yet (`UnsupportedFormat`).
+- **Not kept right:** an AFCP trailer after the image holds offsets from the file's start, which a block of another
+  size moves (#1065).
 
-Writing IPTC, and AVIF/HEIF, follow in #985.
+Writing into WebP and TIFF, and AVIF/HEIF, follow in #985.
 
 Important public entrypoints:
 

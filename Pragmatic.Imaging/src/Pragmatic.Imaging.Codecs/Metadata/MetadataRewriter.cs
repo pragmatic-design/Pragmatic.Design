@@ -59,7 +59,9 @@ internal static class MetadataRewriter
         }
 
         output.Write(jpeg[copied..]);
-        return output.ToArray();
+        var rewritten = output.ToArray();
+        MultiPictureIndex.Follow(jpeg, rewritten);
+        return rewritten;
     }
 
     /// <summary>The PNG with <paramref name="exif" /> as its eXIf; with <paramref name="strip" />, only what it keeps of the rest.</summary>

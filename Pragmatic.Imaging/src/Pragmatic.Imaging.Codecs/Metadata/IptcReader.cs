@@ -43,36 +43,51 @@ public static class IptcReader
 
         var raw = new List<(byte Record, byte Number, byte[] Value)>();
         var at = 0;
-        while (at + 5 <= block.Length && block[at] == TagMarker)
+        var damaged = false;
+        while (at < block.Length && block[at] == TagMarker)
         {
             if (raw.Count == limits.MaximumIptcDataSets)
                 throw new MetadataException($"The IPTC block lists more than {limits.MaximumIptcDataSets} datasets.", MetadataError.TooManyEntries);
-            var record = block[at + 1];
-            var number = block[at + 2];
-            long length = BinaryPrimitives.ReadUInt16BigEndian(block[(at + 3)..]);
-            at += 5;
-            if (length >= 0x8000)
+            if (ReadDataSet(block, at, limits) is not { } dataSet)
             {
-                // An extended dataset: the low 15 bits count the bytes of the length that follows.
-                var size = (int)(length & 0x7FFF);
-                if (size is 0 or > 4 || at + size > block.Length)
-                    break;
-                length = 0;
-                foreach (var b in block.Slice(at, size))
-                    length = length << 8 | b;
-                at += size;
-                if (length > limits.MaximumIptcBytes)
-                    throw new MetadataException($"An IPTC dataset declares {length} bytes; the limit is {limits.MaximumIptcBytes}.", MetadataError.TooLarge);
+                damaged = true;
+                break;
             }
 
-            if (length > block.Length - at)
-                break;
-            raw.Add((record, number, block.Slice(at, (int)length).ToArray()));
-            at += (int)length;
+            raw.Add((dataSet.Record, dataSet.Number, block.Slice(dataSet.Start, dataSet.Length).ToArray()));
+            at = dataSet.Start + dataSet.Length;
         }
 
+        // What is left unread after the last dataset is padding when it is all zeros, as writers pad a resource.
+        damaged |= block[at..].ContainsAnyExcept((byte)0);
         var utf8 = raw.Any(d => d is { Record: 1, Number: 90 } && d.Value.AsSpan().StartsWith(Utf8Escape));
         var encoding = utf8 ? Encoding.UTF8 : Windows1252;
-        return new IptcData(block.ToArray(), utf8, [.. raw.Select(d => new IptcDataSet(d.Record, d.Number, d.Value, encoding))]);
+        return new IptcData(block.ToArray(), utf8, [.. raw.Select(d => new IptcDataSet(d.Record, d.Number, d.Value, encoding))], damaged);
+    }
+
+    // The dataset at `at`: its record, number, where its value starts and how long it is; null when it runs past the end.
+    private static (byte Record, byte Number, int Start, int Length)? ReadDataSet(ReadOnlySpan<byte> block, int at, MetadataLimits limits)
+    {
+        if (at + 5 > block.Length)
+            return null;
+        var record = block[at + 1];
+        var number = block[at + 2];
+        long length = BinaryPrimitives.ReadUInt16BigEndian(block[(at + 3)..]);
+        var start = at + 5;
+        if (length >= 0x8000)
+        {
+            // An extended dataset: the low 15 bits count the bytes of the length that follows.
+            var size = (int)(length & 0x7FFF);
+            if (size is 0 or > 4 || start + size > block.Length)
+                return null;
+            length = 0;
+            foreach (var b in block.Slice(start, size))
+                length = length << 8 | b;
+            start += size;
+            if (length > limits.MaximumIptcBytes)
+                throw new MetadataException($"An IPTC dataset declares {length} bytes; the limit is {limits.MaximumIptcBytes}.", MetadataError.TooLarge);
+        }
+
+        return length > block.Length - start ? null : (record, number, start, (int)length);
     }
 }
