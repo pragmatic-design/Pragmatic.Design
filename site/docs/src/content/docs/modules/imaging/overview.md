@@ -330,11 +330,11 @@ var clean = ImageMetadata.Strip(upload, KeptMetadata.Orientation | KeptMetadata.
   files, GPS removed and the file stripped, every image chunk the source's and the image decoding to its pixels.
 - **Limits:** a block too large for a JPEG segment (65,527 bytes of TIFF, 65,504 of XMP packet) is refused with
   `InvalidMetadata`; Photoshop resources run across as many APP13 segments as they need. A TIFF is not written yet
-  (`UnsupportedFormat`).
+  (`UnsupportedFormat`, #1068).
 - **Not kept right:** an AFCP trailer after the image holds offsets from the file's start, which a block of another
   size moves (#1065).
 
-Writing into TIFF, and AVIF/HEIF, follow in #985.
+Writing into a TIFF follows in #1068. An AVIF's or HEIF's metadata is read once its container is (#1038).
 
 Important public entrypoints:
 
