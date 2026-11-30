@@ -5,8 +5,8 @@ namespace Pragmatic.Imaging;
 
 /// <summary>
 /// What an image file says about itself, read without decoding its pixels: its EXIF and XMP, from a JPEG, PNG, WebP or
-/// TIFF. A JPEG's or PNG's EXIF can be edited, its GPS removed, and its metadata stripped to a declared set, all without
-/// re-encoding. IPTC, and writing XMP, follow (#985).
+/// TIFF. A JPEG's or PNG's EXIF and XMP can be edited, its position removed, and its metadata stripped to a declared set,
+/// all without re-encoding. IPTC follows (#985).
 /// </summary>
 /// <example>
 /// <code>
@@ -84,10 +84,45 @@ public sealed class ImageMetadata
     }
 
     /// <summary>
-    /// Removes the EXIF GPS directory of a JPEG or PNG, every other tag kept, without re-encoding it. A file without one
-    /// comes back unchanged. A position written in XMP is not reached yet.
+    /// Changes the XMP of a JPEG or PNG without re-encoding it: the editor holds the packet the file carries, or a new one,
+    /// and every property it is not told to change comes out as it went in. A JPEG's extended packet is kept.
     /// </summary>
-    /// <exception cref="ImagingException">As for <see cref="EditExif"/>.</exception>
+    /// <example>
+    /// <code>
+    /// var captioned = ImageMetadata.EditXmp(photo, xmp => xmp
+    ///     .SetAlternative(XmpNamespaces.DublinCore, "title", "Harbour at dawn")
+    ///     .SetBag(XmpNamespaces.DublinCore, "subject", ["harbour", "dawn"]));
+    /// </code>
+    /// </example>
+    /// <exception cref="ImagingException">
+    /// <see cref="ImagingError.UnsupportedFormat"/> for a format other than JPEG or PNG;
+    /// <see cref="ImagingError.InvalidMetadata"/> for a packet over the limits, hostile, or not XML (an edit would lose it),
+    /// or one written too large for a JPEG segment; <see cref="ImagingError.DecodeFailed"/> for a damaged container.
+    /// </exception>
+    public static byte[] EditXmp(
+        ReadOnlySpan<byte> data, Action<XmpEditor> edit, ImagingOptions? options = null, MetadataLimits? limits = null)
+    {
+        (options ?? ImagingOptions.Default).ValidateInput(data.Length);
+        RequireJpegOrPng(data);
+        try
+        {
+            return MetadataWriter.EditXmp(data, edit, limits);
+        }
+        catch (Exception e) when (Translate(e) is { } translated)
+        {
+            throw translated;
+        }
+    }
+
+    /// <summary>
+    /// Removes the position a JPEG or PNG carries, without re-encoding it: the EXIF GPS directory, and every XMP property
+    /// or structure field named <c>GPS…</c>, a JPEG's extended packet included. Everything else is kept, and a file without
+    /// a position comes back unchanged.
+    /// </summary>
+    /// <exception cref="ImagingException">
+    /// As for <see cref="EditExif"/>; and <see cref="ImagingError.InvalidMetadata"/> for an XMP packet, or extension, that
+    /// is not XML, since a position in it could not be ruled out: <see cref="Strip"/> removes it whole.
+    /// </exception>
     public static byte[] RemoveGps(ReadOnlySpan<byte> data, ImagingOptions? options = null, MetadataLimits? limits = null)
     {
         (options ?? ImagingOptions.Default).ValidateInput(data.Length);

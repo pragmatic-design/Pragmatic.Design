@@ -19,7 +19,7 @@ Image processing for .NET: a managed engine for PNG, JPEG, WebP, BMP, GIF, TIFF 
 - EXIF orientation applied on load: a portrait phone photo comes out upright
 - Metadata stripping without re-encoding for JPEG and PNG, to a declared set (orientation, copyright, colour profile)
 - EXIF and XMP reading from JPEG, PNG, WebP and TIFF, typed for the common tags, without decoding the pixels
-- EXIF editing and GPS removal for JPEG and PNG, the compressed image data untouched
+- EXIF and XMP editing and GPS removal for JPEG and PNG, the compressed image data untouched
 - Batch processing with bounded concurrency
 - Safety limits through `ImagingOptions`, checked from the header before any pixel is allocated
 
@@ -248,14 +248,19 @@ var region = xmp?.Find("http://www.metadataworkinggroup.com/schemas/regions/", "
   A packet that is not well-formed XML is damaged, not hostile: `Xmp` is null and the EXIF is still read.
 - **Not read:** a node shared between properties with `rdf:nodeID`, which RDF allows and XMP does not.
 
-A JPEG's or PNG's metadata is changed without re-encoding: the file is copied with its EXIF block replaced, so the
-compressed image data and every other segment or chunk come out byte for byte.
+A JPEG's or PNG's metadata is changed without re-encoding: the file is copied with its EXIF block or XMP packet
+replaced, so the compressed image data and every other segment or chunk come out byte for byte.
 
 ```csharp
 // Credit a photo.
 var credited = ImageMetadata.EditExif(photo, exif => exif
     .SetText(ExifIfd.Image, ExifTags.Artist, "Ada Lovelace")
     .SetText(ExifIfd.Image, ExifTags.Copyright, "(c) 2026 Ada Lovelace"));
+
+// Caption it.
+var captioned = ImageMetadata.EditXmp(credited, xmp => xmp
+    .SetAlternative(XmpNamespaces.DublinCore, "title", "Harbour at dawn")
+    .SetBag(XmpNamespaces.DublinCore, "subject", ["harbour", "dawn"]));
 
 // Publish an upload without saying where it was taken.
 var located = ImageMetadata.RemoveGps(upload);
@@ -267,16 +272,25 @@ var clean = ImageMetadata.Strip(upload, KeptMetadata.Orientation | KeptMetadata.
 - **Editing:** `ExifEditor` holds every tag the file carries; set or remove single tags, a whole directory, or the
   thumbnail. The directory pointers and the thumbnail's offset are the writer's. The block keeps the source's byte
   order, and the maker note stays at its offset, since makers address its inside from the block's start.
-- **Removing GPS:** the GPS directory goes, every other tag stays. A position written in XMP is not reached yet.
+- **Editing XMP:** `XmpEditor` edits the packet as it was written: set a text, one language of an alternative, a bag
+  or a sequence, or remove a property in whichever form it is written; everything else comes out as it went in. A
+  file without XMP gets a new packet. A namespace the packet does not declare takes its usual prefix, or the one
+  `DeclareNamespace` names. A JPEG's extended packet is kept.
+- **Removing GPS:** the EXIF GPS directory goes, and every XMP property or structure field named `GPS…`, at any depth
+  (`exif:GPSLatitude`, the IPTC Extension's location fields), a JPEG's extended packet included, which is then written
+  again under the GUID its new bytes give. Every other tag stays. An XMP packet, or extension, that is not XML is
+  refused rather than left, since a position in it could not be ruled out: `Strip` removes it whole.
 - **Selective strip:** `KeptMetadata` names what stays (orientation, copyright and artist, colour profile, comments,
   IPTC); XMP, the camera's tags and every other application segment go. What the image needs to decode and show right
   always stays. `ImageConverter.StripExif` is this strip with `MetadataStripper.StripExifKeeps`.
 - **Checked against ExifTool:** every fixture is written with a tag set, and every one carrying GPS without it, and
-  ExifTool reads back every tag of the source, the maker's own groups included, and no GPS after the removal.
-- **Limits:** a block too large for a JPEG segment (65,527 bytes of TIFF) is refused with `InvalidMetadata`. WebP and
-  TIFF are not written yet (`UnsupportedFormat`).
+  ExifTool reads back every tag of the source, the maker's own groups included, and no GPS after the removal. The same
+  for XMP: a title, headline and keywords set on every fixture carrying XMP and on two without, and positions written
+  by ExifTool in EXIF, `exif:` and the IPTC location structure, and by hand in an extended packet, removed.
+- **Limits:** a block too large for a JPEG segment (65,527 bytes of TIFF, 65,504 of XMP packet) is refused with
+  `InvalidMetadata`. WebP and TIFF are not written yet (`UnsupportedFormat`).
 
-Writing XMP, IPTC reading and writing, and AVIF/HEIF, follow in #985.
+IPTC reading and writing, and AVIF/HEIF, follow in #985.
 
 Important public entrypoints:
 
