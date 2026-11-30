@@ -1,0 +1,3222 @@
+[
+ {
+  "SourceFile": "Apple.jpg",
+  "IFD0:Make": {
+   "id": 271,
+   "val": "Apple"
+  },
+  "IFD0:Model": {
+   "id": 272,
+   "val": "iPhone 7"
+  },
+  "IFD0:Orientation": {
+   "id": 274,
+   "val": 1
+  },
+  "IFD0:XResolution": {
+   "id": 282,
+   "val": 72
+  },
+  "IFD0:YResolution": {
+   "id": 283,
+   "val": 72
+  },
+  "IFD0:ResolutionUnit": {
+   "id": 296,
+   "val": 2
+  },
+  "IFD0:Software": {
+   "id": 305,
+   "val": "10.0.2"
+  },
+  "IFD0:ModifyDate": {
+   "id": 306,
+   "val": "2016:09:28 18:18:05"
+  },
+  "IFD0:YCbCrPositioning": {
+   "id": 531,
+   "val": 1
+  },
+  "ExifIFD:ExposureTime": {
+   "id": 33434,
+   "val": 0.05
+  },
+  "ExifIFD:FNumber": {
+   "id": 33437,
+   "val": 1.8
+  },
+  "ExifIFD:ExposureProgram": {
+   "id": 34850,
+   "val": 2
+  },
+  "ExifIFD:ISO": {
+   "id": 34855,
+   "val": 40
+  },
+  "ExifIFD:ExifVersion": {
+   "id": 36864,
+   "val": "0221"
+  },
+  "ExifIFD:DateTimeOriginal": {
+   "id": 36867,
+   "val": "2016:09:28 18:18:05"
+  },
+  "ExifIFD:CreateDate": {
+   "id": 36868,
+   "val": "2016:09:28 18:18:05"
+  },
+  "ExifIFD:ComponentsConfiguration": {
+   "id": 37121,
+   "val": "1 2 3 0"
+  },
+  "ExifIFD:ShutterSpeedValue": {
+   "id": 37377,
+   "val": 0.0499249981003546
+  },
+  "ExifIFD:ApertureValue": {
+   "id": 37378,
+   "val": 1.79999993941969
+  },
+  "ExifIFD:BrightnessValue": {
+   "id": 37379,
+   "val": 2.846551724
+  },
+  "ExifIFD:ExposureCompensation": {
+   "id": 37380,
+   "val": 0
+  },
+  "ExifIFD:MeteringMode": {
+   "id": 37383,
+   "val": 5
+  },
+  "ExifIFD:Flash": {
+   "id": 37385,
+   "val": 16
+  },
+  "ExifIFD:FocalLength": {
+   "id": 37386,
+   "val": 3.99
+  },
+  "ExifIFD:SubjectArea": {
+   "id": 37396,
+   "val": "2015 1511 2217 1330"
+  },
+  "ExifIFD:SubSecTimeOriginal": {
+   "id": 37521,
+   "val": 813
+  },
+  "ExifIFD:SubSecTimeDigitized": {
+   "id": 37522,
+   "val": 813
+  },
+  "ExifIFD:FlashpixVersion": {
+   "id": 40960,
+   "val": "0100"
+  },
+  "ExifIFD:ColorSpace": {
+   "id": 40961,
+   "val": 65535
+  },
+  "ExifIFD:ExifImageWidth": {
+   "id": 40962,
+   "val": 4032
+  },
+  "ExifIFD:ExifImageHeight": {
+   "id": 40963,
+   "val": 3024
+  },
+  "ExifIFD:SensingMethod": {
+   "id": 41495,
+   "val": 2
+  },
+  "ExifIFD:SceneType": {
+   "id": 41729,
+   "val": 1
+  },
+  "ExifIFD:ExposureMode": {
+   "id": 41986,
+   "val": 0
+  },
+  "ExifIFD:WhiteBalance": {
+   "id": 41987,
+   "val": 0
+  },
+  "ExifIFD:FocalLengthIn35mmFormat": {
+   "id": 41989,
+   "val": 28
+  },
+  "ExifIFD:SceneCaptureType": {
+   "id": 41990,
+   "val": 0
+  },
+  "ExifIFD:LensInfo": {
+   "id": 42034,
+   "val": "3.99 3.99 1.8 1.8"
+  },
+  "ExifIFD:LensMake": {
+   "id": 42035,
+   "val": "Apple"
+  },
+  "ExifIFD:LensModel": {
+   "id": 42036,
+   "val": "iPhone 7 back camera 3.99mm f/1.8"
+  },
+  "GPS:GPSLatitudeRef": {
+   "id": 1,
+   "val": "N"
+  },
+  "GPS:GPSLatitude": {
+   "id": 2,
+   "val": 53.3828472222222
+  },
+  "GPS:GPSLongitudeRef": {
+   "id": 3,
+   "val": "W"
+  },
+  "GPS:GPSLongitude": {
+   "id": 4,
+   "val": 1.45667777777778
+  },
+  "GPS:GPSAltitudeRef": {
+   "id": 5,
+   "val": 0
+  },
+  "GPS:GPSAltitude": {
+   "id": 6,
+   "val": 72.36649215
+  },
+  "GPS:GPSTimeStamp": {
+   "id": 7,
+   "val": "17:17:58.65"
+  },
+  "GPS:GPSSpeedRef": {
+   "id": 12,
+   "val": "K"
+  },
+  "GPS:GPSSpeed": {
+   "id": 13,
+   "val": 0
+  },
+  "GPS:GPSImgDirectionRef": {
+   "id": 16,
+   "val": "T"
+  },
+  "GPS:GPSImgDirection": {
+   "id": 17,
+   "val": 342.0498753
+  },
+  "GPS:GPSDestBearingRef": {
+   "id": 23,
+   "val": "T"
+  },
+  "GPS:GPSDestBearing": {
+   "id": 24,
+   "val": 342.0498753
+  },
+  "GPS:GPSDateStamp": {
+   "id": 29,
+   "val": "2016:09:28"
+  },
+  "GPS:GPSHPositioningError": {
+   "id": 31,
+   "val": 165
+  },
+  "IFD1:Compression": {
+   "id": 259,
+   "val": 6
+  },
+  "IFD1:XResolution": {
+   "id": 282,
+   "val": 72
+  },
+  "IFD1:YResolution": {
+   "id": 283,
+   "val": 72
+  },
+  "IFD1:ResolutionUnit": {
+   "id": 296,
+   "val": 2
+  },
+  "IFD1:ThumbnailOffset": {
+   "id": 513,
+   "val": 2078
+  },
+  "IFD1:ThumbnailLength": {
+   "id": 514,
+   "val": 28
+  },
+  "IFD1:ThumbnailImage": {
+   "id": "Exif-ThumbnailImage",
+   "val": "(Binary data 28 bytes, use -b option to extract)"
+  },
+  "Composite:GPSLatitude": {
+   "id": "GPS-GPSLatitude",
+   "val": 53.3828472222222
+  },
+  "Composite:GPSLongitude": {
+   "id": "GPS-GPSLongitude",
+   "val": -1.45667777777778
+  },
+  "Composite:GPSAltitude": {
+   "id": "GPS-GPSAltitude",
+   "val": 72.36649215
+  }
+ },
+ {
+  "SourceFile": "Canon.jpg",
+  "IFD0:Make": {
+   "id": 271,
+   "val": "Canon"
+  },
+  "IFD0:Model": {
+   "id": 272,
+   "val": "Canon EOS DIGITAL REBEL"
+  },
+  "IFD0:Orientation": {
+   "id": 274,
+   "val": 1
+  },
+  "IFD0:XResolution": {
+   "id": 282,
+   "val": 180
+  },
+  "IFD0:YResolution": {
+   "id": 283,
+   "val": 180
+  },
+  "IFD0:ResolutionUnit": {
+   "id": 296,
+   "val": 2
+  },
+  "IFD0:ModifyDate": {
+   "id": 306,
+   "val": "2003:12:04 06:46:52"
+  },
+  "IFD0:YCbCrPositioning": {
+   "id": 531,
+   "val": 1
+  },
+  "ExifIFD:ExposureTime": {
+   "id": 33434,
+   "val": 4
+  },
+  "ExifIFD:FNumber": {
+   "id": 33437,
+   "val": 14
+  },
+  "ExifIFD:ISO": {
+   "id": 34855,
+   "val": 100
+  },
+  "ExifIFD:ExifVersion": {
+   "id": 36864,
+   "val": "0221"
+  },
+  "ExifIFD:DateTimeOriginal": {
+   "id": 36867,
+   "val": "2003:12:04 06:46:52"
+  },
+  "ExifIFD:CreateDate": {
+   "id": 36868,
+   "val": "2003:12:04 06:46:52"
+  },
+  "ExifIFD:ComponentsConfiguration": {
+   "id": 37121,
+   "val": "1 2 3 0"
+  },
+  "ExifIFD:CompressedBitsPerPixel": {
+   "id": 37122,
+   "val": 9
+  },
+  "ExifIFD:ShutterSpeedValue": {
+   "id": 37377,
+   "val": 0
+  },
+  "ExifIFD:ApertureValue": {
+   "id": 37378,
+   "val": 14.0000278113061
+  },
+  "ExifIFD:ExposureCompensation": {
+   "id": 37380,
+   "val": 0
+  },
+  "ExifIFD:MaxApertureValue": {
+   "id": 37381,
+   "val": 4.49999024812953
+  },
+  "ExifIFD:MeteringMode": {
+   "id": 37383,
+   "val": 1
+  },
+  "ExifIFD:Flash": {
+   "id": 37385,
+   "val": 0
+  },
+  "ExifIFD:FocalLength": {
+   "id": 37386,
+   "val": 34
+  },
+  "ExifIFD:UserComment": {
+   "id": 37510,
+   "val": ""
+  },
+  "ExifIFD:FlashpixVersion": {
+   "id": 40960,
+   "val": "0100"
+  },
+  "ExifIFD:ColorSpace": {
+   "id": 40961,
+   "val": 1
+  },
+  "ExifIFD:ExifImageWidth": {
+   "id": 40962,
+   "val": 160
+  },
+  "ExifIFD:ExifImageHeight": {
+   "id": 40963,
+   "val": 120
+  },
+  "InteropIFD:InteropIndex": {
+   "id": 1,
+   "val": "THM"
+  },
+  "InteropIFD:InteropVersion": {
+   "id": 2,
+   "val": "0100"
+  },
+  "InteropIFD:RelatedImageWidth": {
+   "id": 4097,
+   "val": 3072
+  },
+  "InteropIFD:RelatedImageHeight": {
+   "id": 4098,
+   "val": 2048
+  },
+  "ExifIFD:FocalPlaneXResolution": {
+   "id": 41486,
+   "val": 3443.946188
+  },
+  "ExifIFD:FocalPlaneYResolution": {
+   "id": 41487,
+   "val": 3442.016807
+  },
+  "ExifIFD:FocalPlaneResolutionUnit": {
+   "id": 41488,
+   "val": 2
+  },
+  "ExifIFD:SensingMethod": {
+   "id": 41495,
+   "val": 2
+  },
+  "ExifIFD:FileSource": {
+   "id": 41728,
+   "val": 3
+  },
+  "ExifIFD:CustomRendered": {
+   "id": 41985,
+   "val": 0
+  },
+  "ExifIFD:ExposureMode": {
+   "id": 41986,
+   "val": 1
+  },
+  "ExifIFD:WhiteBalance": {
+   "id": 41987,
+   "val": 0
+  },
+  "ExifIFD:SceneCaptureType": {
+   "id": 41990,
+   "val": 0
+  }
+ },
+ {
+  "SourceFile": "FujiFilm.jpg",
+  "IFD0:Make": {
+   "id": 271,
+   "val": "FUJIFILM"
+  },
+  "IFD0:Model": {
+   "id": 272,
+   "val": "FinePix2400Zoom"
+  },
+  "IFD0:Orientation": {
+   "id": 274,
+   "val": 1
+  },
+  "IFD0:XResolution": {
+   "id": 282,
+   "val": 72
+  },
+  "IFD0:YResolution": {
+   "id": 283,
+   "val": 72
+  },
+  "IFD0:ResolutionUnit": {
+   "id": 296,
+   "val": 2
+  },
+  "IFD0:Software": {
+   "id": 305,
+   "val": "Digital Camera FinePix2400Zoom Ver1.70"
+  },
+  "IFD0:ModifyDate": {
+   "id": 306,
+   "val": "2001:05:19 18:36:41"
+  },
+  "IFD0:YCbCrPositioning": {
+   "id": 531,
+   "val": 2
+  },
+  "IFD0:Copyright": {
+   "id": 33432,
+   "val": ""
+  },
+  "ExifIFD:FNumber": {
+   "id": 33437,
+   "val": 3.5
+  },
+  "ExifIFD:ExposureProgram": {
+   "id": 34850,
+   "val": 2
+  },
+  "ExifIFD:ISO": {
+   "id": 34855,
+   "val": 100
+  },
+  "ExifIFD:ExifVersion": {
+   "id": 36864,
+   "val": "0210"
+  },
+  "ExifIFD:DateTimeOriginal": {
+   "id": 36867,
+   "val": "2001:05:19 18:36:41"
+  },
+  "ExifIFD:CreateDate": {
+   "id": 36868,
+   "val": "2001:05:19 18:36:41"
+  },
+  "ExifIFD:ComponentsConfiguration": {
+   "id": 37121,
+   "val": "1 2 3 0"
+  },
+  "ExifIFD:CompressedBitsPerPixel": {
+   "id": 37122,
+   "val": 1.6
+  },
+  "ExifIFD:ShutterSpeedValue": {
+   "id": 37377,
+   "val": 0.015625
+  },
+  "ExifIFD:ApertureValue": {
+   "id": 37378,
+   "val": 3.4822022531845
+  },
+  "ExifIFD:BrightnessValue": {
+   "id": 37379,
+   "val": 2
+  },
+  "ExifIFD:ExposureCompensation": {
+   "id": 37380,
+   "val": 0
+  },
+  "ExifIFD:MaxApertureValue": {
+   "id": 37381,
+   "val": 3.4822022531845
+  },
+  "ExifIFD:MeteringMode": {
+   "id": 37383,
+   "val": 5
+  },
+  "ExifIFD:Flash": {
+   "id": 37385,
+   "val": 1
+  },
+  "ExifIFD:FocalLength": {
+   "id": 37386,
+   "val": 6
+  },
+  "ExifIFD:FlashpixVersion": {
+   "id": 40960,
+   "val": "0100"
+  },
+  "ExifIFD:ColorSpace": {
+   "id": 40961,
+   "val": 1
+  },
+  "ExifIFD:ExifImageWidth": {
+   "id": 40962,
+   "val": 1600
+  },
+  "ExifIFD:ExifImageHeight": {
+   "id": 40963,
+   "val": 1200
+  },
+  "InteropIFD:InteropIndex": {
+   "id": 1,
+   "val": "R98"
+  },
+  "InteropIFD:InteropVersion": {
+   "id": 2,
+   "val": "0100"
+  },
+  "ExifIFD:FocalPlaneXResolution": {
+   "id": 41486,
+   "val": 3053
+  },
+  "ExifIFD:FocalPlaneYResolution": {
+   "id": 41487,
+   "val": 3053
+  },
+  "ExifIFD:FocalPlaneResolutionUnit": {
+   "id": 41488,
+   "val": 3
+  },
+  "ExifIFD:SensingMethod": {
+   "id": 41495,
+   "val": 2
+  },
+  "ExifIFD:FileSource": {
+   "id": 41728,
+   "val": 3
+  },
+  "ExifIFD:SceneType": {
+   "id": 41729,
+   "val": 1
+  },
+  "IFD1:Compression": {
+   "id": 259,
+   "val": 6
+  },
+  "IFD1:Orientation": {
+   "id": 274,
+   "val": 1
+  },
+  "IFD1:XResolution": {
+   "id": 282,
+   "val": 72
+  },
+  "IFD1:YResolution": {
+   "id": 283,
+   "val": 72
+  },
+  "IFD1:ResolutionUnit": {
+   "id": 296,
+   "val": 2
+  },
+  "IFD1:ThumbnailOffset": {
+   "id": 513,
+   "val": 1096
+  },
+  "IFD1:ThumbnailLength": {
+   "id": 514,
+   "val": 28
+  },
+  "IFD1:YCbCrPositioning": {
+   "id": 531,
+   "val": 2
+  },
+  "IFD1:ThumbnailImage": {
+   "id": "Exif-ThumbnailImage",
+   "val": "(Binary data 28 bytes, use -b option to extract)"
+  }
+ },
+ {
+  "SourceFile": "Google.jpg",
+  "IFD0:Make": {
+   "id": 271,
+   "val": "Google"
+  },
+  "IFD0:Model": {
+   "id": 272,
+   "val": "Pixel 8 Pro"
+  },
+  "IFD0:Orientation": {
+   "id": 274,
+   "val": 1
+  },
+  "IFD0:XResolution": {
+   "id": 282,
+   "val": 72
+  },
+  "IFD0:YResolution": {
+   "id": 283,
+   "val": 72
+  },
+  "IFD0:ResolutionUnit": {
+   "id": 296,
+   "val": 2
+  },
+  "IFD0:Software": {
+   "id": 305,
+   "val": "HDR+ 1.0.570503588zd"
+  },
+  "IFD0:ModifyDate": {
+   "id": 306,
+   "val": "2023:10:06 22:53:51"
+  },
+  "IFD0:YCbCrPositioning": {
+   "id": 531,
+   "val": 1
+  },
+  "ExifIFD:ExposureTime": {
+   "id": 33434,
+   "val": 0.029997
+  },
+  "ExifIFD:FNumber": {
+   "id": 33437,
+   "val": 1.68
+  },
+  "ExifIFD:ExposureProgram": {
+   "id": 34850,
+   "val": 2
+  },
+  "ExifIFD:ISO": {
+   "id": 34855,
+   "val": 1160
+  },
+  "ExifIFD:ExifVersion": {
+   "id": 36864,
+   "val": "0232"
+  },
+  "ExifIFD:DateTimeOriginal": {
+   "id": 36867,
+   "val": "2023:10:06 22:53:51"
+  },
+  "ExifIFD:CreateDate": {
+   "id": 36868,
+   "val": "2023:10:06 22:53:51"
+  },
+  "ExifIFD:OffsetTime": {
+   "id": 36880,
+   "val": "+02:00"
+  },
+  "ExifIFD:OffsetTimeOriginal": {
+   "id": 36881,
+   "val": "+02:00"
+  },
+  "ExifIFD:OffsetTimeDigitized": {
+   "id": 36882,
+   "val": "+02:00"
+  },
+  "ExifIFD:ComponentsConfiguration": {
+   "id": 37121,
+   "val": "1 2 3 0"
+  },
+  "ExifIFD:ShutterSpeedValue": {
+   "id": 37377,
+   "val": 0.0299770037289145
+  },
+  "ExifIFD:ApertureValue": {
+   "id": 37378,
+   "val": 1.68179283050743
+  },
+  "ExifIFD:BrightnessValue": {
+   "id": 37379,
+   "val": -1.98
+  },
+  "ExifIFD:ExposureCompensation": {
+   "id": 37380,
+   "val": 0
+  },
+  "ExifIFD:MaxApertureValue": {
+   "id": 37381,
+   "val": 1.68179283050743
+  },
+  "ExifIFD:SubjectDistance": {
+   "id": 37382,
+   "val": 17.853
+  },
+  "ExifIFD:MeteringMode": {
+   "id": 37383,
+   "val": 2
+  },
+  "ExifIFD:Flash": {
+   "id": 37385,
+   "val": 16
+  },
+  "ExifIFD:FocalLength": {
+   "id": 37386,
+   "val": 6.9
+  },
+  "ExifIFD:SubSecTime": {
+   "id": 37520,
+   "val": 724
+  },
+  "ExifIFD:SubSecTimeOriginal": {
+   "id": 37521,
+   "val": 724
+  },
+  "ExifIFD:SubSecTimeDigitized": {
+   "id": 37522,
+   "val": 724
+  },
+  "ExifIFD:FlashpixVersion": {
+   "id": 40960,
+   "val": "0100"
+  },
+  "ExifIFD:ColorSpace": {
+   "id": 40961,
+   "val": 1
+  },
+  "ExifIFD:ExifImageWidth": {
+   "id": 40962,
+   "val": 3072
+  },
+  "ExifIFD:ExifImageHeight": {
+   "id": 40963,
+   "val": 4080
+  },
+  "InteropIFD:InteropIndex": {
+   "id": 1,
+   "val": "R98"
+  },
+  "InteropIFD:InteropVersion": {
+   "id": 2,
+   "val": "0100"
+  },
+  "ExifIFD:SensingMethod": {
+   "id": 41495,
+   "val": 2
+  },
+  "ExifIFD:SceneType": {
+   "id": 41729,
+   "val": 1
+  },
+  "ExifIFD:CustomRendered": {
+   "id": 41985,
+   "val": 1
+  },
+  "ExifIFD:ExposureMode": {
+   "id": 41986,
+   "val": 0
+  },
+  "ExifIFD:WhiteBalance": {
+   "id": 41987,
+   "val": 0
+  },
+  "ExifIFD:DigitalZoomRatio": {
+   "id": 41988,
+   "val": 2
+  },
+  "ExifIFD:FocalLengthIn35mmFormat": {
+   "id": 41989,
+   "val": 24
+  },
+  "ExifIFD:SceneCaptureType": {
+   "id": 41990,
+   "val": 0
+  },
+  "ExifIFD:Contrast": {
+   "id": 41992,
+   "val": 0
+  },
+  "ExifIFD:Saturation": {
+   "id": 41993,
+   "val": 0
+  },
+  "ExifIFD:Sharpness": {
+   "id": 41994,
+   "val": 0
+  },
+  "ExifIFD:SubjectDistanceRange": {
+   "id": 41996,
+   "val": 3
+  },
+  "ExifIFD:LensMake": {
+   "id": 42035,
+   "val": "Google"
+  },
+  "ExifIFD:LensModel": {
+   "id": 42036,
+   "val": "Pixel 8 Pro back camera 6.9mm f/1.68"
+  },
+  "ExifIFD:CompositeImage": {
+   "id": 42080,
+   "val": 3
+  },
+  "GPS:GPSVersionID": {
+   "id": 0,
+   "val": "2 2 0 0"
+  },
+  "GPS:GPSLatitudeRef": {
+   "id": 1,
+   "val": "N"
+  },
+  "GPS:GPSLatitude": {
+   "id": 2,
+   "val": 40.4000694444444
+  },
+  "GPS:GPSLongitudeRef": {
+   "id": 3,
+   "val": "W"
+  },
+  "GPS:GPSLongitude": {
+   "id": 4,
+   "val": 3.71464722222222
+  },
+  "GPS:GPSAltitudeRef": {
+   "id": 5,
+   "val": 0
+  },
+  "GPS:GPSAltitude": {
+   "id": 6,
+   "val": 634
+  },
+  "GPS:GPSTimeStamp": {
+   "id": 7,
+   "val": "20:52:10"
+  },
+  "GPS:GPSImgDirectionRef": {
+   "id": 16,
+   "val": "M"
+  },
+  "GPS:GPSImgDirection": {
+   "id": 17,
+   "val": 164
+  },
+  "GPS:GPSDateStamp": {
+   "id": 29,
+   "val": "2023:10:06"
+  },
+  "IFD1:Compression": {
+   "id": 259,
+   "val": 6
+  },
+  "IFD1:Orientation": {
+   "id": 274,
+   "val": 1
+  },
+  "IFD1:XResolution": {
+   "id": 282,
+   "val": 72
+  },
+  "IFD1:YResolution": {
+   "id": 283,
+   "val": 72
+  },
+  "IFD1:ResolutionUnit": {
+   "id": 296,
+   "val": 2
+  },
+  "IFD1:ThumbnailOffset": {
+   "id": 513,
+   "val": 1322
+  },
+  "IFD1:ThumbnailLength": {
+   "id": 514,
+   "val": 23
+  },
+  "IFD1:ThumbnailImage": {
+   "id": "Exif-ThumbnailImage",
+   "val": "(Binary data 23 bytes, use -b option to extract)"
+  },
+  "Composite:GPSLatitude": {
+   "id": "GPS-GPSLatitude",
+   "val": 40.4000694444444
+  },
+  "Composite:GPSLongitude": {
+   "id": "GPS-GPSLongitude",
+   "val": -3.71464722222222
+  },
+  "Composite:GPSAltitude": {
+   "id": "GPS-GPSAltitude",
+   "val": 634
+  }
+ },
+ {
+  "SourceFile": "GoPro.jpg",
+  "IFD0:ImageDescription": {
+   "id": 270,
+   "val": "DCIM\\100GOPRO\\GOPR0482.JPG"
+  },
+  "IFD0:Make": {
+   "id": 271,
+   "val": "GoPro"
+  },
+  "IFD0:Model": {
+   "id": 272,
+   "val": "HERO6 Black"
+  },
+  "IFD0:Orientation": {
+   "id": 274,
+   "val": 1
+  },
+  "IFD0:XResolution": {
+   "id": 282,
+   "val": 72
+  },
+  "IFD0:YResolution": {
+   "id": 283,
+   "val": 72
+  },
+  "IFD0:ResolutionUnit": {
+   "id": 296,
+   "val": 2
+  },
+  "IFD0:Software": {
+   "id": 305,
+   "val": "HD6.01.01.51.00"
+  },
+  "IFD0:ModifyDate": {
+   "id": 306,
+   "val": "2017:10:03 10:58:29"
+  },
+  "IFD0:YCbCrPositioning": {
+   "id": 531,
+   "val": 1
+  },
+  "ExifIFD:ExposureTime": {
+   "id": 33434,
+   "val": 0.0008298755187
+  },
+  "ExifIFD:FNumber": {
+   "id": 33437,
+   "val": 2.8
+  },
+  "ExifIFD:ExposureProgram": {
+   "id": 34850,
+   "val": 2
+  },
+  "ExifIFD:ISO": {
+   "id": 34855,
+   "val": 100
+  },
+  "ExifIFD:ExifVersion": {
+   "id": 36864,
+   "val": "0221"
+  },
+  "ExifIFD:DateTimeOriginal": {
+   "id": 36867,
+   "val": "2017:10:03 10:58:29"
+  },
+  "ExifIFD:CreateDate": {
+   "id": 36868,
+   "val": "2017:10:03 10:58:29"
+  },
+  "ExifIFD:ComponentsConfiguration": {
+   "id": 37121,
+   "val": "1 2 3 0"
+  },
+  "ExifIFD:CompressedBitsPerPixel": {
+   "id": 37122,
+   "val": 0.003367003367
+  },
+  "ExifIFD:ShutterSpeedValue": {
+   "id": 37377,
+   "val": 0.0009765625
+  },
+  "ExifIFD:ApertureValue": {
+   "id": 37378,
+   "val": 2.79917173119039
+  },
+  "ExifIFD:ExposureCompensation": {
+   "id": 37380,
+   "val": 0
+  },
+  "ExifIFD:MaxApertureValue": {
+   "id": 37381,
+   "val": 2.79917173119039
+  },
+  "ExifIFD:SubjectDistance": {
+   "id": 37382,
+   "val": 0
+  },
+  "ExifIFD:MeteringMode": {
+   "id": 37383,
+   "val": 1
+  },
+  "ExifIFD:LightSource": {
+   "id": 37384,
+   "val": 0
+  },
+  "ExifIFD:Flash": {
+   "id": 37385,
+   "val": 32
+  },
+  "ExifIFD:FocalLength": {
+   "id": 37386,
+   "val": 3
+  },
+  "ExifIFD:FlashpixVersion": {
+   "id": 40960,
+   "val": "\b\t\n\u000b"
+  },
+  "ExifIFD:ColorSpace": {
+   "id": 40961,
+   "val": 0
+  },
+  "ExifIFD:ExifImageWidth": {
+   "id": 40962,
+   "val": 4000
+  },
+  "ExifIFD:ExifImageHeight": {
+   "id": 40963,
+   "val": 3000
+  },
+  "InteropIFD:InteropIndex": {
+   "id": 1,
+   "val": "R98"
+  },
+  "InteropIFD:InteropVersion": {
+   "id": 2,
+   "val": "0100"
+  },
+  "ExifIFD:ExposureIndex": {
+   "id": 41493,
+   "val": 3.614421976e-10
+  },
+  "ExifIFD:SensingMethod": {
+   "id": 41495,
+   "val": 2
+  },
+  "ExifIFD:FileSource": {
+   "id": 41728,
+   "val": 3
+  },
+  "ExifIFD:SceneType": {
+   "id": 41729,
+   "val": 1
+  },
+  "ExifIFD:CustomRendered": {
+   "id": 41985,
+   "val": 0
+  },
+  "ExifIFD:ExposureMode": {
+   "id": 41986,
+   "val": 0
+  },
+  "ExifIFD:WhiteBalance": {
+   "id": 41987,
+   "val": 0
+  },
+  "ExifIFD:DigitalZoomRatio": {
+   "id": 41988,
+   "val": 1
+  },
+  "ExifIFD:FocalLengthIn35mmFormat": {
+   "id": 41989,
+   "val": 15
+  },
+  "ExifIFD:SceneCaptureType": {
+   "id": 41990,
+   "val": 1
+  },
+  "ExifIFD:GainControl": {
+   "id": 41991,
+   "val": 0
+  },
+  "ExifIFD:Contrast": {
+   "id": 41992,
+   "val": 0
+  },
+  "ExifIFD:Saturation": {
+   "id": 41993,
+   "val": 0
+  },
+  "ExifIFD:Sharpness": {
+   "id": 41994,
+   "val": 2
+  },
+  "ExifIFD:DeviceSettingDescription": {
+   "id": 41995,
+   "val": "(Binary data 4 bytes, use -b option to extract)"
+  },
+  "ExifIFD:SubjectDistanceRange": {
+   "id": 41996,
+   "val": 0
+  },
+  "ExifIFD:SerialNumber": {
+   "id": 42033,
+   "val": "C3221324657219"
+  },
+  "GPS:GPSLatitudeRef": {
+   "id": 1,
+   "val": "N"
+  },
+  "GPS:GPSLatitude": {
+   "id": 2,
+   "val": 40.6584191999722
+  },
+  "GPS:GPSLongitudeRef": {
+   "id": 3,
+   "val": "W"
+  },
+  "GPS:GPSLongitude": {
+   "id": 4,
+   "val": 73.9933542999722
+  },
+  "GPS:GPSAltitudeRef": {
+   "id": 5,
+   "val": 1
+  },
+  "GPS:GPSAltitude": {
+   "id": 6,
+   "val": 3.983
+  },
+  "GPS:GPSTimeStamp": {
+   "id": 7,
+   "val": "14:58:14"
+  },
+  "GPS:GPSDateStamp": {
+   "id": 29,
+   "val": "2017:10:03"
+  },
+  "IFD1:Compression": {
+   "id": 259,
+   "val": 6
+  },
+  "IFD1:XResolution": {
+   "id": 282,
+   "val": 72
+  },
+  "IFD1:YResolution": {
+   "id": 283,
+   "val": 72
+  },
+  "IFD1:ResolutionUnit": {
+   "id": 296,
+   "val": 2
+  },
+  "IFD1:ThumbnailOffset": {
+   "id": 513,
+   "val": 3754
+  },
+  "IFD1:ThumbnailLength": {
+   "id": 514,
+   "val": 28
+  },
+  "IFD1:ThumbnailImage": {
+   "id": "Exif-ThumbnailImage",
+   "val": "(Binary data 28 bytes, use -b option to extract)"
+  },
+  "Composite:GPSLatitude": {
+   "id": "GPS-GPSLatitude",
+   "val": 40.6584191999722
+  },
+  "Composite:GPSLongitude": {
+   "id": "GPS-GPSLongitude",
+   "val": -73.9933542999722
+  },
+  "Composite:GPSAltitude": {
+   "id": "GPS-GPSAltitude",
+   "val": -3.983
+  }
+ },
+ {
+  "SourceFile": "GPS.jpg",
+  "IFD0:ImageDescription": {
+   "id": 270,
+   "val": "Communications"
+  },
+  "IFD0:Make": {
+   "id": 271,
+   "val": "FUJIFILM"
+  },
+  "IFD0:Model": {
+   "id": 272,
+   "val": "FinePixS1Pro"
+  },
+  "IFD0:Orientation": {
+   "id": 274,
+   "val": 1
+  },
+  "IFD0:XResolution": {
+   "id": 282,
+   "val": 300
+  },
+  "IFD0:YResolution": {
+   "id": 283,
+   "val": 300
+  },
+  "IFD0:ResolutionUnit": {
+   "id": 296,
+   "val": 2
+  },
+  "IFD0:Software": {
+   "id": 305,
+   "val": "Adobe Photoshop 7.0"
+  },
+  "IFD0:ModifyDate": {
+   "id": 306,
+   "val": "2002:07:19 13:28:10"
+  },
+  "IFD0:Artist": {
+   "id": 315,
+   "val": "Ian Britton"
+  },
+  "IFD0:YCbCrPositioning": {
+   "id": 531,
+   "val": 2
+  },
+  "IFD0:ReferenceBlackWhite": {
+   "id": 532,
+   "val": "0 255 128 255 128 255"
+  },
+  "IFD0:Copyright": {
+   "id": 33432,
+   "val": "ian Britton - FreeFoto.com"
+  },
+  "ExifIFD:FNumber": {
+   "id": 33437,
+   "val": 0.640234375
+  },
+  "ExifIFD:ExposureProgram": {
+   "id": 34850,
+   "val": 4
+  },
+  "ExifIFD:ISO": {
+   "id": 34855,
+   "val": 0
+  },
+  "ExifIFD:ExifVersion": {
+   "id": 36864,
+   "val": "0200"
+  },
+  "ExifIFD:DateTimeOriginal": {
+   "id": 36867,
+   "val": "2002:07:13 15:58:28"
+  },
+  "ExifIFD:CreateDate": {
+   "id": 36868,
+   "val": "2002:07:13 15:58:28"
+  },
+  "ExifIFD:ComponentsConfiguration": {
+   "id": 37121,
+   "val": "1 2 3 0"
+  },
+  "ExifIFD:ShutterSpeedValue": {
+   "id": 37377,
+   "val": "0.00138106793200498"
+  },
+  "ExifIFD:ApertureValue": {
+   "id": 37378,
+   "val": 16
+  },
+  "ExifIFD:BrightnessValue": {
+   "id": 37379,
+   "val": 0.26015625
+  },
+  "ExifIFD:ExposureCompensation": {
+   "id": 37380,
+   "val": -0.6500000006
+  },
+  "ExifIFD:MeteringMode": {
+   "id": 37383,
+   "val": 5
+  },
+  "ExifIFD:Flash": {
+   "id": 37385,
+   "val": 0
+  },
+  "ExifIFD:FocalLength": {
+   "id": 37386,
+   "val": 0
+  },
+  "ExifIFD:FlashpixVersion": {
+   "id": 40960,
+   "val": "0100"
+  },
+  "ExifIFD:ColorSpace": {
+   "id": 40961,
+   "val": 1
+  },
+  "ExifIFD:ExifImageWidth": {
+   "id": 40962,
+   "val": 2400
+  },
+  "ExifIFD:ExifImageHeight": {
+   "id": 40963,
+   "val": 1600
+  },
+  "ExifIFD:FocalPlaneXResolution": {
+   "id": 41486,
+   "val": 12.05078125
+  },
+  "ExifIFD:FocalPlaneYResolution": {
+   "id": 41487,
+   "val": 12.05078125
+  },
+  "ExifIFD:FocalPlaneResolutionUnit": {
+   "id": 41488,
+   "val": 2
+  },
+  "ExifIFD:SensingMethod": {
+   "id": 41495,
+   "val": 2
+  },
+  "ExifIFD:FileSource": {
+   "id": 41728,
+   "val": 0
+  },
+  "ExifIFD:SceneType": {
+   "id": 41729,
+   "val": 0
+  },
+  "GPS:GPSVersionID": {
+   "id": 0,
+   "val": "2 0 0 0"
+  },
+  "GPS:GPSLatitudeRef": {
+   "id": 1,
+   "val": "N"
+  },
+  "GPS:GPSLatitude": {
+   "id": 2,
+   "val": 54.9896666666667
+  },
+  "GPS:GPSLongitudeRef": {
+   "id": 3,
+   "val": "W"
+  },
+  "GPS:GPSLongitude": {
+   "id": 4,
+   "val": 1.91416666666667
+  },
+  "GPS:GPSTimeStamp": {
+   "id": 7,
+   "val": "14:58:24"
+  },
+  "GPS:GPSMapDatum": {
+   "id": 18,
+   "val": "WGS84"
+  },
+  "IFD1:Compression": {
+   "id": 259,
+   "val": 6
+  },
+  "IFD1:XResolution": {
+   "id": 282,
+   "val": 72
+  },
+  "IFD1:YResolution": {
+   "id": 283,
+   "val": 72
+  },
+  "IFD1:ResolutionUnit": {
+   "id": 296,
+   "val": 2
+  },
+  "IFD1:ThumbnailOffset": {
+   "id": 513,
+   "val": 1050
+  },
+  "IFD1:ThumbnailLength": {
+   "id": 514,
+   "val": 28
+  },
+  "IFD1:ThumbnailImage": {
+   "id": "Exif-ThumbnailImage",
+   "val": "(Binary data 28 bytes, use -b option to extract)"
+  },
+  "Composite:GPSLatitude": {
+   "id": "GPS-GPSLatitude",
+   "val": 54.9896666666667
+  },
+  "Composite:GPSLongitude": {
+   "id": "GPS-GPSLongitude",
+   "val": -1.91416666666667
+  }
+ },
+ {
+  "SourceFile": "Kodak.jpg",
+  "IFD0:Make": {
+   "id": 271,
+   "val": "EASTMAN KODAK COMPANY"
+  },
+  "IFD0:Model": {
+   "id": 272,
+   "val": "KODAK DX4900 ZOOM DIGITAL CAMERA"
+  },
+  "IFD0:Orientation": {
+   "id": 274,
+   "val": 1
+  },
+  "IFD0:XResolution": {
+   "id": 282,
+   "val": 230
+  },
+  "IFD0:YResolution": {
+   "id": 283,
+   "val": 230
+  },
+  "IFD0:ResolutionUnit": {
+   "id": 296,
+   "val": 2
+  },
+  "IFD0:YCbCrPositioning": {
+   "id": 531,
+   "val": 1
+  },
+  "ExifIFD:ExposureTime": {
+   "id": 33434,
+   "val": 0.005555555556
+  },
+  "ExifIFD:FNumber": {
+   "id": 33437,
+   "val": 6.7
+  },
+  "ExifIFD:ExposureProgram": {
+   "id": 34850,
+   "val": 2
+  },
+  "ExifIFD:ExifVersion": {
+   "id": 36864,
+   "val": "0210"
+  },
+  "ExifIFD:DateTimeOriginal": {
+   "id": 36867,
+   "val": "2002:05:01 10:22:28"
+  },
+  "ExifIFD:CreateDate": {
+   "id": 36868,
+   "val": "2002:05:01 10:22:28"
+  },
+  "ExifIFD:ComponentsConfiguration": {
+   "id": 37121,
+   "val": "1 2 3 0"
+  },
+  "ExifIFD:ShutterSpeedValue": {
+   "id": 37377,
+   "val": 0.0055242717280199
+  },
+  "ExifIFD:ApertureValue": {
+   "id": 37378,
+   "val": 6.72717132202972
+  },
+  "ExifIFD:ExposureCompensation": {
+   "id": 37380,
+   "val": 0
+  },
+  "ExifIFD:MaxApertureValue": {
+   "id": 37381,
+   "val": 3.138336391587
+  },
+  "ExifIFD:MeteringMode": {
+   "id": 37383,
+   "val": 1
+  },
+  "ExifIFD:LightSource": {
+   "id": 37384,
+   "val": 0
+  },
+  "ExifIFD:Flash": {
+   "id": 37385,
+   "val": 0
+  },
+  "ExifIFD:FocalLength": {
+   "id": 37386,
+   "val": 10.2
+  },
+  "ExifIFD:FlashpixVersion": {
+   "id": 40960,
+   "val": "0100"
+  },
+  "ExifIFD:ColorSpace": {
+   "id": 40961,
+   "val": 1
+  },
+  "ExifIFD:ExifImageWidth": {
+   "id": 40962,
+   "val": 2448
+  },
+  "ExifIFD:ExifImageHeight": {
+   "id": 40963,
+   "val": 1632
+  },
+  "InteropIFD:InteropIndex": {
+   "id": 1,
+   "val": "R98"
+  },
+  "InteropIFD:InteropVersion": {
+   "id": 2,
+   "val": "0100"
+  },
+  "ExifIFD:ExposureIndex": {
+   "id": 41493,
+   "val": 100
+  },
+  "ExifIFD:SensingMethod": {
+   "id": 41495,
+   "val": 2
+  },
+  "ExifIFD:FileSource": {
+   "id": 41728,
+   "val": 3
+  },
+  "ExifIFD:SceneType": {
+   "id": 41729,
+   "val": 1
+  },
+  "IFD1:Compression": {
+   "id": 259,
+   "val": 6
+  },
+  "IFD1:Orientation": {
+   "id": 274,
+   "val": 1
+  },
+  "IFD1:XResolution": {
+   "id": 282,
+   "val": 72
+  },
+  "IFD1:YResolution": {
+   "id": 283,
+   "val": 72
+  },
+  "IFD1:ResolutionUnit": {
+   "id": 296,
+   "val": 2
+  },
+  "IFD1:ThumbnailOffset": {
+   "id": 513,
+   "val": 1664
+  },
+  "IFD1:ThumbnailLength": {
+   "id": 514,
+   "val": 28
+  },
+  "IFD1:ThumbnailImage": {
+   "id": "Exif-ThumbnailImage",
+   "val": "(Binary data 28 bytes, use -b option to extract)"
+  }
+ },
+ {
+  "SourceFile": "Motorola.jpg",
+  "IFD0:Make": {
+   "id": 271,
+   "val": "Motorola"
+  },
+  "IFD0:Model": {
+   "id": 272,
+   "val": "XT1575"
+  },
+  "IFD0:XResolution": {
+   "id": 282,
+   "val": 72
+  },
+  "IFD0:YResolution": {
+   "id": 283,
+   "val": 72
+  },
+  "IFD0:ResolutionUnit": {
+   "id": 296,
+   "val": 2
+  },
+  "IFD0:Software": {
+   "id": 305,
+   "val": "clark_retus-user 5.1.1 LPH23.116-18 18 release-keys"
+  },
+  "IFD0:ModifyDate": {
+   "id": 306,
+   "val": "2015:09:18 11:23:37"
+  },
+  "IFD0:YCbCrPositioning": {
+   "id": 531,
+   "val": 1
+  },
+  "ExifIFD:ExposureTime": {
+   "id": 33434,
+   "val": 0.00051
+  },
+  "ExifIFD:FNumber": {
+   "id": 33437,
+   "val": 2
+  },
+  "ExifIFD:ExposureProgram": {
+   "id": 34850,
+   "val": 2
+  },
+  "ExifIFD:ISO": {
+   "id": 34855,
+   "val": 50
+  },
+  "ExifIFD:ExifVersion": {
+   "id": 36864,
+   "val": "0220"
+  },
+  "ExifIFD:DateTimeOriginal": {
+   "id": 36867,
+   "val": "2015:09:18 11:23:37"
+  },
+  "ExifIFD:CreateDate": {
+   "id": 36868,
+   "val": "2015:09:18 11:23:37"
+  },
+  "ExifIFD:ComponentsConfiguration": {
+   "id": 37121,
+   "val": "1 2 3 0"
+  },
+  "ExifIFD:ShutterSpeedValue": {
+   "id": 37377,
+   "val": "0.000519712003151055"
+  },
+  "ExifIFD:ApertureValue": {
+   "id": 37378,
+   "val": 2
+  },
+  "ExifIFD:BrightnessValue": {
+   "id": 37379,
+   "val": -1
+  },
+  "ExifIFD:ExposureCompensation": {
+   "id": 37380,
+   "val": 0
+  },
+  "ExifIFD:MaxApertureValue": {
+   "id": 37381,
+   "val": 2
+  },
+  "ExifIFD:MeteringMode": {
+   "id": 37383,
+   "val": 1
+  },
+  "ExifIFD:Flash": {
+   "id": 37385,
+   "val": 16
+  },
+  "ExifIFD:FocalLength": {
+   "id": 37386,
+   "val": 4.67
+  },
+  "ExifIFD:FlashpixVersion": {
+   "id": 40960,
+   "val": "0100"
+  },
+  "ExifIFD:ColorSpace": {
+   "id": 40961,
+   "val": 1
+  },
+  "ExifIFD:ExifImageWidth": {
+   "id": 40962,
+   "val": 5344
+  },
+  "ExifIFD:ExifImageHeight": {
+   "id": 40963,
+   "val": 4008
+  },
+  "InteropIFD:InteropIndex": {
+   "id": 1,
+   "val": "R98"
+  },
+  "InteropIFD:InteropVersion": {
+   "id": 2,
+   "val": "0100"
+  },
+  "ExifIFD:SceneType": {
+   "id": 41729,
+   "val": 1
+  },
+  "ExifIFD:CustomRendered": {
+   "id": 41985,
+   "val": 0
+  },
+  "ExifIFD:ExposureMode": {
+   "id": 41986,
+   "val": 0
+  },
+  "ExifIFD:WhiteBalance": {
+   "id": 41987,
+   "val": 0
+  },
+  "ExifIFD:DigitalZoomRatio": {
+   "id": 41988,
+   "val": 1
+  },
+  "ExifIFD:SceneCaptureType": {
+   "id": 41990,
+   "val": 0
+  },
+  "ExifIFD:Contrast": {
+   "id": 41992,
+   "val": 0
+  },
+  "ExifIFD:Saturation": {
+   "id": 41993,
+   "val": 1
+  },
+  "ExifIFD:Sharpness": {
+   "id": 41994,
+   "val": 1
+  },
+  "GPS:GPSVersionID": {
+   "id": 0,
+   "val": "2 2 0 0"
+  },
+  "GPS:GPSMapDatum": {
+   "id": 18,
+   "val": "WGS-84"
+  },
+  "IFD1:Compression": {
+   "id": 259,
+   "val": 6
+  },
+  "IFD1:XResolution": {
+   "id": 282,
+   "val": 72
+  },
+  "IFD1:YResolution": {
+   "id": 283,
+   "val": 72
+  },
+  "IFD1:ResolutionUnit": {
+   "id": 296,
+   "val": 2
+  },
+  "IFD1:ThumbnailOffset": {
+   "id": 513,
+   "val": 2212
+  },
+  "IFD1:ThumbnailLength": {
+   "id": 514,
+   "val": 28
+  },
+  "IFD1:ThumbnailImage": {
+   "id": "Exif-ThumbnailImage",
+   "val": "(Binary data 28 bytes, use -b option to extract)"
+  }
+ },
+ {
+  "SourceFile": "Nikon.jpg",
+  "IFD0:ImageDescription": {
+   "id": 270,
+   "val": "          "
+  },
+  "IFD0:Make": {
+   "id": 271,
+   "val": "NIKON"
+  },
+  "IFD0:Model": {
+   "id": 272,
+   "val": "E775"
+  },
+  "IFD0:Orientation": {
+   "id": 274,
+   "val": 1
+  },
+  "IFD0:XResolution": {
+   "id": 282,
+   "val": 300
+  },
+  "IFD0:YResolution": {
+   "id": 283,
+   "val": 300
+  },
+  "IFD0:ResolutionUnit": {
+   "id": 296,
+   "val": 2
+  },
+  "IFD0:Software": {
+   "id": 305,
+   "val": "E775v1.3u"
+  },
+  "IFD0:ModifyDate": {
+   "id": 306,
+   "val": "2001:08:01 12:57:23"
+  },
+  "IFD0:YCbCrPositioning": {
+   "id": 531,
+   "val": 2
+  },
+  "ExifIFD:ExposureTime": {
+   "id": 33434,
+   "val": 0.004686035614
+  },
+  "ExifIFD:FNumber": {
+   "id": 33437,
+   "val": 9.4
+  },
+  "ExifIFD:ExposureProgram": {
+   "id": 34850,
+   "val": 2
+  },
+  "ExifIFD:ISO": {
+   "id": 34855,
+   "val": 100
+  },
+  "ExifIFD:ExifVersion": {
+   "id": 36864,
+   "val": "0210"
+  },
+  "ExifIFD:DateTimeOriginal": {
+   "id": 36867,
+   "val": "2001:08:01 12:57:23"
+  },
+  "ExifIFD:CreateDate": {
+   "id": 36868,
+   "val": "2001:08:01 12:57:23"
+  },
+  "ExifIFD:ComponentsConfiguration": {
+   "id": 37121,
+   "val": "1 2 3 0"
+  },
+  "ExifIFD:CompressedBitsPerPixel": {
+   "id": 37122,
+   "val": 3
+  },
+  "ExifIFD:ExposureCompensation": {
+   "id": 37380,
+   "val": 0
+  },
+  "ExifIFD:MaxApertureValue": {
+   "id": 37381,
+   "val": 3.36358566101486
+  },
+  "ExifIFD:MeteringMode": {
+   "id": 37383,
+   "val": 5
+  },
+  "ExifIFD:LightSource": {
+   "id": 37384,
+   "val": 0
+  },
+  "ExifIFD:Flash": {
+   "id": 37385,
+   "val": 0
+  },
+  "ExifIFD:FocalLength": {
+   "id": 37386,
+   "val": 8.6
+  },
+  "ExifIFD:UserComment": {
+   "id": 37510,
+   "val": ""
+  },
+  "ExifIFD:FlashpixVersion": {
+   "id": 40960,
+   "val": "0100"
+  },
+  "ExifIFD:ColorSpace": {
+   "id": 40961,
+   "val": 1
+  },
+  "ExifIFD:ExifImageWidth": {
+   "id": 40962,
+   "val": 1600
+  },
+  "ExifIFD:ExifImageHeight": {
+   "id": 40963,
+   "val": 1200
+  },
+  "InteropIFD:InteropIndex": {
+   "id": 1,
+   "val": "R98"
+  },
+  "InteropIFD:InteropVersion": {
+   "id": 2,
+   "val": "0100"
+  },
+  "ExifIFD:FileSource": {
+   "id": 41728,
+   "val": 3
+  },
+  "ExifIFD:SceneType": {
+   "id": 41729,
+   "val": 1
+  },
+  "IFD1:Compression": {
+   "id": 259,
+   "val": 6
+  },
+  "IFD1:XResolution": {
+   "id": 282,
+   "val": 300
+  },
+  "IFD1:YResolution": {
+   "id": 283,
+   "val": 300
+  },
+  "IFD1:ResolutionUnit": {
+   "id": 296,
+   "val": 2
+  },
+  "IFD1:ThumbnailOffset": {
+   "id": 513,
+   "val": 1426
+  },
+  "IFD1:ThumbnailLength": {
+   "id": 514,
+   "val": 28
+  },
+  "IFD1:ThumbnailImage": {
+   "id": "Exif-ThumbnailImage",
+   "val": "(Binary data 28 bytes, use -b option to extract)"
+  }
+ },
+ {
+  "SourceFile": "Olympus.jpg",
+  "IFD0:ImageDescription": {
+   "id": 270,
+   "val": "OLYMPUS DIGITAL CAMERA         "
+  },
+  "IFD0:Make": {
+   "id": 271,
+   "val": "OLYMPUS OPTICAL CO.,LTD"
+  },
+  "IFD0:Model": {
+   "id": 272,
+   "val": "C2000Z"
+  },
+  "IFD0:Orientation": {
+   "id": 274,
+   "val": 1
+  },
+  "IFD0:XResolution": {
+   "id": 282,
+   "val": 72
+  },
+  "IFD0:YResolution": {
+   "id": 283,
+   "val": 72
+  },
+  "IFD0:ResolutionUnit": {
+   "id": 296,
+   "val": 2
+  },
+  "IFD0:Software": {
+   "id": 305,
+   "val": "v951p-80"
+  },
+  "IFD0:ModifyDate": {
+   "id": 306,
+   "val": "1999:12:06 16:38:40"
+  },
+  "IFD0:YCbCrPositioning": {
+   "id": 531,
+   "val": 2
+  },
+  "ExifIFD:ExposureTime": {
+   "id": 33434,
+   "val": 0.03333333333
+  },
+  "ExifIFD:FNumber": {
+   "id": 33437,
+   "val": 2
+  },
+  "ExifIFD:ExposureProgram": {
+   "id": 34850,
+   "val": 2
+  },
+  "ExifIFD:ISO": {
+   "id": 34855,
+   "val": 100
+  },
+  "ExifIFD:ExifVersion": {
+   "id": 36864,
+   "val": "0210"
+  },
+  "ExifIFD:DateTimeOriginal": {
+   "id": 36867,
+   "val": "1999:12:06 16:38:40"
+  },
+  "ExifIFD:CreateDate": {
+   "id": 36868,
+   "val": "1999:12:06 16:38:40"
+  },
+  "ExifIFD:ComponentsConfiguration": {
+   "id": 37121,
+   "val": "1 2 3 0"
+  },
+  "ExifIFD:CompressedBitsPerPixel": {
+   "id": 37122,
+   "val": 1
+  },
+  "ExifIFD:ExposureCompensation": {
+   "id": 37380,
+   "val": 0
+  },
+  "ExifIFD:MaxApertureValue": {
+   "id": 37381,
+   "val": 2.82842712474619
+  },
+  "ExifIFD:MeteringMode": {
+   "id": 37383,
+   "val": 5
+  },
+  "ExifIFD:LightSource": {
+   "id": 37384,
+   "val": 0
+  },
+  "ExifIFD:Flash": {
+   "id": 37385,
+   "val": 1
+  },
+  "ExifIFD:FocalLength": {
+   "id": 37386,
+   "val": 7
+  },
+  "ExifIFD:UserComment": {
+   "id": 37510,
+   "val": ""
+  },
+  "ExifIFD:FlashpixVersion": {
+   "id": 40960,
+   "val": "0100"
+  },
+  "ExifIFD:ColorSpace": {
+   "id": 40961,
+   "val": 1
+  },
+  "ExifIFD:ExifImageWidth": {
+   "id": 40962,
+   "val": 640
+  },
+  "ExifIFD:ExifImageHeight": {
+   "id": 40963,
+   "val": 480
+  },
+  "InteropIFD:InteropIndex": {
+   "id": 1,
+   "val": "R98"
+  },
+  "InteropIFD:InteropVersion": {
+   "id": 2,
+   "val": "0100"
+  },
+  "ExifIFD:FileSource": {
+   "id": 41728,
+   "val": 3
+  },
+  "ExifIFD:SceneType": {
+   "id": 41729,
+   "val": 1
+  },
+  "IFD1:Compression": {
+   "id": 259,
+   "val": 6
+  },
+  "IFD1:XResolution": {
+   "id": 282,
+   "val": 72
+  },
+  "IFD1:YResolution": {
+   "id": 283,
+   "val": 72
+  },
+  "IFD1:ResolutionUnit": {
+   "id": 296,
+   "val": 2
+  },
+  "IFD1:ThumbnailOffset": {
+   "id": 513,
+   "val": 1296
+  },
+  "IFD1:ThumbnailLength": {
+   "id": 514,
+   "val": 28
+  },
+  "IFD1:ThumbnailImage": {
+   "id": "Exif-ThumbnailImage",
+   "val": "(Binary data 28 bytes, use -b option to extract)"
+  }
+ },
+ {
+  "SourceFile": "Panasonic.jpg",
+  "IFD0:Make": {
+   "id": 271,
+   "val": "Panasonic"
+  },
+  "IFD0:Model": {
+   "id": 272,
+   "val": "DMC-FZ3"
+  },
+  "IFD0:Orientation": {
+   "id": 274,
+   "val": 1
+  },
+  "IFD0:XResolution": {
+   "id": 282,
+   "val": 72
+  },
+  "IFD0:YResolution": {
+   "id": 283,
+   "val": 72
+  },
+  "IFD0:ResolutionUnit": {
+   "id": 296,
+   "val": 2
+  },
+  "IFD0:ModifyDate": {
+   "id": 306,
+   "val": "2004:08:28 15:55:46"
+  },
+  "IFD0:YCbCrPositioning": {
+   "id": 531,
+   "val": 2
+  },
+  "ExifIFD:ExposureTime": {
+   "id": 33434,
+   "val": 0.0025
+  },
+  "ExifIFD:FNumber": {
+   "id": 33437,
+   "val": 4
+  },
+  "ExifIFD:ExposureProgram": {
+   "id": 34850,
+   "val": 2
+  },
+  "ExifIFD:ISO": {
+   "id": 34855,
+   "val": 80
+  },
+  "ExifIFD:ExifVersion": {
+   "id": 36864,
+   "val": "0220"
+  },
+  "ExifIFD:DateTimeOriginal": {
+   "id": 36867,
+   "val": "2004:08:28 15:55:46"
+  },
+  "ExifIFD:CreateDate": {
+   "id": 36868,
+   "val": "2004:08:28 15:55:46"
+  },
+  "ExifIFD:ComponentsConfiguration": {
+   "id": 37121,
+   "val": "1 2 3 0"
+  },
+  "ExifIFD:CompressedBitsPerPixel": {
+   "id": 37122,
+   "val": 4
+  },
+  "ExifIFD:ExposureCompensation": {
+   "id": 37380,
+   "val": 0
+  },
+  "ExifIFD:MaxApertureValue": {
+   "id": 37381,
+   "val": 2.82842712474619
+  },
+  "ExifIFD:MeteringMode": {
+   "id": 37383,
+   "val": 5
+  },
+  "ExifIFD:LightSource": {
+   "id": 37384,
+   "val": 0
+  },
+  "ExifIFD:Flash": {
+   "id": 37385,
+   "val": 16
+  },
+  "ExifIFD:FocalLength": {
+   "id": 37386,
+   "val": 4.6
+  },
+  "ExifIFD:FlashpixVersion": {
+   "id": 40960,
+   "val": "0100"
+  },
+  "ExifIFD:ColorSpace": {
+   "id": 40961,
+   "val": 1
+  },
+  "ExifIFD:ExifImageWidth": {
+   "id": 40962,
+   "val": 2016
+  },
+  "ExifIFD:ExifImageHeight": {
+   "id": 40963,
+   "val": 1512
+  },
+  "InteropIFD:InteropIndex": {
+   "id": 1,
+   "val": "R98"
+  },
+  "InteropIFD:InteropVersion": {
+   "id": 2,
+   "val": "0100"
+  },
+  "ExifIFD:SensingMethod": {
+   "id": 41495,
+   "val": 2
+  },
+  "ExifIFD:FileSource": {
+   "id": 41728,
+   "val": 3
+  },
+  "ExifIFD:SceneType": {
+   "id": 41729,
+   "val": 1
+  },
+  "ExifIFD:CustomRendered": {
+   "id": 41985,
+   "val": 0
+  },
+  "ExifIFD:ExposureMode": {
+   "id": 41986,
+   "val": 0
+  },
+  "ExifIFD:WhiteBalance": {
+   "id": 41987,
+   "val": 0
+  },
+  "ExifIFD:DigitalZoomRatio": {
+   "id": 41988,
+   "val": 0
+  },
+  "ExifIFD:FocalLengthIn35mmFormat": {
+   "id": 41989,
+   "val": 35
+  },
+  "ExifIFD:SceneCaptureType": {
+   "id": 41990,
+   "val": 0
+  },
+  "ExifIFD:GainControl": {
+   "id": 41991,
+   "val": 0
+  },
+  "ExifIFD:Contrast": {
+   "id": 41992,
+   "val": 0
+  },
+  "ExifIFD:Saturation": {
+   "id": 41993,
+   "val": 0
+  },
+  "ExifIFD:Sharpness": {
+   "id": 41994,
+   "val": 0
+  },
+  "IFD1:Compression": {
+   "id": 259,
+   "val": 6
+  },
+  "IFD1:Orientation": {
+   "id": 274,
+   "val": 1
+  },
+  "IFD1:XResolution": {
+   "id": 282,
+   "val": 72
+  },
+  "IFD1:YResolution": {
+   "id": 283,
+   "val": 72
+  },
+  "IFD1:ResolutionUnit": {
+   "id": 296,
+   "val": 2
+  },
+  "IFD1:ThumbnailOffset": {
+   "id": 513,
+   "val": 6822
+  },
+  "IFD1:ThumbnailLength": {
+   "id": 514,
+   "val": 28
+  },
+  "IFD1:YCbCrPositioning": {
+   "id": 531,
+   "val": 2
+  },
+  "IFD1:ThumbnailImage": {
+   "id": "Exif-ThumbnailImage",
+   "val": "(Binary data 28 bytes, use -b option to extract)"
+  }
+ },
+ {
+  "SourceFile": "Pentax.jpg",
+  "IFD0:Make": {
+   "id": 271,
+   "val": "PENTAX Corporation"
+  },
+  "IFD0:Model": {
+   "id": 272,
+   "val": "PENTAX K10D"
+  },
+  "IFD0:Orientation": {
+   "id": 274,
+   "val": 8
+  },
+  "IFD0:XResolution": {
+   "id": 282,
+   "val": 72
+  },
+  "IFD0:YResolution": {
+   "id": 283,
+   "val": 72
+  },
+  "IFD0:ResolutionUnit": {
+   "id": 296,
+   "val": 2
+  },
+  "IFD0:Software": {
+   "id": 305,
+   "val": "K10D Ver 1.30"
+  },
+  "IFD0:ModifyDate": {
+   "id": 306,
+   "val": "2008:03:02 12:01:23"
+  },
+  "IFD0:YCbCrPositioning": {
+   "id": 531,
+   "val": 2
+  },
+  "ExifIFD:ExposureTime": {
+   "id": 33434,
+   "val": 0.01
+  },
+  "ExifIFD:FNumber": {
+   "id": 33437,
+   "val": 13
+  },
+  "ExifIFD:ExposureProgram": {
+   "id": 34850,
+   "val": 3
+  },
+  "ExifIFD:ISO": {
+   "id": 34855,
+   "val": 100
+  },
+  "ExifIFD:ExifVersion": {
+   "id": 36864,
+   "val": "0221"
+  },
+  "ExifIFD:DateTimeOriginal": {
+   "id": 36867,
+   "val": "2008:03:02 12:01:23"
+  },
+  "ExifIFD:CreateDate": {
+   "id": 36868,
+   "val": "2008:03:02 12:01:23"
+  },
+  "ExifIFD:ComponentsConfiguration": {
+   "id": 37121,
+   "val": "1 2 3 0"
+  },
+  "ExifIFD:ExposureCompensation": {
+   "id": 37380,
+   "val": 0.7
+  },
+  "ExifIFD:MeteringMode": {
+   "id": 37383,
+   "val": 5
+  },
+  "ExifIFD:Flash": {
+   "id": 37385,
+   "val": 16
+  },
+  "ExifIFD:FocalLength": {
+   "id": 37386,
+   "val": 10
+  },
+  "ExifIFD:FlashpixVersion": {
+   "id": 40960,
+   "val": "0100"
+  },
+  "ExifIFD:ColorSpace": {
+   "id": 40961,
+   "val": 1
+  },
+  "ExifIFD:ExifImageWidth": {
+   "id": 40962,
+   "val": 3008
+  },
+  "ExifIFD:ExifImageHeight": {
+   "id": 40963,
+   "val": 2000
+  },
+  "InteropIFD:InteropIndex": {
+   "id": 1,
+   "val": "R98"
+  },
+  "InteropIFD:InteropVersion": {
+   "id": 2,
+   "val": "0100"
+  },
+  "ExifIFD:SensingMethod": {
+   "id": 41495,
+   "val": 2
+  },
+  "ExifIFD:FileSource": {
+   "id": 41728,
+   "val": 3
+  },
+  "ExifIFD:SceneType": {
+   "id": 41729,
+   "val": 1
+  },
+  "ExifIFD:CustomRendered": {
+   "id": 41985,
+   "val": 0
+  },
+  "ExifIFD:ExposureMode": {
+   "id": 41986,
+   "val": 1
+  },
+  "ExifIFD:WhiteBalance": {
+   "id": 41987,
+   "val": 0
+  },
+  "ExifIFD:FocalLengthIn35mmFormat": {
+   "id": 41989,
+   "val": 15
+  },
+  "ExifIFD:SceneCaptureType": {
+   "id": 41990,
+   "val": 0
+  },
+  "ExifIFD:Contrast": {
+   "id": 41992,
+   "val": 0
+  },
+  "ExifIFD:Saturation": {
+   "id": 41993,
+   "val": 0
+  },
+  "ExifIFD:Sharpness": {
+   "id": 41994,
+   "val": 0
+  },
+  "ExifIFD:SubjectDistanceRange": {
+   "id": 41996,
+   "val": 3
+  },
+  "IFD1:Compression": {
+   "id": 259,
+   "val": 6
+  },
+  "IFD1:XResolution": {
+   "id": 282,
+   "val": 72
+  },
+  "IFD1:YResolution": {
+   "id": 283,
+   "val": 72
+  },
+  "IFD1:ResolutionUnit": {
+   "id": 296,
+   "val": 2
+  },
+  "IFD1:ThumbnailOffset": {
+   "id": 513,
+   "val": 2418
+  },
+  "IFD1:ThumbnailLength": {
+   "id": 514,
+   "val": 28
+  },
+  "IFD1:ThumbnailImage": {
+   "id": "Exif-ThumbnailImage",
+   "val": "(Binary data 28 bytes, use -b option to extract)"
+  }
+ },
+ {
+  "SourceFile": "Sony.jpg",
+  "IFD0:ImageDescription": {
+   "id": 270,
+   "val": "                               "
+  },
+  "IFD0:Make": {
+   "id": 271,
+   "val": "SONY"
+  },
+  "IFD0:Model": {
+   "id": 272,
+   "val": "DSC-F828"
+  },
+  "IFD0:Orientation": {
+   "id": 274,
+   "val": 1
+  },
+  "IFD0:XResolution": {
+   "id": 282,
+   "val": 72
+  },
+  "IFD0:YResolution": {
+   "id": 283,
+   "val": 72
+  },
+  "IFD0:ResolutionUnit": {
+   "id": 296,
+   "val": 2
+  },
+  "IFD0:ModifyDate": {
+   "id": 306,
+   "val": "2003:12:18 13:51:33"
+  },
+  "IFD0:YCbCrPositioning": {
+   "id": 531,
+   "val": 2
+  },
+  "ExifIFD:ExposureTime": {
+   "id": 33434,
+   "val": 0.004
+  },
+  "ExifIFD:FNumber": {
+   "id": 33437,
+   "val": 7.1
+  },
+  "ExifIFD:ExposureProgram": {
+   "id": 34850,
+   "val": 2
+  },
+  "ExifIFD:ISO": {
+   "id": 34855,
+   "val": 64
+  },
+  "ExifIFD:ExifVersion": {
+   "id": 36864,
+   "val": "0220"
+  },
+  "ExifIFD:DateTimeOriginal": {
+   "id": 36867,
+   "val": "2003:12:18 13:51:33"
+  },
+  "ExifIFD:CreateDate": {
+   "id": 36868,
+   "val": "2003:12:18 13:51:33"
+  },
+  "ExifIFD:ComponentsConfiguration": {
+   "id": 37121,
+   "val": "1 2 3 0"
+  },
+  "ExifIFD:CompressedBitsPerPixel": {
+   "id": 37122,
+   "val": 8
+  },
+  "ExifIFD:ExposureCompensation": {
+   "id": 37380,
+   "val": 0
+  },
+  "ExifIFD:MaxApertureValue": {
+   "id": 37381,
+   "val": 2.04379429730823
+  },
+  "ExifIFD:MeteringMode": {
+   "id": 37383,
+   "val": 5
+  },
+  "ExifIFD:LightSource": {
+   "id": 37384,
+   "val": 0
+  },
+  "ExifIFD:Flash": {
+   "id": 37385,
+   "val": 16
+  },
+  "ExifIFD:FocalLength": {
+   "id": 37386,
+   "val": 12.5
+  },
+  "ExifIFD:FlashpixVersion": {
+   "id": 40960,
+   "val": "0100"
+  },
+  "ExifIFD:ColorSpace": {
+   "id": 40961,
+   "val": 1
+  },
+  "ExifIFD:ExifImageWidth": {
+   "id": 40962,
+   "val": 3264
+  },
+  "ExifIFD:ExifImageHeight": {
+   "id": 40963,
+   "val": 2448
+  },
+  "InteropIFD:InteropIndex": {
+   "id": 1,
+   "val": "R98"
+  },
+  "InteropIFD:InteropVersion": {
+   "id": 2,
+   "val": "0100"
+  },
+  "ExifIFD:FileSource": {
+   "id": 41728,
+   "val": 3
+  },
+  "ExifIFD:SceneType": {
+   "id": 41729,
+   "val": 1
+  },
+  "ExifIFD:CustomRendered": {
+   "id": 41985,
+   "val": 0
+  },
+  "ExifIFD:ExposureMode": {
+   "id": 41986,
+   "val": 2
+  },
+  "ExifIFD:WhiteBalance": {
+   "id": 41987,
+   "val": 0
+  },
+  "ExifIFD:SceneCaptureType": {
+   "id": 41990,
+   "val": 0
+  },
+  "ExifIFD:Contrast": {
+   "id": 41992,
+   "val": 0
+  },
+  "ExifIFD:Saturation": {
+   "id": 41993,
+   "val": 0
+  },
+  "ExifIFD:Sharpness": {
+   "id": 41994,
+   "val": 0
+  },
+  "IFD1:Compression": {
+   "id": 259,
+   "val": 6
+  },
+  "IFD1:Make": {
+   "id": 271,
+   "val": "SONY"
+  },
+  "IFD1:Model": {
+   "id": 272,
+   "val": "DSC-F828"
+  },
+  "IFD1:Orientation": {
+   "id": 274,
+   "val": 1
+  },
+  "IFD1:XResolution": {
+   "id": 282,
+   "val": 72
+  },
+  "IFD1:YResolution": {
+   "id": 283,
+   "val": 72
+  },
+  "IFD1:ResolutionUnit": {
+   "id": 296,
+   "val": 2
+  },
+  "IFD1:ModifyDate": {
+   "id": 306,
+   "val": "2003:12:18 13:51:33"
+  },
+  "IFD1:ThumbnailOffset": {
+   "id": 513,
+   "val": 2502
+  },
+  "IFD1:ThumbnailLength": {
+   "id": 514,
+   "val": 28
+  },
+  "IFD1:ThumbnailImage": {
+   "id": "Exif-ThumbnailImage",
+   "val": "(Binary data 28 bytes, use -b option to extract)"
+  }
+ },
+ {
+  "SourceFile": "ExifTool.tif",
+  "IFD0:SubfileType": {
+   "id": 254,
+   "val": 0
+  },
+  "IFD0:ImageWidth": {
+   "id": 256,
+   "val": 160
+  },
+  "IFD0:ImageHeight": {
+   "id": 257,
+   "val": 120
+  },
+  "IFD0:BitsPerSample": {
+   "id": 258,
+   "val": "8 8 8"
+  },
+  "IFD0:Compression": {
+   "id": 259,
+   "val": 5
+  },
+  "IFD0:PhotometricInterpretation": {
+   "id": 262,
+   "val": 2
+  },
+  "IFD0:ImageDescription": {
+   "id": 270,
+   "val": "The picture caption"
+  },
+  "IFD0:Make": {
+   "id": 271,
+   "val": "Canon"
+  },
+  "IFD0:Model": {
+   "id": 272,
+   "val": "Canon EOS DIGITAL REBEL"
+  },
+  "IFD0:StripOffsets": {
+   "id": 273,
+   "val": 3816
+  },
+  "IFD0:SamplesPerPixel": {
+   "id": 277,
+   "val": 3
+  },
+  "IFD0:RowsPerStrip": {
+   "id": 278,
+   "val": 120
+  },
+  "IFD0:StripByteCounts": {
+   "id": 279,
+   "val": 1048
+  },
+  "IFD0:XResolution": {
+   "id": 282,
+   "val": 180
+  },
+  "IFD0:YResolution": {
+   "id": 283,
+   "val": 180
+  },
+  "IFD0:PlanarConfiguration": {
+   "id": 284,
+   "val": 1
+  },
+  "IFD0:ResolutionUnit": {
+   "id": 296,
+   "val": 2
+  },
+  "IFD0:Software": {
+   "id": 305,
+   "val": "GraphicConverter"
+  },
+  "IFD0:ModifyDate": {
+   "id": 306,
+   "val": "2004:02:20 08:07:49"
+  },
+  "IFD0:Predictor": {
+   "id": 317,
+   "val": 1
+  }
+ },
+ {
+  "SourceFile": "GPS.png",
+  "IFD0:ImageDescription": {
+   "id": 270,
+   "val": "Communications"
+  },
+  "IFD0:Make": {
+   "id": 271,
+   "val": "FUJIFILM"
+  },
+  "IFD0:Model": {
+   "id": 272,
+   "val": "FinePixS1Pro"
+  },
+  "IFD0:Orientation": {
+   "id": 274,
+   "val": 1
+  },
+  "IFD0:XResolution": {
+   "id": 282,
+   "val": 300
+  },
+  "IFD0:YResolution": {
+   "id": 283,
+   "val": 300
+  },
+  "IFD0:ResolutionUnit": {
+   "id": 296,
+   "val": 2
+  },
+  "IFD0:Software": {
+   "id": 305,
+   "val": "Adobe Photoshop 7.0"
+  },
+  "IFD0:ModifyDate": {
+   "id": 306,
+   "val": "2002:07:19 13:28:10"
+  },
+  "IFD0:Artist": {
+   "id": 315,
+   "val": "Ian Britton"
+  },
+  "IFD0:YCbCrPositioning": {
+   "id": 531,
+   "val": 2
+  },
+  "IFD0:ReferenceBlackWhite": {
+   "id": 532,
+   "val": "0 255 128 255 128 255"
+  },
+  "IFD0:Copyright": {
+   "id": 33432,
+   "val": "ian Britton - FreeFoto.com"
+  },
+  "ExifIFD:FNumber": {
+   "id": 33437,
+   "val": 0.640234375
+  },
+  "ExifIFD:ExposureProgram": {
+   "id": 34850,
+   "val": 4
+  },
+  "ExifIFD:ISO": {
+   "id": 34855,
+   "val": 0
+  },
+  "ExifIFD:ExifVersion": {
+   "id": 36864,
+   "val": "0200"
+  },
+  "ExifIFD:DateTimeOriginal": {
+   "id": 36867,
+   "val": "2002:07:13 15:58:28"
+  },
+  "ExifIFD:CreateDate": {
+   "id": 36868,
+   "val": "2002:07:13 15:58:28"
+  },
+  "ExifIFD:ComponentsConfiguration": {
+   "id": 37121,
+   "val": "1 2 3 0"
+  },
+  "ExifIFD:ShutterSpeedValue": {
+   "id": 37377,
+   "val": "0.00138106793200498"
+  },
+  "ExifIFD:ApertureValue": {
+   "id": 37378,
+   "val": 16
+  },
+  "ExifIFD:BrightnessValue": {
+   "id": 37379,
+   "val": 0.26015625
+  },
+  "ExifIFD:ExposureCompensation": {
+   "id": 37380,
+   "val": -0.6500000006
+  },
+  "ExifIFD:MeteringMode": {
+   "id": 37383,
+   "val": 5
+  },
+  "ExifIFD:Flash": {
+   "id": 37385,
+   "val": 0
+  },
+  "ExifIFD:FocalLength": {
+   "id": 37386,
+   "val": 0
+  },
+  "ExifIFD:FlashpixVersion": {
+   "id": 40960,
+   "val": "0100"
+  },
+  "ExifIFD:ColorSpace": {
+   "id": 40961,
+   "val": 1
+  },
+  "ExifIFD:ExifImageWidth": {
+   "id": 40962,
+   "val": 2400
+  },
+  "ExifIFD:ExifImageHeight": {
+   "id": 40963,
+   "val": 1600
+  },
+  "ExifIFD:FocalPlaneXResolution": {
+   "id": 41486,
+   "val": 12.05078125
+  },
+  "ExifIFD:FocalPlaneYResolution": {
+   "id": 41487,
+   "val": 12.05078125
+  },
+  "ExifIFD:FocalPlaneResolutionUnit": {
+   "id": 41488,
+   "val": 2
+  },
+  "ExifIFD:SensingMethod": {
+   "id": 41495,
+   "val": 2
+  },
+  "ExifIFD:FileSource": {
+   "id": 41728,
+   "val": 0
+  },
+  "ExifIFD:SceneType": {
+   "id": 41729,
+   "val": 0
+  },
+  "GPS:GPSVersionID": {
+   "id": 0,
+   "val": "2 0 0 0"
+  },
+  "GPS:GPSLatitudeRef": {
+   "id": 1,
+   "val": "N"
+  },
+  "GPS:GPSLatitude": {
+   "id": 2,
+   "val": 54.9896666666667
+  },
+  "GPS:GPSLongitudeRef": {
+   "id": 3,
+   "val": "W"
+  },
+  "GPS:GPSLongitude": {
+   "id": 4,
+   "val": 1.91416666666667
+  },
+  "GPS:GPSTimeStamp": {
+   "id": 7,
+   "val": "14:58:24"
+  },
+  "GPS:GPSMapDatum": {
+   "id": 18,
+   "val": "WGS84"
+  },
+  "IFD1:Compression": {
+   "id": 259,
+   "val": 6
+  },
+  "IFD1:XResolution": {
+   "id": 282,
+   "val": 72
+  },
+  "IFD1:YResolution": {
+   "id": 283,
+   "val": 72
+  },
+  "IFD1:ResolutionUnit": {
+   "id": 296,
+   "val": 2
+  },
+  "IFD1:ThumbnailOffset": {
+   "id": 513,
+   "val": 1038
+  },
+  "IFD1:ThumbnailLength": {
+   "id": 514,
+   "val": 28
+  },
+  "IFD1:ThumbnailImage": {
+   "id": "Exif-ThumbnailImage",
+   "val": "(Binary data 28 bytes, use -b option to extract)"
+  },
+  "Composite:GPSLatitude": {
+   "id": "GPS-GPSLatitude",
+   "val": 54.9896666666667
+  },
+  "Composite:GPSLongitude": {
+   "id": "GPS-GPSLongitude",
+   "val": -1.91416666666667
+  }
+ },
+ {
+  "SourceFile": "GPS.webp",
+  "IFD0:ImageDescription": {
+   "id": 270,
+   "val": "Communications"
+  },
+  "IFD0:Make": {
+   "id": 271,
+   "val": "FUJIFILM"
+  },
+  "IFD0:Model": {
+   "id": 272,
+   "val": "FinePixS1Pro"
+  },
+  "IFD0:Orientation": {
+   "id": 274,
+   "val": 1
+  },
+  "IFD0:XResolution": {
+   "id": 282,
+   "val": 300
+  },
+  "IFD0:YResolution": {
+   "id": 283,
+   "val": 300
+  },
+  "IFD0:ResolutionUnit": {
+   "id": 296,
+   "val": 2
+  },
+  "IFD0:Software": {
+   "id": 305,
+   "val": "Adobe Photoshop 7.0"
+  },
+  "IFD0:ModifyDate": {
+   "id": 306,
+   "val": "2002:07:19 13:28:10"
+  },
+  "IFD0:Artist": {
+   "id": 315,
+   "val": "Ian Britton"
+  },
+  "IFD0:YCbCrPositioning": {
+   "id": 531,
+   "val": 2
+  },
+  "IFD0:ReferenceBlackWhite": {
+   "id": 532,
+   "val": "0 255 128 255 128 255"
+  },
+  "IFD0:Copyright": {
+   "id": 33432,
+   "val": "ian Britton - FreeFoto.com"
+  },
+  "ExifIFD:FNumber": {
+   "id": 33437,
+   "val": 0.640234375
+  },
+  "ExifIFD:ExposureProgram": {
+   "id": 34850,
+   "val": 4
+  },
+  "ExifIFD:ISO": {
+   "id": 34855,
+   "val": 0
+  },
+  "ExifIFD:ExifVersion": {
+   "id": 36864,
+   "val": "0200"
+  },
+  "ExifIFD:DateTimeOriginal": {
+   "id": 36867,
+   "val": "2002:07:13 15:58:28"
+  },
+  "ExifIFD:CreateDate": {
+   "id": 36868,
+   "val": "2002:07:13 15:58:28"
+  },
+  "ExifIFD:ComponentsConfiguration": {
+   "id": 37121,
+   "val": "1 2 3 0"
+  },
+  "ExifIFD:ShutterSpeedValue": {
+   "id": 37377,
+   "val": "0.00138106793200498"
+  },
+  "ExifIFD:ApertureValue": {
+   "id": 37378,
+   "val": 16
+  },
+  "ExifIFD:BrightnessValue": {
+   "id": 37379,
+   "val": 0.26015625
+  },
+  "ExifIFD:ExposureCompensation": {
+   "id": 37380,
+   "val": -0.6500000006
+  },
+  "ExifIFD:MeteringMode": {
+   "id": 37383,
+   "val": 5
+  },
+  "ExifIFD:Flash": {
+   "id": 37385,
+   "val": 0
+  },
+  "ExifIFD:FocalLength": {
+   "id": 37386,
+   "val": 0
+  },
+  "ExifIFD:FlashpixVersion": {
+   "id": 40960,
+   "val": "0100"
+  },
+  "ExifIFD:ColorSpace": {
+   "id": 40961,
+   "val": 1
+  },
+  "ExifIFD:ExifImageWidth": {
+   "id": 40962,
+   "val": 2400
+  },
+  "ExifIFD:ExifImageHeight": {
+   "id": 40963,
+   "val": 1600
+  },
+  "ExifIFD:FocalPlaneXResolution": {
+   "id": 41486,
+   "val": 12.05078125
+  },
+  "ExifIFD:FocalPlaneYResolution": {
+   "id": 41487,
+   "val": 12.05078125
+  },
+  "ExifIFD:FocalPlaneResolutionUnit": {
+   "id": 41488,
+   "val": 2
+  },
+  "ExifIFD:SensingMethod": {
+   "id": 41495,
+   "val": 2
+  },
+  "ExifIFD:FileSource": {
+   "id": 41728,
+   "val": 0
+  },
+  "ExifIFD:SceneType": {
+   "id": 41729,
+   "val": 0
+  },
+  "GPS:GPSVersionID": {
+   "id": 0,
+   "val": "2 0 0 0"
+  },
+  "GPS:GPSLatitudeRef": {
+   "id": 1,
+   "val": "N"
+  },
+  "GPS:GPSLatitude": {
+   "id": 2,
+   "val": 54.9896666666667
+  },
+  "GPS:GPSLongitudeRef": {
+   "id": 3,
+   "val": "W"
+  },
+  "GPS:GPSLongitude": {
+   "id": 4,
+   "val": 1.91416666666667
+  },
+  "GPS:GPSTimeStamp": {
+   "id": 7,
+   "val": "14:58:24"
+  },
+  "GPS:GPSMapDatum": {
+   "id": 18,
+   "val": "WGS84"
+  },
+  "IFD1:Compression": {
+   "id": 259,
+   "val": 6
+  },
+  "IFD1:XResolution": {
+   "id": 282,
+   "val": 72
+  },
+  "IFD1:YResolution": {
+   "id": 283,
+   "val": 72
+  },
+  "IFD1:ResolutionUnit": {
+   "id": 296,
+   "val": 2
+  },
+  "IFD1:ThumbnailOffset": {
+   "id": 513,
+   "val": 1106
+  },
+  "IFD1:ThumbnailLength": {
+   "id": 514,
+   "val": 28
+  },
+  "IFD1:ThumbnailImage": {
+   "id": "Exif-ThumbnailImage",
+   "val": "(Binary data 28 bytes, use -b option to extract)"
+  },
+  "Composite:GPSLatitude": {
+   "id": "GPS-GPSLatitude",
+   "val": 54.9896666666667
+  },
+  "Composite:GPSLongitude": {
+   "id": "GPS-GPSLongitude",
+   "val": -1.91416666666667
+  }
+ }
+]

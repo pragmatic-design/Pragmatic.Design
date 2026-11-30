@@ -18,6 +18,7 @@ Image processing for .NET: a managed engine for PNG, JPEG, WebP, BMP, GIF, TIFF 
 - QR code generation
 - EXIF orientation applied on load: a portrait phone photo comes out upright
 - Metadata stripping without re-encoding for JPEG and PNG
+- EXIF reading from JPEG, PNG, WebP and TIFF, typed for the common tags, without decoding the pixels
 - Batch processing with bounded concurrency
 - Safety limits through `ImagingOptions`, checked from the header before any pixel is allocated
 
@@ -204,12 +205,36 @@ The conversion is not free: on the benchmark's 4 MP JPEG it takes longer than th
 (`ColourProfileBenchmarks`). A file with no profile, or one that is sRGB, pays nothing, and so does a load that keeps
 the profile.
 
+### Metadata
+
+`ImageMetadata.Read` reads what a file says about itself without decoding its pixels: today its EXIF, from a JPEG
+(APP1), PNG (`eXIf`), WebP (`EXIF`) or TIFF.
+
+```csharp
+var exif = ImageMetadata.Read(upload).Exif;
+if (exif?.Gps is { } where)
+    logger.LogInformation("Taken at {Latitude}, {Longitude}", where.Latitude, where.Longitude);
+var camera = $"{exif?.Make} {exif?.Model}, {exif?.ExposureTime} s at f/{exif?.FNumber}, ISO {exif?.Iso}";
+```
+
+- **Typed tags:** date taken and its offset, camera, lens, exposure, focal length, GPS position (south, west and below
+  sea level negative), orientation, copyright and artist.
+- **Raw tags:** every other tag is in `Entries`, with its directory, number, type and value.
+- **Unread on purpose:** the maker note is kept as the bytes it is, and the thumbnail IFD1 locates is in `Thumbnail`.
+- **Checked against ExifTool:** the values are compared with ExifTool's on its own test images, from ten camera makers
+  and three phones.
+- **Hostile blocks:** a block larger than `ExifLimits`, with too many directories or entries, or with a directory loop,
+  is refused with `ImagingError.InvalidMetadata`. A damaged one is read as far as it goes.
+
+Writing and editing tags, removing GPS, a selective strip, and XMP and IPTC follow in #985.
+
 Important public entrypoints:
 
 - `ImagePipeline`
 - `ImageConverter`
 - `ImageBatch`
 - `ImageInfo`
+- `ImageMetadata`
 - `QrCode`
 - `ImagingOptions`
 

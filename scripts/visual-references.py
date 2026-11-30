@@ -41,6 +41,7 @@ GIF = ROOT / 'Pragmatic.Imaging' / 'tests' / 'Pragmatic.Imaging.Tests' / 'Refere
 TIFF = ROOT / 'Pragmatic.Imaging' / 'tests' / 'Pragmatic.Imaging.Tests' / 'References' / 'Tiff'
 CCITT = ROOT / 'Pragmatic.Imaging' / 'tests' / 'Pragmatic.Imaging.Codecs.Tests' / 'References' / 'Ccitt'
 ICC = ROOT / 'Pragmatic.Imaging' / 'tests' / 'Pragmatic.Imaging.Tests' / 'References' / 'Icc'
+EXIF = ROOT / 'Pragmatic.Imaging' / 'tests' / 'Pragmatic.Imaging.Tests' / 'References' / 'Exif'
 TODAY = datetime.date.today().isoformat()
 TOOLS = f'scikit-image {skimage.__version__}, Pillow {PIL.__version__}, NumPy {np.__version__}'
 SKIMAGE_DATA = Path(data.__file__).parent
@@ -1248,8 +1249,79 @@ def icc_grey_files(entries, lcms, srgb, intent):
         }
 
 
+# ExifTool, the oracle for EXIF, and its own test images, the fixtures: real files from cameras and phones, a few KB
+# each. One tagged release from the official GitHub mirror, checked against its SHA-256; run with any Perl 5.
+EXIFTOOL_VERSION = '13.64'
+EXIFTOOL_SHA256 = '6ed24bfbe1ce38d0e7800f8e4132f9bfce2a29f4256d924d0458f59fd64b513a'
+EXIFTOOL_LICENCE = ('the same terms as Perl itself, the Perl Artistic License or GPL, as ExifTool\'s README states: '
+                    '"Copyright 2003-2026, Phil Harvey. This is free software; you can redistribute it and/or modify it '
+                    'under the same terms as Perl itself (either the Perl Artistic License or GPL)."')
+# t/images files: cameras of ten makers, three phones, a GPS block, and a TIFF.
+EXIF_FIXTURES = ['Apple.jpg', 'Canon.jpg', 'FujiFilm.jpg', 'Google.jpg', 'GoPro.jpg', 'GPS.jpg', 'Kodak.jpg', 'Motorola.jpg',
+                 'Nikon.jpg', 'Olympus.jpg', 'Panasonic.jpg', 'Pentax.jpg', 'Sony.jpg', 'ExifTool.tif']
+
+
+def exif_files():
+    """The fixtures, the GPS block also carried by a PNG (eXIf) and a WebP (EXIF chunk), and what ExifTool reads from each:
+    every EXIF tag with its IFD and ID, numbers without print conversion (-n), unknown tags too (-u), duplicates (-a), and
+    the signed GPS position."""
+    import hashlib
+    import io
+    import subprocess
+    import tarfile
+    import tempfile
+    perl = shutil.which('perl')
+    if perl is None:
+        raise SystemExit('ExifTool needs Perl 5 on the PATH (Git for Windows ships one).')
+    url = f'https://github.com/exiftool/exiftool/archive/refs/tags/{EXIFTOOL_VERSION}.tar.gz'
+    with urllib.request.urlopen(url) as response:
+        tarball = response.read()
+    if hashlib.sha256(tarball).hexdigest() != EXIFTOOL_SHA256:
+        raise SystemExit(f'{url}: the SHA-256 is not the one recorded')
+    EXIF.mkdir(parents=True, exist_ok=True)
+    entries = {}
+    with tempfile.TemporaryDirectory() as work:
+        with tarfile.open(fileobj=io.BytesIO(tarball), mode='r:gz') as archive:
+            archive.extractall(work, filter='data')
+        tool = Path(work) / f'exiftool-{EXIFTOOL_VERSION}'
+        for name in EXIF_FIXTURES:
+            shutil.copyfile(tool / 't' / 'images' / name, EXIF / name)
+            entries[name] = {
+                'origin': f'ExifTool {EXIFTOOL_VERSION}, t/images/{name}, from {url}', 'licence': EXIFTOOL_LICENCE,
+                'producedBy': f'scripts/visual-references.py exif: copied byte for byte, the tarball checked against SHA-256 {EXIFTOOL_SHA256}',
+                'date': TODAY,
+            }
+
+        gps = Image.open(EXIF / 'GPS.jpg')
+        exif = gps.info['exif']
+        gps.save(EXIF / 'GPS.png', exif=exif)
+        gps.save(EXIF / 'GPS.webp', exif=exif, lossless=True)
+        for name, how in [('GPS.png', 'an eXIf chunk'), ('GPS.webp', 'an EXIF chunk, lossless')]:
+            entries[name] = {
+                'origin': f'GPS.jpg\'s pixels and EXIF block in {how}', 'licence': EXIFTOOL_LICENCE,
+                'producedBy': f'scripts/visual-references.py exif, Pillow {PIL.__version__}', 'date': TODAY,
+            }
+
+        names = EXIF_FIXTURES + ['GPS.png', 'GPS.webp']
+        output = subprocess.run(
+            [perl, str(tool / 'exiftool'), '-j', '-n', '-G1', '-D', '-u', '-a', '-EXIF:all',
+             '-Composite:GPSLatitude', '-Composite:GPSLongitude', '-Composite:GPSAltitude'] + [str(EXIF / n) for n in names],
+            capture_output=True, check=True).stdout
+        tags = json.loads(output)
+        for record in tags:
+            record['SourceFile'] = Path(record['SourceFile']).name
+        (EXIF / 'exiftool.json').write_text(json.dumps(tags, indent=1, ensure_ascii=False) + '\n', encoding='utf-8')
+        entries['exiftool.json'] = {
+            'origin': 'what ExifTool reads from each file here', 'licence': 'made for these tests',
+            'producedBy': f'scripts/visual-references.py exif, ExifTool {EXIFTOOL_VERSION} on Perl: '
+                          '-j -n -G1 -D -u -a -EXIF:all and the composite GPS latitude, longitude and altitude',
+            'date': TODAY,
+        }
+    write_manifest(EXIF, entries)
+
+
 COMMANDS = {'photographs': photographs, 'metrics': metric_fixtures, 'webp': webp_files, 'bmp': bmp_files, 'gif': gif_files,
-            'ccitt': ccitt_files, 'icc': icc_files,
+            'ccitt': ccitt_files, 'icc': icc_files, 'exif': exif_files,
             'tiff': tiff_files}
 
 if __name__ == '__main__':
