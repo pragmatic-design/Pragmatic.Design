@@ -12,7 +12,7 @@ public sealed class ExifEntry
     private readonly byte[] _value;
     private readonly bool _bigEndian;
 
-    internal ExifEntry(ExifIfd ifd, ushort tag, ExifType type, uint count, byte[] value, bool bigEndian)
+    internal ExifEntry(ExifIfd ifd, ushort tag, ExifType type, uint count, byte[] value, bool bigEndian, int valueOffset = -1)
     {
         Ifd = ifd;
         Tag = tag;
@@ -20,7 +20,12 @@ public sealed class ExifEntry
         Count = count;
         _value = value;
         _bigEndian = bigEndian;
+        ValueOffset = valueOffset;
     }
+
+    // Where the value lay in the block it was read from, or -1 when it was inline or written by an editor: the writer
+    // keeps a maker note there, since makers address its inside from the block's start.
+    internal int ValueOffset { get; }
 
     public ExifIfd Ifd { get; }
 

@@ -10,11 +10,15 @@ public sealed class ExifData
 {
     private readonly byte[]? _thumbnail;
 
-    internal ExifData(IReadOnlyList<ExifEntry> entries, byte[]? thumbnail)
+    internal ExifData(IReadOnlyList<ExifEntry> entries, byte[]? thumbnail, bool bigEndian)
     {
         Entries = entries;
         _thumbnail = thumbnail;
+        BigEndian = bigEndian;
     }
+
+    /// <summary>Whether the block is big-endian (Motorola); an <see cref="ExifEditor" /> made from it writes the same order.</summary>
+    public bool BigEndian { get; }
 
     /// <summary>Every tag, in the order the block lists them, its directory pointers left out.</summary>
     public IReadOnlyList<ExifEntry> Entries { get; }

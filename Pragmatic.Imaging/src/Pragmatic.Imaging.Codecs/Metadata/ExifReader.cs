@@ -48,7 +48,7 @@ public static class ExifReader
 
         var reader = new Walker(block, block[0] == 'M', limits);
         reader.Walk(reader.U32(4));
-        return new ExifData(reader.Entries, reader.Thumbnail());
+        return new ExifData(reader.Entries, reader.Thumbnail(), bigEndian: block[0] == 'M');
     }
 
     private static bool IsTiff(ReadOnlySpan<byte> data) =>
@@ -120,6 +120,7 @@ public static class ExifReader
                 return;
             var length = (ulong)size * count;
             ReadOnlySpan<byte> value;
+            var valueOffset = -1;
             if (length <= 4)
             {
                 value = _block.Slice(at + 8, (int)length);
@@ -129,10 +130,11 @@ public static class ExifReader
                 var offset = U32(at + 8);
                 if (length > (ulong)_block.Length || offset > (ulong)_block.Length - length)
                     return;
-                value = _block.Slice((int)offset, (int)length);
+                valueOffset = (int)offset;
+                value = _block.Slice(valueOffset, (int)length);
             }
 
-            Entries.Add(new ExifEntry(ifd, tag, type, count, value.ToArray(), bigEndian));
+            Entries.Add(new ExifEntry(ifd, tag, type, count, value.ToArray(), bigEndian, valueOffset));
         }
 
         // The JPEG thumbnail IFD1 locates (JPEGInterchangeFormat and its length), when it lies inside the block.

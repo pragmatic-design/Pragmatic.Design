@@ -21,7 +21,7 @@ public enum ImagingError
     /// <summary>Encoding the current image to the requested format failed.</summary>
     EncodeFailed,
 
-    /// <summary>The requested output format is not a valid encoder target.</summary>
+    /// <summary>The requested output format is not a valid encoder target, or the operation does not support the input's format (metadata is written to JPEG and PNG only).</summary>
     UnsupportedFormat,
 
     /// <summary>The encoded input exceeded <see cref="ImagingOptions.MaxInputBytes"/>.</summary>
