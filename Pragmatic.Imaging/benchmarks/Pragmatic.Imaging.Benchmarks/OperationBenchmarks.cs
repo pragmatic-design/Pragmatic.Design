@@ -121,6 +121,24 @@ public unsafe class OperationBenchmarks
     [Benchmark, BenchmarkCategory("Threshold 128")]
     public void Threshold_Managed() => PointAdjustments.Threshold(_image, 128);
 
+    // Geometry beyond right angles: each writes a new buffer, disposed at once.
+
+    [Benchmark, BenchmarkCategory("Rotate 30, expanded")]
+    public void RotateAny_Managed() => ImageGeometry.Rotate(_image, 30f, Rgba.White).Dispose();
+
+    [Benchmark, BenchmarkCategory("Affine")]
+    public void Affine_Managed() => ImageGeometry.Affine(_image, [0.8, 0.2, 10, -0.1, 0.9, 20], (int)Width, (int)Height, Rgba.Black).Dispose();
+
+    [Benchmark, BenchmarkCategory("Perspective")]
+    public void Perspective_Managed() =>
+        ImageGeometry.Perspective(_image, [(30, 10), (Width - 21, 40), (Width - 51, Height - 11), (10, Height - 31)], Rgba.Black).Dispose();
+
+    [Benchmark, BenchmarkCategory("Pad 32 each side")]
+    public void Pad_Managed() => ImageGeometry.Pad(_image, 32, 32, 32, 32, Rgba.White).Dispose();
+
+    [Benchmark, BenchmarkCategory("Trim")]
+    public void Trim_Managed() => ImageGeometry.Trim(_image, 3).Dispose();
+
     private delegate int NativeOperation(byte* rgba, nuint length, nint* output, nuint* outputLength);
 
     private (nint Pointer, nuint Length) Native(NativeOperation operation)
