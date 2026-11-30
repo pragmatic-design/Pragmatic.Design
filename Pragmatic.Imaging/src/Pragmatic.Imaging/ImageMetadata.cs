@@ -5,8 +5,8 @@ namespace Pragmatic.Imaging;
 
 /// <summary>
 /// What an image file says about itself, read without decoding its pixels: its EXIF and XMP, from a JPEG, PNG, WebP or
-/// TIFF. A JPEG's or PNG's EXIF and XMP can be edited, its position removed, and its metadata stripped to a declared set,
-/// all without re-encoding. IPTC follows (#985).
+/// TIFF, and its IPTC-IIM, from a JPEG, PNG or TIFF. A JPEG's or PNG's EXIF and XMP can be edited, its position removed,
+/// and its metadata stripped to a declared set, all without re-encoding. Writing IPTC follows (#985).
 /// </summary>
 /// <example>
 /// <code>
@@ -18,10 +18,11 @@ namespace Pragmatic.Imaging;
 /// </example>
 public sealed class ImageMetadata
 {
-    private ImageMetadata(ExifData? exif, XmpData? xmp)
+    private ImageMetadata(ExifData? exif, XmpData? xmp, IptcData? iptc)
     {
         Exif = exif;
         Xmp = xmp;
+        Iptc = iptc;
     }
 
     /// <summary>The EXIF block, or null when the file carries none.</summary>
@@ -29,6 +30,9 @@ public sealed class ImageMetadata
 
     /// <summary>The XMP packet, with a JPEG's extended packet, or null when the file carries none.</summary>
     public XmpData? Xmp { get; }
+
+    /// <summary>The IPTC-IIM block, from a JPEG, PNG or TIFF, or null when the file carries none.</summary>
+    public IptcData? Iptc { get; }
 
     /// <summary>Reads the metadata of an encoded image.</summary>
     /// <param name="data">The file's bytes.</param>
@@ -44,7 +48,7 @@ public sealed class ImageMetadata
         (options ?? ImagingOptions.Default).ValidateInput(data.Length);
         try
         {
-            return new ImageMetadata(ExifReader.FromImage(data, limits), XmpReader.FromImage(data, limits));
+            return new ImageMetadata(ExifReader.FromImage(data, limits), XmpReader.FromImage(data, limits), IptcReader.FromImage(data, limits));
         }
         catch (Exception e) when (Translate(e) is { } translated)
         {

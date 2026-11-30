@@ -13,6 +13,7 @@ recorded for them.
     python -I scripts/visual-references.py exif-written  # what ExifTool reads from the EXIF Pragmatic.Imaging writes
     python -I scripts/visual-references.py xmp           # ExifTool's XMP test images and packets, and what it reads from them
     python -I scripts/visual-references.py xmp-written   # what ExifTool reads from the XMP Pragmatic.Imaging writes
+    python -I scripts/visual-references.py iptc          # ExifTool's IPTC test images, files it writes, and what it reads
 
 Needs scikit-image, Pillow and NumPy (pip install scikit-image pillow, in a virtual environment: docs/TESTING.md,
 "Images and PDF pages, compared visually"); `metrics` also downloads the CIEDE2000 test data from scikit-image's
@@ -48,6 +49,7 @@ CCITT = ROOT / 'Pragmatic.Imaging' / 'tests' / 'Pragmatic.Imaging.Codecs.Tests' 
 ICC = ROOT / 'Pragmatic.Imaging' / 'tests' / 'Pragmatic.Imaging.Tests' / 'References' / 'Icc'
 EXIF = ROOT / 'Pragmatic.Imaging' / 'tests' / 'Pragmatic.Imaging.Tests' / 'References' / 'Exif'
 XMP = ROOT / 'Pragmatic.Imaging' / 'tests' / 'Pragmatic.Imaging.Tests' / 'References' / 'Xmp'
+IPTC = ROOT / 'Pragmatic.Imaging' / 'tests' / 'Pragmatic.Imaging.Tests' / 'References' / 'Iptc'
 TODAY = datetime.date.today().isoformat()
 TOOLS = f'scikit-image {skimage.__version__}, Pillow {PIL.__version__}, NumPy {np.__version__}'
 SKIMAGE_DATA = Path(data.__file__).parent
@@ -1455,6 +1457,69 @@ def exif_written():
     write_manifest(EXIF, entries)
 
 
+# ExifTool's test images carrying IPTC-IIM in a JPEG's Photoshop APP13 segment or a TIFF's tag 33723. FotoStation.jpg and
+# AFCP.jpg keep theirs in a trailer after the image, which is not read, and are left out.
+IPTC_FIXTURES = ['IPTC.jpg', 'ExifTool.jpg', 'ExifTool.tif', 'GPS.jpg', 'MWG.jpg', 'PhotoMechanic.jpg']
+# Files ExifTool writes from them: IPTC.jpg's IPTC in a PNG (a zTXt raw profile, as ImageMagick and ExifTool keep it), and
+# text outside ASCII in each character set IIM is read in: UTF-8, declared in 1:90, and Windows-1252 without it, where
+# the euro sign tells it from ISO 8859-1.
+IPTC_MADE = {
+    'IPTC.png': ('PNG.png', ['-tagsFromFile', '{IPTC.jpg}', '-IPTC:all']),
+    'Utf8.jpg': ('IPTC.jpg', ['-charset', 'iptc=utf8', '-IPTC:CodedCharacterSet=UTF8', '-IPTC:City=Città',
+                              '-IPTC:Caption-Abstract=Ünïcödé — 写真 €']),
+    'Latin.jpg': ('IPTC.jpg', ['-charset', 'iptc=latin', '-IPTC:City=Zürich', '-IPTC:Caption-Abstract=Price 5 € — façade']),
+}
+
+
+def iptc_files():
+    """The IPTC fixtures, those made from them, and what ExifTool reads from each: every IPTC dataset with its number (-D),
+    numbers without print conversion (-n), duplicates (-a). One process a file."""
+    import subprocess
+    import tempfile
+    IPTC.mkdir(parents=True, exist_ok=True)
+    entries = {}
+    records = []
+    with tempfile.TemporaryDirectory() as work:
+        perl, tool = exiftool(work)
+        images = tool / 't' / 'images'
+        for name in IPTC_FIXTURES:
+            shutil.copyfile(images / name, IPTC / name)
+            entries[name] = {
+                'origin': f'ExifTool {EXIFTOOL_VERSION}, t/images/{name}, from {EXIFTOOL_URL}', 'licence': EXIFTOOL_LICENCE,
+                'producedBy': f'scripts/visual-references.py iptc: copied byte for byte, the tarball checked against SHA-256 {EXIFTOOL_SHA256}',
+                'date': TODAY,
+            }
+        for name, (source, arguments) in IPTC_MADE.items():
+            (IPTC / name).unlink(missing_ok=True)
+            arguments = [str(images / a[1:-1]) if a.startswith('{') else a for a in arguments]
+            run = subprocess.run([perl, str(tool / 'exiftool'), '-o', str(IPTC / name)] + arguments + [str(images / source)],
+                                 capture_output=True, text=True, encoding='utf-8', check=True)
+            # A minor warning, or one about XMP left as it was (IPTCDigest), is about the source; any other means a tag
+            # was not written.
+            warnings = [w for w in run.stderr.splitlines() if w.strip()]
+            if any(not w.startswith('Warning: [minor]') and 'IPTCDigest' not in w for w in warnings):
+                raise SystemExit(f'{name}: {run.stderr.strip()}')
+            entries[name] = {
+                'origin': f't/images/{source} with IPTC written by ExifTool {EXIFTOOL_VERSION}', 'licence': EXIFTOOL_LICENCE,
+                'producedBy': f'scripts/visual-references.py iptc, ExifTool {EXIFTOOL_VERSION} on Perl: '
+                              + ' '.join(a.replace(str(images) + '\\', 't/images/').replace(str(images) + '/', 't/images/') for a in arguments)
+                              + ''.join(f'; {w.removeprefix("Warning: ").split(" - ")[0]}' for w in warnings),
+                'date': TODAY,
+            }
+        for name in IPTC_FIXTURES + list(IPTC_MADE):
+            record = json.loads(subprocess.run([perl, str(tool / 'exiftool'), '-j', '-n', '-G1', '-D', '-a', '-IPTC:all',
+                                                str(IPTC / name)], capture_output=True, check=True).stdout)[0]
+            record['SourceFile'] = name
+            records.append(record)
+    (IPTC / 'exiftool.json').write_text(json.dumps(records, indent=1, ensure_ascii=False) + '\n', encoding='utf-8')
+    entries['exiftool.json'] = {
+        'origin': 'what ExifTool reads from each file here', 'licence': 'made for these tests',
+        'producedBy': f'scripts/visual-references.py iptc, ExifTool {EXIFTOOL_VERSION} on Perl: -j -n -G1 -D -a -IPTC:all',
+        'date': TODAY,
+    }
+    write_manifest(IPTC, entries)
+
+
 # The files without XMP that the XMP writer adds a packet to, beside the XMP fixtures it edits.
 XMP_ADDED_TO = ['Canon.jpg', 'GPS.png']
 
@@ -1505,7 +1570,7 @@ def xmp_written():
 
 COMMANDS = {'photographs': photographs, 'metrics': metric_fixtures, 'webp': webp_files, 'bmp': bmp_files, 'gif': gif_files,
             'ccitt': ccitt_files, 'icc': icc_files, 'exif': exif_files, 'exif-written': exif_written, 'xmp': xmp_files,
-            'xmp-written': xmp_written, 'tiff': tiff_files}
+            'xmp-written': xmp_written, 'iptc': iptc_files, 'tiff': tiff_files}
 
 if __name__ == '__main__':
     if len(sys.argv) != 2 or sys.argv[1] not in COMMANDS:

@@ -18,7 +18,8 @@ Image processing for .NET: a managed engine for PNG, JPEG, WebP, BMP, GIF, TIFF 
 - QR code generation
 - EXIF orientation applied on load: a portrait phone photo comes out upright
 - Metadata stripping without re-encoding for JPEG and PNG, to a declared set (orientation, copyright, colour profile)
-- EXIF and XMP reading from JPEG, PNG, WebP and TIFF, typed for the common tags, without decoding the pixels
+- EXIF and XMP reading from JPEG, PNG, WebP and TIFF, and IPTC from JPEG, PNG and TIFF, typed for the common tags,
+  without decoding the pixels
 - EXIF and XMP editing and GPS removal for JPEG and PNG, the compressed image data untouched
 - Batch processing with bounded concurrency
 - Safety limits through `ImagingOptions`, checked from the header before any pixel is allocated
@@ -248,6 +249,27 @@ var region = xmp?.Find("http://www.metadataworkinggroup.com/schemas/regions/", "
   A packet that is not well-formed XML is damaged, not hostile: `Xmp` is null and the EXIF is still read.
 - **Not read:** a node shared between properties with `rdf:nodeID`, which RDF allows and XMP does not.
 
+Its IPTC-IIM, the press agencies' fields, from a JPEG (Photoshop's APP13 resources, across segments), PNG (the
+"Raw profile type iptc" text ImageMagick and ExifTool write) or TIFF (tag 33723, or its Photoshop resources);
+`IptcReader.Read` reads a block on its own.
+
+```csharp
+var iptc = ImageMetadata.Read(upload).Iptc;
+var credit = $"{iptc?.ObjectName}: {string.Join(", ", iptc?.Creators ?? [])} / {iptc?.Credit}";
+var caption = iptc?.Find(2, 120)?.Text; // any dataset, by record and number
+```
+
+- **Typed fields:** object name, caption, headline, creators (by-lines), keywords, copyright, credit, source, city,
+  sub-location, state, country and its code, special instructions, date and time created.
+- **Every dataset:** `DataSets` holds each as stored, with its record and number, the repeated ones in order.
+- **Text:** UTF-8 when the envelope declares it (1:90), else Windows-1252, as ExifTool reads it.
+- **Checked against ExifTool:** every dataset, every repetition, on its own test images and on files it wrote: a PNG,
+  and text outside ASCII in UTF-8 and in Windows-1252, where the euro sign tells it from ISO 8859-1.
+- **Hostile blocks:** a block or the Photoshop resources over `MetadataLimits.MaximumIptcBytes`, a dataset or a PNG
+  profile declaring more, or more datasets than `MaximumIptcDataSets`, is refused with `InvalidMetadata`. A damaged
+  block is read as far as it goes.
+- **Not read:** IPTC kept in a trailer after the image (FotoStation, AFCP); a WebP has no place for it.
+
 A JPEG's or PNG's metadata is changed without re-encoding: the file is copied with its EXIF block or XMP packet
 replaced, so the compressed image data and every other segment or chunk come out byte for byte.
 
@@ -290,7 +312,7 @@ var clean = ImageMetadata.Strip(upload, KeptMetadata.Orientation | KeptMetadata.
 - **Limits:** a block too large for a JPEG segment (65,527 bytes of TIFF, 65,504 of XMP packet) is refused with
   `InvalidMetadata`. WebP and TIFF are not written yet (`UnsupportedFormat`).
 
-IPTC reading and writing, and AVIF/HEIF, follow in #985.
+Writing IPTC, and AVIF/HEIF, follow in #985.
 
 Important public entrypoints:
 
