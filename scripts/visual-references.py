@@ -14,6 +14,7 @@ recorded for them.
     python -I scripts/visual-references.py xmp           # ExifTool's XMP test images and packets, and what it reads from them
     python -I scripts/visual-references.py xmp-written   # what ExifTool reads from the XMP Pragmatic.Imaging writes
     python -I scripts/visual-references.py iptc          # ExifTool's IPTC test images, files it writes, and what it reads
+    python -I scripts/visual-references.py iptc-written  # what ExifTool reads from the IPTC Pragmatic.Imaging writes
 
 Needs scikit-image, Pillow and NumPy (pip install scikit-image pillow, in a virtual environment: docs/TESTING.md,
 "Images and PDF pages, compared visually"); `metrics` also downloads the CIEDE2000 test data from scikit-image's
@@ -21,8 +22,8 @@ repository at the tag of the installed version.
 
 The rule this exists for: a reference is never produced by the code it checks. Every file written here
 comes from scikit-image, Pillow, NumPy, LittleCMS or ExifTool, never from a Pragmatic assembly, and the manifest
-beside it (`references.json`) says which tool, which version and what was done. `exif-written` and `xmp-written` run
-Pragmatic code to have ExifTool read what it writes, and commit only ExifTool's reading (see there). No test runs this script: a
+beside it (`references.json`) says which tool, which version and what was done. `exif-written`, `xmp-written` and
+`iptc-written` run Pragmatic code to have ExifTool read what it writes, and commit only ExifTool's reading (see there). No test runs this script: a
 regenerated reference is a change to commit, and shows up in the diff of the pull request.
 """
 import datetime
@@ -1277,6 +1278,21 @@ EXIF_FIXTURES = ['Apple.jpg', 'Canon.jpg', 'FujiFilm.jpg', 'Google.jpg', 'GoPro.
 EXIFTOOL_URL = f'https://github.com/exiftool/exiftool/archive/refs/tags/{EXIFTOOL_VERSION}.tar.gz'
 
 
+def exiftool_json(output):
+    """ExifTool's -j output with a tag it lists more than once (-a), as two warnings, kept as "Group:Tag (2)" and so on:
+    json.loads alone keeps the last and drops the rest."""
+    def pairs(items):
+        record = {}
+        for key, value in items:
+            name, count = key, 1
+            while name in record:
+                count += 1
+                name = f'{key} ({count})'
+            record[name] = value
+        return record
+    return json.loads(output, object_pairs_hook=pairs)
+
+
 def exiftool(work):
     """ExifTool's release, checked against its SHA-256 and unpacked into work: (perl, the release's directory)."""
     import hashlib
@@ -1329,7 +1345,7 @@ def exif_files():
             [perl, str(tool / 'exiftool'), '-j', '-n', '-G1', '-D', '-u', '-a', '-EXIF:all',
              '-Composite:GPSLatitude', '-Composite:GPSLongitude', '-Composite:GPSAltitude'] + [str(EXIF / n) for n in names],
             capture_output=True, check=True).stdout
-        tags = json.loads(output)
+        tags = exiftool_json(output)
         for record in tags:
             record['SourceFile'] = Path(record['SourceFile']).name
         (EXIF / 'exiftool.json').write_text(json.dumps(tags, indent=1, ensure_ascii=False) + '\n', encoding='utf-8')
@@ -1438,7 +1454,7 @@ def exif_written():
         files = [str(EXIF / s) for s in sources] + [str(written / o) for o in outputs]
         # One process a file: ExifTool 13.64 decodes Google's HDR+ maker note differently the second time in a process,
         # the same file read twice included.
-        tags = [json.loads(subprocess.run([perl, str(tool / 'exiftool'), '-j', '-n', '-G1', '-D', '-u', '-a', '-all', '--System:all', f],
+        tags = [exiftool_json(subprocess.run([perl, str(tool / 'exiftool'), '-j', '-n', '-G1', '-D', '-u', '-a', '-all', '--System:all', f],
                                           capture_output=True, check=True).stdout)[0] for f in files]
         hashes = {o: hashlib.sha256((written / o).read_bytes()).hexdigest() for o in outputs}
     for record, name in zip(tags, sources + outputs):
@@ -1477,7 +1493,8 @@ def iptc_files():
     import subprocess
     import tempfile
     IPTC.mkdir(parents=True, exist_ok=True)
-    entries = {}
+    # iptc-written keeps its own entry in the same manifest.
+    entries = {name: entry for name, entry in read_manifest(IPTC).items() if name == 'exiftool-written.json'}
     records = []
     with tempfile.TemporaryDirectory() as work:
         perl, tool = exiftool(work)
@@ -1506,8 +1523,16 @@ def iptc_files():
                               + ''.join(f'; {w.removeprefix("Warning: ").split(" - ")[0]}' for w in warnings),
                 'date': TODAY,
             }
+        # A multi-picture file, two images and the index between them, for the writers to keep pointing at the second.
+        Image.new('RGB', (64, 48), (200, 80, 40)).save(IPTC / 'Mpo.jpg', format='MPO', save_all=True,
+                                                         append_images=[Image.new('RGB', (32, 24), (40, 80, 200))])
+        entries['Mpo.jpg'] = {
+            'origin': 'two flat images, 64x48 and 32x24, as a multi-picture JPEG', 'licence': 'made for these tests',
+            'producedBy': f'scripts/visual-references.py iptc, Pillow {PIL.__version__}: save(format="MPO", save_all=True)',
+            'date': TODAY,
+        }
         for name in IPTC_FIXTURES + list(IPTC_MADE):
-            record = json.loads(subprocess.run([perl, str(tool / 'exiftool'), '-j', '-n', '-G1', '-D', '-a', '-IPTC:all',
+            record = exiftool_json(subprocess.run([perl, str(tool / 'exiftool'), '-j', '-n', '-G1', '-D', '-a', '-IPTC:all',
                                                 str(IPTC / name)], capture_output=True, check=True).stdout)[0]
             record['SourceFile'] = name
             records.append(record)
@@ -1515,6 +1540,49 @@ def iptc_files():
     entries['exiftool.json'] = {
         'origin': 'what ExifTool reads from each file here', 'licence': 'made for these tests',
         'producedBy': f'scripts/visual-references.py iptc, ExifTool {EXIFTOOL_VERSION} on Perl: -j -n -G1 -D -a -IPTC:all',
+        'date': TODAY,
+    }
+    write_manifest(IPTC, entries)
+
+
+def iptc_written():
+    """What ExifTool reads from the files Pragmatic.Imaging writes IPTC into, with each file's SHA-256, and from their
+    sources: every group (-all), so the Photoshop digest and a multi-picture index show. The files written are not kept,
+    as for exif-written."""
+    import hashlib
+    import os
+    import subprocess
+    import tempfile
+    tests = ROOT / 'Pragmatic.Imaging' / 'tests' / 'Pragmatic.Imaging.Tests' / 'Pragmatic.Imaging.Tests.csproj'
+    sources = {f'Iptc/{n}': IPTC / n for n in IPTC_FIXTURES + list(IPTC_MADE) + ['Mpo.jpg'] if n.endswith(('.jpg', '.png'))}
+    sources.update({f'Exif/{n}': EXIF / n for n in XMP_ADDED_TO})
+    with tempfile.TemporaryDirectory() as work:
+        perl, tool = exiftool(Path(work) / 'exiftool')
+        written = Path(work) / 'written'
+        subprocess.run(['dotnet', 'test', str(tests), '-f', 'net10.0',
+                        '--filter', 'FullyQualifiedName~IptcIsWrittenAsExifToolReadsItTests.ExifTool_read_these_very_bytes'],
+                       env={**os.environ, 'PRAGMATIC_IPTC_WRITTEN_TO': str(written)}, check=True)
+        outputs = sorted(p.relative_to(written).as_posix() for p in written.rglob('*') if p.is_file())
+        if not outputs:
+            raise SystemExit('the test wrote no file')
+        records = []
+        for name, path in {**sources, **{o: written / o for o in outputs}}.items():
+            record = exiftool_json(subprocess.run([perl, str(tool / 'exiftool'), '-j', '-n', '-G1', '-a', '-struct', '-all',
+                                                '--System:all', '--File:all', str(path)],
+                                               capture_output=True, check=True).stdout)[0]
+            record['SourceFile'] = name
+            if name in outputs:
+                record['Sha256'] = hashlib.sha256(path.read_bytes()).hexdigest()
+            records.append(record)
+    (IPTC / 'exiftool-written.json').write_text(json.dumps(records, indent=1, ensure_ascii=False) + '\n', encoding='utf-8')
+    entries = read_manifest(IPTC)
+    entries['exiftool-written.json'] = {
+        'origin': 'what ExifTool reads from the JPEG and PNG files here and two without IPTC, and from them as '
+                  'Pragmatic.Imaging writes them: IPTC edited or added, and a multi-picture file whose IPTC lies after its '
+                  'index (the written files are not kept: each record has their SHA-256)',
+        'licence': 'made for these tests',
+        'producedBy': f'scripts/visual-references.py iptc-written, ExifTool {EXIFTOOL_VERSION} on Perl: '
+                      '-j -n -G1 -a -struct -all --System:all --File:all',
         'date': TODAY,
     }
     write_manifest(IPTC, entries)
@@ -1547,7 +1615,7 @@ def xmp_written():
         # One process a file, as for exif-written.
         records = []
         for name, path in files.items():
-            record = json.loads(subprocess.run([perl, str(tool / 'exiftool'), '-j', '-n', '-G1', '-a', '-struct', '-all',
+            record = exiftool_json(subprocess.run([perl, str(tool / 'exiftool'), '-j', '-n', '-G1', '-a', '-struct', '-all',
                                                 '--System:all', '--File:all', str(path)],
                                                capture_output=True, check=True).stdout)[0]
             record['SourceFile'] = name
@@ -1570,7 +1638,7 @@ def xmp_written():
 
 COMMANDS = {'photographs': photographs, 'metrics': metric_fixtures, 'webp': webp_files, 'bmp': bmp_files, 'gif': gif_files,
             'ccitt': ccitt_files, 'icc': icc_files, 'exif': exif_files, 'exif-written': exif_written, 'xmp': xmp_files,
-            'xmp-written': xmp_written, 'iptc': iptc_files, 'tiff': tiff_files}
+            'xmp-written': xmp_written, 'iptc': iptc_files, 'iptc-written': iptc_written, 'tiff': tiff_files}
 
 if __name__ == '__main__':
     if len(sys.argv) != 2 or sys.argv[1] not in COMMANDS:

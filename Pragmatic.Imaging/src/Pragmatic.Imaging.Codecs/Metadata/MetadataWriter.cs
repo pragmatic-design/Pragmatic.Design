@@ -1,8 +1,8 @@
 namespace Pragmatic.Imaging.Codecs.Metadata;
 
 /// <summary>
-///     Changes the EXIF or the XMP of a JPEG or a PNG without decoding it: the file is copied with the block replaced, so a
-///     JPEG's entropy-coded data and every other segment or chunk come out byte for byte.
+///     Changes the EXIF, the XMP or the IPTC of a JPEG or a PNG without decoding it: the file is copied with the block
+///     replaced, so a JPEG's entropy-coded data and every other segment or chunk come out byte for byte.
 /// </summary>
 public static class MetadataWriter
 {
@@ -92,6 +92,41 @@ public static class MetadataWriter
         var editor = xmp is null ? new XmpEditor() : new XmpEditor(xmp);
         edit(editor);
         return WriteXmp(file, editor);
+    }
+
+    /// <summary>
+    ///     The file with <paramref name="block" /> as its IPTC-IIM (the datasets, as <see cref="IptcEditor.ToBlock" /> writes
+    ///     them); an empty block removes it. A JPEG's other Photoshop resources are kept.
+    /// </summary>
+    /// <exception cref="NotSupportedException">The file is neither a JPEG nor a PNG.</exception>
+    /// <exception cref="MetadataException">The Photoshop resources around the block are damaged, or over <paramref name="limits" />.</exception>
+    public static byte[] ReplaceIptc(ReadOnlySpan<byte> file, ReadOnlySpan<byte> block, MetadataLimits? limits = null)
+    {
+        limits ??= MetadataLimits.Default;
+        var jpeg = RequireJpegOrPng(file, "Writing IPTC");
+        return jpeg ? IptcRewriter.Jpeg(file, block, limits) : IptcRewriter.Png(file, block, limits);
+    }
+
+    /// <summary>
+    ///     The file with its IPTC-IIM as <paramref name="edit" /> leaves it: the editor holds every dataset the file carries,
+    ///     or none when it carries no block. An editor left without datasets removes the block.
+    /// </summary>
+    /// <exception cref="NotSupportedException">The file is neither a JPEG nor a PNG.</exception>
+    /// <exception cref="MetadataException">
+    ///     The block read is over <paramref name="limits" />, or damaged, which an edit would lose; or the Photoshop resources
+    ///     around it are.
+    /// </exception>
+    public static byte[] EditIptc(ReadOnlySpan<byte> file, Action<IptcEditor> edit, MetadataLimits? limits = null)
+    {
+        ArgumentNullException.ThrowIfNull(edit);
+        limits ??= MetadataLimits.Default;
+        RequireJpegOrPng(file, "Writing IPTC");
+        var iptc = IptcReader.FromImage(file, limits);
+        if (iptc is { IsDamaged: true })
+            throw new MetadataException("The IPTC block is damaged; an edit would lose what could not be read.", MetadataError.Malformed);
+        var editor = iptc is null ? new IptcEditor() : new IptcEditor(iptc);
+        edit(editor);
+        return ReplaceIptc(file, editor.ToBlock(), limits);
     }
 
     // The XMP to edit. Unlike reading, where a damaged packet is left out, a packet that is not XML is refused: an edit

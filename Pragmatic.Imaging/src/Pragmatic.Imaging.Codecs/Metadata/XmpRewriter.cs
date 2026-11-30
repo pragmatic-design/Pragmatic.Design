@@ -76,7 +76,9 @@ internal static class XmpRewriter
         }
 
         output.Write(jpeg[copied..]);
-        return output.ToArray();
+        var rewritten = output.ToArray();
+        MultiPictureIndex.Follow(jpeg, rewritten);
+        return rewritten;
     }
 
     /// <summary>The PNG with <paramref name="packet" /> as its XMP <c>iTXt</c> chunk, uncompressed, or none when it is empty.</summary>

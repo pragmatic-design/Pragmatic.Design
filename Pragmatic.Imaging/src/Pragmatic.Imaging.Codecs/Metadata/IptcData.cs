@@ -10,12 +10,19 @@ public sealed class IptcData
 {
     private readonly byte[] _block;
 
-    internal IptcData(byte[] block, bool utf8, IReadOnlyList<IptcDataSet> dataSets)
+    internal IptcData(byte[] block, bool utf8, IReadOnlyList<IptcDataSet> dataSets, bool damaged)
     {
         _block = block;
         IsUtf8 = utf8;
         DataSets = dataSets;
+        IsDamaged = damaged;
     }
+
+    /// <summary>
+    ///     Whether reading stopped before the end of the block, on a dataset running past it or a byte that starts none:
+    ///     <see cref="DataSets" /> holds what came before. Zeros after the last dataset are padding, not damage.
+    /// </summary>
+    public bool IsDamaged { get; }
 
     /// <summary>The block as stored: the datasets, without the Photoshop resource or the PNG text around them.</summary>
     public ReadOnlySpan<byte> Block => _block;
