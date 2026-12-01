@@ -22,7 +22,9 @@ public static class ImageComposition
         ArgumentNullException.ThrowIfNull(overlay);
         if (!(opacity >= 0f && opacity <= 1f))
             throw new ArgumentOutOfRangeException(nameof(opacity), opacity, "Opacity runs from 0 to 1.");
-        if (!Enum.IsDefined(mode))
+        // A range check, not Enum.IsDefined: that reads a cache the runtime holds weakly, rebuilt on the calling thread after
+        // any collection, and a watermark composites a hundred tiles an image.
+        if ((uint)mode > (uint)BlendMode.Lighten)
             throw new ArgumentOutOfRangeException(nameof(mode), mode, "Not a blend mode.");
 
         var left = (int)Math.Max(x, 0L);
@@ -111,7 +113,7 @@ public static class ImageComposition
         ArgumentOutOfRangeException.ThrowIfNegative(margin);
         if (!(opacity >= 0f && opacity <= 1f))
             throw new ArgumentOutOfRangeException(nameof(opacity), opacity, "Opacity runs from 0 to 1.");
-        if (!Enum.IsDefined(position))
+        if ((uint)position > (uint)WatermarkPosition.Tiled)
             throw new ArgumentOutOfRangeException(nameof(position), position, "Not a watermark position.");
 
         if (position == WatermarkPosition.Tiled)
