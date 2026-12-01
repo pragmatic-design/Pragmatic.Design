@@ -9,7 +9,9 @@ namespace Pragmatic.Imaging.Engine;
 /// <summary>
 ///     A JPEG's thumbnail without its decoded image ever existing whole (#988): the decoder hands its RGBA rows, at the DCT reduction that
 ///     covers the thumbnail, through the sRGB conversion when the file's profile asks for one, to a resize that keeps a pair of rows or its
-///     kernel's window; the EXIF orientation is applied to the thumbnail at the end. The resize works on the image as stored, so for an
+///     kernel's window; the EXIF orientation is applied to the thumbnail at the end. A sequential file is decoded a row of MCUs at a time,
+///     its component planes three of them tall; a progressive one keeps whole planes, since no block is final before its last scan. The
+///     resize works on the image as stored, so for an
 ///     orientation other than 1 the pixels are not those of the whole-image path, which orients before it resizes: the same size, and the
 ///     same picture within the thumbnail tests' thresholds.
 /// </summary>

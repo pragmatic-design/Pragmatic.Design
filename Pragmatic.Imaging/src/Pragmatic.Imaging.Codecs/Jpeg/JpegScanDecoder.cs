@@ -50,8 +50,12 @@ internal ref partial struct JpegScanDecoder
         _reader = new JpegBitReader(data, position);
     }
 
-    /// <summary>Decodes the scan and returns the position of the byte after its entropy-coded data.</summary>
-    public unsafe int Decode()
+    /// <summary>
+    ///     Decodes the scan and returns the position of the byte after its entropy-coded data. When the frame is banded, each band
+    ///     lands in its slot of the planes' ring and <paramref name="listener" /> hears of it as soon as it is decoded.
+    /// </summary>
+    public unsafe int Decode<TListener>(ref TListener listener)
+        where TListener : struct, IJpegBandListener
     {
         foreach (var c in _scan.Components)
             c.DcPrediction = 0;
@@ -67,9 +71,9 @@ internal ref partial struct JpegScanDecoder
             _dataStart = start;
             _dataEnd = start + _reader.Data.Length;
             if (tables.Length == 1)
-                DecodeNonInterleaved(in tables[0]);
+                DecodeNonInterleaved(in tables[0], ref listener);
             else
-                DecodeInterleaved(tables);
+                DecodeInterleaved(tables, ref listener);
         }
 
         return _reader.Position;
@@ -92,12 +96,16 @@ internal ref partial struct JpegScanDecoder
         return new ComponentTables(c, dc!, ac!, q!);
     }
 
-    private void DecodeNonInterleaved(in ComponentTables tables)
+    private void DecodeNonInterleaved<TListener>(in ComponentTables tables, ref TListener listener)
+        where TListener : struct, IJpegBandListener
     {
         var c = tables.Component;
+        var banded = _frame.Banded;
         var sinceRestart = 0;
         for (var row = 0; row < c.BlocksPerColumn; row++)
         {
+            // Banded, a band is a row of blocks, in its slot of the ring.
+            var blockRow = banded ? row % JpegFrame.BandRing : row;
             for (var col = 0; col < c.BlocksPerLine; col++)
             {
                 if (_restartInterval > 0 && sinceRestart == _restartInterval)
@@ -106,17 +114,24 @@ internal ref partial struct JpegScanDecoder
                     sinceRestart = 0;
                 }
 
-                DecodeBlock(in tables, row, col);
+                DecodeBlock(in tables, blockRow, col);
                 sinceRestart++;
             }
+
+            if (banded)
+                listener.Decoded(row);
         }
     }
 
-    private void DecodeInterleaved(ComponentTables[] tables)
+    private void DecodeInterleaved<TListener>(ComponentTables[] tables, ref TListener listener)
+        where TListener : struct, IJpegBandListener
     {
+        var banded = _frame.Banded;
         var sinceRestart = 0;
         for (var mcuRow = 0; mcuRow < _frame.McusPerColumn; mcuRow++)
         {
+            // Banded, a band is a row of MCUs, in its slot of the ring; the slot's base is taken once per row, not per block.
+            var bandRow = banded ? mcuRow % JpegFrame.BandRing : mcuRow;
             for (var mcuCol = 0; mcuCol < _frame.McusPerLine; mcuCol++)
             {
                 if (_restartInterval > 0 && sinceRestart == _restartInterval)
@@ -132,12 +147,15 @@ internal ref partial struct JpegScanDecoder
                     for (var v = 0; v < c.VerticalFactor; v++)
                     {
                         for (var h = 0; h < c.HorizontalFactor; h++)
-                            DecodeBlock(in t, mcuRow * c.VerticalFactor + v, mcuCol * c.HorizontalFactor + h);
+                            DecodeBlock(in t, bandRow * c.VerticalFactor + v, mcuCol * c.HorizontalFactor + h);
                     }
                 }
 
                 sinceRestart++;
             }
+
+            if (banded)
+                listener.Decoded(mcuRow);
         }
     }
 

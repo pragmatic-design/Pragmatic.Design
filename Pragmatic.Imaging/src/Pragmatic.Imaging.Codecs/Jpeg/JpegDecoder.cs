@@ -9,7 +9,7 @@ namespace Pragmatic.Imaging.Codecs.Jpeg;
 ///     greyscale or YCbCr, with restart intervals. Not: arithmetic coding, 12-bit samples, lossless,
 ///     hierarchical, CMYK and YCCK (four components).
 /// </summary>
-public static class JpegDecoder
+public static partial class JpegDecoder
 {
     /// <summary>The image's size from its frame header, without decoding anything else.</summary>
     public static (int Width, int Height) Identify(ReadOnlySpan<byte> encoded)
@@ -87,7 +87,8 @@ public static class JpegDecoder
         PixelBuffer? output = null;
         try
         {
-            var frame = DecodeFrame(encoded.Span, scale, rented, rentedCoefficients);
+            var whole = new WholePlanes();
+            var frame = DecodeFrame(encoded.Span, scale, ArrayPool<byte>.Shared, rented, rentedCoefficients, ref whole);
             output = new PixelBuffer(frame.OutputWidth, frame.OutputHeight);
             JpegColorConverter.ToRgba(frame, output);
             return output;
@@ -99,30 +100,42 @@ public static class JpegDecoder
         }
         finally
         {
-            Return(rented, rentedCoefficients);
+            Return(ArrayPool<byte>.Shared, rented, rentedCoefficients);
         }
     }
 
     /// <summary>
     ///     Decodes the image, at its own size or at a fraction of it, and hands its RGBA rows to <paramref name="sink" /> top to bottom
-    ///     instead of keeping them: the bytes <see cref="Decode" /> would put in its buffer, without the buffer. The component planes are
-    ///     still whole (#988).
+    ///     instead of keeping them: the bytes <see cref="Decode" /> would put in its buffer, without the buffer. A sequential file whose
+    ///     scan carries every component is decoded a band at a time into rings of three bands (<see cref="JpegFrame.Banded" />), so
+    ///     its planes are as tall as three rows of MCUs, not as the image; a progressive file, or one whose components come in
+    ///     separate scans, keeps whole planes.
     /// </summary>
-    internal static void DecodeRows(ReadOnlyMemory<byte> encoded, JpegScale scale, IRowSink sink)
+    internal static void DecodeRows(ReadOnlyMemory<byte> encoded, JpegScale scale, IRowSink sink) =>
+        DecodeRows(encoded, scale, sink, ArrayPool<byte>.Shared);
+
+    /// <summary><see cref="DecodeRows(ReadOnlyMemory{byte}, JpegScale, IRowSink)" />, its planes rented from <paramref name="planes" />.</summary>
+    internal static void DecodeRows(ReadOnlyMemory<byte> encoded, JpegScale scale, IRowSink sink, ArrayPool<byte> planes)
     {
         if (scale is not (JpegScale.Full or JpegScale.Half or JpegScale.Quarter or JpegScale.Eighth))
             throw new ArgumentOutOfRangeException(nameof(scale), scale, "The scale is 1, 1/2, 1/4 or 1/8.");
 
         var rented = new List<byte[]>();
         var rentedCoefficients = new List<short[]>();
+        // A plain local, not a using: the struct's state changes as the scan goes, and a using variable is read-only.
+        var rows = new JpegBandedRows(sink);
         try
         {
-            var frame = DecodeFrame(encoded.Span, scale, rented, rentedCoefficients);
-            JpegColorConverter.ToRows(frame, sink);
+            var frame = DecodeFrame(encoded.Span, scale, planes, rented, rentedCoefficients, ref rows);
+            if (rows.Began)
+                rows.Finish();
+            else
+                JpegColorConverter.ToRows(frame, sink);
         }
         finally
         {
-            Return(rented, rentedCoefficients);
+            rows.Dispose();
+            Return(planes, rented, rentedCoefficients);
         }
     }
 
@@ -145,7 +158,8 @@ public static class JpegDecoder
         var rentedCoefficients = new List<short[]>();
         try
         {
-            var frame = DecodeFrame(encoded, JpegScale.Full, rented, rentedCoefficients);
+            var whole = new WholePlanes();
+            var frame = DecodeFrame(encoded, JpegScale.Full, ArrayPool<byte>.Shared, rented, rentedCoefficients, ref whole);
             width = frame.OutputWidth;
             height = frame.OutputHeight;
             components = frame.Components.Length;
@@ -155,19 +169,21 @@ public static class JpegDecoder
         }
         finally
         {
-            Return(rented, rentedCoefficients);
+            Return(ArrayPool<byte>.Shared, rented, rentedCoefficients);
         }
     }
 
-    private static void Return(List<byte[]> rented, List<short[]> rentedCoefficients)
+    private static void Return(ArrayPool<byte> planes, List<byte[]> rented, List<short[]> rentedCoefficients)
     {
         foreach (var plane in rented)
-            ArrayPool<byte>.Shared.Return(plane);
+            planes.Return(plane);
         foreach (var coefficients in rentedCoefficients)
             ArrayPool<short>.Shared.Return(coefficients);
     }
 
-    private static JpegFrame DecodeFrame(ReadOnlySpan<byte> data, JpegScale scale, List<byte[]> rented, List<short[]> rentedCoefficients)
+    private static JpegFrame DecodeFrame<TListener>(ReadOnlySpan<byte> data, JpegScale scale, ArrayPool<byte> planes, List<byte[]> rented,
+        List<short[]> rentedCoefficients, ref TListener listener)
+        where TListener : struct, IJpegBandListener
     {
         if (data.Length < 4 || data[0] != 0xFF || data[1] != JpegMarker.Soi)
             throw new ImageDecodeException("The bytes do not start with a JPEG SOI marker.");
@@ -197,7 +213,6 @@ public static class JpegDecoder
                         if (frame is not null)
                             throw new ImageDecodeException("JPEG has more than one frame header.");
                         frame = JpegFrame.Parse(marker, segment, scale);
-                        AllocatePlanes(frame, rented, rentedCoefficients);
                         break;
                     case >= 0xC3 and <= 0xCF and not JpegMarker.Dht:
                         throw new ImageDecodeException($"JPEG frame type 0x{marker:X2} (lossless, hierarchical or arithmetic-coded) is not supported.");
@@ -216,8 +231,21 @@ public static class JpegDecoder
                         if (frame is null)
                             throw new ImageDecodeException("JPEG scan appears before the frame header.");
                         var scan = JpegScan.Parse(segment, frame);
+                        if (rented.Count == 0)
+                        {
+                            // The first scan says whether the planes can be bands: its components are the whole frame's.
+                            frame.Banded = listener.Bands && !frame.Progressive && scan.Components.Length == frame.Components.Length;
+                            AllocatePlanes(frame, planes, rented, rentedCoefficients);
+                            if (frame.Banded)
+                                listener.Begin(frame);
+                        }
+                        else if (frame.Banded)
+                        {
+                            throw new ImageDecodeException("JPEG sequential frame has another scan after one that carried every component.");
+                        }
+
                         var decoder = new JpegScanDecoder(data, position, frame, scan, dcTables, acTables, quantization, restartInterval);
-                        position = decoder.Decode();
+                        position = decoder.Decode(ref listener);
                         break;
                     // APPn, COM, DNL and the rest: skipped. EXIF orientation is a later concern.
                 }
@@ -225,17 +253,21 @@ public static class JpegDecoder
 
             if (frame is null)
                 throw new ImageDecodeException("JPEG has no frame header.");
+            if (rented.Count == 0)
+                AllocatePlanes(frame, planes, rented, rentedCoefficients); // No scan at all: whole planes, never written.
             if (frame.Progressive)
                 TransformProgressive(frame, quantization);
             return frame;
         }
     }
 
-    private static void AllocatePlanes(JpegFrame frame, List<byte[]> rented, List<short[]> rentedCoefficients)
+    private static void AllocatePlanes(JpegFrame frame, ArrayPool<byte> planes, List<byte[]> rented, List<short[]> rentedCoefficients)
     {
         foreach (var c in frame.Components)
         {
-            var plane = ArrayPool<byte>.Shared.Rent(c.PlaneStride * c.PlaneHeight);
+            if (frame.Banded)
+                c.RingRows = JpegFrame.BandRing * (frame.Components.Length == 1 ? 1 : c.VerticalFactor) * c.BlockSize;
+            var plane = planes.Rent(c.PlaneStride * (frame.Banded ? c.RingRows : c.PlaneHeight));
             rented.Add(plane);
             c.Plane = plane;
             if (frame.Progressive)
@@ -279,103 +311,5 @@ public static class JpegDecoder
                 }
             }
         }
-    }
-
-    private static void ReadQuantizationTables(ReadOnlySpan<byte> segment, ushort[][] tables)
-    {
-        var at = 0;
-        while (at < segment.Length)
-        {
-            var precision = segment[at] >> 4;
-            var id = segment[at] & 15;
-            if (id > 3)
-                throw new ImageDecodeException("JPEG quantisation table id is above 3.");
-            at++;
-            var table = new ushort[64];
-            if (precision == 0)
-            {
-                if (segment.Length - at < 64)
-                    throw new ImageDecodeException("JPEG DQT segment is truncated.");
-                for (var i = 0; i < 64; i++)
-                    table[i] = segment[at + i];
-                at += 64;
-            }
-            else
-            {
-                if (segment.Length - at < 128)
-                    throw new ImageDecodeException("JPEG DQT segment is truncated.");
-                for (var i = 0; i < 64; i++)
-                    table[i] = BinaryPrimitives.ReadUInt16BigEndian(segment[(at + i * 2)..]);
-                at += 128;
-            }
-
-            tables[id] = table;
-        }
-    }
-
-    private static void ReadHuffmanTables(ReadOnlySpan<byte> segment, JpegHuffmanTable?[] dc, JpegHuffmanTable?[] ac)
-    {
-        var at = 0;
-        while (at < segment.Length)
-        {
-            var kind = segment[at] >> 4;
-            var id = segment[at] & 15;
-            if (kind > 1 || id > 3)
-                throw new ImageDecodeException("JPEG Huffman table class or id is out of range.");
-            at++;
-            if (segment.Length - at < 16)
-                throw new ImageDecodeException("JPEG DHT segment is truncated.");
-            var counts = segment.Slice(at, 16);
-            var total = 0;
-            foreach (var n in counts)
-                total += n;
-            at += 16;
-            if (segment.Length - at < total)
-                throw new ImageDecodeException("JPEG DHT segment is truncated.");
-            var table = JpegHuffmanTableCache.Get(counts, segment.Slice(at, total));
-            at += total;
-            if (kind == 0)
-                dc[id] = table;
-            else
-                ac[id] = table;
-        }
-    }
-
-    /// <summary>Skips to the next marker from <paramref name="position" /> and returns the position after it.</summary>
-    private static int NextMarker(ReadOnlySpan<byte> data, int position, out byte marker)
-    {
-        while (position < data.Length)
-        {
-            if (data[position] != 0xFF)
-            {
-                position++;
-                continue;
-            }
-
-            while (position < data.Length && data[position] == 0xFF)
-                position++;
-            if (position >= data.Length)
-                break;
-            marker = data[position];
-            if (marker == 0x00)
-            {
-                position++;
-                continue;
-            }
-
-            return position + 1;
-        }
-
-        throw new ImageDecodeException("JPEG ends without an EOI marker.");
-    }
-
-    private static int ReadSegmentLength(ReadOnlySpan<byte> data, int position)
-    {
-        if (data.Length - position < 2)
-            throw new ImageDecodeException("JPEG segment header is truncated.");
-        var length = BinaryPrimitives.ReadUInt16BigEndian(data[position..]);
-        if (length < 2 || data.Length - position < length)
-            throw new ImageDecodeException("JPEG segment length runs past the end of the data.");
-        return length;
     }
 }

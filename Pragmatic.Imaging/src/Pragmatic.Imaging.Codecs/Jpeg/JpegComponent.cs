@@ -58,8 +58,17 @@ internal sealed class JpegComponent
 
     public int PlaneHeight => PaddedBlocksPerColumn * BlockSize;
 
-    /// <summary>Decoded samples, padded to whole blocks, rented from the pool by the decoder.</summary>
+    /// <summary>
+    ///     Rows <see cref="Plane" /> holds when the frame is banded (<see cref="JpegFrame.Banded" />): a ring of
+    ///     <see cref="JpegFrame.BandRing" /> bands, row r of the component at row r modulo this. Zero when the plane is whole.
+    /// </summary>
+    public int RingRows { get; set; }
+
+    /// <summary>Decoded samples, padded to whole blocks, rented from the pool by the decoder: the whole component, or a ring of bands.</summary>
     public byte[] Plane { get; set; } = [];
+
+    /// <summary>Where row <paramref name="row" /> of the component starts in <see cref="Plane" />.</summary>
+    public int RowOffset(int row) => (RingRows == 0 ? row : row % RingRows) * PlaneStride;
 
     /// <summary>Progressive only: 64 coefficients per block, in natural order, not yet dequantised.</summary>
     public short[] Coefficients { get; set; } = [];
