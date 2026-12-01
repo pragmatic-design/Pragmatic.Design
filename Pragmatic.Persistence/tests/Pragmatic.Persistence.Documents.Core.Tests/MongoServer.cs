@@ -39,10 +39,12 @@ public sealed class MongoServer : IAsyncLifetime
 
     public async Task InitializeAsync()
     {
+        _container = Start(new ContainerBuilder("mongo:9"));
+        Unavailable = await TryStartAsync(_container);
+        if (Unavailable is not null)
+            return;
         try
         {
-            _container = Start(new ContainerBuilder("mongo:9"));
-            await _container.StartAsync();
             ConnectionString = $"mongodb://{User}:{Password}@{_container.Hostname}:{_container.GetMappedPublicPort(27017)}/?authSource=admin";
             Client = new MongoClient(ConnectionString);
             Orders = DocumentSeed.Orders(Seed);
@@ -53,8 +55,26 @@ public sealed class MongoServer : IAsyncLifetime
         }
         catch (Exception e) when (e is not OutOfMemoryException)
         {
-            var log = await TailAsync(_container);
-            Unavailable = "MongoDB did not start: " + e.GetType().Name + ": " + e.Message.Split('\n')[0] + " — log: " + log;
+            Unavailable = "MongoDB did not take the seed: " + e.GetType().Name + ": " + e.Message.Split('\n')[0] + " — log: " + await TailAsync(_container);
+        }
+    }
+
+    /// <summary>
+    ///     Starts the container: null when it is ready, otherwise why not, with the container's last log lines. The log is read here and not taken
+    ///     from the exception, because which exception a refused start throws depends on a race: a <c>mongod</c> still running when Testcontainers
+    ///     reads its port bindings fails <see cref="LoggedUnlessExited" />, which carries the log, but one that has already exited leaves no bindings
+    ///     to read, and Testcontainers' own check times out after 15 seconds with only "The operation has timed out" (#1075).
+    /// </summary>
+    public static async Task<string?> TryStartAsync(IContainer container)
+    {
+        try
+        {
+            await container.StartAsync();
+            return null;
+        }
+        catch (Exception e) when (e is not OutOfMemoryException)
+        {
+            return "MongoDB did not start: " + e.GetType().Name + ": " + e.Message.Split('\n')[0] + " — log: " + await TailAsync(container);
         }
     }
 
