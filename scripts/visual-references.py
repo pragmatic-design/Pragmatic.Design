@@ -1319,7 +1319,83 @@ def point_operations():
             'producedBy': f'scripts/visual-references.py operations, {TOOLS}: {how}, rounded half up', 'date': TODAY,
         }
     entries.update(geometry_operations())
+    entries.update(filter_operations())
     write_manifest(OPERATIONS, entries)
+
+
+def filter_operations():
+    """The unsharp mask, a convolution, the median and Sobel's edges, by SciPy's ndimage and scikit-image (edges repeated,
+    mode="nearest"): the references ImageFilters and the sharpen are held to. Each is written here from its definition."""
+    from scipy import ndimage
+    from skimage import filters
+    import scipy
+    import skimage
+    entries = {}
+    rng = np.random.default_rng(986)
+
+    def photo(name):
+        return np.asarray(Image.open(PHOTOGRAPHS / name).convert('RGB')).astype(np.float64)
+
+    def save(name, pixels, origin, how, mode='RGB'):
+        Image.fromarray(np.clip(np.floor(pixels + 0.5), 0, 255).astype(np.uint8), mode).save(OPERATIONS / f'{name}.png')
+        entries[f'{name}.png'] = {
+            'origin': origin, 'licence': f'that of {origin.split(",")[0]}, as References/Photographs/references.json states it',
+            'producedBy': f'scripts/visual-references.py operations, {TOOLS}: {how}', 'date': TODAY,
+        }
+
+    def per_channel(image, function):
+        return np.stack([function(image[..., c]) for c in range(image.shape[2])], axis=-1)
+
+    # The unsharp mask on the image crate's Gaussian: its kernel from sigma (an odd size of at least 3, weights normalised),
+    # edges repeated, horizontal then vertical, rounded half away from zero; then v + amount (v - blur) where |v - blur| > threshold.
+    sigma, amount, threshold = 1.5, 1.5, 2
+    size = int(max(((sigma - 0.8) / 0.3 + 1) * 2 + 1, 3))
+    size += 1 - size % 2
+    weights = np.exp(-0.5 * ((np.arange(size) - size // 2) / sigma) ** 2)
+    weights /= weights.sum()
+    image = photo('chelsea.png')
+    blurred = per_channel(image, lambda c: ndimage.correlate1d(ndimage.correlate1d(c, weights, axis=1, mode='nearest'),
+                                                               weights, axis=0, mode='nearest'))
+    blurred = np.floor(blurred + 0.5)
+    difference = image - blurred
+    sharpened = np.where(np.abs(difference) > threshold, np.clip(image + amount * difference, 0, 255), image)
+    save('unsharp-1.5-1.5-2', sharpened, 'Photographs/chelsea.png, sharpened',
+         f'SciPy {scipy.__version__} ndimage.correlate1d with the image crate\'s Gaussian kernel (sigma {sigma}, {size} taps), '
+         f'mode="nearest", rounded half up; then v + {amount} (v - blur) where |v - blur| > {threshold}, clamped, rounded half up')
+
+    # A convolution kernel five wide and three high, not symmetric either way, so a kernel read transposed or flipped fails;
+    # weights apply to the pixel they sit over (correlation), plus a bias of half the scale.
+    kernel = np.array([[1, 0, 0, 0, -1], [2, 0, 0, 0, -2], [1, 0, 1, 0, -1]], dtype=np.float64) / 4
+    image = photo('coffee.png')
+    convolved = per_channel(image, lambda c: ndimage.correlate(c, kernel, mode='nearest')) + 0.5 * 255
+    save('convolve-5x3', convolved, 'Photographs/coffee.png, convolved',
+         f'SciPy {scipy.__version__} ndimage.correlate(kernel {kernel.tolist()}, mode="nearest") + 127.5 per colour channel, clamped, rounded half up')
+
+    # The median of a 5 x 5 window on a photograph with salt-and-pepper noise in 5% of its pixels.
+    image = photo('astronaut.png')
+    noisy = image.copy()
+    hit = rng.random(noisy.shape[:2]) < 0.05
+    noisy[hit] = np.where(rng.random(hit.sum()) < 0.5, 0, 255)[:, None]
+    Image.fromarray(noisy.astype(np.uint8), 'RGB').save(OPERATIONS / 'median-source.png')
+    entries['median-source.png'] = {
+        'origin': 'Photographs/astronaut.png with 5% of its pixels set to black or white (NumPy, seed 986)',
+        'licence': 'that of Photographs/astronaut.png, as References/Photographs/references.json states it',
+        'producedBy': f'scripts/visual-references.py operations, {TOOLS}', 'date': TODAY,
+    }
+    save('median-5', per_channel(noisy, lambda c: ndimage.median_filter(c, size=5, mode='nearest')),
+         'Photographs/astronaut.png, noisy, median', f'SciPy {scipy.__version__} ndimage.median_filter(size=5, mode="nearest") per channel')
+
+    # Sobel's gradient magnitude on a grey photograph, in scikit-image's scale: sqrt((h^2 + v^2) / 2), each kernel over 4.
+    grey = np.asarray(Image.open(PHOTOGRAPHS / 'rocket.png').convert('L'))
+    Image.fromarray(grey, 'L').save(OPERATIONS / 'sobel-source.png')
+    entries['sobel-source.png'] = {
+        'origin': 'Photographs/rocket.png in grey', 'licence': 'that of Photographs/rocket.png, as References/Photographs/references.json states it',
+        'producedBy': f'scripts/visual-references.py operations, Pillow {PIL.__version__}: convert("L")', 'date': TODAY,
+    }
+    edges = filters.sobel(grey.astype(np.float64) / 255, mode='nearest') * 255
+    save('sobel', edges, 'Photographs/rocket.png, grey, edges',
+         f'scikit-image {skimage.__version__} filters.sobel(mode="nearest") on values over 255, times 255, rounded half up', mode='L')
+    return entries
 
 
 def geometry_operations():

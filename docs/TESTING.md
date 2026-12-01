@@ -411,7 +411,7 @@ artifacts/visual-venv/Scripts/python -I scripts/visual-references.py xmp-written
 artifacts/visual-venv/Scripts/python -I scripts/visual-references.py iptc          # Pragmatic.Imaging.Tests/References/Iptc: ExifTool's IPTC test images, files it writes, and what it reads
 artifacts/visual-venv/Scripts/python -I scripts/visual-references.py iptc-written  # …/Iptc/exiftool-written.json: what ExifTool reads from the IPTC the module writes
 artifacts/visual-venv/Scripts/python -I scripts/visual-references.py webp-written  # …/Exif/webp-written.json: what ExifTool reads from the EXIF and XMP the module writes into WebP
-artifacts/visual-venv/Scripts/python -I scripts/visual-references.py operations    # Pragmatic.Imaging.Tests/References/Operations: tone by NumPy and SciPy, geometry by scikit-image and Pillow
+artifacts/visual-venv/Scripts/python -I scripts/visual-references.py operations    # Pragmatic.Imaging.Tests/References/Operations: tone by NumPy and SciPy, geometry by scikit-image and Pillow, filters by SciPy and scikit-image
 ```
 
 The script writes the files and their manifest entries together. No test runs it: a regenerated reference is a

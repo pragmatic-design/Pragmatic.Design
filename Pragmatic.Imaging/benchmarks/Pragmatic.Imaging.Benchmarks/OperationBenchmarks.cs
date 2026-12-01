@@ -139,6 +139,18 @@ public unsafe class OperationBenchmarks
     [Benchmark, BenchmarkCategory("Trim")]
     public void Trim_Managed() => ImageGeometry.Trim(_image, 3).Dispose();
 
+    [Benchmark, BenchmarkCategory("Unsharp mask sigma 1.5, amount 1.5")]
+    public void UnsharpMask_Managed() => GaussianBlur.Unsharpen(_image, 1.5f, 2, 1.5f).Dispose();
+
+    [Benchmark, BenchmarkCategory("Convolve 3 x 3")]
+    public void Convolve_Managed() => ImageFilters.Convolve(_image, [-1, -1, 0, -1, 1, 1, 0, 1, 1], 3).Dispose();
+
+    [Benchmark, BenchmarkCategory("Median radius 1")]
+    public void Median_Managed() => ImageFilters.Median(_image, 1).Dispose();
+
+    [Benchmark, BenchmarkCategory("Sobel")]
+    public void Sobel_Managed() => ImageFilters.Sobel(_image).Dispose();
+
     private delegate int NativeOperation(byte* rgba, nuint length, nint* output, nuint* outputLength);
 
     private (nint Pointer, nuint Length) Native(NativeOperation operation)
