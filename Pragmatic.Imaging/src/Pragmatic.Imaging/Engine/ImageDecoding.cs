@@ -61,7 +61,12 @@ internal static class ImageDecoding
     ///     compensation it converts with.
     /// </param>
     /// <param name="kept">The profile left with the pixels, when <paramref name="options" /> keep it; null otherwise.</param>
-    public static PixelBuffer Decode(ReadOnlyMemory<byte> data, ImageFormat format, ImagingOptions options, out IccProfile? kept)
+    /// <param name="jpegScale">
+    ///     The DCT reduction a JPEG the managed decoder reads is decoded at, as stored, before its orientation is applied. Every other
+    ///     file is decoded at its own size.
+    /// </param>
+    public static PixelBuffer Decode(ReadOnlyMemory<byte> data, ImageFormat format, ImagingOptions options, out IccProfile? kept,
+        JpegScale jpegScale = JpegScale.Full)
     {
         kept = null;
         var span = data.Span;
@@ -71,7 +76,7 @@ internal static class ImageDecoding
             image = format switch
             {
                 ImageFormat.Png => PngDecoder.Decode(data),
-                ImageFormat.Jpeg when JpegDecoder.CanDecode(span) => JpegDecoder.Decode(data),
+                ImageFormat.Jpeg when JpegDecoder.CanDecode(span) => JpegDecoder.Decode(data, jpegScale),
                 ImageFormat.WebP => WebPDecoder.Decode(span),
                 ImageFormat.Bmp => BmpDecoder.Decode(span),
                 ImageFormat.Gif => GifDecoder.Decode(span),

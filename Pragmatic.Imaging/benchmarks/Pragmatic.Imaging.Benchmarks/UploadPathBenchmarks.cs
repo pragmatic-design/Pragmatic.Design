@@ -57,6 +57,22 @@ public class UploadPathBenchmarks
     [Benchmark, BenchmarkCategory("2 Decode+Thumbnail")]
     public int Thumbnail_Managed() => ManagedPipeline.DecodeThumbnail(_jpeg);
 
+    /// <summary>The module as an application writes it before <c>LoadThumbnail</c>: the whole image decoded, then resized.</summary>
+    [Benchmark, BenchmarkCategory("2 Decode+Thumbnail")]
+    public uint Thumbnail_PipelineLoadThenThumbnail()
+    {
+        using var pipeline = ImagePipeline.Load(_jpeg).Thumbnail(Fixtures.ThumbnailWidth, Fixtures.ThumbnailHeight);
+        return pipeline.Width;
+    }
+
+    /// <summary>The module's shrink-on-load: decoded at the DCT's reduction that covers the box, then resized.</summary>
+    [Benchmark, BenchmarkCategory("2 Decode+Thumbnail")]
+    public uint Thumbnail_PipelineLoadThumbnail()
+    {
+        using var pipeline = ImagePipeline.LoadThumbnail(_jpeg, Fixtures.ThumbnailWidth, Fixtures.ThumbnailHeight);
+        return pipeline.Width;
+    }
+
     [Benchmark(Baseline = true), BenchmarkCategory("3 Decode+Thumbnail+Encode JPEG")]
     public byte[] Pipeline_Native() => NativePipeline.DecodeThumbnailEncodeJpeg(_jpeg);
 

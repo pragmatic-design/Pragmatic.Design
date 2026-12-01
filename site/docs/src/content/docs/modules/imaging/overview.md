@@ -79,6 +79,9 @@ var jpeg = pipeline
     .Encode(ImageFormat.Jpeg, quality: 85);
 ```
 
+When the thumbnail is all you need, `ImagePipeline.LoadThumbnail(imageBytes, 1200, 800)` loads it directly: a JPEG
+is decoded already reduced, so the whole image never exists in memory ([operations](/modules/imaging/operations/)).
+
 > The `quality` parameter of `Encode` applies to **JPEG only**. For WebP and AVIF it is ignored:
 > WebP encodes lossless and AVIF uses the native library default. PNG is written at zlib's fastest
 > level, which on the benchmark's 2 MP round trip is both smaller and faster than the native encoder was.

@@ -183,6 +183,8 @@
   "Pragmatic.Imaging.Benchmarks.UploadPathBenchmarks.Resize_Native": 40,
   "Pragmatic.Imaging.Benchmarks.UploadPathBenchmarks.Thumbnail_Managed": 36488,
   "Pragmatic.Imaging.Benchmarks.UploadPathBenchmarks.Thumbnail_Native": 80,
+  "Pragmatic.Imaging.Benchmarks.UploadPathBenchmarks.Thumbnail_PipelineLoadThenThumbnail": 37684,
+  "Pragmatic.Imaging.Benchmarks.UploadPathBenchmarks.Thumbnail_PipelineLoadThumbnail": 37924,
   "Pragmatic.Imaging.Benchmarks.WebPBenchmarks.DecodeWebPLossless_Managed": 40,
   "Pragmatic.Imaging.Benchmarks.WebPBenchmarks.DecodeWebPLossless_Native": 40,
   "Pragmatic.Imaging.Benchmarks.WebPBenchmarks.DecodeWebPLossy_Managed": 40,

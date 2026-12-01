@@ -38,6 +38,17 @@ pipe.Thumbnail(400, 400, ResizeFilter.CatmullRom);     // faster than Lanczos3
 pipe.Thumbnail(400, 400, allowUpscale: true);          // 200×150 → 400×300
 ```
 
+### `ImagePipeline.LoadThumbnail(data, maxWidth, maxHeight, filter, allowUpscale, options)`
+
+`Load` followed by `Thumbnail`, when the thumbnail is all you need from the file. A JPEG is decoded at the largest reduction its DCT allows (a half, a quarter or an eighth) that still covers the thumbnail, and only the rest is resized, so the whole image never exists in memory. On a 4 MP photograph into 400 × 300 it takes 5.8 ms against 9.7 ms for `Load(...).Thumbnail(...)` (2026-12-01, Ryzen 9 9950X).
+
+```csharp
+using var thumb = ImagePipeline.LoadThumbnail(upload, 400, 300);
+var jpeg = thumb.Encode(ImageFormat.Jpeg, 85);
+```
+
+The size is the one `Thumbnail` gives, exactly, and the limits in `ImagingOptions` apply to the whole image, as `Load` applies them. The pixels are not the full decode's: the DCT's reduction averages blocks where Lanczos weighs neighbours. On the reference photographs the two agree within SSIM 0.99 and 64 levels on any sample, at edges. Other formats are decoded whole and resized, with the same pixels as `Load(...).Thumbnail(...)`. `ImageConverter.Thumbnail` takes this path.
+
 ### `Crop(x, y, width, height)`
 
 Cut a rectangular region. Coordinates are pixels from the top-left corner.

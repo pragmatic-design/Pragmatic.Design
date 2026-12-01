@@ -72,21 +72,25 @@ public sealed partial class ImagePipeline : IDisposable, IAsyncDisposable
     public ImagePipeline Thumbnail(uint maxWidth, uint maxHeight, ResizeFilter filter = ResizeFilter.Lanczos3, bool allowUpscale = false)
     {
         ThrowIfDisposed();
+        var (newW, newH) = ThumbnailSize(Width, Height, maxWidth, maxHeight, allowUpscale);
+        return Resize(newW, newH, filter);
+    }
+
+    /// <summary>The size <see cref="Thumbnail" /> resizes to; <see cref="LoadThumbnail(byte[], uint, uint, ResizeFilter, bool, ImagingOptions?)" /> uses the same.</summary>
+    private static (uint Width, uint Height) ThumbnailSize(uint width, uint height, uint maxWidth, uint maxHeight, bool allowUpscale)
+    {
         if (maxWidth == 0 || maxHeight == 0)
             throw new ArgumentException("Thumbnail dimensions must be greater than zero.");
 
-        var ratioW = (double)maxWidth / Width;
-        var ratioH = (double)maxHeight / Height;
+        var ratioW = (double)maxWidth / width;
+        var ratioH = (double)maxHeight / height;
         var ratio = Math.Min(ratioW, ratioH);
 
         // Clamp to no-upscale: "thumbnail" means a smaller (or same-size) preview, never larger.
         if (!allowUpscale)
             ratio = Math.Min(ratio, 1.0);
 
-        var newW = (uint)Math.Max(1, Math.Round(Width * ratio));
-        var newH = (uint)Math.Max(1, Math.Round(Height * ratio));
-
-        return Resize(newW, newH, filter);
+        return ((uint)Math.Max(1, Math.Round(width * ratio)), (uint)Math.Max(1, Math.Round(height * ratio)));
     }
 
     /// <summary>Crop a region from the image.</summary>
