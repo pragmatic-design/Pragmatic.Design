@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using Pragmatic.Imaging.Codecs.Transforms;
 
 namespace Pragmatic.Imaging.Codecs.Color;
 
@@ -64,6 +65,46 @@ public static class SrgbConversion
             new Shift((float)offset[0], (float)offset[1], (float)offset[2]));
     }
 
+    /// <summary>
+    ///     Whether <see cref="TryConvertRgba8Rows" /> converts this profile: one <see cref="Convert" /> takes through its matrix/TRC model,
+    ///     not through a grey curve or a table.
+    /// </summary>
+    internal static bool ConvertsRgba8Rows(IccProfile profile, IccRenderingIntent intent) =>
+        profile.GrayTrc is null && profile.Table(intent) is null && profile.MatrixShaper is not null;
+
+    /// <summary>
+    ///     The conversion <see cref="Convert" /> makes of 8-bit RGBA through a matrix/TRC profile, prepared once and applied to rows as
+    ///     they pass on their way to <paramref name="next" />: the same tables and the same sRGB test, so the same bytes. Returns false for
+    ///     a grey or a table profile, or one with neither model, which convert the whole image; true with <paramref name="sink" /> being
+    ///     <paramref name="next" /> itself when the profile is sRGB to 8 bits.
+    /// </summary>
+    internal static bool TryConvertRgba8Rows(IccProfile profile, IccRenderingIntent intent, bool blackPointCompensation, IRowSink next,
+        out IRowSink sink)
+    {
+        sink = next;
+        if (!ConvertsRgba8Rows(profile, intent) || profile.MatrixShaper is not { } shaper)
+            return false;
+
+        IccCurve[] curves = [shaper.Red, shaper.Green, shaper.Blue];
+        var input = InputTables(curves, 256);
+        var output = Output8.Value;
+        var adjustment = IccIntentAdjustment.For(profile, intent, blackPointCompensation);
+        if (adjustment.IsIdentity)
+        {
+            var m = Single(Matrix3.Multiply(SrgbSpace.FromXyz, ToDouble(shaper.ToXyz())));
+            if (!IsIdentity(input, m, default(NoShift), output))
+                sink = new SrgbMatrixRowSink<NoShift>(input, m, default, output, next);
+            return true;
+        }
+
+        var (toSrgb, offset) = adjustment.ThenToSrgb();
+        var shifted = Single(Matrix3.Multiply(toSrgb, ToDouble(shaper.ToXyz())));
+        var shift = new Shift((float)offset[0], (float)offset[1], (float)offset[2]);
+        if (!IsIdentity(input, shifted, shift, output))
+            sink = new SrgbMatrixRowSink<Shift>(input, shifted, shift, output, next);
+        return true;
+    }
+
     private static bool ConvertMatrix<TShift>(PixelBuffer image, float[] m, IccCurve[] curves, TShift shift)
         where TShift : struct, IPcsShift
     {
@@ -123,7 +164,7 @@ public static class SrgbConversion
 
     private static int Index(float linear) => (int)(Math.Clamp(linear, 0f, 1f) * (OutputSteps - 1) + 0.5f);
 
-    private static void Convert8<TShift>(Span<byte> row, int channels, float[][] input, float[] m, TShift shift, byte[] output)
+    internal static void Convert8<TShift>(Span<byte> row, int channels, float[][] input, float[] m, TShift shift, byte[] output)
         where TShift : struct, IPcsShift
     {
         var (red, green, blue) = (input[0], input[1], input[2]);

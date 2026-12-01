@@ -13,8 +13,8 @@ internal sealed class JpegFrame
         Components = components;
         Scale = scale;
         var denominator = (int)scale;
-        OutputWidth = (width + denominator - 1) / denominator;
-        OutputHeight = (height + denominator - 1) / denominator;
+        OutputWidth = Scaled(width, scale);
+        OutputHeight = Scaled(height, scale);
         MaxHorizontalFactor = components.Max(c => c.HorizontalFactor);
         MaxVerticalFactor = components.Max(c => c.VerticalFactor);
         McuWidth = 8 * MaxHorizontalFactor;
@@ -63,6 +63,9 @@ internal sealed class JpegFrame
     public int McusPerLine { get; }
 
     public int McusPerColumn { get; }
+
+    /// <summary>A side of the image at the decode scale: rounded up, so a partial block still makes a sample.</summary>
+    public static int Scaled(int length, JpegScale scale) => (length + (int)scale - 1) / (int)scale;
 
     public static JpegFrame Parse(byte marker, ReadOnlySpan<byte> segment, JpegScale scale = JpegScale.Full)
     {

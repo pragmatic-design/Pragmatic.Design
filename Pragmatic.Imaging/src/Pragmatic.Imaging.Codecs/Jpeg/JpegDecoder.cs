@@ -1,5 +1,6 @@
 using System.Buffers;
 using System.Buffers.Binary;
+using Pragmatic.Imaging.Codecs.Transforms;
 
 namespace Pragmatic.Imaging.Codecs.Jpeg;
 
@@ -100,6 +101,36 @@ public static class JpegDecoder
         {
             Return(rented, rentedCoefficients);
         }
+    }
+
+    /// <summary>
+    ///     Decodes the image, at its own size or at a fraction of it, and hands its RGBA rows to <paramref name="sink" /> top to bottom
+    ///     instead of keeping them: the bytes <see cref="Decode" /> would put in its buffer, without the buffer. The component planes are
+    ///     still whole (#988).
+    /// </summary>
+    internal static void DecodeRows(ReadOnlyMemory<byte> encoded, JpegScale scale, IRowSink sink)
+    {
+        if (scale is not (JpegScale.Full or JpegScale.Half or JpegScale.Quarter or JpegScale.Eighth))
+            throw new ArgumentOutOfRangeException(nameof(scale), scale, "The scale is 1, 1/2, 1/4 or 1/8.");
+
+        var rented = new List<byte[]>();
+        var rentedCoefficients = new List<short[]>();
+        try
+        {
+            var frame = DecodeFrame(encoded.Span, scale, rented, rentedCoefficients);
+            JpegColorConverter.ToRows(frame, sink);
+        }
+        finally
+        {
+            Return(rented, rentedCoefficients);
+        }
+    }
+
+    /// <summary>The size <see cref="Decode" /> gives at <paramref name="scale" />, from the frame header.</summary>
+    internal static (int Width, int Height) DecodedSize(ReadOnlySpan<byte> encoded, JpegScale scale)
+    {
+        var (width, height) = Identify(encoded);
+        return (JpegFrame.Scaled(width, scale), JpegFrame.Scaled(height, scale));
     }
 
     /// <summary>

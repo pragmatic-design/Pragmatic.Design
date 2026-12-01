@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Text;
 using Pragmatic.Imaging.Codecs;
+using Pragmatic.Imaging.Codecs.Color;
 using Pragmatic.Imaging.Codecs.Jpeg;
 using Pragmatic.Imaging.Codecs.Metadata;
 using Pragmatic.Imaging.Codecs.Png;
@@ -51,6 +52,23 @@ public sealed class ALoadedThumbnailIsTheThumbnailOfTheLoadTests
                 scale.Should().NotBe(JpegScale.Full, $"{name} into {maxWidth} x {maxHeight} takes a reduction");
             Pixels(loaded).Should().Equal(expected.Pixels.ToArray());
         }
+    }
+
+    [Fact]
+    public void A_profile_converted_row_by_row_gives_the_whole_images_bytes()
+    {
+        // rocket's JPEG carries the PNG's profile, which is not sRGB: the thumbnail converts it a row at a time on the way to the resize.
+        var jpeg = SkiaJpeg("rocket.png");
+        var profile = EmbeddedProfiles.FromJpeg(jpeg);
+        Assert.NotNull(profile);
+
+        using var loaded = ImagePipeline.LoadThumbnail(jpeg, 120, 120);
+
+        var (sourceWidth, sourceHeight) = JpegDecoder.Identify(jpeg);
+        using var reduced = JpegDecoder.Decode(jpeg, JpegDecoder.ScaleToCover(sourceWidth, sourceHeight, (int)loaded.Width, (int)loaded.Height));
+        SrgbConversion.Convert(reduced, profile!).Should().BeTrue();
+        using var expected = Resampler.Resize(reduced, (int)loaded.Width, (int)loaded.Height);
+        Pixels(loaded).Should().Equal(expected.Pixels.ToArray());
     }
 
     [Theory]

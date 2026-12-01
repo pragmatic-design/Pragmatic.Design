@@ -1,4 +1,5 @@
 using System.Buffers;
+using Pragmatic.Imaging.Codecs.Transforms;
 
 namespace Pragmatic.Imaging.Codecs.Jpeg;
 
@@ -12,38 +13,89 @@ internal static class JpegColorConverter
 {
     public static void ToRgba(JpegFrame frame, PixelBuffer output)
     {
-        if (frame.Components.Length == 1)
-        {
-            GrayToRgba(frame, output);
-            return;
-        }
-
-        var y = frame.Components[0];
-        var cb = frame.Components[1];
-        var cr = frame.Components[2];
-        if (y.HorizontalFactor != frame.MaxHorizontalFactor || y.VerticalFactor != frame.MaxVerticalFactor)
-            throw new ImageDecodeException("JPEG luma is subsampled, which is not supported.");
-
-        var width = frame.OutputWidth;
-        var pool = ArrayPool<byte>.Shared;
-        var cbRow = pool.Rent(width);
-        var crRow = pool.Rent(width);
-        var blend = pool.Rent(Math.Max(cb.ScaledWidth, cr.ScaledWidth));
+        var converter = new RowConverter(frame);
         try
         {
             for (var row = 0; row < frame.OutputHeight; row++)
+                converter.Convert(row, output.Row(row));
+        }
+        finally
+        {
+            converter.Dispose();
+        }
+    }
+
+    /// <summary>The same rows as <see cref="ToRgba" />, handed one at a time to <paramref name="sink" /> instead of kept.</summary>
+    public static void ToRows(JpegFrame frame, IRowSink sink)
+    {
+        var converter = new RowConverter(frame);
+        var rgba = ArrayPool<byte>.Shared.Rent(frame.OutputWidth * 4);
+        try
+        {
+            var row = rgba.AsSpan(0, frame.OutputWidth * 4);
+            for (var y = 0; y < frame.OutputHeight; y++)
             {
-                UpsampledRow(cb, frame, row, cbRow.AsSpan(0, width), blend);
-                UpsampledRow(cr, frame, row, crRow.AsSpan(0, width), blend);
-                var luma = y.Plane.AsSpan(row * y.PlaneStride, width);
-                YCbCrToRgba(luma, cbRow, crRow, output.Row(row));
+                converter.Convert(y, row);
+                sink.Accept(row);
             }
         }
         finally
         {
-            pool.Return(cbRow);
-            pool.Return(crRow);
-            pool.Return(blend);
+            ArrayPool<byte>.Shared.Return(rgba);
+            converter.Dispose();
+        }
+    }
+
+    /// <summary>One output row of RGBA at a time, from the frame's planes, with the scratch a row needs rented once.</summary>
+    private readonly struct RowConverter : IDisposable
+    {
+        private readonly JpegFrame _frame;
+        private readonly byte[] _cbRow;
+        private readonly byte[] _crRow;
+        private readonly byte[] _blend;
+
+        public RowConverter(JpegFrame frame)
+        {
+            _frame = frame;
+            if (frame.Components.Length == 1)
+            {
+                _cbRow = _crRow = _blend = [];
+                return;
+            }
+
+            var y = frame.Components[0];
+            if (y.HorizontalFactor != frame.MaxHorizontalFactor || y.VerticalFactor != frame.MaxVerticalFactor)
+                throw new ImageDecodeException("JPEG luma is subsampled, which is not supported.");
+            var pool = ArrayPool<byte>.Shared;
+            _cbRow = pool.Rent(frame.OutputWidth);
+            _crRow = pool.Rent(frame.OutputWidth);
+            _blend = pool.Rent(Math.Max(frame.Components[1].ScaledWidth, frame.Components[2].ScaledWidth));
+        }
+
+        public void Convert(int row, Span<byte> rgba)
+        {
+            var width = _frame.OutputWidth;
+            var y = _frame.Components[0];
+            var luma = y.Plane.AsSpan(row * y.PlaneStride, width);
+            if (_frame.Components.Length == 1)
+            {
+                GrayToRgba(luma, rgba);
+                return;
+            }
+
+            UpsampledRow(_frame.Components[1], _frame, row, _cbRow.AsSpan(0, width), _blend);
+            UpsampledRow(_frame.Components[2], _frame, row, _crRow.AsSpan(0, width), _blend);
+            YCbCrToRgba(luma, _cbRow, _crRow, rgba);
+        }
+
+        public void Dispose()
+        {
+            if (_frame.Components.Length == 1)
+                return;
+            var pool = ArrayPool<byte>.Shared;
+            pool.Return(_cbRow);
+            pool.Return(_crRow);
+            pool.Return(_blend);
         }
     }
 
@@ -92,22 +144,15 @@ internal static class JpegColorConverter
         }
     }
 
-    private static void GrayToRgba(JpegFrame frame, PixelBuffer output)
+    private static void GrayToRgba(ReadOnlySpan<byte> luma, Span<byte> rgba)
     {
-        var c = frame.Components[0];
-        var width = frame.OutputWidth;
-        for (var row = 0; row < frame.OutputHeight; row++)
+        for (int x = 0, o = 0; x < luma.Length; x++, o += 4)
         {
-            var luma = c.Plane.AsSpan(row * c.PlaneStride, width);
-            var rgba = output.Row(row);
-            for (int x = 0, o = 0; x < width; x++, o += 4)
-            {
-                var v = luma[x];
-                rgba[o] = v;
-                rgba[o + 1] = v;
-                rgba[o + 2] = v;
-                rgba[o + 3] = 255;
-            }
+            var v = luma[x];
+            rgba[o] = v;
+            rgba[o + 1] = v;
+            rgba[o + 2] = v;
+            rgba[o + 3] = 255;
         }
     }
 
