@@ -414,6 +414,7 @@ artifacts/visual-venv/Scripts/python -I scripts/visual-references.py webp-writte
 artifacts/visual-venv/Scripts/python -I scripts/visual-references.py operations    # Pragmatic.Imaging.Tests/References/Operations: tone by NumPy and SciPy, geometry by scikit-image and Pillow, filters by SciPy and scikit-image
 artifacts/visual-venv/Scripts/python -I scripts/visual-references.py analysis      # Pragmatic.Imaging.Tests/References/Analysis: histograms by NumPy, hashes by ImageHash (pip install ImageHash)
 artifacts/visual-venv/Scripts/python -I scripts/visual-references.py placeholders  # Pragmatic.Imaging.Tests/References/Placeholders: BlurHash and ThumbHash by their reference implementations (Node on the path; pip install blurhash)
+artifacts/visual-venv/Scripts/python -I scripts/visual-references.py smartcrop     # Pragmatic.Imaging.Tests/References/SmartCrop: libvips's smartcrop (pip install "pyvips[binary]")
 ```
 
 The script writes the files and their manifest entries together. No test runs it: a regenerated reference is a

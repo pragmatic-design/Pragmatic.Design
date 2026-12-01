@@ -15,7 +15,8 @@ Image processing for .NET: a managed engine for PNG, JPEG, WebP, BMP, GIF, TIFF 
 - Colour: saturate, hue rotate, sepia, invert and tint, the CSS Filter Effects matrices, checked against Skia's
 - Tone: gamma, levels, curves (monotone, as SciPy's PCHIP) and threshold, checked against NumPy and SciPy
 - Geometry: rotation by any angle, affine and perspective transforms (bilinear, premultiplied, checked against
-  scikit-image's `warp`), padding and trimming a uniform border (checked against Pillow)
+  scikit-image's `warp`), padding and trimming a uniform border (checked against Pillow), and smart crop by attention or
+  entropy to a size or an aspect ratio (checked against libvips)
 - Analysis: histograms (checked against NumPy), dominant colours, and perceptual and difference hashes with a distance,
   as the ImageHash package computes them, for finding near-duplicate uploads; BlurHash and ThumbHash placeholders, encoded
   and decoded as their reference implementations do

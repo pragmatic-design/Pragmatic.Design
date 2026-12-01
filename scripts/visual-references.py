@@ -19,6 +19,7 @@ recorded for them.
     python -I scripts/visual-references.py operations    # tone and geometry applied to the photographs by NumPy, SciPy, scikit-image and Pillow
     python -I scripts/visual-references.py analysis      # the photographs' histograms by NumPy and their hashes by ImageHash
     python -I scripts/visual-references.py placeholders  # BlurHash and ThumbHash by their reference implementations (needs Node)
+    python -I scripts/visual-references.py smartcrop     # where libvips's smartcrop puts each crop, by entropy and by attention
 
 Needs scikit-image, Pillow and NumPy (pip install scikit-image pillow, in a virtual environment: docs/TESTING.md,
 "Images and PDF pages, compared visually"); `metrics` also downloads the CIEDE2000 test data from scikit-image's
@@ -58,6 +59,7 @@ XMP = ROOT / 'Pragmatic.Imaging' / 'tests' / 'Pragmatic.Imaging.Tests' / 'Refere
 IPTC = ROOT / 'Pragmatic.Imaging' / 'tests' / 'Pragmatic.Imaging.Tests' / 'References' / 'Iptc'
 ANALYSIS = ROOT / 'Pragmatic.Imaging' / 'tests' / 'Pragmatic.Imaging.Tests' / 'References' / 'Analysis'
 PLACEHOLDERS = ROOT / 'Pragmatic.Imaging' / 'tests' / 'Pragmatic.Imaging.Tests' / 'References' / 'Placeholders'
+SMARTCROP = ROOT / 'Pragmatic.Imaging' / 'tests' / 'Pragmatic.Imaging.Tests' / 'References' / 'SmartCrop'
 TODAY = datetime.date.today().isoformat()
 TOOLS = f'scikit-image {skimage.__version__}, Pillow {PIL.__version__}, NumPy {np.__version__}'
 SKIMAGE_DATA = Path(data.__file__).parent
@@ -2059,10 +2061,74 @@ def placeholders():
     write_manifest(PLACEHOLDERS, entries)
 
 
+# The crop sizes asked of each photograph: a square, a wide strip and a tall one, each smaller than every photograph.
+SMARTCROP_SIZES = [[200, 200], [280, 120], [120, 280]]
+
+
+def attention_map(image, width, height):
+    """libvips's attention score on the 32-pixel copy, blurred, rebuilt from the operations smartcrop.c (8.18) chains in
+    vips_smartcrop_attention, and the cell of its maximum. smartcrop does not return the map; the caller checks that this
+    one's maximum is the point smartcrop reports, so the rebuild is libvips's."""
+    import math
+    import pyvips
+    hscale, vscale = 32.0 / image.width, 32.0 / image.height
+    sigma = max(math.sqrt((width * hscale) ** 2 + (height * vscale) ** 2) / 10, 1.0)
+    xyz = image.resize(hscale, vscale=vscale).colourspace('xyz')[0:3]
+    luminance = xyz[1]
+    laplacian = pyvips.Image.new_from_array([[0, -1, 0], [-1, 4, -1], [0, -1, 0]])
+    edges = (luminance.conv(laplacian, precision='integer') * 5).abs()
+    magnitude = (xyz[0] ** 2 + xyz[1] ** 2 + xyz[2] ** 2) ** 0.5
+    skin = ((((xyz / magnitude) - [0.78, 0.57, 0.44]) ** 2).bandmean() * 3) ** 0.5 * -100 + 100
+    bright = luminance > 5.0
+    score = (edges + bright.ifthenelse(skin, 0) + bright.ifthenelse(xyz.colourspace('lab')[1], 0)).gaussblur(sigma)
+    values = np.ndarray(buffer=score.cast('float').write_to_memory(), dtype=np.float32, shape=(score.height, score.width))
+    _, best = score.max(x=True, y=True)
+    return values, (best['x'], best['y']), (hscale, vscale)
+
+
+def smartcrop():
+    """Where libvips's smartcrop puts a crop of each size on each photograph, by entropy and by attention, the attention
+    centre it found, and its blurred attention map: the references the managed smart crop is held to. libvips 8.18 is the
+    reference both strategies come from (attention adapted, in libvips's words, from sharp and smartcrop.js)."""
+    import pyvips
+    from importlib.metadata import version as installed_version
+    SMARTCROP.mkdir(parents=True, exist_ok=True)
+    results = {}
+    for photo in sorted(p.name for p in PHOTOGRAPHS.glob('*.png')):
+        image = pyvips.Image.new_from_file(str(PHOTOGRAPHS / photo), access='sequential').copy_memory()
+        entry = {'width': image.width, 'height': image.height, 'bands': image.bands, 'crops': []}
+        for width, height in SMARTCROP_SIZES:
+            entropy = image.smartcrop(width, height, interesting='entropy')
+            attention, outputs = image.smartcrop(width, height, interesting='attention', attention_x=True, attention_y=True)
+            values, (cell_x, cell_y), (hscale, vscale) = attention_map(image, width, height)
+            if (int(cell_x / hscale), int(cell_y / vscale)) != (outputs['attention_x'], outputs['attention_y']):
+                sys.exit(f'{photo} {width}x{height}: the rebuilt attention map does not peak where smartcrop says')
+            entry['crops'].append({
+                'width': width, 'height': height,
+                # A crop's offset is where the input's origin lies in it: the crop's left and top, negated.
+                'entropy': {'left': -entropy.xoffset, 'top': -entropy.yoffset},
+                'attention': {'left': -attention.xoffset, 'top': -attention.yoffset,
+                              'x': outputs['attention_x'], 'y': outputs['attention_y'],
+                              'map': [round(float(v), 3) for v in values.ravel()]},
+            })
+        results[photo] = entry
+    (SMARTCROP / 'smartcrop.json').write_text(json.dumps(results, indent=1) + '\n', encoding='utf-8')
+    write_manifest(SMARTCROP, {'smartcrop.json': {
+        'origin': 'Photographs/*.png',
+        'licence': 'that of each photograph, as References/Photographs/references.json states it',
+        'producedBy': f'scripts/visual-references.py smartcrop, pyvips {installed_version("pyvips")} on libvips '
+                      f'{pyvips.version(0)}.{pyvips.version(1)}.{pyvips.version(2)}: Image.smartcrop(width, height, '
+                      f'interesting="entropy" and "attention"), the crop\'s left and top (its xoffset and yoffset, negated), and '
+                      f'attention_x/attention_y; "map" is the blurred 32 x 32 attention score, rebuilt from smartcrop.c\'s '
+                      f'operations and checked to peak at smartcrop\'s own point',
+        'date': TODAY,
+    }})
+
+
 COMMANDS = {'photographs': photographs, 'metrics': metric_fixtures, 'webp': webp_files, 'bmp': bmp_files, 'gif': gif_files,
             'ccitt': ccitt_files, 'icc': icc_files, 'exif': exif_files, 'exif-written': exif_written, 'xmp': xmp_files,
             'xmp-written': xmp_written, 'iptc': iptc_files, 'iptc-written': iptc_written, 'webp-written': webp_written,
-            'operations': point_operations, 'analysis': analysis, 'placeholders': placeholders,
+            'operations': point_operations, 'analysis': analysis, 'placeholders': placeholders, 'smartcrop': smartcrop,
             'tiff': tiff_files}
 
 if __name__ == '__main__':
