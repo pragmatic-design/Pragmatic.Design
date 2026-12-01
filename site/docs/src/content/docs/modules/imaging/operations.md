@@ -120,6 +120,24 @@ Each channel, alpha included, replaced by the median of the square of `radius` (
 
 Edge detection: the gradient magnitude of the luma, written in grey, alpha kept. The scale is scikit-image's (each kernel over four, magnitude `√((h² + v²) / 2)`), so a hard black-to-white edge reads about 70% of white.
 
+### `Brightness(value)`
+
+Add a constant to red, green and blue. Range `-255` to `+255`; each channel is clamped to 0–255, and alpha is unchanged.
+
+```csharp
+pipe.Brightness(20);       // brighten
+pipe.Brightness(-30);      // darken
+```
+
+### `Contrast(value)`
+
+Contrast adjustment: each channel's distance from mid-grey is scaled by `((100 + value) / 100)²`. `0` is identity; positive values increase contrast, negative flatten. Typical range `-100` to `+100`. Alpha is scaled too, as the native library did.
+
+```csharp
+pipe.Contrast(20f);        // more contrast
+pipe.Contrast(-15f);       // flatter
+```
+
 ---
 
 ## Colour and tone
@@ -153,23 +171,36 @@ Each works in place on the colour channels and keeps alpha.
 The transforms sample premultiplied, so a transparent background does not darken the edge it meets. `Rgba` names a
 colour: `Rgba.Transparent`, `Rgba.White`, `Rgba.Black`, or `new Rgba(r, g, b, a)`.
 
-### `Brightness(value)`
+---
 
-Add a constant to red, green and blue. Range `-255` to `+255`; each channel is clamped to 0–255, and alpha is unchanged.
+## Composition
+
+Each takes another pipeline, whose current image it reads and leaves unchanged.
+
+| Operation | What it does |
+|---|---|
+| `Composite(overlay, x, y, opacity, mode)` | draws the overlay with its top-left corner at (x, y), which may lie outside; what falls off is dropped |
+| `Mask(mask)` | multiplies each pixel's alpha by the mask's Rec. 709 luma times its alpha; the two must be the same size |
+| `Watermark(mark, position, margin, opacity)` | draws the mark anchored `margin` pixels in from a corner, a side or the centre, or tiled |
 
 ```csharp
-pipe.Brightness(20);       // brighten
-pipe.Brightness(-30);      // darken
+using var logo = ImagePipeline.Load(logoBytes);
+using var shadow = ImagePipeline.Load(shadowBytes);
+
+pipe.Composite(shadow, x: 40, y: 40, opacity: 0.6f, mode: BlendMode.Multiply)
+    .Watermark(logo, WatermarkPosition.BottomRight, margin: 16, opacity: 0.5f);
 ```
 
-### `Contrast(value)`
+`BlendMode` is one of `Normal`, `Multiply`, `Screen`, `Overlay`, `Darken` and `Lighten`: the separable modes of the W3C
+Compositing and Blending specification, then source-over. The overlay's alpha times `opacity` says how much of the
+blend shows. The result is checked against Skia: within two 8-bit steps over an opaque image, three over a translucent
+one, half a step on average.
 
-Contrast adjustment: each channel's distance from mid-grey is scaled by `((100 + value) / 100)²`. `0` is identity; positive values increase contrast, negative flatten. Typical range `-100` to `+100`. Alpha is scaled too, as the native library did.
+`WatermarkPosition` names a corner, a side, `Center`, or `Tiled`. `Tiled` repeats the mark from the top-left corner, with
+the margin before the first copy and between each. A mark is drawn in normal mode.
 
-```csharp
-pipe.Contrast(20f);        // more contrast
-pipe.Contrast(-15f);       // flatter
-```
+The pixels are taken as they are: an overlay loaded with a different colour profile from the image is not converted.
+`Mask` needs an image with alpha.
 
 ---
 
@@ -301,7 +332,7 @@ byte[][] custom = await ImageBatch.ProcessAsync(images, data =>
 
 ## What's not supported
 
-- Text overlay / drawing
+- Text overlay and drawing (an image watermark is supported; text waits for a rasterizer)
 - Colour-space conversion (sRGB assumed throughout)
 - Animation frames (GIF / APNG / animated WebP: first frame only)
 - EXIF-preserving operations (an encode writes no EXIF; the orientation is applied to the pixels on load, so nothing is lost by it)

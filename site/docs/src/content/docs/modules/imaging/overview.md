@@ -20,6 +20,8 @@ Image processing for .NET: a managed engine for PNG, JPEG, WebP, BMP, GIF, TIFF 
 - Tone: gamma, levels, curves (monotone, as SciPy's PCHIP) and threshold, checked against NumPy and SciPy
 - Geometry: rotation by any angle, affine and perspective transforms (bilinear, premultiplied, checked against
   scikit-image's `warp`), padding and trimming a uniform border (checked against Pillow)
+- Composition: one image over another with an opacity and a blend mode (normal, multiply, screen, overlay, darken,
+  lighten), a luma mask, and an image watermark anchored or tiled, checked against Skia's
 - QR code generation
 - EXIF orientation applied on load: a portrait phone photo comes out upright
 - Metadata stripping without re-encoding for JPEG and PNG, to a declared set (orientation, copyright, colour profile)
