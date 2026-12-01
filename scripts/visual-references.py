@@ -8,6 +8,7 @@ recorded for them.
     python -I scripts/visual-references.py gif           # GIF files Pillow wrote, for the managed GIF decoder
     python -I scripts/visual-references.py tiff          # libtiff's test images and TIFF files made here, for the managed TIFF decoder
     python -I scripts/visual-references.py ccitt         # fax streams libtiff coded, for the core's CCITT decoder
+    python -I scripts/visual-references.py jpeg          # JPEG files libjpeg-turbo wrote, one of each kind the managed decoder reads
     python -I scripts/visual-references.py icc           # ICC profiles, and charts LittleCMS converted, for the colour engine
     python -I scripts/visual-references.py exif          # ExifTool's test images, and what ExifTool reads from them
     python -I scripts/visual-references.py exif-written  # what ExifTool reads from the EXIF Pragmatic.Imaging writes
@@ -53,6 +54,7 @@ BMP = ROOT / 'Pragmatic.Imaging' / 'tests' / 'Pragmatic.Imaging.Tests' / 'Refere
 GIF = ROOT / 'Pragmatic.Imaging' / 'tests' / 'Pragmatic.Imaging.Tests' / 'References' / 'Gif'
 TIFF = ROOT / 'Pragmatic.Imaging' / 'tests' / 'Pragmatic.Imaging.Tests' / 'References' / 'Tiff'
 CCITT = ROOT / 'Pragmatic.Imaging' / 'tests' / 'Pragmatic.Imaging.Codecs.Tests' / 'References' / 'Ccitt'
+JPEG = ROOT / 'Pragmatic.Imaging' / 'tests' / 'Pragmatic.Imaging.Codecs.Tests' / 'References' / 'Jpeg'
 ICC = ROOT / 'Pragmatic.Imaging' / 'tests' / 'Pragmatic.Imaging.Tests' / 'References' / 'Icc'
 EXIF = ROOT / 'Pragmatic.Imaging' / 'tests' / 'Pragmatic.Imaging.Tests' / 'References' / 'Exif'
 XMP = ROOT / 'Pragmatic.Imaging' / 'tests' / 'Pragmatic.Imaging.Tests' / 'References' / 'Xmp'
@@ -2125,11 +2127,46 @@ def smartcrop():
     }})
 
 
+def jpeg_files():
+    """JPEG files libjpeg-turbo wrote through Pillow, one of each kind the managed decoder reads: the three chroma
+    subsamplings, restart intervals, progressive, and greyscale. The decoder is held to itself on them, banded against whole
+    planes, so what matters is the variety of their structure; their sides are not multiples of a block, so the last MCU row
+    and column are partial."""
+    JPEG.mkdir(parents=True, exist_ok=True)
+    for old in JPEG.glob('*.jpg'):
+        old.unlink()
+    entries = {}
+    tools = f'Pillow {PIL.__version__} on libjpeg-turbo {features.version("libjpeg_turbo")}, NumPy {np.__version__}'
+    crop = Image.fromarray(data.chelsea()[40:191, 100:303])
+    how = 'a 203 x 151 crop of skimage.data.chelsea'
+
+    def save(file, image, what, **options):
+        image.save(JPEG / file, 'JPEG', **options)
+        settings = ', '.join(f'{key}={value!r}' for key, value in sorted(options.items()))
+        entries[file] = {
+            'origin': f'scikit-image {skimage.__version__}, skimage.data.chelsea',
+            'licence': SOURCES['chelsea'][2],
+            'producedBy': f'scripts/visual-references.py jpeg, {tools}: {what}, saved with {settings}',
+            'date': TODAY,
+        }
+
+    save('chelsea-444.jpg', crop, how, quality=90, subsampling='4:4:4')
+    save('chelsea-422.jpg', crop, how, quality=90, subsampling='4:2:2')
+    save('chelsea-420.jpg', crop, how, quality=90, subsampling='4:2:0')
+    save('chelsea-420-restart.jpg', crop, how, quality=90, subsampling='4:2:0', restart_marker_blocks=5)
+    save('chelsea-422-restart-rows.jpg', crop, how, quality=90, subsampling='4:2:2', restart_marker_rows=1)
+    save('chelsea-420-progressive.jpg', crop, how, quality=90, subsampling='4:2:0', progressive=True)
+    grey = crop.convert('L')
+    save('chelsea-grey.jpg', grey, how + ', in Pillow\'s luma (mode L)', quality=90)
+    save('chelsea-grey-restart.jpg', grey, how + ', in Pillow\'s luma (mode L)', quality=90, restart_marker_blocks=7)
+    write_manifest(JPEG, entries)
+
+
 COMMANDS = {'photographs': photographs, 'metrics': metric_fixtures, 'webp': webp_files, 'bmp': bmp_files, 'gif': gif_files,
             'ccitt': ccitt_files, 'icc': icc_files, 'exif': exif_files, 'exif-written': exif_written, 'xmp': xmp_files,
             'xmp-written': xmp_written, 'iptc': iptc_files, 'iptc-written': iptc_written, 'webp-written': webp_written,
             'operations': point_operations, 'analysis': analysis, 'placeholders': placeholders, 'smartcrop': smartcrop,
-            'tiff': tiff_files}
+            'tiff': tiff_files, 'jpeg': jpeg_files}
 
 if __name__ == '__main__':
     if len(sys.argv) != 2 or sys.argv[1] not in COMMANDS:

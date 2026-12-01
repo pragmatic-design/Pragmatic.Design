@@ -15,8 +15,8 @@ namespace Pragmatic.Imaging.Tests;
 ///         back inside the call still shows. Out of the parallel run, so no other test's image lands between two readings.
 ///     </para>
 ///     <para>
-///         What this does not count: the decoder's component planes and the stages' rows, rented from the managed array pool. The planes are
-///         still whole, 1.5 bytes a pixel at 4:2:0; decoding into a band of them is the next part of #988.
+///         What this does not count: the decoder's component planes and the stages' rows, rented from the managed array pool. That the planes
+///         are three rows of MCUs tall at any image height is <c>JpegBandedDecodeTests</c>' to show, in the codecs' tests.
 ///     </para>
 /// </remarks>
 [Collection(nameof(ABandedThumbnailNeverHoldsTheDecodedImageTests))]

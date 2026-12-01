@@ -415,6 +415,7 @@ artifacts/visual-venv/Scripts/python -I scripts/visual-references.py operations 
 artifacts/visual-venv/Scripts/python -I scripts/visual-references.py analysis      # Pragmatic.Imaging.Tests/References/Analysis: histograms by NumPy, hashes by ImageHash (pip install ImageHash)
 artifacts/visual-venv/Scripts/python -I scripts/visual-references.py placeholders  # Pragmatic.Imaging.Tests/References/Placeholders: BlurHash and ThumbHash by their reference implementations (Node on the path; pip install blurhash)
 artifacts/visual-venv/Scripts/python -I scripts/visual-references.py smartcrop     # Pragmatic.Imaging.Tests/References/SmartCrop: libvips's smartcrop (pip install "pyvips[binary]")
+artifacts/visual-venv/Scripts/python -I scripts/visual-references.py jpeg          # Pragmatic.Imaging.Codecs.Tests/References/Jpeg: one JPEG of each kind libjpeg-turbo writes through Pillow
 ```
 
 The script writes the files and their manifest entries together. No test runs it: a regenerated reference is a

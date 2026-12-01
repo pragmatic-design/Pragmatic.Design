@@ -1,0 +1,53 @@
+{
+  "about": "Every reference in this directory, with what produced it. Regenerate with scripts/visual-references.py; a reference is never produced by the code it checks.",
+  "references": {
+    "chelsea-420-progressive.jpg": {
+      "origin": "scikit-image 0.26.0, skimage.data.chelsea",
+      "licence": "CC0: \"No copyright restrictions. CC0 by the photographer (Stefan van der Walt).\"",
+      "producedBy": "scripts/visual-references.py jpeg, Pillow 13.0.0 on libjpeg-turbo 3.2.0, NumPy 2.5.5: a 203 x 151 crop of skimage.data.chelsea, saved with progressive=True, quality=90, subsampling='4:2:0'",
+      "date": "2026-12-01"
+    },
+    "chelsea-420-restart.jpg": {
+      "origin": "scikit-image 0.26.0, skimage.data.chelsea",
+      "licence": "CC0: \"No copyright restrictions. CC0 by the photographer (Stefan van der Walt).\"",
+      "producedBy": "scripts/visual-references.py jpeg, Pillow 13.0.0 on libjpeg-turbo 3.2.0, NumPy 2.5.5: a 203 x 151 crop of skimage.data.chelsea, saved with quality=90, restart_marker_blocks=5, subsampling='4:2:0'",
+      "date": "2026-12-01"
+    },
+    "chelsea-420.jpg": {
+      "origin": "scikit-image 0.26.0, skimage.data.chelsea",
+      "licence": "CC0: \"No copyright restrictions. CC0 by the photographer (Stefan van der Walt).\"",
+      "producedBy": "scripts/visual-references.py jpeg, Pillow 13.0.0 on libjpeg-turbo 3.2.0, NumPy 2.5.5: a 203 x 151 crop of skimage.data.chelsea, saved with quality=90, subsampling='4:2:0'",
+      "date": "2026-12-01"
+    },
+    "chelsea-422-restart-rows.jpg": {
+      "origin": "scikit-image 0.26.0, skimage.data.chelsea",
+      "licence": "CC0: \"No copyright restrictions. CC0 by the photographer (Stefan van der Walt).\"",
+      "producedBy": "scripts/visual-references.py jpeg, Pillow 13.0.0 on libjpeg-turbo 3.2.0, NumPy 2.5.5: a 203 x 151 crop of skimage.data.chelsea, saved with quality=90, restart_marker_rows=1, subsampling='4:2:2'",
+      "date": "2026-12-01"
+    },
+    "chelsea-422.jpg": {
+      "origin": "scikit-image 0.26.0, skimage.data.chelsea",
+      "licence": "CC0: \"No copyright restrictions. CC0 by the photographer (Stefan van der Walt).\"",
+      "producedBy": "scripts/visual-references.py jpeg, Pillow 13.0.0 on libjpeg-turbo 3.2.0, NumPy 2.5.5: a 203 x 151 crop of skimage.data.chelsea, saved with quality=90, subsampling='4:2:2'",
+      "date": "2026-12-01"
+    },
+    "chelsea-444.jpg": {
+      "origin": "scikit-image 0.26.0, skimage.data.chelsea",
+      "licence": "CC0: \"No copyright restrictions. CC0 by the photographer (Stefan van der Walt).\"",
+      "producedBy": "scripts/visual-references.py jpeg, Pillow 13.0.0 on libjpeg-turbo 3.2.0, NumPy 2.5.5: a 203 x 151 crop of skimage.data.chelsea, saved with quality=90, subsampling='4:4:4'",
+      "date": "2026-12-01"
+    },
+    "chelsea-grey-restart.jpg": {
+      "origin": "scikit-image 0.26.0, skimage.data.chelsea",
+      "licence": "CC0: \"No copyright restrictions. CC0 by the photographer (Stefan van der Walt).\"",
+      "producedBy": "scripts/visual-references.py jpeg, Pillow 13.0.0 on libjpeg-turbo 3.2.0, NumPy 2.5.5: a 203 x 151 crop of skimage.data.chelsea, in Pillow's luma (mode L), saved with quality=90, restart_marker_blocks=7",
+      "date": "2026-12-01"
+    },
+    "chelsea-grey.jpg": {
+      "origin": "scikit-image 0.26.0, skimage.data.chelsea",
+      "licence": "CC0: \"No copyright restrictions. CC0 by the photographer (Stefan van der Walt).\"",
+      "producedBy": "scripts/visual-references.py jpeg, Pillow 13.0.0 on libjpeg-turbo 3.2.0, NumPy 2.5.5: a 203 x 151 crop of skimage.data.chelsea, in Pillow's luma (mode L), saved with quality=90",
+      "date": "2026-12-01"
+    }
+  }
+}

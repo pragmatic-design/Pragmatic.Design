@@ -64,6 +64,23 @@ internal sealed class JpegFrame
 
     public int McusPerColumn { get; }
 
+    /// <summary>
+    ///     Bands a banded frame's planes hold: the band being decoded, the one whose rows are being converted, and the one before
+    ///     it, whose last chroma row the triangle filter of the first converted row still reads.
+    /// </summary>
+    public const int BandRing = 3;
+
+    /// <summary>
+    ///     Whether the planes are rings of <see cref="BandRing" /> bands, each band converted to rows as soon as the next one is
+    ///     decoded, instead of whole components. A band is a row of MCUs, or a row of blocks when the frame has one component,
+    ///     whose single scan is never interleaved. Only a sequential frame whose first scan carries every component bands: a
+    ///     progressive one needs every scan before any block is final, and components in separate scans arrive one after another.
+    /// </summary>
+    public bool Banded { get; set; }
+
+    /// <summary>Output rows a band becomes at the decode scale.</summary>
+    public int BandHeight => (Components.Length == 1 ? 1 : MaxVerticalFactor) * Components[0].BlockSize;
+
     /// <summary>A side of the image at the decode scale: rounded up, so a partial block still makes a sample.</summary>
     public static int Scaled(int length, JpegScale scale) => (length + (int)scale - 1) / (int)scale;
 
