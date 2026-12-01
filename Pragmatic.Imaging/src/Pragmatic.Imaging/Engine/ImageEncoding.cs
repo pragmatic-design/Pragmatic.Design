@@ -133,6 +133,13 @@ internal static class ImageEncoding
         }
     }
 
+    /// <summary>
+    ///     The indexed PNG of <paramref name="image" />, with the <paramref name="kept" /> profile embedded: a load keeps only an
+    ///     RGB profile, the one kind a palette image carries.
+    /// </summary>
+    public static void EncodePng8(PixelBuffer image, bool dither, Stream output, KeptProfile? kept = null) =>
+        Png8Encoder.Write(image, output, dither, profile: kept?.Profile);
+
     public static byte[] Encode(PixelBuffer image, ImageFormat format, byte quality, KeptProfile? kept = null)
     {
         if (kept is { } k && format is not (ImageFormat.Png or ImageFormat.Jpeg))
