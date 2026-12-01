@@ -1,0 +1,95 @@
+using System.Buffers;
+using Pragmatic.Imaging.Codecs.Jpeg;
+using Pragmatic.Imaging.Codecs.Metadata;
+using Pragmatic.Imaging.Engine;
+
+namespace Pragmatic.Imaging;
+
+public sealed partial class ImagePipeline
+{
+    /// <summary>
+    /// Load an image already reduced to fit within the bounds, as <see cref="Load(byte[], ImagingOptions?)" /> followed by
+    /// <see cref="Thumbnail" /> would, at a fraction of the memory: a JPEG is decoded at the largest reduction its DCT allows
+    /// that still covers the thumbnail, and only the rest is resized.
+    /// </summary>
+    /// <remarks>
+    /// The thumbnail has the size <see cref="Thumbnail" /> gives, exactly. Its pixels are not those of the full decode resized:
+    /// the DCT's reduction averages blocks where the filter weighs neighbours, and the two agree within what the tests state.
+    /// Formats other than JPEG are decoded whole and then resized, as <see cref="Thumbnail" /> does.
+    /// </remarks>
+    public static ImagePipeline LoadThumbnail(byte[] data, uint maxWidth, uint maxHeight, ResizeFilter filter = ResizeFilter.Lanczos3,
+        bool allowUpscale = false, ImagingOptions? options = null)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+        return LoadThumbnail((ReadOnlyMemory<byte>)data, maxWidth, maxHeight, filter, allowUpscale, options);
+    }
+
+    /// <summary>Load an image already reduced to fit within the bounds (see <see cref="LoadThumbnail(byte[], uint, uint, ResizeFilter, bool, ImagingOptions?)" />).</summary>
+    public static ImagePipeline LoadThumbnail(ReadOnlySpan<byte> data, uint maxWidth, uint maxHeight, ResizeFilter filter = ResizeFilter.Lanczos3,
+        bool allowUpscale = false, ImagingOptions? options = null)
+    {
+        unsafe
+        {
+            fixed (byte* pointer = data)
+            {
+                using var memory = new PinnedMemory(pointer, data.Length);
+                return LoadThumbnail(memory.Memory, maxWidth, maxHeight, filter, allowUpscale, options);
+            }
+        }
+    }
+
+    /// <summary>Load an image from a stream, already reduced to fit within the bounds (see <see cref="LoadThumbnail(byte[], uint, uint, ResizeFilter, bool, ImagingOptions?)" />).</summary>
+    /// <remarks>Reads into a rented buffer, as <see cref="Load(Stream, ImagingOptions?)" /> does.</remarks>
+    public static ImagePipeline LoadThumbnail(Stream stream, uint maxWidth, uint maxHeight, ResizeFilter filter = ResizeFilter.Lanczos3,
+        bool allowUpscale = false, ImagingOptions? options = null)
+    {
+        options ??= ImagingOptions.Default;
+        var buffer = RentedStreamReader.Read(stream, options.MaxInputBytes, overLimitThrows: true, out var length);
+        try
+        {
+            return LoadThumbnail(buffer.AsMemory(0, length), maxWidth, maxHeight, filter, allowUpscale, options);
+        }
+        finally
+        {
+            ArrayPool<byte>.Shared.Return(buffer);
+        }
+    }
+
+    /// <summary>
+    /// The path of <see cref="Load(ReadOnlyMemory{byte}, ImagingOptions?)" />, with the thumbnail's size known before the pixels: the
+    /// limits are checked against the whole image, as a load checks them, and the decode reduces as far as the thumbnail allows.
+    /// </summary>
+    private static ImagePipeline LoadThumbnail(ReadOnlyMemory<byte> data, uint maxWidth, uint maxHeight, ResizeFilter filter, bool allowUpscale,
+        ImagingOptions? options)
+    {
+        options ??= ImagingOptions.Default;
+        options.ValidateInput(data.Length);
+
+        var info = ImageDecoding.Identify(data.Span);
+        options.ValidateDecoded(info.Width, info.Height);
+        options.ValidateFormat(info.Format);
+        var (width, height) = ThumbnailSize(info.Width, info.Height, maxWidth, maxHeight, allowUpscale);
+
+        var scale = info.Format == ImageFormat.Jpeg ? JpegScaleFor(data.Span, width, height) : JpegScale.Full;
+        var image = ImageDecoding.Decode(data, info.Format, options, out var profile, scale);
+        var pipeline = new ImagePipeline(image, profile, IntentMapping.ToIcc(options.RenderingIntent), options.BlackPointCompensation);
+        try
+        {
+            return pipeline.Width == width && pipeline.Height == height ? pipeline : pipeline.Resize(width, height, filter);
+        }
+        catch
+        {
+            pipeline.Dispose();
+            throw;
+        }
+    }
+
+    // The reduction is chosen on the image as stored: the thumbnail's size is the shown one, which an EXIF orientation that swaps the
+    // axes turns, so it is turned back to compare like with like.
+    private static JpegScale JpegScaleFor(ReadOnlySpan<byte> data, uint width, uint height)
+    {
+        var (storedWidth, storedHeight) = JpegDecoder.Identify(data);
+        var (coverWidth, coverHeight) = ExifOrientation.SwapsAxes(ExifOrientation.Read(data)) ? ((int)height, (int)width) : ((int)width, (int)height);
+        return JpegDecoder.ScaleToCover(storedWidth, storedHeight, coverWidth, coverHeight);
+    }
+}

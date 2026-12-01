@@ -11,15 +11,17 @@ namespace Pragmatic.Imaging;
 /// </summary>
 public static class ImageConverter
 {
-    /// <summary>Create a thumbnail that fits within the given bounds, preserving aspect ratio.</summary>
+    /// <summary>
+    /// Create a thumbnail that fits within the given bounds, preserving aspect ratio. A JPEG is decoded already reduced, as
+    /// <see cref="ImagePipeline.LoadThumbnail(ReadOnlySpan{byte}, uint, uint, ResizeFilter, bool, ImagingOptions?)" /> does.
+    /// </summary>
     public static byte[] Thumbnail(
         ReadOnlyMemory<byte> image, uint maxWidth, uint maxHeight,
         ImageFormat format = ImageFormat.Png, byte quality = 90,
         ResizeFilter filter = ResizeFilter.Lanczos3,
         ImagingOptions? options = null)
     {
-        using var pipeline = ImagePipeline.Load(image.Span, options);
-        pipeline.Thumbnail(maxWidth, maxHeight, filter);
+        using var pipeline = ImagePipeline.LoadThumbnail(image.Span, maxWidth, maxHeight, filter, options: options);
         return pipeline.Encode(format, quality);
     }
 
@@ -64,7 +66,7 @@ public static class ImageConverter
         return pipeline.Encode(format, quality);
     }
 
-    /// <summary>Create a thumbnail that fits within the given bounds, preserving aspect ratio.</summary>
+    /// <summary>Create a thumbnail that fits within the given bounds, preserving aspect ratio (see <see cref="Thumbnail" />).</summary>
     public static Task<byte[]> ThumbnailAsync(
         ReadOnlyMemory<byte> image, uint maxWidth, uint maxHeight,
         ImageFormat format = ImageFormat.Png, byte quality = 90,
@@ -74,8 +76,7 @@ public static class ImageConverter
         return Task.Run(() =>
         {
             ct.ThrowIfCancellationRequested();
-            using var pipeline = ImagePipeline.Load(image.Span, options);
-            pipeline.Thumbnail(maxWidth, maxHeight, filter);
+            using var pipeline = ImagePipeline.LoadThumbnail(image.Span, maxWidth, maxHeight, filter, options: options);
             ct.ThrowIfCancellationRequested();
             return pipeline.Encode(format, quality);
         }, ct);
