@@ -57,7 +57,9 @@ public sealed partial class ImagePipeline
 
     /// <summary>
     /// The path of <see cref="Load(ReadOnlyMemory{byte}, ImagingOptions?)" />, with the thumbnail's size known before the pixels: the
-    /// limits are checked against the whole image, as a load checks them, and the decode reduces as far as the thumbnail allows.
+    /// limits are checked against the whole image, as a load checks them, and the decode reduces as far as the thumbnail allows. A JPEG
+    /// the managed decoder reads goes through rows to the thumbnail (<see cref="JpegThumbnailDecoding" />) and its decoded image never
+    /// exists whole; any other file is decoded whole and resized.
     /// </summary>
     private static ImagePipeline LoadThumbnail(ReadOnlyMemory<byte> data, uint maxWidth, uint maxHeight, ResizeFilter filter, bool allowUpscale,
         ImagingOptions? options)
@@ -69,6 +71,11 @@ public sealed partial class ImagePipeline
         options.ValidateDecoded(info.Width, info.Height);
         options.ValidateFormat(info.Format);
         var (width, height) = ThumbnailSize(info.Width, info.Height, maxWidth, maxHeight, allowUpscale);
+        if (!Enum.IsDefined(filter))
+            throw new ArgumentOutOfRangeException(nameof(filter), filter, "Not a resize filter.");
+
+        if (info.Format == ImageFormat.Jpeg && JpegThumbnailDecoding.TryDecode(data, width, height, filter, options, out var thumbnail, out var kept))
+            return new ImagePipeline(thumbnail!, kept, IntentMapping.ToIcc(options.RenderingIntent), options.BlackPointCompensation);
 
         var scale = info.Format == ImageFormat.Jpeg ? JpegScaleFor(data.Span, width, height) : JpegScale.Full;
         var image = ImageDecoding.Decode(data, info.Format, options, out var profile, scale);

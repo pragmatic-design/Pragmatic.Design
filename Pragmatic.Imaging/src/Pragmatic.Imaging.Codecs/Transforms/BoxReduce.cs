@@ -101,7 +101,7 @@ internal static class BoxReduce
     }
 
     /// <summary>sums[i] = a[i] + b[i], widened.</summary>
-    private static void SumRows(ReadOnlySpan<byte> a, ReadOnlySpan<byte> b, Span<ushort> sums)
+    internal static void SumRows(ReadOnlySpan<byte> a, ReadOnlySpan<byte> b, Span<ushort> sums)
     {
         var i = 0;
         if (Vector.IsHardwareAccelerated && a.Length >= Vector<byte>.Count)
@@ -126,7 +126,7 @@ internal static class BoxReduce
     }
 
     /// <summary>out pixel j = (sums of pixel 2j + sums of pixel 2j+1 + 2) &gt;&gt; 2, per channel.</summary>
-    private static void PairPixels(ReadOnlySpan<ushort> sums, int sourceWidth, Span<byte> output)
+    internal static void PairPixels(ReadOnlySpan<ushort> sums, int sourceWidth, Span<byte> output)
     {
         var outputPixels = output.Length / 4;
         var fullPairs = sourceWidth / 2;

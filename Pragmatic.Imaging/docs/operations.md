@@ -47,6 +47,8 @@ using var thumb = ImagePipeline.LoadThumbnail(upload, 400, 300);
 var jpeg = thumb.Encode(ImageFormat.Jpeg, 85);
 ```
 
+The decoder hands its rows straight to the resize, through the sRGB conversion when the file's profile asks for one, so the decoded image is never held as pixels: the only pixel buffer the load allocates is the thumbnail's. A JPEG with a grey or table-based profile to convert, or a resize with `ResizeFilter.Nearest`, takes the whole-image path. The resize works on the image as stored and the EXIF orientation is applied to the thumbnail, so a rotated photo's pixels differ slightly from `Load(...).Thumbnail(...)`'s, which rotates first.
+
 The size is the one `Thumbnail` gives, exactly, and the limits in `ImagingOptions` apply to the whole image, as `Load` applies them. The pixels are not the full decode's: the DCT's reduction averages blocks where Lanczos weighs neighbours. On the reference photographs the two agree within SSIM 0.99 and 64 levels on any sample, at edges. Other formats are decoded whole and resized, with the same pixels as `Load(...).Thumbnail(...)`. `ImageConverter.Thumbnail` takes this path.
 
 ### `Crop(x, y, width, height)`

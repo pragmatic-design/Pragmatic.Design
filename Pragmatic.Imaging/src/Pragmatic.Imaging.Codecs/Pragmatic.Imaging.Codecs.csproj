@@ -18,6 +18,9 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="Pragmatic.Imaging.Codecs.Tests" />
+    <!-- The module chains the core's row stages (a JPEG's rows, an sRGB conversion, a resize) into its banded thumbnail (#988)
+         without making the stages a public surface of the core. -->
+    <InternalsVisibleTo Include="Pragmatic.Imaging" />
     <!-- The stage benchmarks time the decoder's parts one by one. -->
     <InternalsVisibleTo Include="Pragmatic.Imaging.Benchmarks" />
   </ItemGroup>

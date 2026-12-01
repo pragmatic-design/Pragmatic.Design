@@ -1,7 +1,4 @@
-using System.Buffers;
-using System.Numerics;
 using System.Runtime.InteropServices;
-using System.Runtime.Intrinsics;
 
 namespace Pragmatic.Imaging.Codecs.Transforms;
 
@@ -21,6 +18,7 @@ public static class Resampler
     ///     A large reduction is first halved, in 2×2 means, while the image is still at least twice the
     ///     target on both sides; the kernel then covers a factor below two. <paramref name="exact" /> runs
     ///     the kernel over the whole reduction instead: closer to the ideal filter, several times slower.
+    ///     <see cref="StreamingResize" /> makes the same decisions from the sizes alone, for rows that arrive one at a time.
     /// </summary>
     public static PixelBuffer Resize(PixelBuffer source, int width, int height, ResizeFilter filter = ResizeFilter.Lanczos3, bool exact = false)
     {
@@ -59,45 +57,13 @@ public static class Resampler
 
     private static PixelBuffer ResizeWithKernel(PixelBuffer source, int width, int height, ResizeFilter filter, bool translucent)
     {
-        var kernel = ResampleKernel.For(filter);
-        var horizontal = ResampleWeights.Compute(source.Width, width, kernel);
-        var vertical = ResampleWeights.Compute(source.Height, height, kernel);
-
-        var sourceRowFloats = source.Width * 4;
-        var destinationRowFloats = width * 4;
-        var windowRows = vertical.TapsPerIndex;
-        var scale = PixelRows.Scale(source.Format);
-
-        var pool = ArrayPool<float>.Shared;
-        var window = pool.Rent(windowRows * sourceRowFloats);
-        var accumulator = pool.Rent(sourceRowFloats);
-        var resampled = pool.Rent(destinationRowFloats);
         var destination = new PixelBuffer(width, height, source.Format);
+        // A plain local, not a using one: a using variable is read-only, and the sink's calls would run on copies.
+        var sink = new KernelRowSink(source.Width, source.Height, source.Format, translucent, filter, destination);
         try
         {
-            var loadedUpTo = 0;
-            for (var y = 0; y < height; y++)
-            {
-                var start = vertical.Starts[y];
-                var count = vertical.Counts[y];
-
-                // Rows enter the window in order and never come back: convert each one once.
-                for (var row = Math.Max(loadedUpTo, start); row < start + count; row++)
-                {
-                    var floats = window.AsSpan(row % windowRows * sourceRowFloats, sourceRowFloats);
-                    PixelRows.Widen(source.Format, source.Row(row), floats);
-                    if (translucent)
-                        PixelRows.Premultiply(floats, scale);
-                }
-                loadedUpTo = Math.Max(loadedUpTo, start + count);
-
-                VerticalPass(window, windowRows, sourceRowFloats, vertical, y, accumulator.AsSpan(0, sourceRowFloats));
-                HorizontalPass(accumulator.AsSpan(0, sourceRowFloats), horizontal, resampled.AsSpan(0, destinationRowFloats));
-                if (translucent)
-                    PixelRows.Unpremultiply(resampled.AsSpan(0, destinationRowFloats), scale);
-                PixelRows.Narrow(source.Format, resampled.AsSpan(0, destinationRowFloats), destination.Row(y));
-            }
-
+            for (var row = 0; row < source.Height; row++)
+                sink.Accept(source.Row(row));
             return destination;
         }
         catch
@@ -107,57 +73,7 @@ public static class Resampler
         }
         finally
         {
-            pool.Return(window);
-            pool.Return(accumulator);
-            pool.Return(resampled);
-        }
-    }
-
-    /// <summary>Destination row <paramref name="y" /> at source width: the weighted sum of the source rows in the window.</summary>
-    private static void VerticalPass(float[] window, int windowRows, int rowFloats, ResampleWeights weights, int y, Span<float> output)
-    {
-        var start = weights.Starts[y];
-        var count = weights.Counts[y];
-        var w = weights.Weights.AsSpan(y * weights.TapsPerIndex, count);
-        var acc = MemoryMarshal.Cast<float, Vector<float>>(output);
-        var vectorFloats = acc.Length * Vector<float>.Count;
-
-        var first = window.AsSpan(start % windowRows * rowFloats, rowFloats);
-        var firstVectors = MemoryMarshal.Cast<float, Vector<float>>(first);
-        var weight0 = new Vector<float>(w[0]);
-        for (var v = 0; v < acc.Length; v++)
-            acc[v] = firstVectors[v] * weight0;
-        for (var i = vectorFloats; i < rowFloats; i++)
-            output[i] = first[i] * w[0];
-
-        for (var t = 1; t < count; t++)
-        {
-            var row = window.AsSpan((start + t) % windowRows * rowFloats, rowFloats);
-            var rowVectors = MemoryMarshal.Cast<float, Vector<float>>(row);
-            var weight = new Vector<float>(w[t]);
-            for (var v = 0; v < acc.Length; v++)
-                acc[v] += rowVectors[v] * weight;
-            for (var i = vectorFloats; i < rowFloats; i++)
-                output[i] += row[i] * w[t];
-        }
-    }
-
-    /// <summary>One row at source width into one at destination width: for each destination pixel, a weighted sum of source pixels.</summary>
-    private static void HorizontalPass(ReadOnlySpan<float> sourceRow, ResampleWeights weights, Span<float> output)
-    {
-        var source = MemoryMarshal.Cast<float, Vector128<float>>(sourceRow);
-        var result = MemoryMarshal.Cast<float, Vector128<float>>(output);
-        var taps = weights.TapsPerIndex;
-        var allWeights = weights.Weights;
-        for (var d = 0; d < result.Length; d++)
-        {
-            var start = weights.Starts[d];
-            var count = weights.Counts[d];
-            var w = allWeights.AsSpan(d * taps, count);
-            var sum = Vector128<float>.Zero;
-            for (var t = 0; t < count; t++)
-                sum += source[start + t] * Vector128.Create(w[t]);
-            result[d] = sum;
+            sink.Dispose();
         }
     }
 

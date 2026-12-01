@@ -99,7 +99,7 @@ internal static class ImageDecoding
         try
         {
             var profile = format == ImageFormat.Png ? EmbeddedProfiles.FromPng(span) : EmbeddedProfiles.FromJpeg(span);
-            if (profile is not null && options.ColorProfile == ColorProfileHandling.Keep && CanKeep(image, profile))
+            if (profile is not null && Keeps(options, profile, image.Format))
                 kept = profile;
             else if (profile is not null)
                 // The colours the profile describes, as sRGB: what every operation and encoder after the load assumes.
@@ -114,11 +114,14 @@ internal static class ImageDecoding
         return ExifOrientation.Apply(image, ExifOrientation.Read(span));
     }
 
-    // An RGB profile on colour pixels is one a JPEG or PNG encoder can write back. A CMYK profile on a JPEG the native
-    // library decoded to RGB, or an RGB one on a grey PNG, describes pixels that are not there.
-    private static bool CanKeep(PixelBuffer image, IccProfile profile) =>
-        profile.ColorSpace == "RGB " && image.Format is not (PixelFormat.Gray8 or PixelFormat.Gray16);
+    /// <summary>
+    ///     Whether the profile stays with pixels of <paramref name="format" /> instead of converting them: asked for, and an RGB profile on
+    ///     colour pixels, which a JPEG or PNG encoder can write back. A CMYK profile on a JPEG the native library decoded to RGB, or an RGB
+    ///     one on a grey PNG, describes pixels that are not there.
+    /// </summary>
+    internal static bool Keeps(ImagingOptions options, IccProfile profile, PixelFormat format) =>
+        options.ColorProfile == ColorProfileHandling.Keep && profile.ColorSpace == "RGB " && format is not (PixelFormat.Gray8 or PixelFormat.Gray16);
 
     /// <summary>The core reports a file it cannot read with its own exception; callers of this module get the module's.</summary>
-    private static ImagingException Failed(Exception e) => new(e.Message, e, ImagingError.DecodeFailed);
+    internal static ImagingException Failed(Exception e) => new(e.Message, e, ImagingError.DecodeFailed);
 }
