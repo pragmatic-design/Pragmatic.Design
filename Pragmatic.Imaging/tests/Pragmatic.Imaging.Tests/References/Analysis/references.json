@@ -1,0 +1,11 @@
+{
+  "about": "Every reference in this directory, with what produced it. Regenerate with scripts/visual-references.py; a reference is never produced by the code it checks.",
+  "references": {
+    "analysis.json": {
+      "origin": "Photographs/*.png",
+      "licence": "that of each photograph, as References/Photographs/references.json states it",
+      "producedBy": "scripts/visual-references.py analysis, scikit-image 0.26.0, Pillow 13.0.0, NumPy 2.5.5, ImageHash 4.3.2: per channel numpy.bincount of the RGBA pixels and of Pillow's L; imagehash.dhash and imagehash.phash at their defaults (8 x 8 bits)",
+      "date": "2026-12-01"
+    }
+  }
+}

@@ -2,6 +2,7 @@ using BenchmarkDotNet.Attributes;
 using BenchmarkDotNet.Configs;
 using Pragmatic.Imaging.Benchmarks.Workload;
 using Pragmatic.Imaging.Codecs;
+using Pragmatic.Imaging.Codecs.Analysis;
 using Pragmatic.Imaging.Codecs.Transforms;
 using Pragmatic.Imaging.Native;
 
@@ -173,6 +174,18 @@ public unsafe class OperationBenchmarks
 
     [Benchmark, BenchmarkCategory("Watermark 240 x 80, tiled")]
     public void Watermark_Managed() => ImageComposition.Watermark(_image, _mark, WatermarkPosition.Tiled, 40, 0.3f);
+
+    [Benchmark, BenchmarkCategory("Histogram")]
+    public ImageHistogram Histogram_Managed() => ImageHistogram.Of(_image);
+
+    [Benchmark, BenchmarkCategory("Dominant colours, five")]
+    public IReadOnlyList<DominantColour> DominantColours_Managed() => DominantColours.Of(_image);
+
+    [Benchmark, BenchmarkCategory("Perceptual hash")]
+    public ulong PerceptualHash_Managed() => PerceptualHash.Dct(_image);
+
+    [Benchmark, BenchmarkCategory("Difference hash")]
+    public ulong DifferenceHash_Managed() => PerceptualHash.Difference(_image);
 
     private static PixelBuffer Ramped(PixelBuffer image)
     {

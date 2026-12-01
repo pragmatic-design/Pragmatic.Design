@@ -22,6 +22,8 @@ Image processing for .NET: a managed engine for PNG, JPEG, WebP, BMP, GIF, TIFF 
 - Tone: gamma, levels, curves (monotone, as SciPy's PCHIP) and threshold, checked against NumPy and SciPy
 - Geometry: rotation by any angle, affine and perspective transforms (bilinear, premultiplied, checked against
   scikit-image's `warp`), padding and trimming a uniform border (checked against Pillow)
+- Analysis: histograms (checked against NumPy), dominant colours, and perceptual and difference hashes with a distance,
+  as the ImageHash package computes them, for finding near-duplicate uploads
 - Composition: one image over another with an opacity and a blend mode (normal, multiply, screen, overlay, darken,
   lighten), a luma mask, and an image watermark anchored or tiled, checked against Skia's
 - QR code generation

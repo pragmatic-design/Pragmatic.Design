@@ -199,6 +199,28 @@ The pixels are taken as they are: an overlay loaded with a different colour prof
 
 ---
 
+## Analysis
+
+Each reads the current image and changes nothing.
+
+| Operation | What it returns |
+|---|---|
+| `Histogram()` | an `ImageHistogram`: 256 counts each of red, green, blue, alpha and luma (ITU-R 601-2, as Pillow's `L`) |
+| `DominantColours(count)` | at most `count` colours (default 5), each with the share of the visible pixels nearest to it, the largest first |
+| `PerceptualHash()` | a 64-bit pHash, as the ImageHash package computes it |
+| `DifferenceHash()` | a 64-bit dHash, as ImageHash computes it: cheaper, less robust to retouching |
+
+```csharp
+var hash = pipe.PerceptualHash();
+var isNearDuplicate = PerceptualHash.Distance(hash, stored) <= 16;
+```
+
+`PerceptualHash.Distance` counts the bits that differ. On the reference photographs, a copy resized, recompressed as JPEG at quality 50, brightened, given more contrast or cropped by 3% a side is within 12 bits, and a different photograph at least 30 away; 16 sits between the two.
+
+The dominant colours come from the quantizer the GIF and PNG8 encoders use, Wu's, over the pixels whose alpha is not zero.
+
+---
+
 ## Encoding
 
 ### `Encode(format, quality)` / `EncodeTo(stream, format, quality)`
