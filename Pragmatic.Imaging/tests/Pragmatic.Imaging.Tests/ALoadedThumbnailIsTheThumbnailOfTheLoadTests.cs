@@ -30,6 +30,12 @@ public sealed class ALoadedThumbnailIsTheThumbnailOfTheLoadTests
     // 0 to 57, on edges, where the DCT's block average and Lanczos's weights part most. Set a little outside.
     private static readonly VisualThresholds ReducedAgainstFull = new() { MinSsimLuma = 0.99, MaxAbsolute = 64 };
 
+    // Measured on the four photographs, orientations 2 to 8, the three boxes (2026-12-02): SSIM of luma 0.9725 to 1.0, largest colour
+    // sample difference 0 to 67. Looser than ReducedAgainstFull only where a halving meets an odd side mirrored by the orientation
+    // (chelsea's width, rocket's height): a halving of an odd side shifts the image by half a source pixel, so the two orders of resize
+    // and orient part (#1086). Set a little outside; #1086 brings this back to ReducedAgainstFull.
+    private static readonly VisualThresholds OrientedAgainstFull = new() { MinSsimLuma = 0.97, MaxAbsolute = 72 };
+
     private static readonly string Photographs = Path.Combine(AppContext.BaseDirectory, "References", "Photographs");
 
     private static readonly (uint Width, uint Height)[] Boxes = [(240, 240), (120, 120), (60, 60)];
@@ -88,6 +94,35 @@ public sealed class ALoadedThumbnailIsTheThumbnailOfTheLoadTests
             table.AppendLine(CultureInfo.InvariantCulture,
                 $"{name} {maxWidth}x{maxHeight}: SSIM {Ssim.Luma(actual, reference):F4}, max {PixelDifference.Measure(actual, reference).MaxColour}");
             VisualComparison.AssertSimilar(actual, reference, ReducedAgainstFull, $"load-thumbnail-{Path.GetFileNameWithoutExtension(name)}-{maxWidth}");
+        }
+
+        Console.WriteLine(table);
+    }
+
+    [Theory]
+    [MemberData(nameof(Names))]
+    public void An_oriented_jpeg_thumbnail_has_the_loads_size_and_its_pixels_within_the_thresholds(string name)
+    {
+        // The load orients the whole image and resizes it; the thumbnail resizes the image as stored and orients the result. Every
+        // orientation that is not 1, so the four that swap the axes resize the stored image to the transposed box.
+        var plain = SkiaJpeg(name);
+        var table = new StringBuilder();
+        for (var orientation = 2; orientation <= 8; orientation++)
+        {
+            var jpeg = OrientedImages.WithOrientation(plain, orientation);
+            foreach (var (maxWidth, maxHeight) in Boxes)
+            {
+                using var loaded = ImagePipeline.LoadThumbnail(jpeg, maxWidth, maxHeight);
+                using var full = ImagePipeline.Load(jpeg).Thumbnail(maxWidth, maxHeight);
+
+                (loaded.Width, loaded.Height).Should().Be((full.Width, full.Height));
+                var actual = new RgbaImage((int)loaded.Width, (int)loaded.Height, Pixels(loaded));
+                var reference = new RgbaImage((int)full.Width, (int)full.Height, Pixels(full));
+                table.AppendLine(CultureInfo.InvariantCulture,
+                    $"{name} orientation {orientation} {maxWidth}x{maxHeight}: SSIM {Ssim.Luma(actual, reference):F4}, max {PixelDifference.Measure(actual, reference).MaxColour}");
+                VisualComparison.AssertSimilar(actual, reference, OrientedAgainstFull,
+                    $"load-thumbnail-{Path.GetFileNameWithoutExtension(name)}-o{orientation}-{maxWidth}");
+            }
         }
 
         Console.WriteLine(table);
