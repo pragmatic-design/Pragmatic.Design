@@ -26,16 +26,30 @@ public unsafe class OperationBenchmarks
     private const uint Height = Fixtures.JpegHeight;
 
     private PixelBuffer _image = null!;
+    private PixelBuffer _overlay = null!;
+    private PixelBuffer _mask = null!;
+    private PixelBuffer _mark = null!;
 
     [GlobalSetup]
     public void Setup()
     {
         _image = new PixelBuffer(Fixtures.JpegWidth, Fixtures.JpegHeight);
         Fixtures.Rgba4Mp.CopyTo(_image.Pixels);
+
+        // Translucent overlays cut from the photo itself, an alpha ramp across each, so every pixel takes the blend.
+        _overlay = Ramped(PixelGeometry.Crop(_image, 0, 0, (int)Width / 2, (int)Height / 2));
+        _mask = Ramped(PixelGeometry.Crop(_image, 0, 0, (int)Width, (int)Height));
+        _mark = Ramped(PixelGeometry.Crop(_image, 0, 0, 240, 80));
     }
 
     [GlobalCleanup]
-    public void Cleanup() => _image.Dispose();
+    public void Cleanup()
+    {
+        _image.Dispose();
+        _overlay.Dispose();
+        _mask.Dispose();
+        _mark.Dispose();
+    }
 
     [Benchmark(Baseline = true), BenchmarkCategory("Rotate 90")]
     public void Rotate90_Native() => Free(Native((p, l, o, ol) =>
@@ -150,6 +164,27 @@ public unsafe class OperationBenchmarks
 
     [Benchmark, BenchmarkCategory("Sobel")]
     public void Sobel_Managed() => ImageFilters.Sobel(_image).Dispose();
+
+    [Benchmark, BenchmarkCategory("Composite a quarter, multiply 0.7")]
+    public void Composite_Managed() => ImageComposition.Composite(_image, _overlay, (int)Width / 4, (int)Height / 4, 0.7f, BlendMode.Multiply);
+
+    [Benchmark, BenchmarkCategory("Mask")]
+    public void Mask_Managed() => ImageComposition.Mask(_image, _mask);
+
+    [Benchmark, BenchmarkCategory("Watermark 240 x 80, tiled")]
+    public void Watermark_Managed() => ImageComposition.Watermark(_image, _mark, WatermarkPosition.Tiled, 40, 0.3f);
+
+    private static PixelBuffer Ramped(PixelBuffer image)
+    {
+        for (var y = 0; y < image.Height; y++)
+        {
+            var row = image.Row(y);
+            for (var x = 0; x < image.Width; x++)
+                row[x * 4 + 3] = (byte)(x * 255 / (image.Width - 1));
+        }
+
+        return image;
+    }
 
     private delegate int NativeOperation(byte* rgba, nuint length, nint* output, nuint* outputLength);
 
