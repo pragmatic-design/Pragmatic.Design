@@ -1,0 +1,299 @@
+{
+  "about": "Every reference in this directory, with what produced it. Regenerate with scripts/visual-references.py; a reference is never produced by the code it checks.",
+  "references": {
+    "flower-100.png": {
+      "origin": "flower.png made to fit 100 x 100 by Pillow's Lanczos (Image.thumbnail)",
+      "licence": "MIT, the licence of evanw/thumbhash (LICENSE.md)",
+      "producedBy": "scripts/visual-references.py placeholders, Pillow 13.0.0, NumPy 2.5.5, Node v22.23.5, npm blurhash 2.0.5 (woltapp/blurhash/TypeScript) and npm thumbhash 0.1.1 (evanw/thumbhash) run by scripts/placeholder-oracle.mjs, PyPI blurhash 1.1.4 (halcy/blurhash-python, a port of the Swift reference encoder)",
+      "date": "2026-12-01"
+    },
+    "flower-alpha-100.png": {
+      "origin": "flower-alpha.png made to fit 100 x 100 by Pillow's Lanczos (Image.thumbnail)",
+      "licence": "MIT, the licence of evanw/thumbhash (LICENSE.md)",
+      "producedBy": "scripts/visual-references.py placeholders, Pillow 13.0.0, NumPy 2.5.5, Node v22.23.5, npm blurhash 2.0.5 (woltapp/blurhash/TypeScript) and npm thumbhash 0.1.1 (evanw/thumbhash) run by scripts/placeholder-oracle.mjs, PyPI blurhash 1.1.4 (halcy/blurhash-python, a port of the Swift reference encoder)",
+      "date": "2026-12-01"
+    },
+    "flower-alpha-blurhash-1x1.png": {
+      "origin": "flower-alpha.png, its BlurHash of 1x1 components (the specification's) decoded at 32 x 32 by the npm decode()",
+      "licence": "MIT, the licence of evanw/thumbhash (LICENSE.md)",
+      "producedBy": "scripts/visual-references.py placeholders, Pillow 13.0.0, NumPy 2.5.5, Node v22.23.5, npm blurhash 2.0.5 (woltapp/blurhash/TypeScript) and npm thumbhash 0.1.1 (evanw/thumbhash) run by scripts/placeholder-oracle.mjs, PyPI blurhash 1.1.4 (halcy/blurhash-python, a port of the Swift reference encoder)",
+      "date": "2026-12-01"
+    },
+    "flower-alpha-blurhash-4x3.png": {
+      "origin": "flower-alpha.png, its BlurHash of 4x3 components (the specification's) decoded at 32 x 32 by the npm decode()",
+      "licence": "MIT, the licence of evanw/thumbhash (LICENSE.md)",
+      "producedBy": "scripts/visual-references.py placeholders, Pillow 13.0.0, NumPy 2.5.5, Node v22.23.5, npm blurhash 2.0.5 (woltapp/blurhash/TypeScript) and npm thumbhash 0.1.1 (evanw/thumbhash) run by scripts/placeholder-oracle.mjs, PyPI blurhash 1.1.4 (halcy/blurhash-python, a port of the Swift reference encoder)",
+      "date": "2026-12-01"
+    },
+    "flower-alpha-blurhash-9x9.png": {
+      "origin": "flower-alpha.png, its BlurHash of 9x9 components (the specification's) decoded at 32 x 32 by the npm decode()",
+      "licence": "MIT, the licence of evanw/thumbhash (LICENSE.md)",
+      "producedBy": "scripts/visual-references.py placeholders, Pillow 13.0.0, NumPy 2.5.5, Node v22.23.5, npm blurhash 2.0.5 (woltapp/blurhash/TypeScript) and npm thumbhash 0.1.1 (evanw/thumbhash) run by scripts/placeholder-oracle.mjs, PyPI blurhash 1.1.4 (halcy/blurhash-python, a port of the Swift reference encoder)",
+      "date": "2026-12-01"
+    },
+    "flower-alpha-thumbhash.png": {
+      "origin": "flower-alpha-100.png, its ThumbHash decoded by thumbHashToRGBA",
+      "licence": "MIT, the licence of evanw/thumbhash (LICENSE.md)",
+      "producedBy": "scripts/visual-references.py placeholders, Pillow 13.0.0, NumPy 2.5.5, Node v22.23.5, npm blurhash 2.0.5 (woltapp/blurhash/TypeScript) and npm thumbhash 0.1.1 (evanw/thumbhash) run by scripts/placeholder-oracle.mjs, PyPI blurhash 1.1.4 (halcy/blurhash-python, a port of the Swift reference encoder)",
+      "date": "2026-12-01"
+    },
+    "flower-alpha.png": {
+      "origin": "https://raw.githubusercontent.com/evanw/thumbhash/a652ce6ed691242f459f468f0a8756cda3b90a82/examples/flower.jpg, decoded by Pillow to RGBA, alpha set to a ramp from 0 to 255 across",
+      "licence": "MIT, the licence of evanw/thumbhash (LICENSE.md)",
+      "producedBy": "scripts/visual-references.py placeholders, Pillow 13.0.0, NumPy 2.5.5, Node v22.23.5, npm blurhash 2.0.5 (woltapp/blurhash/TypeScript) and npm thumbhash 0.1.1 (evanw/thumbhash) run by scripts/placeholder-oracle.mjs, PyPI blurhash 1.1.4 (halcy/blurhash-python, a port of the Swift reference encoder)",
+      "date": "2026-12-01"
+    },
+    "flower-blurhash-1x1.png": {
+      "origin": "flower.png, its BlurHash of 1x1 components (the specification's) decoded at 32 x 32 by the npm decode()",
+      "licence": "MIT, the licence of evanw/thumbhash (LICENSE.md)",
+      "producedBy": "scripts/visual-references.py placeholders, Pillow 13.0.0, NumPy 2.5.5, Node v22.23.5, npm blurhash 2.0.5 (woltapp/blurhash/TypeScript) and npm thumbhash 0.1.1 (evanw/thumbhash) run by scripts/placeholder-oracle.mjs, PyPI blurhash 1.1.4 (halcy/blurhash-python, a port of the Swift reference encoder)",
+      "date": "2026-12-01"
+    },
+    "flower-blurhash-4x3.png": {
+      "origin": "flower.png, its BlurHash of 4x3 components (the specification's) decoded at 32 x 32 by the npm decode()",
+      "licence": "MIT, the licence of evanw/thumbhash (LICENSE.md)",
+      "producedBy": "scripts/visual-references.py placeholders, Pillow 13.0.0, NumPy 2.5.5, Node v22.23.5, npm blurhash 2.0.5 (woltapp/blurhash/TypeScript) and npm thumbhash 0.1.1 (evanw/thumbhash) run by scripts/placeholder-oracle.mjs, PyPI blurhash 1.1.4 (halcy/blurhash-python, a port of the Swift reference encoder)",
+      "date": "2026-12-01"
+    },
+    "flower-blurhash-9x9.png": {
+      "origin": "flower.png, its BlurHash of 9x9 components (the specification's) decoded at 32 x 32 by the npm decode()",
+      "licence": "MIT, the licence of evanw/thumbhash (LICENSE.md)",
+      "producedBy": "scripts/visual-references.py placeholders, Pillow 13.0.0, NumPy 2.5.5, Node v22.23.5, npm blurhash 2.0.5 (woltapp/blurhash/TypeScript) and npm thumbhash 0.1.1 (evanw/thumbhash) run by scripts/placeholder-oracle.mjs, PyPI blurhash 1.1.4 (halcy/blurhash-python, a port of the Swift reference encoder)",
+      "date": "2026-12-01"
+    },
+    "flower-thumbhash.png": {
+      "origin": "flower-100.png, its ThumbHash decoded by thumbHashToRGBA",
+      "licence": "MIT, the licence of evanw/thumbhash (LICENSE.md)",
+      "producedBy": "scripts/visual-references.py placeholders, Pillow 13.0.0, NumPy 2.5.5, Node v22.23.5, npm blurhash 2.0.5 (woltapp/blurhash/TypeScript) and npm thumbhash 0.1.1 (evanw/thumbhash) run by scripts/placeholder-oracle.mjs, PyPI blurhash 1.1.4 (halcy/blurhash-python, a port of the Swift reference encoder)",
+      "date": "2026-12-01"
+    },
+    "flower.png": {
+      "origin": "https://raw.githubusercontent.com/evanw/thumbhash/a652ce6ed691242f459f468f0a8756cda3b90a82/examples/flower.jpg, decoded by Pillow to RGBA",
+      "licence": "MIT, the licence of evanw/thumbhash (LICENSE.md)",
+      "producedBy": "scripts/visual-references.py placeholders, Pillow 13.0.0, NumPy 2.5.5, Node v22.23.5, npm blurhash 2.0.5 (woltapp/blurhash/TypeScript) and npm thumbhash 0.1.1 (evanw/thumbhash) run by scripts/placeholder-oracle.mjs, PyPI blurhash 1.1.4 (halcy/blurhash-python, a port of the Swift reference encoder)",
+      "date": "2026-12-01"
+    },
+    "pic1-100.png": {
+      "origin": "pic1.png made to fit 100 x 100 by Pillow's Lanczos (Image.thumbnail)",
+      "licence": "MIT, the licence of woltapp/blurhash (License.md)",
+      "producedBy": "scripts/visual-references.py placeholders, Pillow 13.0.0, NumPy 2.5.5, Node v22.23.5, npm blurhash 2.0.5 (woltapp/blurhash/TypeScript) and npm thumbhash 0.1.1 (evanw/thumbhash) run by scripts/placeholder-oracle.mjs, PyPI blurhash 1.1.4 (halcy/blurhash-python, a port of the Swift reference encoder)",
+      "date": "2026-12-01"
+    },
+    "pic1-blurhash-1x1.png": {
+      "origin": "pic1.png, its BlurHash of 1x1 components (the specification's) decoded at 32 x 32 by the npm decode()",
+      "licence": "MIT, the licence of woltapp/blurhash (License.md)",
+      "producedBy": "scripts/visual-references.py placeholders, Pillow 13.0.0, NumPy 2.5.5, Node v22.23.5, npm blurhash 2.0.5 (woltapp/blurhash/TypeScript) and npm thumbhash 0.1.1 (evanw/thumbhash) run by scripts/placeholder-oracle.mjs, PyPI blurhash 1.1.4 (halcy/blurhash-python, a port of the Swift reference encoder)",
+      "date": "2026-12-01"
+    },
+    "pic1-blurhash-4x3.png": {
+      "origin": "pic1.png, its BlurHash of 4x3 components (the specification's) decoded at 32 x 32 by the npm decode()",
+      "licence": "MIT, the licence of woltapp/blurhash (License.md)",
+      "producedBy": "scripts/visual-references.py placeholders, Pillow 13.0.0, NumPy 2.5.5, Node v22.23.5, npm blurhash 2.0.5 (woltapp/blurhash/TypeScript) and npm thumbhash 0.1.1 (evanw/thumbhash) run by scripts/placeholder-oracle.mjs, PyPI blurhash 1.1.4 (halcy/blurhash-python, a port of the Swift reference encoder)",
+      "date": "2026-12-01"
+    },
+    "pic1-blurhash-9x9.png": {
+      "origin": "pic1.png, its BlurHash of 9x9 components (the specification's) decoded at 32 x 32 by the npm decode()",
+      "licence": "MIT, the licence of woltapp/blurhash (License.md)",
+      "producedBy": "scripts/visual-references.py placeholders, Pillow 13.0.0, NumPy 2.5.5, Node v22.23.5, npm blurhash 2.0.5 (woltapp/blurhash/TypeScript) and npm thumbhash 0.1.1 (evanw/thumbhash) run by scripts/placeholder-oracle.mjs, PyPI blurhash 1.1.4 (halcy/blurhash-python, a port of the Swift reference encoder)",
+      "date": "2026-12-01"
+    },
+    "pic1-thumbhash.png": {
+      "origin": "pic1-100.png, its ThumbHash decoded by thumbHashToRGBA",
+      "licence": "MIT, the licence of woltapp/blurhash (License.md)",
+      "producedBy": "scripts/visual-references.py placeholders, Pillow 13.0.0, NumPy 2.5.5, Node v22.23.5, npm blurhash 2.0.5 (woltapp/blurhash/TypeScript) and npm thumbhash 0.1.1 (evanw/thumbhash) run by scripts/placeholder-oracle.mjs, PyPI blurhash 1.1.4 (halcy/blurhash-python, a port of the Swift reference encoder)",
+      "date": "2026-12-01"
+    },
+    "pic1.png": {
+      "origin": "https://raw.githubusercontent.com/woltapp/blurhash/712a47f946b98c30097eb1ada086ea00b18681ec/Swift/BlurHashTest/pic1.png, decoded by Pillow to RGBA",
+      "licence": "MIT, the licence of woltapp/blurhash (License.md)",
+      "producedBy": "scripts/visual-references.py placeholders, Pillow 13.0.0, NumPy 2.5.5, Node v22.23.5, npm blurhash 2.0.5 (woltapp/blurhash/TypeScript) and npm thumbhash 0.1.1 (evanw/thumbhash) run by scripts/placeholder-oracle.mjs, PyPI blurhash 1.1.4 (halcy/blurhash-python, a port of the Swift reference encoder)",
+      "date": "2026-12-01"
+    },
+    "pic2-100.png": {
+      "origin": "pic2.png made to fit 100 x 100 by Pillow's Lanczos (Image.thumbnail)",
+      "licence": "MIT, the licence of woltapp/blurhash (License.md)",
+      "producedBy": "scripts/visual-references.py placeholders, Pillow 13.0.0, NumPy 2.5.5, Node v22.23.5, npm blurhash 2.0.5 (woltapp/blurhash/TypeScript) and npm thumbhash 0.1.1 (evanw/thumbhash) run by scripts/placeholder-oracle.mjs, PyPI blurhash 1.1.4 (halcy/blurhash-python, a port of the Swift reference encoder)",
+      "date": "2026-12-01"
+    },
+    "pic2-blurhash-1x1.png": {
+      "origin": "pic2.png, its BlurHash of 1x1 components (the specification's) decoded at 32 x 32 by the npm decode()",
+      "licence": "MIT, the licence of woltapp/blurhash (License.md)",
+      "producedBy": "scripts/visual-references.py placeholders, Pillow 13.0.0, NumPy 2.5.5, Node v22.23.5, npm blurhash 2.0.5 (woltapp/blurhash/TypeScript) and npm thumbhash 0.1.1 (evanw/thumbhash) run by scripts/placeholder-oracle.mjs, PyPI blurhash 1.1.4 (halcy/blurhash-python, a port of the Swift reference encoder)",
+      "date": "2026-12-01"
+    },
+    "pic2-blurhash-4x3.png": {
+      "origin": "pic2.png, its BlurHash of 4x3 components (the specification's) decoded at 32 x 32 by the npm decode()",
+      "licence": "MIT, the licence of woltapp/blurhash (License.md)",
+      "producedBy": "scripts/visual-references.py placeholders, Pillow 13.0.0, NumPy 2.5.5, Node v22.23.5, npm blurhash 2.0.5 (woltapp/blurhash/TypeScript) and npm thumbhash 0.1.1 (evanw/thumbhash) run by scripts/placeholder-oracle.mjs, PyPI blurhash 1.1.4 (halcy/blurhash-python, a port of the Swift reference encoder)",
+      "date": "2026-12-01"
+    },
+    "pic2-blurhash-9x9.png": {
+      "origin": "pic2.png, its BlurHash of 9x9 components (the specification's) decoded at 32 x 32 by the npm decode()",
+      "licence": "MIT, the licence of woltapp/blurhash (License.md)",
+      "producedBy": "scripts/visual-references.py placeholders, Pillow 13.0.0, NumPy 2.5.5, Node v22.23.5, npm blurhash 2.0.5 (woltapp/blurhash/TypeScript) and npm thumbhash 0.1.1 (evanw/thumbhash) run by scripts/placeholder-oracle.mjs, PyPI blurhash 1.1.4 (halcy/blurhash-python, a port of the Swift reference encoder)",
+      "date": "2026-12-01"
+    },
+    "pic2-thumbhash.png": {
+      "origin": "pic2-100.png, its ThumbHash decoded by thumbHashToRGBA",
+      "licence": "MIT, the licence of woltapp/blurhash (License.md)",
+      "producedBy": "scripts/visual-references.py placeholders, Pillow 13.0.0, NumPy 2.5.5, Node v22.23.5, npm blurhash 2.0.5 (woltapp/blurhash/TypeScript) and npm thumbhash 0.1.1 (evanw/thumbhash) run by scripts/placeholder-oracle.mjs, PyPI blurhash 1.1.4 (halcy/blurhash-python, a port of the Swift reference encoder)",
+      "date": "2026-12-01"
+    },
+    "pic2.png": {
+      "origin": "https://raw.githubusercontent.com/woltapp/blurhash/712a47f946b98c30097eb1ada086ea00b18681ec/Swift/BlurHashTest/pic2.png, decoded by Pillow to RGBA",
+      "licence": "MIT, the licence of woltapp/blurhash (License.md)",
+      "producedBy": "scripts/visual-references.py placeholders, Pillow 13.0.0, NumPy 2.5.5, Node v22.23.5, npm blurhash 2.0.5 (woltapp/blurhash/TypeScript) and npm thumbhash 0.1.1 (evanw/thumbhash) run by scripts/placeholder-oracle.mjs, PyPI blurhash 1.1.4 (halcy/blurhash-python, a port of the Swift reference encoder)",
+      "date": "2026-12-01"
+    },
+    "pic3-100.png": {
+      "origin": "pic3.png made to fit 100 x 100 by Pillow's Lanczos (Image.thumbnail)",
+      "licence": "MIT, the licence of woltapp/blurhash (License.md)",
+      "producedBy": "scripts/visual-references.py placeholders, Pillow 13.0.0, NumPy 2.5.5, Node v22.23.5, npm blurhash 2.0.5 (woltapp/blurhash/TypeScript) and npm thumbhash 0.1.1 (evanw/thumbhash) run by scripts/placeholder-oracle.mjs, PyPI blurhash 1.1.4 (halcy/blurhash-python, a port of the Swift reference encoder)",
+      "date": "2026-12-01"
+    },
+    "pic3-blurhash-1x1.png": {
+      "origin": "pic3.png, its BlurHash of 1x1 components (the specification's) decoded at 32 x 32 by the npm decode()",
+      "licence": "MIT, the licence of woltapp/blurhash (License.md)",
+      "producedBy": "scripts/visual-references.py placeholders, Pillow 13.0.0, NumPy 2.5.5, Node v22.23.5, npm blurhash 2.0.5 (woltapp/blurhash/TypeScript) and npm thumbhash 0.1.1 (evanw/thumbhash) run by scripts/placeholder-oracle.mjs, PyPI blurhash 1.1.4 (halcy/blurhash-python, a port of the Swift reference encoder)",
+      "date": "2026-12-01"
+    },
+    "pic3-blurhash-4x3.png": {
+      "origin": "pic3.png, its BlurHash of 4x3 components (the specification's) decoded at 32 x 32 by the npm decode()",
+      "licence": "MIT, the licence of woltapp/blurhash (License.md)",
+      "producedBy": "scripts/visual-references.py placeholders, Pillow 13.0.0, NumPy 2.5.5, Node v22.23.5, npm blurhash 2.0.5 (woltapp/blurhash/TypeScript) and npm thumbhash 0.1.1 (evanw/thumbhash) run by scripts/placeholder-oracle.mjs, PyPI blurhash 1.1.4 (halcy/blurhash-python, a port of the Swift reference encoder)",
+      "date": "2026-12-01"
+    },
+    "pic3-blurhash-9x9.png": {
+      "origin": "pic3.png, its BlurHash of 9x9 components (the specification's) decoded at 32 x 32 by the npm decode()",
+      "licence": "MIT, the licence of woltapp/blurhash (License.md)",
+      "producedBy": "scripts/visual-references.py placeholders, Pillow 13.0.0, NumPy 2.5.5, Node v22.23.5, npm blurhash 2.0.5 (woltapp/blurhash/TypeScript) and npm thumbhash 0.1.1 (evanw/thumbhash) run by scripts/placeholder-oracle.mjs, PyPI blurhash 1.1.4 (halcy/blurhash-python, a port of the Swift reference encoder)",
+      "date": "2026-12-01"
+    },
+    "pic3-thumbhash.png": {
+      "origin": "pic3-100.png, its ThumbHash decoded by thumbHashToRGBA",
+      "licence": "MIT, the licence of woltapp/blurhash (License.md)",
+      "producedBy": "scripts/visual-references.py placeholders, Pillow 13.0.0, NumPy 2.5.5, Node v22.23.5, npm blurhash 2.0.5 (woltapp/blurhash/TypeScript) and npm thumbhash 0.1.1 (evanw/thumbhash) run by scripts/placeholder-oracle.mjs, PyPI blurhash 1.1.4 (halcy/blurhash-python, a port of the Swift reference encoder)",
+      "date": "2026-12-01"
+    },
+    "pic3.png": {
+      "origin": "https://raw.githubusercontent.com/woltapp/blurhash/712a47f946b98c30097eb1ada086ea00b18681ec/Swift/BlurHashTest/pic3.png, decoded by Pillow to RGBA",
+      "licence": "MIT, the licence of woltapp/blurhash (License.md)",
+      "producedBy": "scripts/visual-references.py placeholders, Pillow 13.0.0, NumPy 2.5.5, Node v22.23.5, npm blurhash 2.0.5 (woltapp/blurhash/TypeScript) and npm thumbhash 0.1.1 (evanw/thumbhash) run by scripts/placeholder-oracle.mjs, PyPI blurhash 1.1.4 (halcy/blurhash-python, a port of the Swift reference encoder)",
+      "date": "2026-12-01"
+    },
+    "pic4-100.png": {
+      "origin": "pic4.png made to fit 100 x 100 by Pillow's Lanczos (Image.thumbnail)",
+      "licence": "MIT, the licence of woltapp/blurhash (License.md)",
+      "producedBy": "scripts/visual-references.py placeholders, Pillow 13.0.0, NumPy 2.5.5, Node v22.23.5, npm blurhash 2.0.5 (woltapp/blurhash/TypeScript) and npm thumbhash 0.1.1 (evanw/thumbhash) run by scripts/placeholder-oracle.mjs, PyPI blurhash 1.1.4 (halcy/blurhash-python, a port of the Swift reference encoder)",
+      "date": "2026-12-01"
+    },
+    "pic4-blurhash-1x1.png": {
+      "origin": "pic4.png, its BlurHash of 1x1 components (the specification's) decoded at 32 x 32 by the npm decode()",
+      "licence": "MIT, the licence of woltapp/blurhash (License.md)",
+      "producedBy": "scripts/visual-references.py placeholders, Pillow 13.0.0, NumPy 2.5.5, Node v22.23.5, npm blurhash 2.0.5 (woltapp/blurhash/TypeScript) and npm thumbhash 0.1.1 (evanw/thumbhash) run by scripts/placeholder-oracle.mjs, PyPI blurhash 1.1.4 (halcy/blurhash-python, a port of the Swift reference encoder)",
+      "date": "2026-12-01"
+    },
+    "pic4-blurhash-4x3.png": {
+      "origin": "pic4.png, its BlurHash of 4x3 components (the specification's) decoded at 32 x 32 by the npm decode()",
+      "licence": "MIT, the licence of woltapp/blurhash (License.md)",
+      "producedBy": "scripts/visual-references.py placeholders, Pillow 13.0.0, NumPy 2.5.5, Node v22.23.5, npm blurhash 2.0.5 (woltapp/blurhash/TypeScript) and npm thumbhash 0.1.1 (evanw/thumbhash) run by scripts/placeholder-oracle.mjs, PyPI blurhash 1.1.4 (halcy/blurhash-python, a port of the Swift reference encoder)",
+      "date": "2026-12-01"
+    },
+    "pic4-blurhash-9x9.png": {
+      "origin": "pic4.png, its BlurHash of 9x9 components (the specification's) decoded at 32 x 32 by the npm decode()",
+      "licence": "MIT, the licence of woltapp/blurhash (License.md)",
+      "producedBy": "scripts/visual-references.py placeholders, Pillow 13.0.0, NumPy 2.5.5, Node v22.23.5, npm blurhash 2.0.5 (woltapp/blurhash/TypeScript) and npm thumbhash 0.1.1 (evanw/thumbhash) run by scripts/placeholder-oracle.mjs, PyPI blurhash 1.1.4 (halcy/blurhash-python, a port of the Swift reference encoder)",
+      "date": "2026-12-01"
+    },
+    "pic4-thumbhash.png": {
+      "origin": "pic4-100.png, its ThumbHash decoded by thumbHashToRGBA",
+      "licence": "MIT, the licence of woltapp/blurhash (License.md)",
+      "producedBy": "scripts/visual-references.py placeholders, Pillow 13.0.0, NumPy 2.5.5, Node v22.23.5, npm blurhash 2.0.5 (woltapp/blurhash/TypeScript) and npm thumbhash 0.1.1 (evanw/thumbhash) run by scripts/placeholder-oracle.mjs, PyPI blurhash 1.1.4 (halcy/blurhash-python, a port of the Swift reference encoder)",
+      "date": "2026-12-01"
+    },
+    "pic4.png": {
+      "origin": "https://raw.githubusercontent.com/woltapp/blurhash/712a47f946b98c30097eb1ada086ea00b18681ec/Swift/BlurHashTest/pic4.png, decoded by Pillow to RGBA",
+      "licence": "MIT, the licence of woltapp/blurhash (License.md)",
+      "producedBy": "scripts/visual-references.py placeholders, Pillow 13.0.0, NumPy 2.5.5, Node v22.23.5, npm blurhash 2.0.5 (woltapp/blurhash/TypeScript) and npm thumbhash 0.1.1 (evanw/thumbhash) run by scripts/placeholder-oracle.mjs, PyPI blurhash 1.1.4 (halcy/blurhash-python, a port of the Swift reference encoder)",
+      "date": "2026-12-01"
+    },
+    "pic5-100.png": {
+      "origin": "pic5.png made to fit 100 x 100 by Pillow's Lanczos (Image.thumbnail)",
+      "licence": "MIT, the licence of woltapp/blurhash (License.md)",
+      "producedBy": "scripts/visual-references.py placeholders, Pillow 13.0.0, NumPy 2.5.5, Node v22.23.5, npm blurhash 2.0.5 (woltapp/blurhash/TypeScript) and npm thumbhash 0.1.1 (evanw/thumbhash) run by scripts/placeholder-oracle.mjs, PyPI blurhash 1.1.4 (halcy/blurhash-python, a port of the Swift reference encoder)",
+      "date": "2026-12-01"
+    },
+    "pic5-blurhash-1x1.png": {
+      "origin": "pic5.png, its BlurHash of 1x1 components (the specification's) decoded at 32 x 32 by the npm decode()",
+      "licence": "MIT, the licence of woltapp/blurhash (License.md)",
+      "producedBy": "scripts/visual-references.py placeholders, Pillow 13.0.0, NumPy 2.5.5, Node v22.23.5, npm blurhash 2.0.5 (woltapp/blurhash/TypeScript) and npm thumbhash 0.1.1 (evanw/thumbhash) run by scripts/placeholder-oracle.mjs, PyPI blurhash 1.1.4 (halcy/blurhash-python, a port of the Swift reference encoder)",
+      "date": "2026-12-01"
+    },
+    "pic5-blurhash-4x3.png": {
+      "origin": "pic5.png, its BlurHash of 4x3 components (the specification's) decoded at 32 x 32 by the npm decode()",
+      "licence": "MIT, the licence of woltapp/blurhash (License.md)",
+      "producedBy": "scripts/visual-references.py placeholders, Pillow 13.0.0, NumPy 2.5.5, Node v22.23.5, npm blurhash 2.0.5 (woltapp/blurhash/TypeScript) and npm thumbhash 0.1.1 (evanw/thumbhash) run by scripts/placeholder-oracle.mjs, PyPI blurhash 1.1.4 (halcy/blurhash-python, a port of the Swift reference encoder)",
+      "date": "2026-12-01"
+    },
+    "pic5-blurhash-9x9.png": {
+      "origin": "pic5.png, its BlurHash of 9x9 components (the specification's) decoded at 32 x 32 by the npm decode()",
+      "licence": "MIT, the licence of woltapp/blurhash (License.md)",
+      "producedBy": "scripts/visual-references.py placeholders, Pillow 13.0.0, NumPy 2.5.5, Node v22.23.5, npm blurhash 2.0.5 (woltapp/blurhash/TypeScript) and npm thumbhash 0.1.1 (evanw/thumbhash) run by scripts/placeholder-oracle.mjs, PyPI blurhash 1.1.4 (halcy/blurhash-python, a port of the Swift reference encoder)",
+      "date": "2026-12-01"
+    },
+    "pic5-thumbhash.png": {
+      "origin": "pic5-100.png, its ThumbHash decoded by thumbHashToRGBA",
+      "licence": "MIT, the licence of woltapp/blurhash (License.md)",
+      "producedBy": "scripts/visual-references.py placeholders, Pillow 13.0.0, NumPy 2.5.5, Node v22.23.5, npm blurhash 2.0.5 (woltapp/blurhash/TypeScript) and npm thumbhash 0.1.1 (evanw/thumbhash) run by scripts/placeholder-oracle.mjs, PyPI blurhash 1.1.4 (halcy/blurhash-python, a port of the Swift reference encoder)",
+      "date": "2026-12-01"
+    },
+    "pic5.png": {
+      "origin": "https://raw.githubusercontent.com/woltapp/blurhash/712a47f946b98c30097eb1ada086ea00b18681ec/Swift/BlurHashTest/pic5.png, decoded by Pillow to RGBA",
+      "licence": "MIT, the licence of woltapp/blurhash (License.md)",
+      "producedBy": "scripts/visual-references.py placeholders, Pillow 13.0.0, NumPy 2.5.5, Node v22.23.5, npm blurhash 2.0.5 (woltapp/blurhash/TypeScript) and npm thumbhash 0.1.1 (evanw/thumbhash) run by scripts/placeholder-oracle.mjs, PyPI blurhash 1.1.4 (halcy/blurhash-python, a port of the Swift reference encoder)",
+      "date": "2026-12-01"
+    },
+    "pic6-100.png": {
+      "origin": "pic6.png made to fit 100 x 100 by Pillow's Lanczos (Image.thumbnail)",
+      "licence": "MIT, the licence of woltapp/blurhash (License.md)",
+      "producedBy": "scripts/visual-references.py placeholders, Pillow 13.0.0, NumPy 2.5.5, Node v22.23.5, npm blurhash 2.0.5 (woltapp/blurhash/TypeScript) and npm thumbhash 0.1.1 (evanw/thumbhash) run by scripts/placeholder-oracle.mjs, PyPI blurhash 1.1.4 (halcy/blurhash-python, a port of the Swift reference encoder)",
+      "date": "2026-12-01"
+    },
+    "pic6-blurhash-1x1.png": {
+      "origin": "pic6.png, its BlurHash of 1x1 components (the specification's) decoded at 32 x 32 by the npm decode()",
+      "licence": "MIT, the licence of woltapp/blurhash (License.md)",
+      "producedBy": "scripts/visual-references.py placeholders, Pillow 13.0.0, NumPy 2.5.5, Node v22.23.5, npm blurhash 2.0.5 (woltapp/blurhash/TypeScript) and npm thumbhash 0.1.1 (evanw/thumbhash) run by scripts/placeholder-oracle.mjs, PyPI blurhash 1.1.4 (halcy/blurhash-python, a port of the Swift reference encoder)",
+      "date": "2026-12-01"
+    },
+    "pic6-blurhash-4x3.png": {
+      "origin": "pic6.png, its BlurHash of 4x3 components (the specification's) decoded at 32 x 32 by the npm decode()",
+      "licence": "MIT, the licence of woltapp/blurhash (License.md)",
+      "producedBy": "scripts/visual-references.py placeholders, Pillow 13.0.0, NumPy 2.5.5, Node v22.23.5, npm blurhash 2.0.5 (woltapp/blurhash/TypeScript) and npm thumbhash 0.1.1 (evanw/thumbhash) run by scripts/placeholder-oracle.mjs, PyPI blurhash 1.1.4 (halcy/blurhash-python, a port of the Swift reference encoder)",
+      "date": "2026-12-01"
+    },
+    "pic6-blurhash-9x9.png": {
+      "origin": "pic6.png, its BlurHash of 9x9 components (the specification's) decoded at 32 x 32 by the npm decode()",
+      "licence": "MIT, the licence of woltapp/blurhash (License.md)",
+      "producedBy": "scripts/visual-references.py placeholders, Pillow 13.0.0, NumPy 2.5.5, Node v22.23.5, npm blurhash 2.0.5 (woltapp/blurhash/TypeScript) and npm thumbhash 0.1.1 (evanw/thumbhash) run by scripts/placeholder-oracle.mjs, PyPI blurhash 1.1.4 (halcy/blurhash-python, a port of the Swift reference encoder)",
+      "date": "2026-12-01"
+    },
+    "pic6-thumbhash.png": {
+      "origin": "pic6-100.png, its ThumbHash decoded by thumbHashToRGBA",
+      "licence": "MIT, the licence of woltapp/blurhash (License.md)",
+      "producedBy": "scripts/visual-references.py placeholders, Pillow 13.0.0, NumPy 2.5.5, Node v22.23.5, npm blurhash 2.0.5 (woltapp/blurhash/TypeScript) and npm thumbhash 0.1.1 (evanw/thumbhash) run by scripts/placeholder-oracle.mjs, PyPI blurhash 1.1.4 (halcy/blurhash-python, a port of the Swift reference encoder)",
+      "date": "2026-12-01"
+    },
+    "pic6.png": {
+      "origin": "https://raw.githubusercontent.com/woltapp/blurhash/712a47f946b98c30097eb1ada086ea00b18681ec/Swift/BlurHashTest/pic6.png, decoded by Pillow to RGBA",
+      "licence": "MIT, the licence of woltapp/blurhash (License.md)",
+      "producedBy": "scripts/visual-references.py placeholders, Pillow 13.0.0, NumPy 2.5.5, Node v22.23.5, npm blurhash 2.0.5 (woltapp/blurhash/TypeScript) and npm thumbhash 0.1.1 (evanw/thumbhash) run by scripts/placeholder-oracle.mjs, PyPI blurhash 1.1.4 (halcy/blurhash-python, a port of the Swift reference encoder)",
+      "date": "2026-12-01"
+    },
+    "placeholders.json": {
+      "origin": "every image here",
+      "licence": "MIT, that of each image",
+      "producedBy": "scripts/visual-references.py placeholders, Pillow 13.0.0, NumPy 2.5.5, Node v22.23.5, npm blurhash 2.0.5 (woltapp/blurhash/TypeScript) and npm thumbhash 0.1.1 (evanw/thumbhash) run by scripts/placeholder-oracle.mjs, PyPI blurhash 1.1.4 (halcy/blurhash-python, a port of the Swift reference encoder): \"blurhash\" by the Python port's encode(), \"blurhashTypeScript\" by the npm encode(), at each component count; rgbaToThumbHash, thumbHashToAverageRGBA and thumbHashToApproximateAspectRatio",
+      "date": "2026-12-01"
+    }
+  }
+}
