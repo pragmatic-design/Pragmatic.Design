@@ -167,6 +167,15 @@ Each works in place on the colour channels and keeps alpha.
 | `Perspective(corners, background)` | moves the corners (top-left, top-right, bottom-right, bottom-left) to four points |
 | `Pad(left, top, right, bottom, colour)` | extends the canvas |
 | `Trim(tolerance)` | cuts the border of the top-left pixel's colour, within `tolerance` steps on every channel |
+| `SmartCrop(width, height, strategy)` | crops to the size, keeping what matters, as libvips's smartcrop decides it |
+| `SmartCrop(aspectRatio, strategy)` | the same, to the largest area of that aspect ratio the image holds |
+
+`SmartCropStrategy.Attention` (the default) centres the crop on what draws the eye: edges, skin tones and saturated colour,
+scored on a 32-pixel copy. `SmartCropStrategy.Entropy` trims the duller edge, a slice at a time. Entropy picks the rectangle
+libvips picks on the reference photographs. Attention finds its point on a copy reduced by another resampler, and on nine of
+twelve reference crops lands on libvips's own cell. Where libvips's map has two peaks of almost one height, it lands on the
+other, which libvips itself rates within 4% of its best. `SmartCrop.AttentionCentre` returns that point, the image's focal
+point, without cropping.
 
 The transforms sample premultiplied, so a transparent background does not darken the edge it meets. `Rgba` names a
 colour: `Rgba.Transparent`, `Rgba.White`, `Rgba.Black`, or `new Rgba(r, g, b, a)`.

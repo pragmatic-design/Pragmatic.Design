@@ -1,0 +1,11 @@
+{
+  "about": "Every reference in this directory, with what produced it. Regenerate with scripts/visual-references.py; a reference is never produced by the code it checks.",
+  "references": {
+    "smartcrop.json": {
+      "origin": "Photographs/*.png",
+      "licence": "that of each photograph, as References/Photographs/references.json states it",
+      "producedBy": "scripts/visual-references.py smartcrop, pyvips 3.0.0 on libvips 8.18.8: Image.smartcrop(width, height, interesting=\"entropy\" and \"attention\"), the crop's left and top (its xoffset and yoffset, negated), and attention_x/attention_y; \"map\" is the blurred 32 x 32 attention score, rebuilt from smartcrop.c's operations and checked to peak at smartcrop's own point",
+      "date": "2026-12-01"
+    }
+  }
+}

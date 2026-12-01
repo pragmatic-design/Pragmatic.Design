@@ -1,4 +1,5 @@
 using Pragmatic.Imaging.Codecs;
+using Pragmatic.Imaging.Codecs.Analysis;
 using Pragmatic.Imaging.Codecs.Transforms;
 
 namespace Pragmatic.Imaging;
@@ -62,6 +63,33 @@ public sealed partial class ImagePipeline
         ThrowIfDisposed();
         Replace(ImageGeometry.Pad(_image, (int)left, (int)top, (int)right, (int)bottom, colour));
         return this;
+    }
+
+    /// <summary>
+    /// Crop to <paramref name="width"/> × <paramref name="height"/>, keeping what matters as libvips's smartcrop decides it:
+    /// centred on what draws the eye (<see cref="SmartCropStrategy.Attention"/>), or trimming the duller edges
+    /// (<see cref="SmartCropStrategy.Entropy"/>).
+    /// </summary>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when the crop is empty or larger than the image.</exception>
+    public ImagePipeline SmartCrop(uint width, uint height, SmartCropStrategy strategy = SmartCropStrategy.Attention)
+    {
+        ThrowIfDisposed();
+        int w = Dimension(width), h = Dimension(height);
+        var (left, top) = Codecs.Analysis.SmartCrop.Find(_image, w, h, strategy);
+        Replace(PixelGeometry.Crop(_image, left, top, w, h));
+        return this;
+    }
+
+    /// <summary>
+    /// Crop to the largest area of <paramref name="aspectRatio"/> (width over height) the image holds, placed as
+    /// <see cref="SmartCrop(uint, uint, SmartCropStrategy)"/> places it.
+    /// </summary>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="aspectRatio"/> is not a positive, finite number.</exception>
+    public ImagePipeline SmartCrop(double aspectRatio, SmartCropStrategy strategy = SmartCropStrategy.Attention)
+    {
+        ThrowIfDisposed();
+        var (width, height) = Codecs.Analysis.SmartCrop.LargestOfAspect(_image.Width, _image.Height, aspectRatio);
+        return SmartCrop((uint)width, (uint)height, strategy);
     }
 
     /// <summary>

@@ -205,6 +205,12 @@ public unsafe class OperationBenchmarks
     [Benchmark, BenchmarkCategory("BlurHash decode 32 x 32")]
     public void BlurHashDecode_Managed() => BlurHash.Decode(_blurHash).Dispose();
 
+    [Benchmark, BenchmarkCategory("Smart crop by attention, a square")]
+    public (int, int) SmartCropAttention_Managed() => SmartCrop.Find(_image, (int)Height, (int)Height);
+
+    [Benchmark, BenchmarkCategory("Smart crop by entropy, a square")]
+    public (int, int) SmartCropEntropy_Managed() => SmartCrop.Find(_image, (int)Height, (int)Height, SmartCropStrategy.Entropy);
+
     [Benchmark, BenchmarkCategory("ThumbHash decode")]
     public void ThumbHashDecode_Managed() => ThumbHash.Decode(_thumbHash).Dispose();
 
