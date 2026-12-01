@@ -17,6 +17,7 @@ recorded for them.
     python -I scripts/visual-references.py iptc-written  # what ExifTool reads from the IPTC Pragmatic.Imaging writes
     python -I scripts/visual-references.py webp-written  # what ExifTool reads from the EXIF and XMP Pragmatic.Imaging writes into WebP
     python -I scripts/visual-references.py operations    # tone and geometry applied to the photographs by NumPy, SciPy, scikit-image and Pillow
+    python -I scripts/visual-references.py analysis      # the photographs' histograms by NumPy and their hashes by ImageHash
 
 Needs scikit-image, Pillow and NumPy (pip install scikit-image pillow, in a virtual environment: docs/TESTING.md,
 "Images and PDF pages, compared visually"); `metrics` also downloads the CIEDE2000 test data from scikit-image's
@@ -54,6 +55,7 @@ ICC = ROOT / 'Pragmatic.Imaging' / 'tests' / 'Pragmatic.Imaging.Tests' / 'Refere
 EXIF = ROOT / 'Pragmatic.Imaging' / 'tests' / 'Pragmatic.Imaging.Tests' / 'References' / 'Exif'
 XMP = ROOT / 'Pragmatic.Imaging' / 'tests' / 'Pragmatic.Imaging.Tests' / 'References' / 'Xmp'
 IPTC = ROOT / 'Pragmatic.Imaging' / 'tests' / 'Pragmatic.Imaging.Tests' / 'References' / 'Iptc'
+ANALYSIS = ROOT / 'Pragmatic.Imaging' / 'tests' / 'Pragmatic.Imaging.Tests' / 'References' / 'Analysis'
 TODAY = datetime.date.today().isoformat()
 TOOLS = f'scikit-image {skimage.__version__}, Pillow {PIL.__version__}, NumPy {np.__version__}'
 SKIMAGE_DATA = Path(data.__file__).parent
@@ -1904,10 +1906,43 @@ def xmp_written():
     write_manifest(XMP, entries)
 
 
+def analysis():
+    """Each photograph's histograms by NumPy, and its difference and perceptual hashes by the ImageHash package: the
+    references the managed histogram and hashes are held to. ImageHash converts to grey with Pillow's L (ITU-R 601-2 luma,
+    in integers) and resizes with Pillow's Lanczos before it hashes; the hashes are its hex strings, the first pixel's bit
+    the most significant."""
+    import imagehash
+    from importlib.metadata import version
+    ANALYSIS.mkdir(parents=True, exist_ok=True)
+    photos = {}
+    for photo in sorted(p.name for p in PHOTOGRAPHS.glob('*.png')):
+        image = Image.open(PHOTOGRAPHS / photo).convert('RGBA')
+        rgba = np.asarray(image)
+        grey = np.asarray(image.convert('RGB').convert('L'))
+        photos[photo] = {
+            'red': np.bincount(rgba[..., 0].ravel(), minlength=256).tolist(),
+            'green': np.bincount(rgba[..., 1].ravel(), minlength=256).tolist(),
+            'blue': np.bincount(rgba[..., 2].ravel(), minlength=256).tolist(),
+            'alpha': np.bincount(rgba[..., 3].ravel(), minlength=256).tolist(),
+            'luma': np.bincount(grey.ravel(), minlength=256).tolist(),
+            'dhash': str(imagehash.dhash(image)),
+            'phash': str(imagehash.phash(image)),
+        }
+    (ANALYSIS / 'analysis.json').write_text(json.dumps(photos, indent=1) + '\n', encoding='utf-8')
+    write_manifest(ANALYSIS, {'analysis.json': {
+        'origin': 'Photographs/*.png',
+        'licence': 'that of each photograph, as References/Photographs/references.json states it',
+        'producedBy': f'scripts/visual-references.py analysis, {TOOLS}, ImageHash {version("ImageHash")}: per channel '
+                      'numpy.bincount of the RGBA pixels and of Pillow\'s L; imagehash.dhash and imagehash.phash at their '
+                      'defaults (8 x 8 bits)',
+        'date': TODAY,
+    }})
+
+
 COMMANDS = {'photographs': photographs, 'metrics': metric_fixtures, 'webp': webp_files, 'bmp': bmp_files, 'gif': gif_files,
             'ccitt': ccitt_files, 'icc': icc_files, 'exif': exif_files, 'exif-written': exif_written, 'xmp': xmp_files,
             'xmp-written': xmp_written, 'iptc': iptc_files, 'iptc-written': iptc_written, 'webp-written': webp_written,
-            'operations': point_operations,
+            'operations': point_operations, 'analysis': analysis,
             'tiff': tiff_files}
 
 if __name__ == '__main__':
