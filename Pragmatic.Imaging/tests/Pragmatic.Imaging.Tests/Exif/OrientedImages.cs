@@ -24,8 +24,12 @@ internal static class OrientedImages
         using var image = Pixels();
         using var encoded = new MemoryStream();
         JpegEncoder.Write(image, encoded, quality: 95);
-        var plain = encoded.ToArray();
+        return WithOrientation(encoded.ToArray(), orientation);
+    }
 
+    /// <summary><paramref name="plain" /> with an APP1 EXIF, right after SOI, that records <paramref name="orientation" />.</summary>
+    public static byte[] WithOrientation(byte[] plain, int orientation)
+    {
         var tiff = Tiff(orientation);
         var app1 = new byte[4 + 6 + tiff.Length];
         app1[0] = 0xFF;
