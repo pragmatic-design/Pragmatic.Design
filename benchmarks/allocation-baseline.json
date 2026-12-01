@@ -147,6 +147,8 @@
   "Pragmatic.Imaging.Benchmarks.OperationBenchmarks.Trim_Managed": 40,
   "Pragmatic.Imaging.Benchmarks.OperationBenchmarks.UnsharpMask_Managed": 96,
   "Pragmatic.Imaging.Benchmarks.OperationBenchmarks.Watermark_Managed": 16,
+  "Pragmatic.Imaging.Benchmarks.Png8Benchmarks.EncodePng8PhotoDithered_Managed": 522120,
+  "Pragmatic.Imaging.Benchmarks.Png8Benchmarks.EncodePng8Photo_Managed": 511464,
   "Pragmatic.Imaging.Benchmarks.TiffBenchmarks.DecodeTiff2Mp_Managed": 40,
   "Pragmatic.Imaging.Benchmarks.TiffBenchmarks.DecodeTiff2Mp_Native": 40,
   "Pragmatic.Imaging.Benchmarks.TiffBenchmarks.DecodeTiffBilevel_Managed": 40,
