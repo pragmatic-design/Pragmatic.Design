@@ -19,7 +19,7 @@ public static class PngEncoder
 {
     private const int StagingSize = 256 * 1024;
 
-    private static ReadOnlySpan<byte> Signature => [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
+    internal static ReadOnlySpan<byte> Signature => [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
 
     /// <param name="image">The pixels, read as the colours <paramref name="profile" /> describes, or as sRGB without one.</param>
     /// <param name="output">Where the file is written.</param>
@@ -101,7 +101,7 @@ public static class PngEncoder
         PngChunkWriter.Write(output, PngChunk.Iend, ReadOnlySpan<byte>.Empty);
     }
 
-    private static void WriteHeader(Stream output, int width, int height, PngColorType colorType, int bitDepth)
+    internal static void WriteHeader(Stream output, int width, int height, PngColorType colorType, int bitDepth)
     {
         Span<byte> ihdr = stackalloc byte[13];
         BinaryPrimitives.WriteInt32BigEndian(ihdr, width);

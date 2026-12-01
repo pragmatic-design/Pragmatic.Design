@@ -276,6 +276,27 @@ public sealed partial class ImagePipeline : IDisposable, IAsyncDisposable
         ImageEncoding.EncodeWebP(_image, encoding, quality, output, Kept);
     }
 
+    /// <summary>
+    /// Encode the current image as an indexed PNG of at most 256 colours (PNG8). An image of at most 256 colours, alpha
+    /// counted, loses nothing; more are quantized to 256, and there a translucent pixel is drawn opaque.
+    /// </summary>
+    /// <param name="dither">Whether to diffuse the quantization error (Floyd-Steinberg), which hides banding in gradients at some cost in size.</param>
+    public byte[] EncodePng8(bool dither = false)
+    {
+        ThrowIfDisposed();
+        using var output = new MemoryStream();
+        ImageEncoding.EncodePng8(_image, dither, output, Kept);
+        return output.ToArray();
+    }
+
+    /// <summary>Encode the current image as an indexed PNG (see <see cref="EncodePng8" />) and write it to a stream.</summary>
+    public void EncodePng8To(Stream output, bool dither = false)
+    {
+        ArgumentNullException.ThrowIfNull(output);
+        ThrowIfDisposed();
+        ImageEncoding.EncodePng8(_image, dither, output, Kept);
+    }
+
     /// <summary>Encode asynchronously.</summary>
     public Task<byte[]> EncodeAsync(ImageFormat format = ImageFormat.Png, byte quality = 90, CancellationToken ct = default)
         => Task.Run(() =>

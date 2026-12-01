@@ -13,6 +13,8 @@ Image processing for .NET: a managed engine for PNG, JPEG, WebP, BMP, GIF, TIFF 
 ## Features
 
 - Decode and encode: PNG, JPEG, WebP, AVIF, GIF, BMP, TIFF
+- Indexed PNG (PNG8) of at most 256 colours: lossless for an image that has no more, quantized and optionally dithered
+  for one that does
 - Transform: resize, thumbnail, crop, rotate, flip
 - Filters: grayscale, blur, sharpen (an unsharp mask with an amount), brightness, contrast; a convolution with any
   kernel, the median, and Sobel's edges, checked against SciPy and scikit-image

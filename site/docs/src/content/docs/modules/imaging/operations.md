@@ -229,6 +229,17 @@ pipe.EncodeWebPTo(output, WebPEncoding.Lossy);
 
 The lossy file matches libwebp's at the effort SkiaSharp runs it (method 3): on the reference photographs, SSIM within 0.001 at 50, 75 and 90 and files within 0.2% of its size. `ImageConverter` and `ImageBatch` take an `ImageFormat`, and so write WebP lossless; for lossy, encode from a pipeline.
 
+### `EncodePng8(dither)` / `EncodePng8To(stream, dither)`
+
+An indexed PNG of at most 256 colours, at 1, 2, 4 or 8 bits a pixel, the fewest its palette needs. An image of at most 256 colours, alpha counted, is written without loss, each colour with its own alpha. A photograph is quantized as the GIF encoder quantizes it (Wu's palette refined by Lloyd's iterations), and there alpha is none or full: a translucent pixel is drawn opaque. `dither: true` diffuses the error (Floyd-Steinberg), which hides banding in gradients.
+
+```csharp
+byte[] icon = pipe.EncodePng8();
+pipe.EncodePng8To(output, dither: true);
+```
+
+A profile kept with `ColorProfileHandling.Keep` is embedded, as in a full-colour PNG.
+
 Encoding **does not** dispose the pipeline: encode multiple times or keep transforming. The async variants `EncodeAsync` / `EncodeToStreamAsync` offload to the thread pool.
 
 ---
