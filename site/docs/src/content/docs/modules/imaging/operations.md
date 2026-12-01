@@ -214,6 +214,18 @@ Each reads the current image and changes nothing.
 | `DominantColours(count)` | at most `count` colours (default 5), each with the share of the visible pixels nearest to it, the largest first |
 | `PerceptualHash()` | a 64-bit pHash, as the ImageHash package computes it |
 | `DifferenceHash()` | a 64-bit dHash, as ImageHash computes it: cheaper, less robust to retouching |
+| `BlurHash(componentsX, componentsY)` | a BlurHash string (default 4 × 3 components), for a blurred placeholder |
+| `ThumbHash()` | a ThumbHash, about 25 bytes that keep the colours, the aspect ratio and the transparency |
+
+`ImagePipeline.FromBlurHash(hash, width, height)` and `ImagePipeline.FromThumbHash(hash)` decode a placeholder back into a pipeline, to encode as PNG or WebP for a page that cannot decode the hash itself.
+
+```csharp
+var placeholder = pipe.ThumbHash();                    // store it beside the image
+using var preview = ImagePipeline.FromThumbHash(placeholder);
+byte[] png = preview.Encode();                         // 32 pixels on the long side
+```
+
+Both hashes are computed on a copy made to fit 100 × 100, the most ThumbHash takes and more than a placeholder needs. The strings and bytes are the reference implementations', on the test images their repositories publish. One difference is deliberate: BlurHash's maximum AC value is the largest magnitude, as the specification's reference encoder (Swift) and the C one take it, where the TypeScript encoder on npm takes the largest signed value and writes another string for some images. Every BlurHash decoder reads either.
 
 ```csharp
 var hash = pipe.PerceptualHash();

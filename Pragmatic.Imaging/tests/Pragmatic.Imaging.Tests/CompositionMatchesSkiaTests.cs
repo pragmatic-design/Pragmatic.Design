@@ -193,6 +193,28 @@ public class CompositionMatchesSkiaTests
     }
 
     [Fact]
+    public void Compositing_allocates_nothing_on_the_thread_even_after_a_collection()
+    {
+        // Enum.IsDefined reads a cache the runtime holds weakly: after any collection it is rebuilt on the calling thread,
+        // 256 B, so a watermark allocated whenever a collection fell between its tiles, which under load is most calls.
+        // Collecting first makes that case happen on every run.
+        using var image = new PixelBuffer(100, 10);
+        using var overlay = new PixelBuffer(50, 10);
+        using var mask = new PixelBuffer(100, 10);
+        ImageComposition.Composite(image, overlay, 0, 0, 0.5f, BlendMode.Screen);
+        ImageComposition.Mask(image, mask);
+        ImageComposition.Watermark(image, overlay, WatermarkPosition.Tiled, 4, 0.5f);
+
+        GC.Collect();
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        ImageComposition.Composite(image, overlay, 0, 0, 0.5f, BlendMode.Screen);
+        ImageComposition.Mask(image, mask);
+        ImageComposition.Watermark(image, overlay, WatermarkPosition.Tiled, 4, 0.5f);
+
+        (GC.GetAllocatedBytesForCurrentThread() - before).Should().Be(0);
+    }
+
+    [Fact]
     public void An_argument_outside_its_range_is_refused()
     {
         using var image = new PixelBuffer(4, 4);

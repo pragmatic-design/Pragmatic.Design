@@ -23,7 +23,8 @@ Image processing for .NET: a managed engine for PNG, JPEG, WebP, BMP, GIF, TIFF 
 - Geometry: rotation by any angle, affine and perspective transforms (bilinear, premultiplied, checked against
   scikit-image's `warp`), padding and trimming a uniform border (checked against Pillow)
 - Analysis: histograms (checked against NumPy), dominant colours, and perceptual and difference hashes with a distance,
-  as the ImageHash package computes them, for finding near-duplicate uploads
+  as the ImageHash package computes them, for finding near-duplicate uploads; BlurHash and ThumbHash placeholders, encoded
+  and decoded as their reference implementations do
 - Composition: one image over another with an opacity and a blend mode (normal, multiply, screen, overlay, darken,
   lighten), a luma mask, and an image watermark anchored or tiled, checked against Skia's
 - QR code generation

@@ -30,6 +30,9 @@ public unsafe class OperationBenchmarks
     private PixelBuffer _overlay = null!;
     private PixelBuffer _mask = null!;
     private PixelBuffer _mark = null!;
+    private PixelBuffer _placeholder = null!;
+    private string _blurHash = null!;
+    private byte[] _thumbHash = null!;
 
     [GlobalSetup]
     public void Setup()
@@ -41,6 +44,10 @@ public unsafe class OperationBenchmarks
         _overlay = Ramped(PixelGeometry.Crop(_image, 0, 0, (int)Width / 2, (int)Height / 2));
         _mask = Ramped(PixelGeometry.Crop(_image, 0, 0, (int)Width, (int)Height));
         _mark = Ramped(PixelGeometry.Crop(_image, 0, 0, 240, 80));
+        var (placeholderWidth, placeholderHeight) = FitBox.Fit((int)Width, (int)Height, ThumbHash.MaxSide, ThumbHash.MaxSide);
+        _placeholder = Resampler.Resize(_image, placeholderWidth, placeholderHeight);
+        _blurHash = BlurHash.Encode(_placeholder);
+        _thumbHash = ThumbHash.Encode(_placeholder);
     }
 
     [GlobalCleanup]
@@ -50,6 +57,7 @@ public unsafe class OperationBenchmarks
         _overlay.Dispose();
         _mask.Dispose();
         _mark.Dispose();
+        _placeholder.Dispose();
     }
 
     [Benchmark(Baseline = true), BenchmarkCategory("Rotate 90")]
@@ -186,6 +194,19 @@ public unsafe class OperationBenchmarks
 
     [Benchmark, BenchmarkCategory("Difference hash")]
     public ulong DifferenceHash_Managed() => PerceptualHash.Difference(_image);
+
+    // The placeholders on the 100-pixel copy the pipeline hashes, and back to the pixels a page would show.
+    [Benchmark, BenchmarkCategory("BlurHash 4 x 3 of 100 x 75")]
+    public string BlurHash_Managed() => BlurHash.Encode(_placeholder);
+
+    [Benchmark, BenchmarkCategory("ThumbHash of 100 x 75")]
+    public byte[] ThumbHash_Managed() => ThumbHash.Encode(_placeholder);
+
+    [Benchmark, BenchmarkCategory("BlurHash decode 32 x 32")]
+    public void BlurHashDecode_Managed() => BlurHash.Decode(_blurHash).Dispose();
+
+    [Benchmark, BenchmarkCategory("ThumbHash decode")]
+    public void ThumbHashDecode_Managed() => ThumbHash.Decode(_thumbHash).Dispose();
 
     private static PixelBuffer Ramped(PixelBuffer image)
     {

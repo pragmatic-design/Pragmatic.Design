@@ -18,6 +18,7 @@ recorded for them.
     python -I scripts/visual-references.py webp-written  # what ExifTool reads from the EXIF and XMP Pragmatic.Imaging writes into WebP
     python -I scripts/visual-references.py operations    # tone and geometry applied to the photographs by NumPy, SciPy, scikit-image and Pillow
     python -I scripts/visual-references.py analysis      # the photographs' histograms by NumPy and their hashes by ImageHash
+    python -I scripts/visual-references.py placeholders  # BlurHash and ThumbHash by their reference implementations (needs Node)
 
 Needs scikit-image, Pillow and NumPy (pip install scikit-image pillow, in a virtual environment: docs/TESTING.md,
 "Images and PDF pages, compared visually"); `metrics` also downloads the CIEDE2000 test data from scikit-image's
@@ -56,6 +57,7 @@ EXIF = ROOT / 'Pragmatic.Imaging' / 'tests' / 'Pragmatic.Imaging.Tests' / 'Refer
 XMP = ROOT / 'Pragmatic.Imaging' / 'tests' / 'Pragmatic.Imaging.Tests' / 'References' / 'Xmp'
 IPTC = ROOT / 'Pragmatic.Imaging' / 'tests' / 'Pragmatic.Imaging.Tests' / 'References' / 'Iptc'
 ANALYSIS = ROOT / 'Pragmatic.Imaging' / 'tests' / 'Pragmatic.Imaging.Tests' / 'References' / 'Analysis'
+PLACEHOLDERS = ROOT / 'Pragmatic.Imaging' / 'tests' / 'Pragmatic.Imaging.Tests' / 'References' / 'Placeholders'
 TODAY = datetime.date.today().isoformat()
 TOOLS = f'scikit-image {skimage.__version__}, Pillow {PIL.__version__}, NumPy {np.__version__}'
 SKIMAGE_DATA = Path(data.__file__).parent
@@ -1939,10 +1941,128 @@ def analysis():
     }})
 
 
+# The reference implementations, as published on npm, with the SHA-1 the registry states for each tarball; and the test
+# images their repositories publish, at a fixed commit.
+PLACEHOLDER_ORACLES = {
+    'blurhash': ('2.0.5', 'efde729fc14a2f03571a6aa91b49cba80d1abe4b'),
+    'thumbhash': ('0.1.1', 'bd2b8616fc043f2b17151dfce0cce1408e0ebbeb'),
+}
+BLURHASH_IMAGES = 'https://raw.githubusercontent.com/woltapp/blurhash/712a47f946b98c30097eb1ada086ea00b18681ec/Swift/BlurHashTest/'
+THUMBHASH_IMAGES = 'https://raw.githubusercontent.com/evanw/thumbhash/a652ce6ed691242f459f468f0a8756cda3b90a82/examples/'
+BLURHASH_COMPONENTS = [[4, 3], [9, 9], [1, 1]]
+
+
+def placeholders():
+    """BlurHash and ThumbHash of the test images their repositories publish, and what each decodes to: the references the
+    managed encoders and decoders are held to. Each image is decoded here by Pillow to 8-bit RGBA and written as a PNG, and
+    those pixels are what the oracles and the tests read; ThumbHash's input is that image made to fit 100 x 100 by Pillow's
+    Lanczos, as ThumbHash takes no larger.
+
+    BlurHash's implementations disagree on one point. Algorithm.md names the Swift encoder its reference, and Swift and C take
+    the largest magnitude of the AC components as the maximum; the TypeScript one, published on npm, takes the largest signed
+    value, and writes another string wherever the largest magnitude is a negative component. The reference string here is the
+    specification's, by the pure-Python port of the Swift encoder (blurhash on PyPI, which cannot be the C one's Python
+    binding: that needs a C compiler); the TypeScript string is kept beside it. The decoders agree, and the pixels are the npm
+    decoder's of the specification's string. ThumbHash's reference is evanw's JavaScript, run by Node."""
+    import hashlib
+    import io
+    import subprocess
+    import tarfile
+    from importlib.metadata import version as installed_version
+    import blurhash as swift_port
+    PLACEHOLDERS.mkdir(parents=True, exist_ok=True)
+    work = ROOT / 'artifacts' / 'placeholder-oracles'
+    if work.exists():
+        shutil.rmtree(work)
+    work.mkdir(parents=True)
+
+    packages = {}
+    for package, (version, sha1) in PLACEHOLDER_ORACLES.items():
+        data = urllib.request.urlopen(f'https://registry.npmjs.org/{package}/-/{package}-{version}.tgz').read()
+        if hashlib.sha1(data).hexdigest() != sha1:
+            sys.exit(f'{package} {version}: the tarball is not the one the registry published')
+        with tarfile.open(fileobj=io.BytesIO(data)) as archive:
+            archive.extractall(work / package, filter='data')
+        packages[package] = work / package / 'package'
+
+    sources = {f'pic{i}': (BLURHASH_IMAGES + f'pic{i}.png', 'woltapp/blurhash', 'MIT, the licence of woltapp/blurhash (License.md)')
+               for i in range(1, 7)}
+    sources['flower'] = (THUMBHASH_IMAGES + 'flower.jpg', 'evanw/thumbhash', 'MIT, the licence of evanw/thumbhash (LICENSE.md)')
+    images = {}
+    for name, (url, _, _) in sources.items():
+        images[name] = Image.open(io.BytesIO(urllib.request.urlopen(url).read())).convert('RGBA')
+    # ThumbHash's alpha path, which none of the published images takes: the flower with a horizontal alpha ramp.
+    flower = images['flower'].copy()
+    ramp = np.asarray(flower).copy()
+    ramp[..., 3] = (np.arange(flower.width) * 255 // (flower.width - 1)).astype(np.uint8)[None, :]
+    images['flower-alpha'] = Image.fromarray(ramp, 'RGBA')
+
+    job = []
+    specification = {}
+    for name, image in images.items():
+        small = image.copy()
+        small.thumbnail((100, 100), Image.LANCZOS)
+        image.save(PLACEHOLDERS / f'{name}.png')
+        small.save(PLACEHOLDERS / f'{name}-100.png')
+        (work / f'{name}.rgba').write_bytes(image.tobytes())
+        (work / f'{name}-100.rgba').write_bytes(small.tobytes())
+        rgb = np.asarray(image)[..., :3].tolist()
+        specification[name] = {f'{x}x{y}': swift_port.encode(rgb, x, y) for x, y in BLURHASH_COMPONENTS}
+        job.append({'name': name, 'rgba': str(work / f'{name}.rgba'), 'width': image.width, 'height': image.height,
+                    'blurhash': BLURHASH_COMPONENTS, 'decode': list(specification[name].values()), 'thumbhash': False})
+        job.append({'name': f'{name}-100', 'rgba': str(work / f'{name}-100.rgba'), 'width': small.width, 'height': small.height,
+                    'blurhash': [], 'decode': [], 'thumbhash': True})
+    (work / 'job.json').write_text(json.dumps(job), encoding='utf-8')
+    node = shutil.which('node') or sys.exit('node is not on the path')
+    output = subprocess.run([node, str(ROOT / 'scripts' / 'placeholder-oracle.mjs'), str(packages['blurhash']),
+                             str(packages['thumbhash']), str(work / 'job.json')], check=True, capture_output=True).stdout
+    results = json.loads(output)
+
+    import base64
+    summary = {}
+    for name in images:
+        entry = {'blurhash': specification[name], 'blurhashTypeScript': results[name]['blurhash']}
+        for components, hash in specification[name].items():
+            decoded = np.frombuffer(base64.b64decode(results[name]['decoded'][hash]), dtype=np.uint8).reshape(32, 32, 4)
+            Image.fromarray(decoded, 'RGBA').save(PLACEHOLDERS / f'{name}-blurhash-{components}.png')
+        thumb = results[f'{name}-100']['thumbhash']
+        entry['thumbhash'] = {'hash': thumb['hash'], 'average': thumb['average'], 'aspectRatio': thumb['aspectRatio']}
+        decoded = np.frombuffer(base64.b64decode(thumb['decoded']), dtype=np.uint8).reshape(thumb['height'], thumb['width'], 4)
+        Image.fromarray(decoded, 'RGBA').save(PLACEHOLDERS / f'{name}-thumbhash.png')
+        summary[name] = entry
+    (PLACEHOLDERS / 'placeholders.json').write_text(json.dumps(summary, indent=1) + '\n', encoding='utf-8')
+
+    oracle = (f'scripts/visual-references.py placeholders, Pillow {PIL.__version__}, NumPy {np.__version__}, Node '
+              f'{subprocess.run([node, "--version"], check=True, capture_output=True, text=True).stdout.strip()}, npm blurhash '
+              f'{PLACEHOLDER_ORACLES["blurhash"][0]} (woltapp/blurhash/TypeScript) and npm thumbhash {PLACEHOLDER_ORACLES["thumbhash"][0]} '
+              f'(evanw/thumbhash) run by scripts/placeholder-oracle.mjs, PyPI blurhash {installed_version("blurhash")} (halcy/blurhash-python, '
+              'a port of the Swift reference encoder)')
+    entries = {}
+    for name in images:
+        url, repository, licence = sources['flower' if name == 'flower-alpha' else name]
+        origin = f'{url}, decoded by Pillow to RGBA' + (', alpha set to a ramp from 0 to 255 across' if name == 'flower-alpha' else '')
+        entries[f'{name}.png'] = {'origin': origin, 'licence': licence, 'producedBy': oracle, 'date': TODAY}
+        entries[f'{name}-100.png'] = {'origin': f'{name}.png made to fit 100 x 100 by Pillow\'s Lanczos (Image.thumbnail)',
+                                      'licence': licence, 'producedBy': oracle, 'date': TODAY}
+        entries[f'{name}-thumbhash.png'] = {'origin': f'{name}-100.png, its ThumbHash decoded by thumbHashToRGBA',
+                                            'licence': licence, 'producedBy': oracle, 'date': TODAY}
+        for components in specification[name]:
+            entries[f'{name}-blurhash-{components}.png'] = {
+                'origin': f'{name}.png, its BlurHash of {components} components (the specification\'s) decoded at 32 x 32 by the '
+                          'npm decode()',
+                'licence': licence, 'producedBy': oracle, 'date': TODAY}
+    entries['placeholders.json'] = {'origin': 'every image here', 'licence': 'MIT, that of each image',
+                                    'producedBy': oracle + ': "blurhash" by the Python port\'s encode(), "blurhashTypeScript" by '
+                                                  'the npm encode(), at each component count; rgbaToThumbHash, '
+                                                  'thumbHashToAverageRGBA and thumbHashToApproximateAspectRatio',
+                                    'date': TODAY}
+    write_manifest(PLACEHOLDERS, entries)
+
+
 COMMANDS = {'photographs': photographs, 'metrics': metric_fixtures, 'webp': webp_files, 'bmp': bmp_files, 'gif': gif_files,
             'ccitt': ccitt_files, 'icc': icc_files, 'exif': exif_files, 'exif-written': exif_written, 'xmp': xmp_files,
             'xmp-written': xmp_written, 'iptc': iptc_files, 'iptc-written': iptc_written, 'webp-written': webp_written,
-            'operations': point_operations, 'analysis': analysis,
+            'operations': point_operations, 'analysis': analysis, 'placeholders': placeholders,
             'tiff': tiff_files}
 
 if __name__ == '__main__':
