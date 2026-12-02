@@ -190,6 +190,9 @@ export const ONE_OFF_BYTES = {
   'Pragmatic.Imaging.Benchmarks.OperationBenchmarks.Rotate90_Native': 18_876,
   'Pragmatic.Imaging.Benchmarks.OperationBenchmarks.Sharpen_Managed': 18_876,
   'Pragmatic.Imaging.Benchmarks.OperationBenchmarks.Sharpen_Native': 18_876,
+  // 0 B on the base side, 12,336 B over 128 operations on the head side, with the code the same on both
+  // (Benchmarks run 46916231581).
+  'Pragmatic.Imaging.Benchmarks.OperationBenchmarks.Threshold_Managed': 18_876,
   'Pragmatic.Imaging.Benchmarks.UploadPathBenchmarks.Decode_Managed': 18_876,
   'Pragmatic.Imaging.Benchmarks.UploadPathBenchmarks.Decode_Native': 18_876,
   'Pragmatic.Imaging.Benchmarks.UploadPathBenchmarks.Encode_Native': 18_876,
