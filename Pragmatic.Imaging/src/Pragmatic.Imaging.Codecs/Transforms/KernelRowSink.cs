@@ -37,9 +37,13 @@ internal struct KernelRowSink : IRowSink, IDisposable
     private int _row;
     private int _next;
 
-    /// <summary>The resized rows into <paramref name="destination" />.</summary>
-    public KernelRowSink(int sourceWidth, int sourceHeight, PixelFormat format, bool translucent, ResizeFilter filter, PixelBuffer destination)
-        : this(sourceWidth, sourceHeight, format, translucent, filter, destination.Width, destination.Height, destination, null)
+    /// <summary>
+    ///     The resized rows into <paramref name="destination" />. <paramref name="geometry" /> places the rows read on the original source,
+    ///     each axis: <see cref="AxisGeometry.Of" /> their size when they are the source itself.
+    /// </summary>
+    public KernelRowSink(int sourceWidth, int sourceHeight, (AxisGeometry Horizontal, AxisGeometry Vertical) geometry, PixelFormat format, bool translucent,
+        ResizeFilter filter, PixelBuffer destination)
+        : this(sourceWidth, sourceHeight, geometry, format, translucent, filter, destination.Width, destination.Height, destination, null)
     {
     }
 
@@ -47,20 +51,21 @@ internal struct KernelRowSink : IRowSink, IDisposable
     ///     The resized rows, <paramref name="width" /> × <paramref name="height" />, handed to <paramref name="output" /> one at a time as
     ///     each is computed: the same bytes, narrowed into one row that is reused.
     /// </summary>
-    public KernelRowSink(int sourceWidth, int sourceHeight, PixelFormat format, bool translucent, ResizeFilter filter, int width, int height, IRowSink output)
-        : this(sourceWidth, sourceHeight, format, translucent, filter, width, height, null, output)
+    public KernelRowSink(int sourceWidth, int sourceHeight, (AxisGeometry Horizontal, AxisGeometry Vertical) geometry, PixelFormat format, bool translucent,
+        ResizeFilter filter, int width, int height, IRowSink output)
+        : this(sourceWidth, sourceHeight, geometry, format, translucent, filter, width, height, null, output)
     {
     }
 
-    private KernelRowSink(int sourceWidth, int sourceHeight, PixelFormat format, bool translucent, ResizeFilter filter, int width, int height,
-        PixelBuffer? destination, IRowSink? output)
+    private KernelRowSink(int sourceWidth, int sourceHeight, (AxisGeometry Horizontal, AxisGeometry Vertical) geometry, PixelFormat format, bool translucent,
+        ResizeFilter filter, int width, int height, PixelBuffer? destination, IRowSink? output)
     {
         var kernel = ResampleKernel.For(filter);
         _format = format;
         _translucent = translucent;
         _scale = PixelRows.Scale(format);
-        _horizontal = ResampleWeights.Compute(sourceWidth, width, kernel);
-        _vertical = ResampleWeights.Compute(sourceHeight, height, kernel);
+        _horizontal = ResampleWeights.Compute(sourceWidth, width, kernel, geometry.Horizontal);
+        _vertical = ResampleWeights.Compute(sourceHeight, height, kernel, geometry.Vertical);
         _destination = destination;
         _output = output;
         _height = height;

@@ -15,12 +15,23 @@ public static class Resampler
 {
     /// <summary>
     ///     Resizes <paramref name="source" /> to <paramref name="width" /> × <paramref name="height" />.
-    ///     A large reduction is first halved, in 2×2 means, while the image is still at least twice the
+    ///     A large reduction is first halved (<see cref="BoxReduce" />) while the image is still at least twice the
     ///     target on both sides; the kernel then covers a factor below two. <paramref name="exact" /> runs
     ///     the kernel over the whole reduction instead: closer to the ideal filter, several times slower.
     ///     <see cref="StreamingResize" /> makes the same decisions from the sizes alone, for rows that arrive one at a time.
     /// </summary>
     public static PixelBuffer Resize(PixelBuffer source, int width, int height, ResizeFilter filter = ResizeFilter.Lanczos3, bool exact = false)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        return Resize(source, (AxisGeometry.Of(source.Width), AxisGeometry.Of(source.Height)), width, height, filter, exact);
+    }
+
+    /// <summary>
+    ///     <see cref="Resize(PixelBuffer, int, int, ResizeFilter, bool)" /> of an image that is itself a reduction of the source
+    ///     <paramref name="geometry" /> places it on: a JPEG decoded at a DCT reduction (#1086).
+    /// </summary>
+    internal static PixelBuffer Resize(PixelBuffer source, (AxisGeometry Horizontal, AxisGeometry Vertical) geometry, int width, int height,
+        ResizeFilter filter = ResizeFilter.Lanczos3, bool exact = false)
     {
         ArgumentNullException.ThrowIfNull(source);
         ArgumentOutOfRangeException.ThrowIfLessThan(width, 1);
@@ -33,17 +44,21 @@ public static class Resampler
         var translucent = !PixelRows.IsOpaque(source);
         if (!exact && source.Width >= width * 2 && source.Height >= height * 2)
         {
+            geometry = (geometry.Horizontal.Halved(source.Width), geometry.Vertical.Halved(source.Height));
             var reduced = BoxReduce.Half(source, translucent);
             try
             {
                 while (reduced.Width >= width * 2 && reduced.Height >= height * 2)
                 {
+                    geometry = (geometry.Horizontal.Halved(reduced.Width), geometry.Vertical.Halved(reduced.Height));
                     var next = BoxReduce.Half(reduced, translucent);
                     reduced.Dispose();
                     reduced = next;
                 }
 
-                return reduced.Width == width && reduced.Height == height ? reduced : ResizeWithKernel(reduced, width, height, filter, translucent);
+                return reduced.Width == width && reduced.Height == height
+                    ? reduced
+                    : ResizeWithKernel(reduced, geometry, width, height, filter, translucent);
             }
             finally
             {
@@ -52,14 +67,15 @@ public static class Resampler
             }
         }
 
-        return ResizeWithKernel(source, width, height, filter, translucent);
+        return ResizeWithKernel(source, geometry, width, height, filter, translucent);
     }
 
-    private static PixelBuffer ResizeWithKernel(PixelBuffer source, int width, int height, ResizeFilter filter, bool translucent)
+    private static PixelBuffer ResizeWithKernel(PixelBuffer source, (AxisGeometry Horizontal, AxisGeometry Vertical) geometry, int width, int height,
+        ResizeFilter filter, bool translucent)
     {
         var destination = new PixelBuffer(width, height, source.Format);
         // A plain local, not a using one: a using variable is read-only, and the sink's calls would run on copies.
-        var sink = new KernelRowSink(source.Width, source.Height, source.Format, translucent, filter, destination);
+        var sink = new KernelRowSink(source.Width, source.Height, geometry, source.Format, translucent, filter, destination);
         try
         {
             for (var row = 0; row < source.Height; row++)

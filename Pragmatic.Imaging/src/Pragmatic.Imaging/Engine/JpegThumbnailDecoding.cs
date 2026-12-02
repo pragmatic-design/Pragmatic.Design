@@ -47,7 +47,8 @@ internal static class JpegThumbnailDecoding
         }
         else
         {
-            resize = new StreamingResize(decodedWidth, decodedHeight, storedWidth, storedHeight, (Codecs.Transforms.ResizeFilter)(int)filter);
+            resize = new StreamingResize(decodedWidth, decodedHeight, storedWidth, storedHeight, (Codecs.Transforms.ResizeFilter)(int)filter, output: null,
+                Geometry(sourceWidth, sourceHeight, scale));
             destination = resize.Destination;
             sink = resize;
         }
@@ -104,7 +105,10 @@ internal static class JpegThumbnailDecoding
         {
             IRowSink sink = encoder;
             if (decodedWidth != (int)width || decodedHeight != (int)height)
-                sink = resize = new StreamingResize(decodedWidth, decodedHeight, (int)width, (int)height, (Codecs.Transforms.ResizeFilter)(int)filter, encoder);
+            {
+                sink = resize = new StreamingResize(decodedWidth, decodedHeight, (int)width, (int)height, (Codecs.Transforms.ResizeFilter)(int)filter, encoder,
+                    Geometry(sourceWidth, sourceHeight, scale));
+            }
             if (convert)
                 SrgbConversion.TryConvertRgba8Rows(profile!, IntentMapping.ToIcc(options.RenderingIntent), options.BlackPointCompensation, sink, out sink);
 
@@ -122,6 +126,11 @@ internal static class JpegThumbnailDecoding
         encoder.Finish();
         return true;
     }
+
+    // The decoded rows on the image as stored: one pixel in `scale`, from its first edge. Rounded up, an odd side's last pixel covers some
+    // of the padding past it, and the resize spans the stored image's sides, not the decoded ones (#1086).
+    private static (AxisGeometry Horizontal, AxisGeometry Vertical) Geometry(int sourceWidth, int sourceHeight, JpegScale scale) =>
+        (AxisGeometry.Reduced(sourceWidth, (int)scale), AxisGeometry.Reduced(sourceHeight, (int)scale));
 
     // A JPEG the managed decoder reads, a filter that streams, and a profile that stays or converts a row at a time.
     private static bool TryProfile(ReadOnlySpan<byte> span, ResizeFilter filter, ImagingOptions options, out IccProfile? profile, out bool convert)

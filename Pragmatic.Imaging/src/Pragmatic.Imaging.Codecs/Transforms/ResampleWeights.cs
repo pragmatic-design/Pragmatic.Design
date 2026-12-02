@@ -27,9 +27,19 @@ internal sealed class ResampleWeights
     /// <summary>The stride of <see cref="Weights" />: the largest count, so every index starts at i × TapsPerIndex.</summary>
     public int TapsPerIndex { get; }
 
-    public static ResampleWeights Compute(int sourceLength, int destinationLength, in ResampleKernel kernel)
+    /// <param name="sourceLength">How many samples the image the kernel reads has: a reduced one, when the source was reduced first.</param>
+    /// <param name="destinationLength">How many samples the destination has.</param>
+    /// <param name="kernel">The filter.</param>
+    /// <param name="geometry">
+    ///     Where those samples sit on the original source: <see cref="AxisGeometry.Of" /> of <paramref name="sourceLength" /> for an image
+    ///     resized as it is. The destination spans the original's length (#1086).
+    /// </param>
+    public static ResampleWeights Compute(int sourceLength, int destinationLength, in ResampleKernel kernel, AxisGeometry geometry)
     {
-        var scale = (double)sourceLength / destinationLength;
+        // A destination centre at (d + 0.5) · Length / destinationLength on the original, in the samples read: the same doubles as the
+        // plain ratio for an image resized as it is, or halved on even sides only.
+        var scale = geometry.Length / (destinationLength * geometry.Scale);
+        var shift = -geometry.Offset / geometry.Scale;
         // Shrinking widens the filter by the scale, so every source sample is heard; growing keeps it.
         var filterScale = Math.Max(scale, 1.0);
         var support = kernel.Support * filterScale;
@@ -42,7 +52,7 @@ internal sealed class ResampleWeights
 
         for (var d = 0; d < destinationLength; d++)
         {
-            var center = (d + 0.5) * scale - 0.5;
+            var center = (d + 0.5) * scale + shift - 0.5;
             var first = Math.Max(0, (int)Math.Floor(center - support));
             var last = Math.Min(sourceLength - 1, (int)Math.Ceiling(center + support));
             if (last < first)
