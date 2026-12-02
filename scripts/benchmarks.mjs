@@ -213,6 +213,11 @@ export const ONE_OFF_BYTES = {
   'Pragmatic.Imaging.Benchmarks.WebPBenchmarks.EncodeWebPLossyPhoto_Managed': 18_876,
   'Pragmatic.Imaging.Benchmarks.WebPBenchmarks.EncodeWebPLossySmall_LibWebP': 18_876,
   'Pragmatic.Imaging.Benchmarks.WebPBenchmarks.EncodeWebPLossySmall_Managed': 18_876,
+  // The PNG8 rows measure six operations of about 96 ms. With the code the same on both sides, the dithered
+  // encode read 522,120 B in one measurement and 524,176 in the other (Benchmarks run 46858100398): 12,336 B
+  // more over six operations, and 522,120 on the calling thread.
+  'Pragmatic.Imaging.Benchmarks.Png8Benchmarks.EncodePng8Photo_Managed': 18_876,
+  'Pragmatic.Imaging.Benchmarks.Png8Benchmarks.EncodePng8PhotoDithered_Managed': 18_876,
 };
 
 /**
