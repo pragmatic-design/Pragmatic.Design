@@ -14,16 +14,17 @@ namespace Pragmatic.Imaging.Codecs.Jpeg;
 /// </summary>
 public static class JpegEncoder
 {
-    /// <summary>Luma Y: id 1, 2×2 sampling, table 0; Cb and Cr: ids 2 and 3, 1×1, table 1.</summary>
-    private const int McuBlocks = 6;
-
     /// <param name="image">The pixels, read as the colours <paramref name="profile" /> describes, or as sRGB without one.</param>
     /// <param name="output">Where the file is written.</param>
     /// <param name="quality">1 to 100, on libjpeg's scale.</param>
     /// <param name="optimizeCoding">Huffman tables fitted to the file, or the standard ones of Annex K.3.</param>
     /// <param name="profile">An RGB profile to embed in <c>APP2 ICC_PROFILE</c> segments, or null for none.</param>
     /// <exception cref="ArgumentException"><paramref name="profile" /> is not RGB, or too large for 255 segments.</exception>
-    public static void Write(PixelBuffer image, Stream output, int quality = 85, bool optimizeCoding = true, IccProfile? profile = null)
+    public static void Write(PixelBuffer image, Stream output, int quality = 85, bool optimizeCoding = true, IccProfile? profile = null) =>
+        Write(image, output, quality, optimizeCoding, profile, ArrayPool<JpegCountingEmitter.Symbol>.Shared);
+
+    /// <summary>As the public overload, with the symbol stream of optimised coding rented from <paramref name="symbols" />, which the tests count.</summary>
+    internal static void Write(PixelBuffer image, Stream output, int quality, bool optimizeCoding, IccProfile? profile, ArrayPool<JpegCountingEmitter.Symbol> symbols)
     {
         ArgumentNullException.ThrowIfNull(image);
         ArgumentNullException.ThrowIfNull(output);
@@ -36,25 +37,23 @@ public static class JpegEncoder
         using var planes = JpegPlanes.From(image);
 
         if (optimizeCoding)
-            WriteOptimized(planes, image, output, lumaQuant, chromaQuant, profile);
+            WriteOptimized(planes, image, output, lumaQuant, chromaQuant, profile, symbols);
         else
             WriteSinglePass(planes, image, output, lumaQuant, chromaQuant, profile);
 
         output.Write([0xFF, JpegMarker.Eoi]);
     }
 
-    private static void WriteOptimized(JpegPlanes planes, PixelBuffer image, Stream output, byte[] lumaQuant, byte[] chromaQuant, IccProfile? profile)
+    private static void WriteOptimized(JpegPlanes planes, PixelBuffer image, Stream output, byte[] lumaQuant, byte[] chromaQuant, IccProfile? profile, ArrayPool<JpegCountingEmitter.Symbol> symbols)
     {
-        var blockCount = planes.McusPerLine * planes.McusPerColumn * McuBlocks;
-        // At most 65 symbols a block: a DC and one per AC position, counting the ZRLs as a position's worth.
-        var stream = ArrayPool<JpegCountingEmitter.Symbol>.Shared.Rent(blockCount * 66);
+        var dcLuma = new JpegHuffmanBuilder();
+        var acLuma = new JpegHuffmanBuilder();
+        var dcChroma = new JpegHuffmanBuilder();
+        var acChroma = new JpegHuffmanBuilder();
+        // A plain local, not a using one: Walk takes it by reference, which a using variable cannot be.
+        var emitter = new JpegCountingEmitter(symbols, dcLuma, acLuma, dcChroma, acChroma);
         try
         {
-            var dcLuma = new JpegHuffmanBuilder();
-            var acLuma = new JpegHuffmanBuilder();
-            var dcChroma = new JpegHuffmanBuilder();
-            var acChroma = new JpegHuffmanBuilder();
-            var emitter = new JpegCountingEmitter(stream, dcLuma, acLuma, dcChroma, acChroma);
             Walk(planes, lumaQuant, chromaQuant, ref emitter);
 
             var tables = (dcLuma.Build(), acLuma.Build(), dcChroma.Build(), acChroma.Build());
@@ -68,7 +67,7 @@ public static class JpegEncoder
         }
         finally
         {
-            ArrayPool<JpegCountingEmitter.Symbol>.Shared.Return(stream);
+            emitter.Dispose();
         }
     }
 

@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using static Pragmatic.Imaging.Codecs.Jpeg.JpegCoefficientCoding;
@@ -6,10 +7,21 @@ namespace Pragmatic.Imaging.Codecs.Jpeg;
 
 /// <summary>
 ///     The first pass of optimised coding: the block's symbols into a compact stream, counted per table,
-///     so that the Huffman tables can be fitted before anything is written.
+///     so that the Huffman tables can be fitted before anything is written. The stream is a chain of
+///     segments rented as the blocks fill them, so it holds what the image produced: a flat block is two
+///     symbols, and room for the most a block can take (65) would be thirty times that.
 /// </summary>
-internal struct JpegCountingEmitter : IJpegBlockEmitter
+internal struct JpegCountingEmitter : IJpegBlockEmitter, IDisposable
 {
+    /// <summary>
+    ///     8,192 symbols, 32 KB: below the large object heap's threshold, and small enough that the last one's
+    ///     unused room is a fraction of a thumbnail's stream.
+    /// </summary>
+    internal const int SegmentLength = 8192;
+
+    // A DC and one per AC position, a ZRL counting as a position's worth, and one spare: what one block can add.
+    private const int MostABlockAdds = 66;
+
     /// <summary>
     ///     One entry of the symbol stream. Kind: bit 15 the table's component (0 luma, 1 chroma), bit 14
     ///     its class (0 DC, 1 AC), bits 8..11 the number of magnitude bits, bits 0..7 the symbol.
@@ -21,34 +33,46 @@ internal struct JpegCountingEmitter : IJpegBlockEmitter
         public ushort Magnitude;
     }
 
-    private readonly Symbol[] _stream;
+    private readonly ArrayPool<Symbol> _pool;
     private readonly JpegHuffmanBuilder _dcLuma;
     private readonly JpegHuffmanBuilder _acLuma;
     private readonly JpegHuffmanBuilder _dcChroma;
     private readonly JpegHuffmanBuilder _acChroma;
+    private Symbol[]? _segment;
+    private int _count;
 
-    public JpegCountingEmitter(Symbol[] stream, JpegHuffmanBuilder dcLuma, JpegHuffmanBuilder acLuma, JpegHuffmanBuilder dcChroma, JpegHuffmanBuilder acChroma)
+    // The segments already filled, and how many symbols each holds. Rented as well, so an encode allocates nothing of its own once
+    // the pools are warm; null until a second segment is needed, which a thumbnail's stream often is not.
+    private Symbol[][]? _filled;
+    private int[]? _filledCounts;
+    private int _filledLength;
+
+    public JpegCountingEmitter(ArrayPool<Symbol> pool, JpegHuffmanBuilder dcLuma, JpegHuffmanBuilder acLuma, JpegHuffmanBuilder dcChroma, JpegHuffmanBuilder acChroma)
     {
-        _stream = stream;
+        _pool = pool;
         _dcLuma = dcLuma;
         _acLuma = acLuma;
         _dcChroma = dcChroma;
         _acChroma = acChroma;
-        Count = 0;
+        _segment = null;
+        _count = 0;
+        _filled = null;
+        _filledCounts = null;
+        _filledLength = 0;
     }
-
-    /// <summary>How many symbols the stream holds.</summary>
-    public int Count { get; private set; }
 
     public void Emit(ReadOnlySpan<short> block, ulong zigzagMask, ref int predictor, int component)
     {
+        if (_segment is null || _count > SegmentLength - MostABlockAdds)
+            NextSegment();
+
         var dc = component == 0 ? _dcLuma : _dcChroma;
         var ac = component == 0 ? _acLuma : _acChroma;
         var kindBase = component << 15;
         ref var zigzag = ref MemoryMarshal.GetArrayDataReference(ZigzagTransposed);
         ref var coefficients = ref MemoryMarshal.GetReference(block);
-        ref var symbols = ref MemoryMarshal.GetArrayDataReference(_stream);
-        var count = Count;
+        ref var symbols = ref MemoryMarshal.GetArrayDataReference(_segment!);
+        var count = _count;
 
         var dcValue = coefficients;
         var diff = dcValue - predictor;
@@ -95,15 +119,74 @@ internal struct JpegCountingEmitter : IJpegBlockEmitter
             eob.Magnitude = 0;
         }
 
-        Count = count;
+        _count = count;
     }
 
     /// <summary>The stream through the fitted tables, flattened as <see cref="JpegEncodingTable.Flatten" /> lays them out: one lookup and one append per symbol.</summary>
     public readonly void WriteStream(JpegBitWriter writer, ReadOnlySpan<uint> codes)
     {
+        for (var i = 0; i < _filledLength; i++)
+            WriteSegment(writer, codes, _filled![i], _filledCounts![i]);
+        if (_segment is not null)
+            WriteSegment(writer, codes, _segment, _count);
+    }
+
+    /// <summary>Every segment back to the pool, and the lists of them.</summary>
+    public void Dispose()
+    {
+        for (var i = 0; i < _filledLength; i++)
+            _pool.Return(_filled![i]);
+        if (_filled is not null)
+            ArrayPool<Symbol[]>.Shared.Return(_filled, clearArray: true);
+        if (_filledCounts is not null)
+            ArrayPool<int>.Shared.Return(_filledCounts);
+        if (_segment is not null)
+            _pool.Return(_segment);
+        _filled = null;
+        _filledCounts = null;
+        _filledLength = 0;
+        _segment = null;
+        _count = 0;
+    }
+
+    private void NextSegment()
+    {
+        if (_segment is not null)
+        {
+            if (_filled is null || _filledLength == _filled.Length)
+                GrowFilled();
+            _filled![_filledLength] = _segment;
+            _filledCounts![_filledLength] = _count;
+            _filledLength++;
+            _segment = null;
+        }
+
+        _segment = _pool.Rent(SegmentLength);
+        _count = 0;
+    }
+
+    private void GrowFilled()
+    {
+        var length = _filled is null ? 16 : _filled.Length * 2;
+        var filled = ArrayPool<Symbol[]>.Shared.Rent(length);
+        var counts = ArrayPool<int>.Shared.Rent(length);
+        if (_filled is not null)
+        {
+            _filled.AsSpan(0, _filledLength).CopyTo(filled);
+            _filledCounts.AsSpan(0, _filledLength).CopyTo(counts);
+            ArrayPool<Symbol[]>.Shared.Return(_filled, clearArray: true);
+            ArrayPool<int>.Shared.Return(_filledCounts!);
+        }
+
+        _filled = filled;
+        _filledCounts = counts;
+    }
+
+    private static void WriteSegment(JpegBitWriter writer, ReadOnlySpan<uint> codes, Symbol[] segment, int count)
+    {
         ref var table = ref MemoryMarshal.GetReference(codes);
-        ref var symbols = ref MemoryMarshal.GetArrayDataReference(_stream);
-        for (var i = 0; i < Count; i++)
+        ref var symbols = ref MemoryMarshal.GetArrayDataReference(segment);
+        for (var i = 0; i < count; i++)
         {
             ref var entry = ref Unsafe.Add(ref symbols, i);
             var kind = entry.Kind;
