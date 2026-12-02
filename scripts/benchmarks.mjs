@@ -218,6 +218,9 @@ export const ONE_OFF_BYTES = {
   // more over six operations, and 522,120 on the calling thread.
   'Pragmatic.Imaging.Benchmarks.Png8Benchmarks.EncodePng8Photo_Managed': 18_876,
   'Pragmatic.Imaging.Benchmarks.Png8Benchmarks.EncodePng8PhotoDithered_Managed': 18_876,
+  // The native bilevel TIFF decode takes about 300 ms. With the code the same on both sides, both read 128 B
+  // over two operations (Benchmarks run 46884983480), 64 B against a baseline of 40.
+  'Pragmatic.Imaging.Benchmarks.TiffBenchmarks.DecodeTiffBilevel_Native': 18_876,
 };
 
 /**
