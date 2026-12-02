@@ -56,6 +56,8 @@ The decoder hands its rows straight to the resize, through the sRGB conversion w
 
 The size is the one `Thumbnail` gives, exactly, and the limits in `ImagingOptions` apply to the whole image, as `Load` applies them. The pixels are not the full decode's: the DCT's reduction averages blocks where Lanczos weighs neighbours. On the reference photographs the two agree within SSIM 0.99 and 64 levels on any sample, at edges. Other formats are decoded whole and resized, with the same pixels as `Load(...).Thumbnail(...)`. `ImageConverter.Thumbnail` takes this path.
 
+`ImageConverter.Thumbnail(upload, 400, 300, ImageFormat.Jpeg)` goes one step further for a JPEG written as a JPEG: the resize hands its rows to the encoder, which turns sixteen of them at a time into coding blocks, so not even the thumbnail is held as pixels. The file is the one `LoadThumbnail(...).Encode(ImageFormat.Jpeg, quality)` writes, byte for byte. A photo with an EXIF orientation to apply goes through `LoadThumbnail`, since turning it needs the whole thumbnail.
+
 ### `Crop(x, y, width, height)`
 
 Cut a rectangular region. Coordinates are pixels from the top-left corner.

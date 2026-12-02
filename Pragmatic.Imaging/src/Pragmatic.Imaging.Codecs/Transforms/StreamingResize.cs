@@ -10,8 +10,20 @@ internal sealed class StreamingResize : IRowSink, IDisposable
 {
     private readonly IRowSink _head;
     private readonly List<IDisposable> _stages = [];
+    private readonly PixelBuffer? _destination;
 
+    /// <summary>The resize into <see cref="Destination" />, which the caller owns.</summary>
     public StreamingResize(int sourceWidth, int sourceHeight, int width, int height, ResizeFilter filter)
+        : this(sourceWidth, sourceHeight, width, height, filter, null)
+    {
+    }
+
+    /// <summary>
+    ///     The resize with its rows handed to <paramref name="output" /> as each is final, top to bottom: the bytes
+    ///     <see cref="Destination" /> would hold, without the image (#988). With an output there is no <see cref="Destination" />; with
+    ///     null, the rows go into it.
+    /// </summary>
+    public StreamingResize(int sourceWidth, int sourceHeight, int width, int height, ResizeFilter filter, IRowSink? output)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(width, 1);
         ArgumentOutOfRangeException.ThrowIfLessThan(height, 1);
@@ -31,18 +43,20 @@ internal sealed class StreamingResize : IRowSink, IDisposable
             while (reducedWidth >= width * 2 && reducedHeight >= height * 2);
         }
 
-        Destination = new PixelBuffer(width, height);
+        _destination = output is null ? new PixelBuffer(width, height) : null;
         try
         {
             IRowSink next;
             if (halvings.Count > 0 && reducedWidth == width && reducedHeight == height)
             {
-                next = new BufferRowSink(Destination);
+                next = output ?? new BufferRowSink(_destination!);
             }
             else
             {
                 // Boxed once, so the sink the rows reach and the stage disposed are the same instance.
-                IRowSink kernel = new KernelRowSink(reducedWidth, reducedHeight, PixelFormat.Rgba8, translucent: false, filter, Destination);
+                IRowSink kernel = output is null
+                    ? new KernelRowSink(reducedWidth, reducedHeight, PixelFormat.Rgba8, translucent: false, filter, _destination!)
+                    : new KernelRowSink(reducedWidth, reducedHeight, PixelFormat.Rgba8, translucent: false, filter, width, height, output);
                 _stages.Add((IDisposable)kernel);
                 next = kernel;
             }
@@ -59,13 +73,14 @@ internal sealed class StreamingResize : IRowSink, IDisposable
         catch
         {
             Dispose();
-            Destination.Dispose();
+            _destination?.Dispose();
             throw;
         }
     }
 
     /// <summary>The resized image, complete once the source's last row has been accepted. The caller owns it.</summary>
-    public PixelBuffer Destination { get; }
+    /// <exception cref="InvalidOperationException">The rows go to a sink, and there is no image.</exception>
+    public PixelBuffer Destination => _destination ?? throw new InvalidOperationException("This resize hands its rows to a sink; it has no destination image.");
 
     public void Accept(Span<byte> row) => _head.Accept(row);
 

@@ -25,8 +25,9 @@ namespace Pragmatic.Imaging.Benchmarks;
 /// </remarks>
 public static class ConcurrentMemory
 {
-    // "loadthumbnail" is ImagePipeline.LoadThumbnail, which only has the thumbnail stages.
-    private static readonly string[] Engines = ["native", "codecs", "pipeline", "loadthumbnail"];
+    // "loadthumbnail" is ImagePipeline.LoadThumbnail, which only has the thumbnail stages; "converter" is ImageConverter.Thumbnail into
+    // a JPEG, decoded, resized and encoded in one pass, which only has the last.
+    private static readonly string[] Engines = ["native", "codecs", "pipeline", "loadthumbnail", "converter"];
     private static readonly string[] Stages = ["decode", "thumbnail", "thumbnail+encode", "png"];
 
     public static void RunAll(IReadOnlyList<int> concurrencies)
@@ -41,6 +42,8 @@ public static class ConcurrentMemory
             foreach (var engine in Engines)
             {
                 if (engine == "loadthumbnail" && !stage.StartsWith("thumbnail", StringComparison.Ordinal))
+                    continue;
+                if (engine == "converter" && stage != "thumbnail+encode")
                     continue;
                 foreach (var concurrency in concurrencies)
                 {
@@ -142,6 +145,8 @@ public static class ConcurrentMemory
             using var thumbnail = LoadThumbnail(jpeg);
             thumbnail.Encode(ImageFormat.Jpeg, Fixtures.JpegQuality);
         },
+        ("converter", "thumbnail+encode") => () =>
+            ImageConverter.Thumbnail(jpeg, Fixtures.ThumbnailWidth, Fixtures.ThumbnailHeight, ImageFormat.Jpeg, Fixtures.JpegQuality),
         _ => throw new ArgumentException($"Unknown engine or stage: {engine} {stage}."),
     };
 

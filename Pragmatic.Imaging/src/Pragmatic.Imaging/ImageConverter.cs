@@ -13,17 +13,15 @@ public static class ImageConverter
 {
     /// <summary>
     /// Create a thumbnail that fits within the given bounds, preserving aspect ratio. A JPEG is decoded already reduced, as
-    /// <see cref="ImagePipeline.LoadThumbnail(ReadOnlySpan{byte}, uint, uint, ResizeFilter, bool, ImagingOptions?)" /> does.
+    /// <see cref="ImagePipeline.LoadThumbnail(ReadOnlySpan{byte}, uint, uint, ResizeFilter, bool, ImagingOptions?)" /> does; into a
+    /// JPEG, without an EXIF orientation to apply, it is decoded, resized and encoded in one pass, and the thumbnail is never held whole.
     /// </summary>
     public static byte[] Thumbnail(
         ReadOnlyMemory<byte> image, uint maxWidth, uint maxHeight,
         ImageFormat format = ImageFormat.Png, byte quality = 90,
         ResizeFilter filter = ResizeFilter.Lanczos3,
-        ImagingOptions? options = null)
-    {
-        using var pipeline = ImagePipeline.LoadThumbnail(image.Span, maxWidth, maxHeight, filter, options: options);
-        return pipeline.Encode(format, quality);
-    }
+        ImagingOptions? options = null) =>
+        ImagePipeline.EncodeThumbnail(image, maxWidth, maxHeight, filter, options, format, quality);
 
     /// <summary>Convert an image to the specified format.</summary>
     public static byte[] Convert(
@@ -76,9 +74,9 @@ public static class ImageConverter
         return Task.Run(() =>
         {
             ct.ThrowIfCancellationRequested();
-            using var pipeline = ImagePipeline.LoadThumbnail(image.Span, maxWidth, maxHeight, filter, options: options);
+            var thumbnail = ImagePipeline.EncodeThumbnail(image, maxWidth, maxHeight, filter, options, format, quality);
             ct.ThrowIfCancellationRequested();
-            return pipeline.Encode(format, quality);
+            return thumbnail;
         }, ct);
     }
 

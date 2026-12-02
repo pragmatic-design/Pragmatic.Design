@@ -54,16 +54,9 @@ public static class JpegEncoder
         var emitter = new JpegCountingEmitter(symbols, dcLuma, acLuma, dcChroma, acChroma);
         try
         {
-            Walk(planes, lumaQuant, chromaQuant, ref emitter);
-
-            var tables = (dcLuma.Build(), acLuma.Build(), dcChroma.Build(), acChroma.Build());
-            Span<uint> codes = stackalloc uint[4 * 256];
-            JpegEncodingTable.Flatten(tables.Item1, tables.Item2, tables.Item3, tables.Item4, codes);
-
-            WriteHeaders(output, image.Width, image.Height, lumaQuant, chromaQuant, tables.Item1, tables.Item2, tables.Item3, tables.Item4, profile);
-            var writer = new JpegBitWriter(output);
-            emitter.WriteStream(writer, codes);
-            writer.Finish();
+            Span<int> predictors = stackalloc int[3];
+            Walk(planes, lumaQuant, chromaQuant, predictors, ref emitter);
+            WriteFitted(output, image.Width, image.Height, lumaQuant, chromaQuant, profile, emitter, dcLuma, acLuma, dcChroma, acChroma);
         }
         finally
         {
@@ -71,18 +64,40 @@ public static class JpegEncoder
         }
     }
 
-    private static void WriteSinglePass(JpegPlanes planes, PixelBuffer image, Stream output, byte[] lumaQuant, byte[] chromaQuant, IccProfile? profile)
+    /// <summary>The headers with the tables fitted to the counts, then the symbol stream through them: optimised coding's second pass.</summary>
+    internal static void WriteFitted(Stream output, int width, int height, byte[] lumaQuant, byte[] chromaQuant, IccProfile? profile,
+        in JpegCountingEmitter emitter, JpegHuffmanBuilder dcLuma, JpegHuffmanBuilder acLuma, JpegHuffmanBuilder dcChroma, JpegHuffmanBuilder acChroma)
     {
-        WriteHeaders(output, image.Width, image.Height, lumaQuant, chromaQuant,
-            JpegStandardHuffmanTables.DcLuma, JpegStandardHuffmanTables.AcLuma, JpegStandardHuffmanTables.DcChroma, JpegStandardHuffmanTables.AcChroma, profile);
+        var tables = (dcLuma.Build(), acLuma.Build(), dcChroma.Build(), acChroma.Build());
+        Span<uint> codes = stackalloc uint[4 * 256];
+        JpegEncodingTable.Flatten(tables.Item1, tables.Item2, tables.Item3, tables.Item4, codes);
+
+        WriteHeaders(output, width, height, lumaQuant, chromaQuant, tables.Item1, tables.Item2, tables.Item3, tables.Item4, profile);
         var writer = new JpegBitWriter(output);
-        var emitter = new JpegDirectEmitter(writer, JpegStandardHuffmanTables.Flattened);
-        Walk(planes, lumaQuant, chromaQuant, ref emitter);
+        emitter.WriteStream(writer, codes);
         writer.Finish();
     }
 
-    /// <summary>Every block in scan order: transform, quantise, and hand to the emitter with its non-zero mask.</summary>
-    private static void Walk<TEmitter>(JpegPlanes planes, byte[] lumaQuant, byte[] chromaQuant, ref TEmitter emitter)
+    private static void WriteSinglePass(JpegPlanes planes, PixelBuffer image, Stream output, byte[] lumaQuant, byte[] chromaQuant, IccProfile? profile)
+    {
+        WriteStandardHeaders(output, image.Width, image.Height, lumaQuant, chromaQuant, profile);
+        var writer = new JpegBitWriter(output);
+        var emitter = new JpegDirectEmitter(writer, JpegStandardHuffmanTables.Flattened);
+        Span<int> predictors = stackalloc int[3];
+        Walk(planes, lumaQuant, chromaQuant, predictors, ref emitter);
+        writer.Finish();
+    }
+
+    /// <summary>The headers of a single pass: the standard tables of Annex K.3.</summary>
+    internal static void WriteStandardHeaders(Stream output, int width, int height, byte[] lumaQuant, byte[] chromaQuant, IccProfile? profile) =>
+        WriteHeaders(output, width, height, lumaQuant, chromaQuant,
+            JpegStandardHuffmanTables.DcLuma, JpegStandardHuffmanTables.AcLuma, JpegStandardHuffmanTables.DcChroma, JpegStandardHuffmanTables.AcChroma, profile);
+
+    /// <summary>
+    ///     Every block of <paramref name="planes" /> in scan order: transform, quantise, and hand to the emitter with its non-zero mask.
+    ///     <paramref name="predictors" /> are the DC predictors of Y, Cb and Cr, carried from the planes before when they are a band.
+    /// </summary>
+    internal static void Walk<TEmitter>(JpegPlanes planes, byte[] lumaQuant, byte[] chromaQuant, Span<int> predictors, ref TEmitter emitter)
         where TEmitter : struct, IJpegBlockEmitter
     {
         Span<float> lumaReciprocals = stackalloc float[64];
@@ -95,7 +110,6 @@ public static class JpegEncoder
 
         Span<float> dct = stackalloc float[64];
         Span<short> block = stackalloc short[64];
-        Span<int> predictors = stackalloc int[3];
         for (var mcuY = 0; mcuY < planes.McusPerColumn; mcuY++)
         {
             for (var mcuX = 0; mcuX < planes.McusPerLine; mcuX++)
