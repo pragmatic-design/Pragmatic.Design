@@ -43,6 +43,38 @@ public sealed class ABandedThumbnailNeverHoldsTheDecodedImageTests
         }
     }
 
+    [Theory]
+    [InlineData(1000u)]
+    [InlineData(60u)]
+    public void A_jpeg_thumbnail_written_as_a_jpeg_rents_no_pixels_at_either_height(uint box)
+    {
+        // Decode, resize and encode in one pass: the resize's rows go to the encoder, and no pixel buffer is rented at all.
+        foreach (var height in (int[])[1200, 2400])
+        {
+            var jpeg = Jpeg(Width, height);
+
+            var before = NativeBufferPool.RentedBytes;
+            var file = ImageConverter.Thumbnail(jpeg, box, 100_000, ImageFormat.Jpeg);
+            var rented = NativeBufferPool.RentedBytes - before;
+
+            rented.Should().Be(0, $"{Width} x {height} into {box} wide");
+            file.Length.Should().BeGreaterThan(0);
+        }
+    }
+
+    [Fact]
+    public void A_jpeg_thumbnail_with_an_orientation_to_apply_rents_the_thumbnail()
+    {
+        // The control: orientation 6 turns the thumbnail, which takes the whole of it, so this file is not written in one pass.
+        var jpeg = Exif.OrientedImages.WithOrientation(Jpeg(Width, 1200), 6);
+
+        var before = NativeBufferPool.RentedBytes;
+        ImageConverter.Thumbnail(jpeg, 1000, 100_000, ImageFormat.Jpeg);
+        var rented = NativeBufferPool.RentedBytes - before;
+
+        rented.Should().BeGreaterThanOrEqualTo(1000L * 750 * 4);
+    }
+
     [Fact]
     public void The_whole_image_path_rents_the_decoded_image()
     {

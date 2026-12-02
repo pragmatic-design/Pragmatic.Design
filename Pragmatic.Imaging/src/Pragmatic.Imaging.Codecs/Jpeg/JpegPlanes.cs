@@ -5,14 +5,17 @@ namespace Pragmatic.Imaging.Codecs.Jpeg;
 
 /// <summary>
 ///     RGBA to the three planes a 4:2:0 JPEG is made of: luma at full size, each chroma averaged over
-///     2×2 pixels, every plane padded to whole MCUs by repeating its last column and row.
+///     2×2 pixels, every plane padded to whole MCUs by repeating its last column and row. The planes of
+///     a whole image (<see cref="From" />), or of one row of MCUs (<see cref="Band" />) that an encoder
+///     fed rows refills sixteen rows at a time.
 /// </summary>
 internal sealed class JpegPlanes : IDisposable
 {
-    private readonly ArrayPool<byte> _pool = ArrayPool<byte>.Shared;
+    private readonly ArrayPool<byte> _pool;
 
-    private JpegPlanes(int width, int height)
+    private JpegPlanes(int width, int height, ArrayPool<byte> pool)
     {
+        _pool = pool;
         McusPerLine = (width + 15) / 16;
         McusPerColumn = (height + 15) / 16;
         LumaStride = McusPerLine * 16;
@@ -42,17 +45,33 @@ internal sealed class JpegPlanes : IDisposable
 
     public byte[] Cr { get; }
 
+    /// <summary>The planes of the whole of <paramref name="image" />, 8-bit RGBA.</summary>
     public static JpegPlanes From(PixelBuffer image)
     {
-        var planes = new JpegPlanes(image.Width, image.Height);
-        var width = image.Width;
-        var height = image.Height;
+        var planes = new JpegPlanes(image.Width, image.Height, ArrayPool<byte>.Shared);
+        planes.Fill(image.Pixels, image.Width, image.Height);
+        return planes;
+    }
+
+    /// <summary>The planes of one row of MCUs of an image <paramref name="width" /> wide, rented from <paramref name="pool" />.</summary>
+    public static JpegPlanes Band(int width, ArrayPool<byte> pool) => new(width, 16, pool);
+
+    /// <summary>
+    ///     Every row of the planes from <paramref name="rows" /> rows of 8-bit RGBA, <paramref name="width" /> pixels each (the width
+    ///     the planes were made for) and laid end to end in <paramref name="rgba" />; the planes' rows past them repeat the last, as the
+    ///     padding to whole MCUs does.
+    /// </summary>
+    /// <remarks>The width is an argument, not a field: an encode allocates these planes, and its allocation is pinned.</remarks>
+    public void Fill(ReadOnlySpan<byte> rgba, int width, int rows)
+    {
+        var stride = width * 4;
+        var height = rows;
 
         // Luma, every pixel, padded to the right.
-        for (var y = 0; y < planes.LumaHeight; y++)
+        for (var y = 0; y < LumaHeight; y++)
         {
-            var sourceRow = image.Row(Math.Min(y, height - 1));
-            var luma = planes.Luma.AsSpan(y * planes.LumaStride, planes.LumaStride);
+            var sourceRow = rgba.Slice(Math.Min(y, height - 1) * stride, stride);
+            var luma = Luma.AsSpan(y * LumaStride, LumaStride);
             var x = LumaRowAvx2(sourceRow, luma, width);
             for (; x < width; x++)
             {
@@ -64,12 +83,12 @@ internal sealed class JpegPlanes : IDisposable
         }
 
         // Chroma from 2×2 blocks of pixels, each pixel's Cb/Cr summed then averaged.
-        for (var cy = 0; cy < planes.ChromaHeight; cy++)
+        for (var cy = 0; cy < ChromaHeight; cy++)
         {
-            var row0 = image.Row(Math.Min(cy * 2, height - 1));
-            var row1 = image.Row(Math.Min(cy * 2 + 1, height - 1));
-            var cb = planes.Cb.AsSpan(cy * planes.ChromaStride, planes.ChromaStride);
-            var cr = planes.Cr.AsSpan(cy * planes.ChromaStride, planes.ChromaStride);
+            var row0 = rgba.Slice(Math.Min(cy * 2, height - 1) * stride, stride);
+            var row1 = rgba.Slice(Math.Min(cy * 2 + 1, height - 1) * stride, stride);
+            var cb = Cb.AsSpan(cy * ChromaStride, ChromaStride);
+            var cr = Cr.AsSpan(cy * ChromaStride, ChromaStride);
             var chromaWidth = (width + 1) / 2;
             var cx = ChromaRowAvx2(row0, row1, cb, cr, width);
             for (; cx < chromaWidth; cx++)
@@ -87,8 +106,6 @@ internal sealed class JpegPlanes : IDisposable
             cb[chromaWidth..].Fill(cb[chromaWidth - 1]);
             cr[chromaWidth..].Fill(cr[chromaWidth - 1]);
         }
-
-        return planes;
     }
 
     /// <summary>Y of eight pixels at a time from their RGBA bytes; returns how many pixels it did.</summary>

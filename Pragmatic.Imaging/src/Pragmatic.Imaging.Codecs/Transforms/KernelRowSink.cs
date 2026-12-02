@@ -23,33 +23,57 @@ internal struct KernelRowSink : IRowSink, IDisposable
     private readonly float _scale;
     private readonly ResampleWeights _horizontal;
     private readonly ResampleWeights _vertical;
-    private readonly PixelBuffer _destination;
+    private readonly PixelBuffer? _destination;
+    private readonly IRowSink? _output;
+    private readonly int _height;
+    private readonly int _rowBytes;
     private readonly int _sourceRowFloats;
     private readonly int _destinationRowFloats;
     private readonly int _windowRows;
     private readonly float[] _window;
     private readonly float[] _accumulator;
     private readonly float[] _resampled;
+    private readonly byte[]? _narrowed;
     private int _row;
     private int _next;
 
+    /// <summary>The resized rows into <paramref name="destination" />.</summary>
     public KernelRowSink(int sourceWidth, int sourceHeight, PixelFormat format, bool translucent, ResizeFilter filter, PixelBuffer destination)
+        : this(sourceWidth, sourceHeight, format, translucent, filter, destination.Width, destination.Height, destination, null)
+    {
+    }
+
+    /// <summary>
+    ///     The resized rows, <paramref name="width" /> × <paramref name="height" />, handed to <paramref name="output" /> one at a time as
+    ///     each is computed: the same bytes, narrowed into one row that is reused.
+    /// </summary>
+    public KernelRowSink(int sourceWidth, int sourceHeight, PixelFormat format, bool translucent, ResizeFilter filter, int width, int height, IRowSink output)
+        : this(sourceWidth, sourceHeight, format, translucent, filter, width, height, null, output)
+    {
+    }
+
+    private KernelRowSink(int sourceWidth, int sourceHeight, PixelFormat format, bool translucent, ResizeFilter filter, int width, int height,
+        PixelBuffer? destination, IRowSink? output)
     {
         var kernel = ResampleKernel.For(filter);
         _format = format;
         _translucent = translucent;
         _scale = PixelRows.Scale(format);
-        _horizontal = ResampleWeights.Compute(sourceWidth, destination.Width, kernel);
-        _vertical = ResampleWeights.Compute(sourceHeight, destination.Height, kernel);
+        _horizontal = ResampleWeights.Compute(sourceWidth, width, kernel);
+        _vertical = ResampleWeights.Compute(sourceHeight, height, kernel);
         _destination = destination;
+        _output = output;
+        _height = height;
         _sourceRowFloats = sourceWidth * 4;
-        _destinationRowFloats = destination.Width * 4;
+        _destinationRowFloats = width * 4;
         _windowRows = _vertical.TapsPerIndex;
 
         var pool = ArrayPool<float>.Shared;
         _window = pool.Rent(_windowRows * _sourceRowFloats);
         _accumulator = pool.Rent(_sourceRowFloats);
         _resampled = pool.Rent(_destinationRowFloats);
+        _rowBytes = width * format.BytesPerPixel();
+        _narrowed = output is null ? null : ArrayPool<byte>.Shared.Rent(_rowBytes);
     }
 
     public void Accept(Span<byte> row)
@@ -60,7 +84,7 @@ internal struct KernelRowSink : IRowSink, IDisposable
         if (_translucent)
             PixelRows.Premultiply(floats, _scale);
 
-        while (_next < _destination.Height && _vertical.Starts[_next] + _vertical.Counts[_next] - 1 <= index)
+        while (_next < _height && _vertical.Starts[_next] + _vertical.Counts[_next] - 1 <= index)
             Emit(_next++);
     }
 
@@ -72,7 +96,15 @@ internal struct KernelRowSink : IRowSink, IDisposable
         HorizontalPass(accumulator, _horizontal, resampled);
         if (_translucent)
             PixelRows.Unpremultiply(resampled, _scale);
-        PixelRows.Narrow(_format, resampled, _destination.Row(y));
+        if (_output is null)
+        {
+            PixelRows.Narrow(_format, resampled, _destination!.Row(y));
+            return;
+        }
+
+        var row = _narrowed.AsSpan(0, _rowBytes);
+        PixelRows.Narrow(_format, resampled, row);
+        _output.Accept(row);
     }
 
     /// <summary>Destination row <paramref name="y" /> at source width: the weighted sum of the source rows in the window.</summary>
@@ -129,5 +161,7 @@ internal struct KernelRowSink : IRowSink, IDisposable
         pool.Return(_window);
         pool.Return(_accumulator);
         pool.Return(_resampled);
+        if (_narrowed is not null)
+            ArrayPool<byte>.Shared.Return(_narrowed);
     }
 }

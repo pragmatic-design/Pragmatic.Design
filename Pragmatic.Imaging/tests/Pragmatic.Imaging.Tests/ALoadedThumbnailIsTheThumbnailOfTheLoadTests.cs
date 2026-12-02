@@ -130,6 +130,46 @@ public sealed class ALoadedThumbnailIsTheThumbnailOfTheLoadTests
 
     [Theory]
     [MemberData(nameof(Names))]
+    public void A_jpeg_thumbnail_written_in_one_pass_is_the_loads_file_byte_for_byte(string name)
+    {
+        // ImageConverter.Thumbnail into a JPEG decodes, resizes and encodes in one pass; the file must be the one the thumbnail the load
+        // holds encodes to. Rocket's JPEG carries the PNG's profile: kept it is embedded, converted the rows are converted on the way.
+        var jpeg = SkiaJpeg(name);
+        foreach (var profile in (ColorProfileHandling[])[ColorProfileHandling.ConvertToSrgb, ColorProfileHandling.Keep])
+        {
+            var options = new ImagingOptions { ColorProfile = profile };
+            foreach (var filter in (ResizeFilter[])[ResizeFilter.Lanczos3, ResizeFilter.Triangle])
+            {
+                foreach (var (maxWidth, maxHeight) in Boxes)
+                {
+                    foreach (var quality in (byte[])[50, 90])
+                    {
+                        using var loaded = ImagePipeline.LoadThumbnail(jpeg, maxWidth, maxHeight, filter, options: options);
+                        var expected = loaded.Encode(ImageFormat.Jpeg, quality);
+
+                        var actual = ImageConverter.Thumbnail(jpeg, maxWidth, maxHeight, ImageFormat.Jpeg, quality, filter, options);
+
+                        actual.SequenceEqual(expected).Should().BeTrue($"{name} {profile} {filter} {maxWidth} at {quality}");
+                    }
+                }
+            }
+        }
+    }
+
+    [Fact]
+    public void A_jpeg_thumbnail_with_an_orientation_written_as_a_jpeg_is_the_loads_file()
+    {
+        // Not written in one pass, since the orientation turns the whole thumbnail: the load's thumbnail, encoded.
+        var jpeg = OrientedImages.WithOrientation(SkiaJpeg("chelsea.png"), 6);
+
+        using var loaded = ImagePipeline.LoadThumbnail(jpeg, 120, 120);
+        var expected = loaded.Encode(ImageFormat.Jpeg, 90);
+
+        ImageConverter.Thumbnail(jpeg, 120, 120, ImageFormat.Jpeg).SequenceEqual(expected).Should().BeTrue();
+    }
+
+    [Theory]
+    [MemberData(nameof(Names))]
     public void A_png_thumbnail_is_the_loads_byte_for_byte(string name)
     {
         var png = File.ReadAllBytes(Path.Combine(Photographs, name));

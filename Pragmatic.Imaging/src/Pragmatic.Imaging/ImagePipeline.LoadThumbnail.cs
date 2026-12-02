@@ -65,6 +65,35 @@ public sealed partial class ImagePipeline
         ImagingOptions? options)
     {
         options ??= ImagingOptions.Default;
+        var (info, width, height) = PlanThumbnail(data, maxWidth, maxHeight, filter, allowUpscale, options);
+        return LoadThumbnail(data, info, width, height, filter, options);
+    }
+
+    /// <summary>
+    ///     The thumbnail's file in <paramref name="format" />, as <c>LoadThumbnail(…).Encode(format, quality)</c> writes it. A JPEG into a
+    ///     JPEG, the managed decoder reading it and no orientation to apply, is decoded, resized and encoded in one pass
+    ///     (<see cref="JpegThumbnailDecoding.TryEncodeJpeg" />): the same bytes, and no thumbnail held whole.
+    /// </summary>
+    internal static byte[] EncodeThumbnail(ReadOnlyMemory<byte> data, uint maxWidth, uint maxHeight, ResizeFilter filter, ImagingOptions? options,
+        ImageFormat format, byte quality)
+    {
+        options ??= ImagingOptions.Default;
+        var (info, width, height) = PlanThumbnail(data, maxWidth, maxHeight, filter, allowUpscale: false, options);
+        if (format == ImageFormat.Jpeg && info.Format == ImageFormat.Jpeg)
+        {
+            using var output = new MemoryStream();
+            if (JpegThumbnailDecoding.TryEncodeJpeg(data, width, height, filter, options, quality, output))
+                return output.ToArray();
+        }
+
+        using var pipeline = LoadThumbnail(data, info, width, height, filter, options);
+        return pipeline.Encode(format, quality);
+    }
+
+    // What a load checks before any pixel, and the thumbnail's size.
+    private static (ImageInfo Info, uint Width, uint Height) PlanThumbnail(ReadOnlyMemory<byte> data, uint maxWidth, uint maxHeight, ResizeFilter filter,
+        bool allowUpscale, ImagingOptions options)
+    {
         options.ValidateInput(data.Length);
 
         var info = ImageDecoding.Identify(data.Span);
@@ -73,7 +102,11 @@ public sealed partial class ImagePipeline
         var (width, height) = ThumbnailSize(info.Width, info.Height, maxWidth, maxHeight, allowUpscale);
         if (!Enum.IsDefined(filter))
             throw new ArgumentOutOfRangeException(nameof(filter), filter, "Not a resize filter.");
+        return (info, width, height);
+    }
 
+    private static ImagePipeline LoadThumbnail(ReadOnlyMemory<byte> data, ImageInfo info, uint width, uint height, ResizeFilter filter, ImagingOptions options)
+    {
         if (info.Format == ImageFormat.Jpeg && JpegThumbnailDecoding.TryDecode(data, width, height, filter, options, out var thumbnail, out var kept))
             return new ImagePipeline(thumbnail!, kept, IntentMapping.ToIcc(options.RenderingIntent), options.BlackPointCompensation);
 

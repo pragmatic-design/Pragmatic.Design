@@ -28,22 +28,7 @@ internal static class JpegThumbnailDecoding
         thumbnail = null;
         kept = null;
         var span = data.Span;
-        if (filter == ResizeFilter.Nearest || !JpegDecoder.CanDecode(span))
-            return false;
-
-        IccProfile? profile;
-        try
-        {
-            profile = EmbeddedProfiles.FromJpeg(span);
-        }
-        catch (ImageDecodeException e)
-        {
-            throw ImageDecoding.Failed(e);
-        }
-
-        // A JPEG the managed decoder reads is RGBA, so a profile stays or converts as it would on the whole image.
-        var convert = profile is not null && !ImageDecoding.Keeps(options, profile, PixelFormat.Rgba8);
-        if (convert && !SrgbConversion.ConvertsRgba8Rows(profile!, IntentMapping.ToIcc(options.RenderingIntent)))
+        if (!TryProfile(span, filter, options, out var profile, out var convert))
             return false;
 
         var orientation = ExifOrientation.Read(span);
@@ -93,5 +78,70 @@ internal static class JpegThumbnailDecoding
 
         thumbnail = ExifOrientation.Apply(destination, orientation);
         return true;
+    }
+
+    /// <summary>
+    ///     The JPEG file of the thumbnail written to <paramref name="output" />, the decode, resize and encode in one pass (#988): the
+    ///     resize's rows go to an encoder that holds one row of MCUs, so neither the decoded image nor the thumbnail exists whole. The
+    ///     bytes are those <see cref="TryDecode" />'s thumbnail encodes to. False, with nothing written, where <see cref="TryDecode" /> is
+    ///     false, and for an orientation that turns or mirrors the image, which needs the whole thumbnail to apply.
+    /// </summary>
+    public static bool TryEncodeJpeg(ReadOnlyMemory<byte> data, uint width, uint height, ResizeFilter filter, ImagingOptions options, byte quality,
+        Stream output)
+    {
+        var span = data.Span;
+        if (!TryProfile(span, filter, options, out var profile, out var convert) || ExifOrientation.Read(span) is >= 2 and <= 8)
+            return false;
+
+        var (sourceWidth, sourceHeight) = JpegDecoder.Identify(span);
+        var scale = JpegDecoder.ScaleToCover(sourceWidth, sourceHeight, (int)width, (int)height);
+        var (decodedWidth, decodedHeight) = JpegDecoder.DecodedSize(span, scale);
+
+        // Optimised coding writes nothing before the last row: a file that fails to decode leaves the output untouched.
+        using var encoder = new JpegRowEncoder((int)width, (int)height, output, quality, profile: convert ? null : profile);
+        StreamingResize? resize = null;
+        try
+        {
+            IRowSink sink = encoder;
+            if (decodedWidth != (int)width || decodedHeight != (int)height)
+                sink = resize = new StreamingResize(decodedWidth, decodedHeight, (int)width, (int)height, (Codecs.Transforms.ResizeFilter)(int)filter, encoder);
+            if (convert)
+                SrgbConversion.TryConvertRgba8Rows(profile!, IntentMapping.ToIcc(options.RenderingIntent), options.BlackPointCompensation, sink, out sink);
+
+            JpegDecoder.DecodeRows(data, scale, sink);
+        }
+        catch (ImageDecodeException e)
+        {
+            throw ImageDecoding.Failed(e);
+        }
+        finally
+        {
+            resize?.Dispose();
+        }
+
+        encoder.Finish();
+        return true;
+    }
+
+    // A JPEG the managed decoder reads, a filter that streams, and a profile that stays or converts a row at a time.
+    private static bool TryProfile(ReadOnlySpan<byte> span, ResizeFilter filter, ImagingOptions options, out IccProfile? profile, out bool convert)
+    {
+        profile = null;
+        convert = false;
+        if (filter == ResizeFilter.Nearest || !JpegDecoder.CanDecode(span))
+            return false;
+
+        try
+        {
+            profile = EmbeddedProfiles.FromJpeg(span);
+        }
+        catch (ImageDecodeException e)
+        {
+            throw ImageDecoding.Failed(e);
+        }
+
+        // A JPEG the managed decoder reads is RGBA, so a profile stays or converts as it would on the whole image.
+        convert = profile is not null && !ImageDecoding.Keeps(options, profile, PixelFormat.Rgba8);
+        return !convert || SrgbConversion.ConvertsRgba8Rows(profile!, IntentMapping.ToIcc(options.RenderingIntent));
     }
 }
