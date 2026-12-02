@@ -35,7 +35,7 @@ Image processing for .NET: a managed engine for PNG, JPEG, WebP, BMP, GIF, TIFF 
 
 | | Managed (`Pragmatic.Imaging.Codecs`) | Native library |
 |---|---|---|
-| PNG, JPEG: header, decode, encode | yes | a JPEG the managed decoder does not handle: CMYK, 12-bit, arithmetic-coded, lossless |
+| PNG, JPEG: header, decode, encode (a JPEG decoded baseline, extended or progressive, Huffman or arithmetic-coded, 8 or 12-bit rounded to 8, grey, YCbCr, CMYK or YCCK; a lossless or hierarchical one is refused, and the native library does not read it either) | yes | |
 | WebP: header, decode (lossless, lossy, alpha, an animation's first frame) | yes | |
 | WebP: encode, lossless, and lossy with `EncodeWebP` | yes | |
 | BMP: header, decode (1 to 8-bit palettes, RLE8, RLE4, 16, 24 and 32-bit, bitfields), encode (32-bit with alpha) | yes | |
@@ -191,7 +191,8 @@ kept: the image loads as it does by default.
 Today the conversion covers the matrix/TRC profiles, which is what RGB photographs carry, and grey profiles (a grey
 PNG or JPEG through its `kTRC` curve), and LUT-based RGB profiles (`mft1`, `mft2` and `mAB`, Lab or XYZ connection
 space), all within ΔE2000 1 of LittleCMS. A profile with both a table and a matrix converts through the table, as
-LittleCMS does. A CMYK profile leaves the pixels as stored, as before; CMYK and YCCK JPEGs follow in #984.
+LittleCMS does. A CMYK profile leaves the pixels as decoded: a CMYK or YCCK JPEG becomes RGB uncalibrated, ink times
+black as Skia does without a profile, and its profile is applied when #984 brings CMYK profiles in.
 `IccProfile`, `EmbeddedProfiles` and `SrgbConversion` in `Pragmatic.Imaging.Codecs.Color` are the engine.
 
 The intent is the relative colorimetric one unless you ask for another:

@@ -93,7 +93,17 @@ internal ref partial struct JpegScanDecoder
         var q = _quantization[c.QuantizationTableId];
         if (q is null && needsBoth)
             throw new ImageDecodeException($"JPEG component uses quantisation table {c.QuantizationTableId}, which was not defined.");
-        return new ComponentTables(c, dc!, ac!, q!);
+        // A sequential frame that keeps its coefficients stores them as decoded; the transform dequantises them after the scan.
+        return new ComponentTables(c, dc!, ac!, _frame.KeepsCoefficients && !_frame.Progressive ? Unit : q!);
+    }
+
+    private static readonly ushort[] Unit = UnitTable();
+
+    private static ushort[] UnitTable()
+    {
+        var table = new ushort[64];
+        Array.Fill(table, (ushort)1);
+        return table;
     }
 
     private void DecodeNonInterleaved<TListener>(in ComponentTables tables, ref TListener listener)
@@ -191,6 +201,12 @@ internal ref partial struct JpegScanDecoder
                     DecodeAcRefine(in tables, coefficients);
             }
 
+            return;
+        }
+
+        if (_frame.KeepsCoefficients)
+        {
+            DecodeSequentialBlock(in tables, c.Coefficients.AsSpan((blockRow * c.PaddedBlocksPerLine + blockCol) * 64, 64), JpegMarker.Zigzag);
             return;
         }
 

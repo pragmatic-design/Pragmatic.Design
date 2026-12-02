@@ -46,47 +46,55 @@ internal static class JpegColorConverter
         }
     }
 
-    /// <summary>The components interleaved, unconverted: luma alone, or Y, Cb and Cr with the chroma upsampled as for RGB.</summary>
+    /// <summary>
+    ///     The components interleaved, unconverted: luma alone, or Y, Cb and Cr with the chroma upsampled as for RGB, or the four
+    ///     samples of a CMYK or YCCK frame the same way.
+    /// </summary>
     public static void ToComponents(JpegFrame frame, Span<byte> output)
     {
         var width = frame.OutputWidth;
         var y = frame.Components[0];
-        if (frame.Components.Length == 1)
+        var count = frame.Components.Length;
+        if (count == 1)
         {
             for (var row = 0; row < frame.OutputHeight; row++)
                 y.Plane.AsSpan(row * y.PlaneStride, width).CopyTo(output.Slice(row * width, width));
             return;
         }
 
-        var cb = frame.Components[1];
-        var cr = frame.Components[2];
         if (y.HorizontalFactor != frame.MaxHorizontalFactor || y.VerticalFactor != frame.MaxVerticalFactor)
             throw new ImageDecodeException("JPEG luma is subsampled, which is not supported.");
 
         var pool = ArrayPool<byte>.Shared;
-        var cbRow = pool.Rent(width);
-        var crRow = pool.Rent(width);
-        var blend = pool.Rent(Math.Max(cb.ScaledWidth, cr.ScaledWidth));
+        var rows = new byte[count][];
+        var widest = 0;
+        for (var i = 1; i < count; i++)
+        {
+            rows[i] = pool.Rent(width);
+            widest = Math.Max(widest, frame.Components[i].ScaledWidth);
+        }
+
+        var blend = pool.Rent(widest);
         try
         {
             for (var row = 0; row < frame.OutputHeight; row++)
             {
-                UpsampledRow(cb, frame, row, cbRow.AsSpan(0, width), blend);
-                UpsampledRow(cr, frame, row, crRow.AsSpan(0, width), blend);
+                for (var i = 1; i < count; i++)
+                    UpsampledRow(frame.Components[i], frame, row, rows[i].AsSpan(0, width), blend);
                 var luma = y.Plane.AsSpan(row * y.PlaneStride, width);
-                var target = output.Slice(row * width * 3, width * 3);
-                for (int x = 0, o = 0; x < width; x++, o += 3)
+                var target = output.Slice(row * width * count, width * count);
+                for (int x = 0, o = 0; x < width; x++, o += count)
                 {
                     target[o] = luma[x];
-                    target[o + 1] = cbRow[x];
-                    target[o + 2] = crRow[x];
+                    for (var i = 1; i < count; i++)
+                        target[o + i] = rows[i][x];
                 }
             }
         }
         finally
         {
-            pool.Return(cbRow);
-            pool.Return(crRow);
+            for (var i = 1; i < count; i++)
+                pool.Return(rows[i]);
             pool.Return(blend);
         }
     }
@@ -189,6 +197,46 @@ internal static class JpegColorConverter
             rgba[o + 2] = Clamp((luma + cbToB * cbv + half) >> shift);
             rgba[o + 3] = 255;
         }
+    }
+
+    /// <summary>
+    ///     Adobe CMYK, uncalibrated: each sample is the inverse of its ink (255 none), and a colour is the light its ink and the
+    ///     black both leave, R = C × K / 255, rounded as Skia does. No profile is applied here: a CMYK profile in the file is a
+    ///     separate concern, as it is for every decoder that reads one without colour management.
+    /// </summary>
+    internal static void CmykToRgba(ReadOnlySpan<byte> c, ReadOnlySpan<byte> m, ReadOnlySpan<byte> y, ReadOnlySpan<byte> k, Span<byte> rgba)
+    {
+        for (int x = 0, o = 0; x < c.Length; x++, o += 4)
+        {
+            var black = k[x];
+            rgba[o] = MultiplyDiv255(c[x], black);
+            rgba[o + 1] = MultiplyDiv255(m[x], black);
+            rgba[o + 2] = MultiplyDiv255(y[x], black);
+            rgba[o + 3] = 255;
+        }
+    }
+
+    /// <summary>
+    ///     YCCK: Y, Cb and Cr of the three inks, converted as JFIF's YCbCr and inverted back to Adobe's samples (libjpeg's
+    ///     <c>ycck_cmyk_convert</c>), then the CMYK of <see cref="CmykToRgba" />.
+    /// </summary>
+    internal static void YcckToRgba(ReadOnlySpan<byte> y, ReadOnlySpan<byte> cb, ReadOnlySpan<byte> cr, ReadOnlySpan<byte> k, Span<byte> rgba)
+    {
+        YCbCrToRgba(y, cb, cr, rgba);
+        for (int x = 0, o = 0; x < y.Length; x++, o += 4)
+        {
+            var black = k[x];
+            rgba[o] = MultiplyDiv255((byte)(255 - rgba[o]), black);
+            rgba[o + 1] = MultiplyDiv255((byte)(255 - rgba[o + 1]), black);
+            rgba[o + 2] = MultiplyDiv255((byte)(255 - rgba[o + 2]), black);
+        }
+    }
+
+    // a × b / 255, rounded to nearest: Skia's SkMulDiv255Round.
+    private static byte MultiplyDiv255(byte a, byte b)
+    {
+        var product = a * b + 128;
+        return (byte)((product + (product >> 8)) >> 8);
     }
 
     /// <summary>out[i] = (3·near[i] + far[i] + 2) &gt;&gt; 2, a vector of 16-bit lanes at a time.</summary>

@@ -7,6 +7,9 @@ internal static class JpegMarker
     public const byte Sof1 = 0xC1; // extended sequential DCT, Huffman
     public const byte Sof2 = 0xC2; // progressive DCT, Huffman
     public const byte Dht = 0xC4;
+    public const byte Sof9 = 0xC9; // extended sequential DCT, arithmetic
+    public const byte Sof10 = 0xCA; // progressive DCT, arithmetic
+    public const byte Dac = 0xCC; // arithmetic conditioning
     public const byte Rst0 = 0xD0;
     public const byte Rst7 = 0xD7;
     public const byte Soi = 0xD8;
@@ -17,6 +20,7 @@ internal static class JpegMarker
     public const byte App0 = 0xE0;
     public const byte App1 = 0xE1;
     public const byte App2 = 0xE2;
+    public const byte App14 = 0xEE; // Adobe: the colour transform of a three- or four-component file
     public const byte App15 = 0xEF;
     public const byte Com = 0xFE;
 

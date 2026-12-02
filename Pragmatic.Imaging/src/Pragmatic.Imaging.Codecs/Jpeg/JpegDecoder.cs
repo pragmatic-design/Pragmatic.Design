@@ -5,9 +5,9 @@ using Pragmatic.Imaging.Codecs.Transforms;
 namespace Pragmatic.Imaging.Codecs.Jpeg;
 
 /// <summary>
-///     JPEG to 8-bit RGBA: baseline and extended sequential, and progressive, Huffman-coded, 8-bit,
-///     greyscale or YCbCr, with restart intervals. Not: arithmetic coding, 12-bit samples, lossless,
-///     hierarchical, CMYK and YCCK (four components).
+///     JPEG to 8-bit RGBA: baseline and extended sequential, and progressive, Huffman- or arithmetic-coded,
+///     8-bit or 12-bit (rounded to 8), greyscale, YCbCr, CMYK or YCCK, with restart intervals. Not: lossless
+///     and hierarchical frames, which are rare enough in the wild that they stay a typed refusal.
 /// </summary>
 public static partial class JpegDecoder
 {
@@ -22,17 +22,17 @@ public static partial class JpegDecoder
 
     /// <summary>
     ///     Whether <see cref="Decode" /> handles this file's kind of frame: baseline, extended sequential or
-    ///     progressive Huffman coding, 8-bit samples, one or three components. Read from the frame header
-    ///     alone, so a caller can route the file elsewhere before decoding anything. A file that passes can
-    ///     still fail to decode when its data is corrupt.
+    ///     progressive, Huffman or arithmetic coding, 8-bit samples or 12 outside baseline, one, three or four
+    ///     components. Read from the frame header alone, so a caller can route the file elsewhere before decoding
+    ///     anything. A file that passes can still fail to decode when its data is corrupt.
     /// </summary>
     public static bool CanDecode(ReadOnlySpan<byte> encoded)
     {
         var segment = FindFrameHeader(encoded, out var marker);
-        return marker is JpegMarker.Sof0 or JpegMarker.Sof1 or JpegMarker.Sof2
+        return marker is JpegMarker.Sof0 or JpegMarker.Sof1 or JpegMarker.Sof2 or JpegMarker.Sof9 or JpegMarker.Sof10
             && segment.Length >= 6
-            && segment[0] == 8
-            && segment[5] is 1 or 3;
+            && (segment[0] == 8 || (segment[0] == 12 && marker != JpegMarker.Sof0))
+            && segment[5] is 1 or 3 or 4;
     }
 
     private static ReadOnlySpan<byte> FindFrameHeader(ReadOnlySpan<byte> encoded, out byte frameMarker)
@@ -193,6 +193,9 @@ public static partial class JpegDecoder
         var acTables = new JpegHuffmanTable?[4];
         JpegFrame? frame = null;
         var restartInterval = 0;
+        var adobeTransform = -1;
+        // Only an arithmetic-coded file has any: a Huffman decode allocates nothing for it.
+        JpegArithmeticConditioning? conditioning = null;
         {
             var position = 2;
             while (true)
@@ -209,13 +212,24 @@ public static partial class JpegDecoder
 
                 switch (marker)
                 {
-                    case JpegMarker.Sof0 or JpegMarker.Sof1 or JpegMarker.Sof2:
+                    case JpegMarker.Sof0 or JpegMarker.Sof1 or JpegMarker.Sof2 or JpegMarker.Sof9 or JpegMarker.Sof10:
                         if (frame is not null)
                             throw new ImageDecodeException("JPEG has more than one frame header.");
                         frame = JpegFrame.Parse(marker, segment, scale);
+                        frame.Ycck = frame.Components.Length == 4 && adobeTransform == 2;
+                        break;
+                    case JpegMarker.Dac:
+                        (conditioning ??= new JpegArithmeticConditioning()).Read(segment);
+                        break;
+                    case JpegMarker.App14:
+                        // "Adobe", version, two flag words, then the transform: 0 none (RGB or CMYK), 1 YCbCr, 2 YCCK.
+                        if (segment.Length >= 12 && segment[..5].SequenceEqual("Adobe"u8))
+                            adobeTransform = segment[11];
+                        if (frame is not null)
+                            frame.Ycck = frame.Components.Length == 4 && adobeTransform == 2;
                         break;
                     case >= 0xC3 and <= 0xCF and not JpegMarker.Dht:
-                        throw new ImageDecodeException($"JPEG frame type 0x{marker:X2} (lossless, hierarchical or arithmetic-coded) is not supported.");
+                        throw new ImageDecodeException($"JPEG frame type 0x{marker:X2} (lossless or hierarchical) is not supported.");
                     case JpegMarker.Dqt:
                         ReadQuantizationTables(segment, quantization);
                         break;
@@ -234,7 +248,7 @@ public static partial class JpegDecoder
                         if (rented.Count == 0)
                         {
                             // The first scan says whether the planes can be bands: its components are the whole frame's.
-                            frame.Banded = listener.Bands && !frame.Progressive && scan.Components.Length == frame.Components.Length;
+                            frame.Banded = listener.Bands && !frame.KeepsCoefficients && scan.Components.Length == frame.Components.Length;
                             AllocatePlanes(frame, planes, rented, rentedCoefficients);
                             if (frame.Banded)
                                 listener.Begin(frame);
@@ -244,8 +258,17 @@ public static partial class JpegDecoder
                             throw new ImageDecodeException("JPEG sequential frame has another scan after one that carried every component.");
                         }
 
-                        var decoder = new JpegScanDecoder(data, position, frame, scan, dcTables, acTables, quantization, restartInterval);
-                        position = decoder.Decode(ref listener);
+                        if (frame.Arithmetic)
+                        {
+                            conditioning ??= new JpegArithmeticConditioning();
+                            position = new JpegArithmeticScanDecoder(data, position, frame, scan, conditioning, restartInterval).Decode();
+                        }
+                        else
+                        {
+                            var decoder = new JpegScanDecoder(data, position, frame, scan, dcTables, acTables, quantization, restartInterval);
+                            position = decoder.Decode(ref listener);
+                        }
+
                         break;
                     // APPn, COM, DNL and the rest: skipped. EXIF orientation is a later concern.
                 }
@@ -256,8 +279,8 @@ public static partial class JpegDecoder
             // Its planes would be pooled memory no scan wrote: another image's bytes, handed on as this one's. libjpeg refuses it too.
             if (rented.Count == 0)
                 throw new ImageDecodeException("JPEG has a frame header and no scan: it contains no image.");
-            if (frame.Progressive)
-                TransformProgressive(frame, quantization);
+            if (frame.KeepsCoefficients)
+                TransformCoefficients(frame, quantization);
             return frame;
         }
     }
@@ -271,7 +294,7 @@ public static partial class JpegDecoder
             var plane = planes.Rent(c.PlaneStride * (frame.Banded ? c.RingRows : c.PlaneHeight));
             rented.Add(plane);
             c.Plane = plane;
-            if (frame.Progressive)
+            if (frame.KeepsCoefficients)
             {
                 var count = c.PaddedBlocksPerLine * c.PaddedBlocksPerColumn * 64;
                 var coefficients = ArrayPool<short>.Shared.Rent(count);
@@ -282,10 +305,14 @@ public static partial class JpegDecoder
         }
     }
 
-    /// <summary>After the last progressive scan: dequantise every block and transform it into its plane.</summary>
-    private static void TransformProgressive(JpegFrame frame, ushort[][] quantization)
+    /// <summary>
+    ///     After the last scan of a frame that keeps its coefficients: dequantise every block and transform it into its plane. A
+    ///     12-bit block is dequantised into 32 bits, where its products fit, and brought to 8 bits by its own transform.
+    /// </summary>
+    private static void TransformCoefficients(JpegFrame frame, ushort[][] quantization)
     {
         Span<short> block = stackalloc short[64];
+        Span<int> wide = stackalloc int[64];
         Span<int> natural = stackalloc int[64];
         var zigzag = JpegMarker.Zigzag;
         foreach (var c in frame.Components)
@@ -301,10 +328,18 @@ public static partial class JpegDecoder
                 for (var col = 0; col < c.PaddedBlocksPerLine; col++)
                 {
                     var source = c.Coefficients.AsSpan((row * c.PaddedBlocksPerLine + col) * 64, 64);
-                    for (var i = 0; i < 64; i++)
-                        block[i] = (short)(source[i] * natural[i]);
                     var n = c.BlockSize;
                     var plane = c.Plane.AsSpan(row * n * c.PlaneStride + col * n);
+                    if (frame.Precision != 8)
+                    {
+                        for (var i = 0; i < 64; i++)
+                            wide[i] = source[i] * natural[i];
+                        JpegIdct12.Transform(wide, n, plane, c.PlaneStride);
+                        continue;
+                    }
+
+                    for (var i = 0; i < 64; i++)
+                        block[i] = (short)(source[i] * natural[i]);
                     if (n == 8)
                         JpegIdct.Transform(block, plane, c.PlaneStride);
                     else

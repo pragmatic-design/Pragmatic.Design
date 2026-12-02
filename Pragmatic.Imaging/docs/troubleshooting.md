@@ -8,7 +8,7 @@ Runtime errors and their fixes.
 
 ### "Unable to load DLL 'Pragmatic.Imaging.Native'" or `DllNotFoundException`
 
-The native binary isn't findable. Only AVIF (and a CMYK, 12-bit or arithmetic-coded JPEG) needs it: PNG, JPEG, WebP, BMP, GIF, TIFF, the operations and QR codes are managed, so an app that fails here is loading or encoding one of those formats. In order of likelihood:
+The native binary isn't findable. Only AVIF needs it: PNG, JPEG (of every kind, CMYK, 12-bit and arithmetic-coded included), WebP, BMP, GIF, TIFF, the operations and QR codes are managed, so an app that fails here is loading or encoding an AVIF file. In order of likelihood:
 
 1. **Wrong RID / unsupported platform.** The NuGet ships `win-x64`, `linux-x64` (glibc) and `osx-arm64`; any other RID needs a locally-built binary. See [native-deployment.md](native-deployment.md).
 2. **Alpine Linux (musl libc).** The native library requires glibc. Use a Debian/Ubuntu image, or build for musl.

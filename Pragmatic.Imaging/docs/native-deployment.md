@@ -2,9 +2,9 @@
 
 `Pragmatic.Imaging` ships with a Rust-compiled native library, loaded under the name
 `Pragmatic.Imaging.Native`: the file is `Pragmatic.Imaging.Native.dll` on Windows and
-`libPragmatic.Imaging.Native.so` / `.dylib` on Linux / macOS. It serves AVIF (and
-a JPEG the managed decoder does not handle: CMYK, 12-bit, arithmetic-coded) until their managed codecs
-land; PNG, JPEG, WebP, BMP, GIF, TIFF, every operation and QR codes are managed and never load it. This
+`libPragmatic.Imaging.Native.so` / `.dylib` on Linux / macOS. It serves AVIF until its managed codec
+lands; PNG, JPEG (of every kind it reads, CMYK, 12-bit and arithmetic-coded included), WebP, BMP, GIF, TIFF,
+every operation and QR codes are managed and never load it. This
 guide covers platform coverage, publish options, and container considerations.
 
 ---

@@ -12,8 +12,8 @@ namespace Pragmatic.Imaging.Engine;
 
 /// <summary>
 ///     Reads a file with the engine that handles it: PNG, JPEG, WebP, BMP, GIF and TIFF with the managed core, AVIF
-///     with the native library, and a JPEG whose frame the managed decoder does not handle (CMYK, 12-bit, arithmetic
-///     coding) with the native library too, chosen from the frame header. A JPEG or PNG is returned the way it is
+///     with the native library. Every JPEG goes to the managed decoder: a lossless or hierarchical one, the only kinds
+///     it refuses, the native library does not read either. A JPEG or PNG is returned the way it is
 ///     shown, its EXIF orientation applied whichever engine decoded it, and <see cref="Identify" /> reports that size,
 ///     so the limits are checked against the image that will exist. A WebP is returned as stored, its EXIF chunk not
 ///     read, as the native library returned it, and so are a BMP and a GIF, which have no orientation to apply, and a
@@ -76,7 +76,7 @@ internal static class ImageDecoding
             image = format switch
             {
                 ImageFormat.Png => PngDecoder.Decode(data),
-                ImageFormat.Jpeg when JpegDecoder.CanDecode(span) => JpegDecoder.Decode(data, jpegScale),
+                ImageFormat.Jpeg => JpegDecoder.Decode(data, jpegScale),
                 ImageFormat.WebP => WebPDecoder.Decode(span),
                 ImageFormat.Bmp => BmpDecoder.Decode(span),
                 ImageFormat.Gif => GifDecoder.Decode(span),
