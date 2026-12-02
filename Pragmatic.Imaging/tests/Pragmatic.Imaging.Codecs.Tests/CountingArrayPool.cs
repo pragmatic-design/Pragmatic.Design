@@ -7,7 +7,8 @@ namespace Pragmatic.Imaging.Codecs.Tests;
 ///     A pool that hands out fresh arrays and keeps count: the bytes asked for and not yet returned, and the most of them at once.
 ///     What a codec holds is then read from what it asked for, not from what the shared pool happened to round it up to.
 /// </summary>
-internal sealed class CountingArrayPool<T> : ArrayPool<T>
+/// <param name="fill">What every rented array holds, as the bytes an earlier user left in a pooled array would.</param>
+internal sealed class CountingArrayPool<T>(T fill = default!) : ArrayPool<T>
 {
     private readonly ConditionalWeakTable<T[], StrongBox<long>> _asked = [];
     private long _outstanding;
@@ -21,6 +22,7 @@ internal sealed class CountingArrayPool<T> : ArrayPool<T>
     public override T[] Rent(int minimumLength)
     {
         var array = new T[minimumLength];
+        Array.Fill(array, fill);
         var bytes = (long)minimumLength * Unsafe.SizeOf<T>();
         _asked.Add(array, new StrongBox<long>(bytes));
         _outstanding += bytes;
