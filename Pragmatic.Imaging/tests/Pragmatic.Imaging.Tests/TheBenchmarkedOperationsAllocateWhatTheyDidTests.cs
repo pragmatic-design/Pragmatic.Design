@@ -27,12 +27,14 @@ public sealed class TheBenchmarkedOperationsAllocateWhatTheyDidTests : IDisposab
     private readonly OperationBenchmarks _operations = new();
     private readonly UploadPathBenchmarks _uploads = new();
     private readonly WebPBenchmarks _webp = new();
+    private readonly Png8Benchmarks _png8 = new();
 
     public TheBenchmarkedOperationsAllocateWhatTheyDidTests()
     {
         _operations.Setup();
         _uploads.Setup();
         _webp.Setup();
+        _png8.Setup();
     }
 
     public void Dispose()
@@ -40,6 +42,7 @@ public sealed class TheBenchmarkedOperationsAllocateWhatTheyDidTests : IDisposab
         _operations.Cleanup();
         _uploads.Cleanup();
         _webp.Cleanup();
+        _png8.Cleanup();
     }
 
     [Fact]
@@ -163,6 +166,13 @@ public sealed class TheBenchmarkedOperationsAllocateWhatTheyDidTests : IDisposab
 
     [Fact]
     public void EncodeWebPLossySmallLibWebP_OneCall_AllocatesTheEncodedImage() => Expect(2448, () => _webp.EncodeWebPLossySmall_LibWebP());
+
+    // The same bytes as the runner's baseline, in this Debug build too.
+    [Fact]
+    public void EncodePng8PhotoManaged_OneCall_AllocatesWhatItDid() => Expect(511464, () => _png8.EncodePng8Photo_Managed());
+
+    [Fact]
+    public void EncodePng8PhotoDitheredManaged_OneCall_AllocatesWhatItDid() => Expect(522120, () => _png8.EncodePng8PhotoDithered_Managed());
 
     private static void Expect(long bytes, Action call)
     {

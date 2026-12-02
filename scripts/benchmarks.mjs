@@ -74,9 +74,22 @@ export const SUITES = [
  */
 export const BUILD_TIMEOUT_SECONDS = 900;
 
-/** A suite's arguments to BenchmarkDotNet, for every benchmark (`*`) or the filters of a selection. */
-export function suiteArgs(suite, filters = ['*']) {
-  return [...suite.command, '--filter', ...filters, '--exporters', 'json', '--buildTimeout', String(BUILD_TIMEOUT_SECONDS)];
+/**
+ * The iteration counts of a pull request's run, against BenchmarkDotNet's default job on the nightly run.
+ *
+ * The default job runs until its error is small, about 20 s a benchmark on the runner: the classes a JPEG change reached took 36 minutes
+ * a side (#1090), and the job held the merge for 75. A pull request's timings are a ratio between two sides that never fails the run,
+ * and its allocations come from the memory diagnoser's own pass, which these counts do not change; the nightly run keeps the default.
+ *
+ * ⚠️ Options, not `--job short`: an option changes the job a class declares (`[SimpleJob]`, a `Config`), where `--job` adds a second
+ * job beside it, and those classes then run twice.
+ */
+export const PULL_REQUEST_COUNTS = { '--launchCount': 1, '--warmupCount': 3, '--iterationCount': 5 };
+
+/** A suite's arguments to BenchmarkDotNet, for every benchmark (`*`) or the filters of a selection; `short` on a pull request. */
+export function suiteArgs(suite, filters = ['*'], { short = false } = {}) {
+  const counts = short ? Object.entries(PULL_REQUEST_COUNTS).flatMap(([option, value]) => [option, String(value)]) : [];
+  return [...suite.command, '--filter', ...filters, '--exporters', 'json', '--buildTimeout', String(BUILD_TIMEOUT_SECONDS), ...counts];
 }
 
 export const BASELINE = 'benchmarks/allocation-baseline.json';
@@ -177,6 +190,9 @@ export const ONE_OFF_BYTES = {
   'Pragmatic.Imaging.Benchmarks.OperationBenchmarks.Rotate90_Native': 18_876,
   'Pragmatic.Imaging.Benchmarks.OperationBenchmarks.Sharpen_Managed': 18_876,
   'Pragmatic.Imaging.Benchmarks.OperationBenchmarks.Sharpen_Native': 18_876,
+  // 0 B on the base side, 12,336 B over 128 operations on the head side, with the code the same on both
+  // (Benchmarks run 46916231581).
+  'Pragmatic.Imaging.Benchmarks.OperationBenchmarks.Threshold_Managed': 18_876,
   'Pragmatic.Imaging.Benchmarks.UploadPathBenchmarks.Decode_Managed': 18_876,
   'Pragmatic.Imaging.Benchmarks.UploadPathBenchmarks.Decode_Native': 18_876,
   'Pragmatic.Imaging.Benchmarks.UploadPathBenchmarks.Encode_Native': 18_876,
@@ -200,6 +216,14 @@ export const ONE_OFF_BYTES = {
   'Pragmatic.Imaging.Benchmarks.WebPBenchmarks.EncodeWebPLossyPhoto_Managed': 18_876,
   'Pragmatic.Imaging.Benchmarks.WebPBenchmarks.EncodeWebPLossySmall_LibWebP': 18_876,
   'Pragmatic.Imaging.Benchmarks.WebPBenchmarks.EncodeWebPLossySmall_Managed': 18_876,
+  // The PNG8 rows measure six operations of about 96 ms. With the code the same on both sides, the dithered
+  // encode read 522,120 B in one measurement and 524,176 in the other (Benchmarks run 46858100398): 12,336 B
+  // more over six operations, and 522,120 on the calling thread.
+  'Pragmatic.Imaging.Benchmarks.Png8Benchmarks.EncodePng8Photo_Managed': 18_876,
+  'Pragmatic.Imaging.Benchmarks.Png8Benchmarks.EncodePng8PhotoDithered_Managed': 18_876,
+  // The native bilevel TIFF decode takes about 300 ms. With the code the same on both sides, both read 128 B
+  // over two operations (Benchmarks run 46884983480), 64 B against a baseline of 40.
+  'Pragmatic.Imaging.Benchmarks.TiffBenchmarks.DecodeTiffBilevel_Native': 18_876,
 };
 
 /**
@@ -530,7 +554,7 @@ function formatNs(ns) {
  * (the first run of the workflow, #55). Nor can `--artifacts` put the reports elsewhere, since a base
  * checkout's program may not pass its arguments on; moving them afterwards works for any checkout.
  */
-function runSuite(checkout, suite, workDir, filters) {
+function runSuite(checkout, suite, workDir, filters, short) {
   const project = resolve(checkout, suite.project);
   if (!existsSync(project)) return { ran: false, reason: 'not in this checkout' };
 
@@ -538,7 +562,7 @@ function runSuite(checkout, suite, workDir, filters) {
   const artifacts = join(projectDir, 'BenchmarkDotNet.Artifacts');
   rmSync(artifacts, { recursive: true, force: true });
 
-  const r = spawnSync('dotnet', ['run', '-c', 'Release', '--project', project, '--', ...suiteArgs(suite, filters)], {
+  const r = spawnSync('dotnet', ['run', '-c', 'Release', '--project', project, '--', ...suiteArgs(suite, filters, { short })], {
     cwd: projectDir,
     stdio: 'inherit',
   });
@@ -623,7 +647,7 @@ function ci(options) {
     // land on one side every time.
     const order = i % 2 === 0 ? ['base', 'head'] : ['head', 'base'];
     for (const side of order) {
-      const r = runSuite(options[side], suite, join(out, side, suite.name), filters[suite.name]);
+      const r = runSuite(options[side], suite, join(out, side, suite.name), filters[suite.name], options['changed-only']);
       if (!r.ran) notes.push(`${suite.name} on ${side}: ${r.reason}.`);
       else if (r.code !== 0) {
         notes.push(`${suite.name} on ${side}: exited ${r.code}.`);
