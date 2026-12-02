@@ -28,6 +28,10 @@ Image processing for .NET: a managed engine for PNG, JPEG, WebP, BMP, GIF, TIFF 
   and decoded as their reference implementations do
 - Composition: one image over another with an opacity and a blend mode (normal, multiply, screen, overlay, darken,
   lighten), a luma mask, and an image watermark anchored or tiled, checked against Skia's
+- Drawing: a `VectorPath` of lines, quadratic and cubic Béziers, SVG elliptical arcs, rectangles and ellipses, with an
+  affine transform, filled with a colour under the non-zero or even-odd rule. Each pixel takes the exact area the path
+  covers in it, not a sample of it; curves are drawn within a tenth of a pixel. Checked against the exact area of each
+  pixel and against Skia's fill. Strokes, clipping, gradients and text come next (#987)
 - QR code generation
 - EXIF orientation applied on load: a portrait phone photo comes out upright
 - Metadata stripping without re-encoding for JPEG and PNG, to a declared set (orientation, copyright, colour profile)
@@ -85,6 +89,25 @@ is decoded already reduced, so the whole image never exists in memory ([operatio
 > The `quality` parameter of `Encode` applies to **JPEG only**. For WebP and AVIF it is ignored:
 > WebP encodes lossless and AVIF uses the native library default. PNG is written at zlib's fastest
 > level, which on the benchmark's 2 MP round trip is both smaller and faster than the native encoder was.
+
+### Drawing a shape
+
+```csharp
+using Pragmatic.Imaging.Codecs;
+using Pragmatic.Imaging.Codecs.Drawing;
+
+var badge = new VectorPath()
+    .MoveTo(20, 20).LineTo(180, 20)
+    .ArcTo(30, 30, 0, largeArc: false, sweep: true, 180, 80)
+    .LineTo(20, 80).Close();
+
+var png = pipeline
+    .Fill(badge, new Rgba(200, 30, 60, 220))
+    .Fill(new VectorPath().AddEllipse(60, 50, 18, 18), Rgba.White, FillRule.EvenOdd)
+    .Encode(ImageFormat.Png);
+```
+
+Coordinates are pixels with y down, (0, 0) the top-left corner of the top-left pixel.
 
 ### Lossy WebP
 
@@ -379,7 +402,7 @@ with five
 filters, and the QR, Code 128, Code 39 and EAN symbologies as matrices and bar widths. It is managed
 code only, with AVX2 paths where they pay.
 
-It also holds the pixel operations (`PixelGeometry`, `PixelAdjustments`, `GaussianBlur`) and the
+It also holds the rasterizer (`VectorPath`, `ImageDrawing`), which the PDF engine will draw its pages with, the pixel operations (`PixelGeometry`, `PixelAdjustments`, `GaussianBlur`) and the
 EXIF tools (`ExifOrientation`, `ExifReader`, `ExifEditor`, `MetadataWriter`, `MetadataStripper`), which the PDF engine needs for the images it embeds
 as much as imaging does.
 
