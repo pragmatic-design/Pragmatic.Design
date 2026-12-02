@@ -74,9 +74,22 @@ export const SUITES = [
  */
 export const BUILD_TIMEOUT_SECONDS = 900;
 
-/** A suite's arguments to BenchmarkDotNet, for every benchmark (`*`) or the filters of a selection. */
-export function suiteArgs(suite, filters = ['*']) {
-  return [...suite.command, '--filter', ...filters, '--exporters', 'json', '--buildTimeout', String(BUILD_TIMEOUT_SECONDS)];
+/**
+ * The iteration counts of a pull request's run, against BenchmarkDotNet's default job on the nightly run.
+ *
+ * The default job runs until its error is small, about 20 s a benchmark on the runner: the classes a JPEG change reached took 36 minutes
+ * a side (#1090), and the job held the merge for 75. A pull request's timings are a ratio between two sides that never fails the run,
+ * and its allocations come from the memory diagnoser's own pass, which these counts do not change; the nightly run keeps the default.
+ *
+ * ⚠️ Options, not `--job short`: an option changes the job a class declares (`[SimpleJob]`, a `Config`), where `--job` adds a second
+ * job beside it, and those classes then run twice.
+ */
+export const PULL_REQUEST_COUNTS = { '--launchCount': 1, '--warmupCount': 3, '--iterationCount': 5 };
+
+/** A suite's arguments to BenchmarkDotNet, for every benchmark (`*`) or the filters of a selection; `short` on a pull request. */
+export function suiteArgs(suite, filters = ['*'], { short = false } = {}) {
+  const counts = short ? Object.entries(PULL_REQUEST_COUNTS).flatMap(([option, value]) => [option, String(value)]) : [];
+  return [...suite.command, '--filter', ...filters, '--exporters', 'json', '--buildTimeout', String(BUILD_TIMEOUT_SECONDS), ...counts];
 }
 
 export const BASELINE = 'benchmarks/allocation-baseline.json';
@@ -530,7 +543,7 @@ function formatNs(ns) {
  * (the first run of the workflow, #55). Nor can `--artifacts` put the reports elsewhere, since a base
  * checkout's program may not pass its arguments on; moving them afterwards works for any checkout.
  */
-function runSuite(checkout, suite, workDir, filters) {
+function runSuite(checkout, suite, workDir, filters, short) {
   const project = resolve(checkout, suite.project);
   if (!existsSync(project)) return { ran: false, reason: 'not in this checkout' };
 
@@ -538,7 +551,7 @@ function runSuite(checkout, suite, workDir, filters) {
   const artifacts = join(projectDir, 'BenchmarkDotNet.Artifacts');
   rmSync(artifacts, { recursive: true, force: true });
 
-  const r = spawnSync('dotnet', ['run', '-c', 'Release', '--project', project, '--', ...suiteArgs(suite, filters)], {
+  const r = spawnSync('dotnet', ['run', '-c', 'Release', '--project', project, '--', ...suiteArgs(suite, filters, { short })], {
     cwd: projectDir,
     stdio: 'inherit',
   });
@@ -623,7 +636,7 @@ function ci(options) {
     // land on one side every time.
     const order = i % 2 === 0 ? ['base', 'head'] : ['head', 'base'];
     for (const side of order) {
-      const r = runSuite(options[side], suite, join(out, side, suite.name), filters[suite.name]);
+      const r = runSuite(options[side], suite, join(out, side, suite.name), filters[suite.name], options['changed-only']);
       if (!r.ran) notes.push(`${suite.name} on ${side}: ${r.reason}.`);
       else if (r.code !== 0) {
         notes.push(`${suite.name} on ${side}: exited ${r.code}.`);

@@ -17,6 +17,7 @@ import { join } from 'node:path';
 import {
   BUILD_TIMEOUT_SECONDS,
   KNOWN_BENCHMARKDOTNET,
+  PULL_REQUEST_COUNTS,
   SUITES,
   suiteArgs,
   TOLERANCE_BYTES,
@@ -299,6 +300,28 @@ test('every suite builds with the long timeout, whatever it filters', () => {
   }
 
   assert.equal(BUILD_TIMEOUT_SECONDS, 900, 'the owner\'s figure (#514): past 120 s, with room for the runner');
+});
+
+/**
+ * A pull request's run takes fewer iterations than BenchmarkDotNet's default job: a run of the classes a JPEG change reached took
+ * 36 minutes a side (#1090). The counts are options, not `--job short`: an option changes the job a class declares, where `--job`
+ * adds a second one beside it and runs those classes twice. The nightly run keeps the default job.
+ */
+test('a pull request runs every suite with the short counts, and the nightly run with the default job', () => {
+  for (const suite of SUITES) {
+    const short = suiteArgs(suite, ['*'], { short: true });
+    for (const [option, value] of Object.entries(PULL_REQUEST_COUNTS)) {
+      const at = short.indexOf(option);
+      assert.ok(at >= 0, `${suite.name} passes ${option}`);
+      assert.equal(short[at + 1], String(value), `${suite.name} ${option}`);
+    }
+    assert.ok(!short.includes('--job'), `${suite.name} does not add a job`);
+
+    const full = suiteArgs(suite, ['*']);
+    for (const option of Object.keys(PULL_REQUEST_COUNTS)) assert.ok(!full.includes(option), `${suite.name} nightly has no ${option}`);
+  }
+
+  assert.deepEqual(PULL_REQUEST_COUNTS, { '--launchCount': 1, '--warmupCount': 3, '--iterationCount': 5 });
 });
 
 /**

@@ -303,6 +303,13 @@ references runs nothing. The ratchet then judges only the classes that ran. It f
 nothing, which also catches a new class that cannot fail as missing from the baseline. The proposed
 baseline is still the whole file.
 
+**A pull request also runs fewer iterations** (`PULL_REQUEST_COUNTS` in `scripts/benchmarks.mjs`): one
+launch, three warmups and five measured iterations, where the default job runs until its error is
+small. The allocations come from the memory diagnoser's own pass, which the counts do not change; the
+ratios of the A/B are noisier, and they never fail the run. The nightly run keeps the default job.
+The counts are BenchmarkDotNet options, not `--job short`, which adds a second job beside the one a
+class declares and runs that class twice.
+
 **The nightly run measures every benchmark, and lists every class first.** A class the suites list
 that measures nothing fails the run, named in the report: BenchmarkDotNet skips a class whose
 `[GlobalSetup]` throws and still exits 0, and a class that never ran has no baseline entry to go
