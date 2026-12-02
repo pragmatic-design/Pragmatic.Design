@@ -56,6 +56,45 @@ internal static class PathFlattener
             sink.Add(current, start);
     }
 
+    /// <summary>The path as polylines, each contour open or closed as the path left it, for a stroke.</summary>
+    public static void Polylines(VectorPath path, float tolerance, PolylineSet set)
+    {
+        var points = path.Points;
+        var next = 0;
+        var current = Vector2.Zero;
+        var start = Vector2.Zero;
+        foreach (var verb in path.Verbs)
+        {
+            switch (verb)
+            {
+                case PathVerb.Move:
+                    start = current = points[next++];
+                    set.Begin(current);
+                    break;
+                case PathVerb.Line:
+                    set.Add(current, points[next]);
+                    current = points[next++];
+                    break;
+                case PathVerb.Quadratic:
+                    Quadratic(set, current, points[next], points[next + 1], tolerance);
+                    current = points[next + 1];
+                    next += 2;
+                    break;
+                case PathVerb.Cubic:
+                    Cubic(set, current, points[next], points[next + 1], points[next + 2], tolerance);
+                    current = points[next + 2];
+                    next += 3;
+                    break;
+                default:
+                    set.End(closed: true);
+                    current = start;
+                    break;
+            }
+        }
+
+        set.End(closed: false);
+    }
+
     // Wang: n steps of a degree-d curve stay within tolerance when n ≥ sqrt(d(d - 1) / 8 · M / tolerance), M the largest
     // second difference of its control points. For a quadratic d(d - 1) / 8 is 1/4.
     private static void Quadratic<TSink>(TSink sink, Vector2 p0, Vector2 p1, Vector2 p2, float tolerance) where TSink : ILineSink
