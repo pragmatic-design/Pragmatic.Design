@@ -253,8 +253,9 @@ public static partial class JpegDecoder
 
             if (frame is null)
                 throw new ImageDecodeException("JPEG has no frame header.");
+            // Its planes would be pooled memory no scan wrote: another image's bytes, handed on as this one's. libjpeg refuses it too.
             if (rented.Count == 0)
-                AllocatePlanes(frame, planes, rented, rentedCoefficients); // No scan at all: whole planes, never written.
+                throw new ImageDecodeException("JPEG has a frame header and no scan: it contains no image.");
             if (frame.Progressive)
                 TransformProgressive(frame, quantization);
             return frame;
