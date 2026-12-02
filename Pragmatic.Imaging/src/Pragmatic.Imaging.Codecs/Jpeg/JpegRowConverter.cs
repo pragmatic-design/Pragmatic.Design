@@ -63,6 +63,25 @@ internal readonly struct JpegRowConverter : IDisposable
             JpegColorConverter.CmykToRgba(luma, _cbRow, _crRow, k, rgba);
     }
 
+    /// <summary>
+    ///     One row of a four-component frame as its inks, C, M, Y and K each 0 (none) to 255, in the four bytes of each pixel:
+    ///     the samples a CMYK profile describes, before any colour is made of them.
+    /// </summary>
+    public void ConvertInks(int row, Span<byte> inks)
+    {
+        var width = _frame.OutputWidth;
+        var y = _frame.Components[0];
+        var first = y.Plane.AsSpan(y.RowOffset(row), width);
+        JpegColorConverter.UpsampledRow(_frame.Components[1], _frame, row, _cbRow.AsSpan(0, width), _blend);
+        JpegColorConverter.UpsampledRow(_frame.Components[2], _frame, row, _crRow.AsSpan(0, width), _blend);
+        var k = _kRow.AsSpan(0, width);
+        JpegColorConverter.UpsampledRow(_frame.Components[3], _frame, row, k, _blend);
+        if (_frame.Ycck)
+            JpegColorConverter.YcckToInks(first, _cbRow, _crRow, k, inks);
+        else
+            JpegColorConverter.CmykToInks(first, _cbRow, _crRow, k, inks);
+    }
+
     public void Dispose()
     {
         // A default instance, never constructed, holds nothing.

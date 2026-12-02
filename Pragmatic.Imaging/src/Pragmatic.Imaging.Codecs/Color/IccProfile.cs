@@ -5,9 +5,9 @@ namespace Pragmatic.Imaging.Codecs.Color;
 /// <summary>
 ///     An ICC profile (ICC.1, versions 2 and 4): its header, and the matrix/TRC model of an RGB profile when it has one,
 ///     the three colorants (<c>rXYZ</c>, <c>gXYZ</c>, <c>bXYZ</c>, relative to the D50 connection space) and the three
-///     tone curves (<c>rTRC</c>, <c>gTRC</c>, <c>bTRC</c>), the lookup table of an RGB profile (<c>A2B1</c> or
-///     <c>A2B0</c>), and the tone curve of a grey profile (<c>kTRC</c>). A profile of another model (CMYK) is read too,
-///     with none of them.
+///     tone curves (<c>rTRC</c>, <c>gTRC</c>, <c>bTRC</c>), the lookup table of an RGB or CMYK profile (<c>A2B1</c> or
+///     <c>A2B0</c>), and the tone curve of a grey profile (<c>kTRC</c>). A profile of another model is read too, with none
+///     of them.
 /// </summary>
 public sealed class IccProfile
 {
@@ -50,7 +50,7 @@ public sealed class IccProfile
     public IccCurve? GrayTrc { get; }
 
     /// <summary>
-    ///     The lookup-table transform of an RGB profile for the relative colorimetric intent: its <c>A2B1</c> tag, or its
+    ///     The lookup-table transform of an RGB or CMYK profile for the relative colorimetric intent: its <c>A2B1</c> tag, or its
     ///     <c>A2B0</c> when it has no <c>A2B1</c>, as LittleCMS falls back; null when it has neither. A profile with both
     ///     a table and a matrix/TRC model converts through the table, as LittleCMS does.
     /// </summary>
@@ -79,6 +79,9 @@ public sealed class IccProfile
 
     /// <summary>Whether the profile has the table of <paramref name="intent" /> itself, not by falling back to <c>A2B0</c>.</summary>
     internal bool HasTableOf(IccRenderingIntent intent) => Tags(Data).ContainsKey(IntentTags[(int)intent]);
+
+    /// <summary>Whether the profile has a tag of this signature, four characters.</summary>
+    internal bool HasTag(string signature) => Tags(Data).ContainsKey(signature);
 
     /// <summary>
     ///     The media white, as LittleCMS reads it: the <c>wtpt</c> tag, but D50 when the profile has none and when it is a
@@ -125,7 +128,7 @@ public sealed class IccProfile
 
         var grayTrc = colorSpace == "GRAY" && tags.TryGetValue("kTRC", out var k) ? Curve(data, k) : null;
         var connectionSpace = Signature(data[20..]);
-        var deviceToPcs = colorSpace == "RGB " && (tags.TryGetValue("A2B1", out var lut) || tags.TryGetValue("A2B0", out lut))
+        var deviceToPcs = colorSpace is "RGB " or "CMYK" && (tags.TryGetValue("A2B1", out var lut) || tags.TryGetValue("A2B0", out lut))
             ? IccLutReader.Read(data.Slice(lut.Offset, lut.Size), connectionSpace == "Lab ")
             : null;
 

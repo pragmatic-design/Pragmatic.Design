@@ -25,6 +25,21 @@ internal static class JpegColorConverter
         }
     }
 
+    /// <summary>A four-component frame's inks, C, M, Y and K, in the four bytes of each of <paramref name="output" />'s pixels.</summary>
+    public static void ToInks(JpegFrame frame, PixelBuffer output)
+    {
+        var converter = new JpegRowConverter(frame);
+        try
+        {
+            for (var row = 0; row < frame.OutputHeight; row++)
+                converter.ConvertInks(row, output.Row(row));
+        }
+        finally
+        {
+            converter.Dispose();
+        }
+    }
+
     /// <summary>The same rows as <see cref="ToRgba" />, handed one at a time to <paramref name="sink" /> instead of kept.</summary>
     public static void ToRows(JpegFrame frame, IRowSink sink)
     {
@@ -230,6 +245,29 @@ internal static class JpegColorConverter
             rgba[o + 1] = MultiplyDiv255((byte)(255 - rgba[o + 1]), black);
             rgba[o + 2] = MultiplyDiv255((byte)(255 - rgba[o + 2]), black);
         }
+    }
+
+    /// <summary>Adobe CMYK as inks: each sample is the inverse of its ink, so the ink is 255 less it.</summary>
+    internal static void CmykToInks(ReadOnlySpan<byte> c, ReadOnlySpan<byte> m, ReadOnlySpan<byte> y, ReadOnlySpan<byte> k, Span<byte> inks)
+    {
+        for (int x = 0, o = 0; x < c.Length; x++, o += 4)
+        {
+            inks[o] = (byte)(255 - c[x]);
+            inks[o + 1] = (byte)(255 - m[x]);
+            inks[o + 2] = (byte)(255 - y[x]);
+            inks[o + 3] = (byte)(255 - k[x]);
+        }
+    }
+
+    /// <summary>
+    ///     YCCK as inks: JFIF's YCbCr gives 255 less each Adobe sample of C, M and Y (libjpeg's <c>ycck_cmyk_convert</c>),
+    ///     which is the ink itself; K is stored as in CMYK.
+    /// </summary>
+    internal static void YcckToInks(ReadOnlySpan<byte> y, ReadOnlySpan<byte> cb, ReadOnlySpan<byte> cr, ReadOnlySpan<byte> k, Span<byte> inks)
+    {
+        YCbCrToRgba(y, cb, cr, inks);
+        for (int x = 0, o = 3; x < k.Length; x++, o += 4)
+            inks[o] = (byte)(255 - k[x]);
     }
 
     // a × b / 255, rounded to nearest: Skia's SkMulDiv255Round.

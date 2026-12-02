@@ -191,8 +191,10 @@ kept: the image loads as it does by default.
 Today the conversion covers the matrix/TRC profiles, which is what RGB photographs carry, and grey profiles (a grey
 PNG or JPEG through its `kTRC` curve), and LUT-based RGB profiles (`mft1`, `mft2` and `mAB`, Lab or XYZ connection
 space), all within ΔE2000 1 of LittleCMS. A profile with both a table and a matrix converts through the table, as
-LittleCMS does. A CMYK profile leaves the pixels as decoded: a CMYK or YCCK JPEG becomes RGB uncalibrated, ink times
-black as Skia does without a profile, and its profile is applied when #984 brings CMYK profiles in.
+LittleCMS does. A CMYK or YCCK JPEG with a CMYK profile (`mft1`, `mft2` or `mAB` of four inputs) converts its inks
+through the profile, sampled on LittleCMS's 17-point grid, within ΔE2000 1 of LittleCMS; without a profile it becomes
+RGB uncalibrated, ink times black as Skia does. The CMYK conversion builds that grid at each load, about 13 ms and a
+megabyte on the machine it was measured on: small next to a photograph's decode, large next to a thumbnail-sized file's.
 `IccProfile`, `EmbeddedProfiles` and `SrgbConversion` in `Pragmatic.Imaging.Codecs.Color` are the engine.
 
 The intent is the relative colorimetric one unless you ask for another:
@@ -210,7 +212,9 @@ They behave as LittleCMS 2.19's toward its sRGB:
   its own for the intent, and always compensate the black point.
 - **Absolute** keeps the source medium's white: a scan of yellowed paper stays yellowed. A version 2 display profile's
   white is D50, so there it is the relative intent.
-- **Black-point compensation**, off by default, maps the profile's black to sRGB's with the relative intent.
+- **Black-point compensation**, off by default, maps the profile's black to sRGB's with the relative intent. A printer's
+  CMYK profile without a `B2A0` table has no black point for it, in LittleCMS as here; one with a `B2A0` is compensated
+  with the device's black, a little darker than the black LittleCMS finds through that table (#1095).
 
 For a matrix profile, what most photographs carry, perceptual and saturation are the relative intent.
 

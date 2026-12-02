@@ -88,7 +88,7 @@ public class AnEmbeddedColourProfileConvertsToSrgbTests
         return (image.Pixels[i], image.Pixels[i + 1], image.Pixels[i + 2]);
     }
 
-    private static RgbaImage DecodeWithSkia(byte[] encoded)
+    internal static RgbaImage DecodeWithSkia(byte[] encoded)
     {
         using var data = SKData.CreateCopy(encoded);
         using var codec = SKCodec.Create(data) ?? throw new InvalidOperationException("Skia cannot read the bytes.");

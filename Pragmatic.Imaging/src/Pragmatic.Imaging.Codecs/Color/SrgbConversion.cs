@@ -25,8 +25,9 @@ public static class SrgbConversion
     ///     Converts <paramref name="image" /> from <paramref name="profile" /> to sRGB. A grey profile converts through its
     ///     tone curve (<see cref="SrgbGreyConversion" />), an RGB profile with a lookup table through the table
     ///     (<see cref="SrgbLutConversion" />), before any matrix/TRC model it also has, as LittleCMS does. Returns false, the
-    ///     pixels untouched, when the profile has none of the three (CMYK), when the image is grey and the profile RGB, or
-    ///     when a matrix/TRC profile is sRGB to 8 bits.
+    ///     pixels untouched, when the profile has none of the three, when it is a CMYK profile (whose inks these pixels are
+    ///     not: <see cref="SrgbCmykConversion" />), when the image is grey and the profile RGB, or when a matrix/TRC profile
+    ///     is sRGB to 8 bits.
     /// </summary>
     /// <param name="image">The pixels, converted in place.</param>
     /// <param name="profile">The profile they are in.</param>
@@ -51,7 +52,7 @@ public static class SrgbConversion
         if (profile.GrayTrc is { } grey)
             return SrgbGreyConversion.Convert(image, grey, adjustment);
         if (profile.Table(intent) is { } lut)
-            return !image.Format.IsGray() && SrgbLutConversion.Convert(image, lut, adjustment);
+            return lut.Inputs == 3 && !image.Format.IsGray() && SrgbLutConversion.Convert(image, lut, adjustment);
         if (profile.MatrixShaper is not { } shaper || image.Format.IsGray())
             return false;
 
