@@ -59,7 +59,7 @@ public class JpegBandedDecodeTests
     public void The_planes_held_are_three_bands_tall_unless_the_file_is_progressive(string file, int planeBytes)
     {
         var jpeg = File.ReadAllBytes(Path.Combine(Directory, file));
-        var pool = new CountingArrayPool();
+        var pool = new CountingArrayPool<byte>();
 
         using var rows = new PixelBuffer(203, 151);
         JpegDecoder.DecodeRows(jpeg, JpegScale.Full, new BufferRowSink(rows), pool);
@@ -77,7 +77,7 @@ public class JpegBandedDecodeTests
         foreach (var height in (int[])[480, 1920])
         {
             var jpeg = SkiaOracle.EncodeJpegRgba(SyntheticPhoto.Rgba(640, height), 640, height, 90);
-            var pool = new CountingArrayPool();
+            var pool = new CountingArrayPool<byte>();
 
             var (width, decodedHeight) = JpegDecoder.DecodedSize(jpeg, scale);
             using var rows = new PixelBuffer(width, decodedHeight);
@@ -98,7 +98,7 @@ public class JpegBandedDecodeTests
             for (var i = 0; i < gray.Length; i++)
                 gray[i] = (byte)((i % 640) / 3 + (i / 640 % 7) * 9);
             var jpeg = SkiaOracle.EncodeJpegGray8(gray, 640, height, 90);
-            var pool = new CountingArrayPool();
+            var pool = new CountingArrayPool<byte>();
 
             using var rows = new PixelBuffer(640, height);
             JpegDecoder.DecodeRows(jpeg, JpegScale.Full, new BufferRowSink(rows), pool);
@@ -114,7 +114,7 @@ public class JpegBandedDecodeTests
     {
         var jpeg = File.ReadAllBytes(Path.Combine(Directory, "chelsea-420.jpg"));
         var cut = jpeg.AsMemory(0, jpeg.Length / 2);
-        var pool = new CountingArrayPool();
+        var pool = new CountingArrayPool<byte>();
 
         using var rows = new PixelBuffer(203, 151);
         Assert.Throws<ImageDecodeException>(() => JpegDecoder.DecodeRows(cut, JpegScale.Full, new BufferRowSink(rows), pool));
