@@ -27,14 +27,10 @@ namespace Pragmatic.Imaging.Tests;
 public sealed class ALoadedThumbnailIsTheThumbnailOfTheLoadTests
 {
     // Measured on the four photographs at the three boxes (2026-12-01): SSIM of luma 0.9938 to 1.0, largest colour sample difference
-    // 0 to 57, on edges, where the DCT's block average and Lanczos's weights part most. Set a little outside.
+    // 0 to 57, on edges, where the DCT's block average and Lanczos's weights part most. Set a little outside. Measured again with the
+    // halvings of odd sides symmetric (#1086, 2026-12-02): 0.9930 to 1.0 and 0 to 48, and every orientation 2 to 8 within the same
+    // figures as orientation 1, which resizing before orienting reaches now that a mirror commutes with the resize.
     private static readonly VisualThresholds ReducedAgainstFull = new() { MinSsimLuma = 0.99, MaxAbsolute = 64 };
-
-    // Measured on the four photographs, orientations 2 to 8, the three boxes (2026-12-02): SSIM of luma 0.9725 to 1.0, largest colour
-    // sample difference 0 to 67. Looser than ReducedAgainstFull only where a halving meets an odd side mirrored by the orientation
-    // (chelsea's width, rocket's height): a halving of an odd side shifts the image by half a source pixel, so the two orders of resize
-    // and orient part (#1086). Set a little outside; #1086 brings this back to ReducedAgainstFull.
-    private static readonly VisualThresholds OrientedAgainstFull = new() { MinSsimLuma = 0.97, MaxAbsolute = 72 };
 
     private static readonly string Photographs = Path.Combine(AppContext.BaseDirectory, "References", "Photographs");
 
@@ -71,9 +67,10 @@ public sealed class ALoadedThumbnailIsTheThumbnailOfTheLoadTests
         using var loaded = ImagePipeline.LoadThumbnail(jpeg, 120, 120);
 
         var (sourceWidth, sourceHeight) = JpegDecoder.Identify(jpeg);
-        using var reduced = JpegDecoder.Decode(jpeg, JpegDecoder.ScaleToCover(sourceWidth, sourceHeight, (int)loaded.Width, (int)loaded.Height));
+        var scale = JpegDecoder.ScaleToCover(sourceWidth, sourceHeight, (int)loaded.Width, (int)loaded.Height);
+        using var reduced = JpegDecoder.Decode(jpeg, scale);
         SrgbConversion.Convert(reduced, profile!).Should().BeTrue();
-        using var expected = Resampler.Resize(reduced, (int)loaded.Width, (int)loaded.Height);
+        using var expected = Resampler.Resize(reduced, Geometry(sourceWidth, sourceHeight, scale), (int)loaded.Width, (int)loaded.Height);
         Pixels(loaded).Should().Equal(expected.Pixels.ToArray());
     }
 
@@ -120,7 +117,7 @@ public sealed class ALoadedThumbnailIsTheThumbnailOfTheLoadTests
                 var reference = new RgbaImage((int)full.Width, (int)full.Height, Pixels(full));
                 table.AppendLine(CultureInfo.InvariantCulture,
                     $"{name} orientation {orientation} {maxWidth}x{maxHeight}: SSIM {Ssim.Luma(actual, reference):F4}, max {PixelDifference.Measure(actual, reference).MaxColour}");
-                VisualComparison.AssertSimilar(actual, reference, OrientedAgainstFull,
+                VisualComparison.AssertSimilar(actual, reference, ReducedAgainstFull,
                     $"load-thumbnail-{Path.GetFileNameWithoutExtension(name)}-o{orientation}-{maxWidth}");
             }
         }
@@ -214,8 +211,12 @@ public sealed class ALoadedThumbnailIsTheThumbnailOfTheLoadTests
         var (sourceWidth, sourceHeight) = JpegDecoder.Identify(jpeg);
         scale = JpegDecoder.ScaleToCover(sourceWidth, sourceHeight, width, height);
         using var reduced = JpegDecoder.Decode(jpeg, scale);
-        return Resampler.Resize(reduced, width, height);
+        return Resampler.Resize(reduced, Geometry(sourceWidth, sourceHeight, scale), width, height);
     }
+
+    // The reduced decode on the image as stored, which the thumbnail's resize spans (#1086).
+    private static (AxisGeometry, AxisGeometry) Geometry(int sourceWidth, int sourceHeight, JpegScale scale) =>
+        (AxisGeometry.Reduced(sourceWidth, (int)scale), AxisGeometry.Reduced(sourceHeight, (int)scale));
 
     private static byte[] Pixels(ImagePipeline pipeline)
     {

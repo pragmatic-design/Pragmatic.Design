@@ -11,19 +11,24 @@ namespace Pragmatic.Imaging.Codecs.Tests.Transforms;
 ///     sides, upscale, every filter, opaque and translucent, 8 and 16 bits. The opaque 8-bit ones are also fed a row at a time to
 ///     <see cref="StreamingResize" />, which must give the same hash.
 /// </summary>
+/// <remarks>
+///     The six cases that halve an odd side were pinned again when its halving became a symmetric tent and the kernel placed the halved
+///     image on the source (#1086), after a comparison with Pillow's resize of four photographs at three sizes gave an SSIM no lower on
+///     any of them and higher on the two with odd sides. The three that halve nothing or only even sides kept their hashes.
+/// </remarks>
 public sealed class TheResizeArithmeticIsPinnedTests
 {
     public static TheoryData<int, int, PixelFormat, bool, int, int, ResizeFilter, string> Cases() => new()
     {
         { 97, 61, PixelFormat.Rgba8, false, 60, 40, ResizeFilter.Lanczos3, "44D38BD687BB3E0B698F159AE4FE65604CF1221CEDEA621850AB11B29EC0E30F" },
-        { 97, 61, PixelFormat.Rgba8, false, 40, 25, ResizeFilter.Lanczos3, "1595CF80A9AD0BAA2011C5DD36D506A37C8FD5F56837FE0F614DBC0EE7677AEA" },
-        { 333, 211, PixelFormat.Rgba8, false, 40, 25, ResizeFilter.Lanczos3, "43ADABAA202BE3BA0157445CAEB1C31776AB36ED28F53B2E43F4F42F902AAB21" },
-        { 333, 211, PixelFormat.Rgba8, false, 41, 26, ResizeFilter.CatmullRom, "6C560C0E0BB3A7A07EB4DB90BE079D7EE9D65D4E678350F95280B334BC96B641" },
-        { 333, 211, PixelFormat.Rgba8, false, 83, 52, ResizeFilter.Triangle, "4E0279E492DCB9258C8DD5A7619281307A82E5FBD9F4D072BF1CECB873BA8D04" },
+        { 97, 61, PixelFormat.Rgba8, false, 40, 25, ResizeFilter.Lanczos3, "B8685C2E69671BB07034021F8320D83F1AD11DEF41E64670989D7E3BAE62BF6B" },
+        { 333, 211, PixelFormat.Rgba8, false, 40, 25, ResizeFilter.Lanczos3, "9F652BD6293DC1FA3A1A57DC7C56536AD2C972263365A83884D4947BFC724589" },
+        { 333, 211, PixelFormat.Rgba8, false, 41, 26, ResizeFilter.CatmullRom, "16C00B91559E93549C9B6DDAAB9F40218F296FFB9D0DB624C9C5312F90EDF48E" },
+        { 333, 211, PixelFormat.Rgba8, false, 83, 52, ResizeFilter.Triangle, "BA78C7324081FEFEC2A8ED41ACAA2E7EE20E4DFC03155D6E8ED0F10CEC86F681" },
         { 256, 128, PixelFormat.Rgba8, false, 64, 32, ResizeFilter.Lanczos3, "C9F6B41EDC48EAA4179243E1563F8EF2213E6395E199D6CA5448B2EAD18A1EFA" },
         { 61, 97, PixelFormat.Rgba8, false, 130, 210, ResizeFilter.Lanczos3, "F9C646D19F54B53CC7368DB40076B640A700A5D335FDBF8592B5731A0144441C" },
-        { 333, 211, PixelFormat.Rgba8, true, 40, 25, ResizeFilter.Lanczos3, "003EFD1B2A33DD49DDC921B32D63AA464FB531E6214005913262594E1D63C99D" },
-        { 333, 211, PixelFormat.Rgba16, false, 40, 25, ResizeFilter.Lanczos3, "8E73996374E000A9A124543CCDC4E457A403133164DA95FE0D28AA66A4DC092B" },
+        { 333, 211, PixelFormat.Rgba8, true, 40, 25, ResizeFilter.Lanczos3, "0FB2A8DB3FD8D8FD4AB73095933003CD6134149D5AFCC6B92A2F270677054D65" },
+        { 333, 211, PixelFormat.Rgba16, false, 40, 25, ResizeFilter.Lanczos3, "835EBAB9025613521F6B1F03F66EB66220D92254876CB4E32BAD9E99950F313C" },
     };
 
     [Theory]

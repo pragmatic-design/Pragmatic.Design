@@ -23,6 +23,8 @@
     <InternalsVisibleTo Include="Pragmatic.Imaging" />
     <!-- The stage benchmarks time the decoder's parts one by one. -->
     <InternalsVisibleTo Include="Pragmatic.Imaging.Benchmarks" />
+    <!-- The thumbnail tests resize a reduced decode where it sits on the stored image (AxisGeometry, #1086), as the thumbnail does. -->
+    <InternalsVisibleTo Include="Pragmatic.Imaging.Tests" />
   </ItemGroup>
 
 </Project>

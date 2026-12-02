@@ -112,6 +112,14 @@ public sealed partial class ImagePipeline
 
         var scale = info.Format == ImageFormat.Jpeg ? JpegScaleFor(data.Span, width, height) : JpegScale.Full;
         var image = ImageDecoding.Decode(data, info.Format, options, out var profile, scale);
+        if (scale != JpegScale.Full && JpegDecoder.CanDecode(data.Span) && (image.Width != (int)width || image.Height != (int)height))
+        {
+            // A reduced decode is resized where it sits on the image, as the banded thumbnail resizes it (#1086).
+            using var reduced = image;
+            image = Codecs.Transforms.Resampler.Resize(reduced, ReducedGeometry(data.Span, scale), (int)width, (int)height,
+                (Codecs.Transforms.ResizeFilter)(int)filter);
+        }
+
         var pipeline = new ImagePipeline(image, profile, IntentMapping.ToIcc(options.RenderingIntent), options.BlackPointCompensation);
         try
         {
@@ -122,6 +130,15 @@ public sealed partial class ImagePipeline
             pipeline.Dispose();
             throw;
         }
+    }
+
+    // The reduced decode, as shown, on the image as shown: the stored image's axes at one pixel in `scale`, oriented as the decode is.
+    private static (Codecs.Transforms.AxisGeometry, Codecs.Transforms.AxisGeometry) ReducedGeometry(ReadOnlySpan<byte> data, JpegScale scale)
+    {
+        var (storedWidth, storedHeight) = JpegDecoder.Identify(data);
+        var (decodedWidth, decodedHeight) = JpegDecoder.DecodedSize(data, scale);
+        var stored = (Codecs.Transforms.AxisGeometry.Reduced(storedWidth, (int)scale), Codecs.Transforms.AxisGeometry.Reduced(storedHeight, (int)scale));
+        return ExifOrientation.Apply(stored, decodedWidth, decodedHeight, ExifOrientation.Read(data));
     }
 
     // The reduction is chosen on the image as stored: the thumbnail's size is the shown one, which an EXIF orientation that swaps the

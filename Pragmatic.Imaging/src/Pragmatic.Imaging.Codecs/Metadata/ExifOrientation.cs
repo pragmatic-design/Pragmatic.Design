@@ -74,6 +74,28 @@ public static class ExifOrientation
         }
     }
 
+    /// <summary>
+    ///     Where the pixels of a reduced image of <paramref name="width" /> × <paramref name="height" />, placed on the source by
+    ///     <paramref name="geometry" />, sit once both are shown under <paramref name="orientation" />: each axis of the result is an axis of
+    ///     the stored image, mirrored where <see cref="Apply(PixelBuffer, int)" /> reverses it (#1086).
+    /// </summary>
+    internal static (AxisGeometry Horizontal, AxisGeometry Vertical) Apply((AxisGeometry Horizontal, AxisGeometry Vertical) geometry, int width,
+        int height, int orientation)
+    {
+        var (h, v) = geometry;
+        return orientation switch
+        {
+            2 => (h.Mirrored(width), v),
+            3 => (h.Mirrored(width), v.Mirrored(height)),
+            4 => (h, v.Mirrored(height)),
+            5 => (v, h),
+            6 => (v.Mirrored(height), h),
+            7 => (v.Mirrored(height), h.Mirrored(width)),
+            8 => (v, h.Mirrored(width)),
+            _ => geometry,
+        };
+    }
+
     private static PixelBuffer Replace(PixelBuffer image, Func<PixelBuffer, PixelBuffer> transform)
     {
         using (image)
