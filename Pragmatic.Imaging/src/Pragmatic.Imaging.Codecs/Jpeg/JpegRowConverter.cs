@@ -11,6 +11,7 @@ internal readonly struct JpegRowConverter : IDisposable
     private readonly JpegFrame _frame;
     private readonly byte[] _cbRow;
     private readonly byte[] _crRow;
+    private readonly byte[] _kRow;
     private readonly byte[] _blend;
 
     public JpegRowConverter(JpegFrame frame)
@@ -18,7 +19,7 @@ internal readonly struct JpegRowConverter : IDisposable
         _frame = frame;
         if (frame.Components.Length == 1)
         {
-            _cbRow = _crRow = _blend = [];
+            _cbRow = _crRow = _kRow = _blend = [];
             return;
         }
 
@@ -28,7 +29,11 @@ internal readonly struct JpegRowConverter : IDisposable
         var pool = ArrayPool<byte>.Shared;
         _cbRow = pool.Rent(frame.OutputWidth);
         _crRow = pool.Rent(frame.OutputWidth);
-        _blend = pool.Rent(Math.Max(frame.Components[1].ScaledWidth, frame.Components[2].ScaledWidth));
+        _kRow = frame.Components.Length == 4 ? pool.Rent(frame.OutputWidth) : [];
+        var widest = 0;
+        for (var i = 1; i < frame.Components.Length; i++)
+            widest = Math.Max(widest, frame.Components[i].ScaledWidth);
+        _blend = pool.Rent(widest);
     }
 
     public void Convert(int row, Span<byte> rgba)
@@ -44,7 +49,18 @@ internal readonly struct JpegRowConverter : IDisposable
 
         JpegColorConverter.UpsampledRow(_frame.Components[1], _frame, row, _cbRow.AsSpan(0, width), _blend);
         JpegColorConverter.UpsampledRow(_frame.Components[2], _frame, row, _crRow.AsSpan(0, width), _blend);
-        JpegColorConverter.YCbCrToRgba(luma, _cbRow, _crRow, rgba);
+        if (_frame.Components.Length == 3)
+        {
+            JpegColorConverter.YCbCrToRgba(luma, _cbRow, _crRow, rgba);
+            return;
+        }
+
+        var k = _kRow.AsSpan(0, width);
+        JpegColorConverter.UpsampledRow(_frame.Components[3], _frame, row, k, _blend);
+        if (_frame.Ycck)
+            JpegColorConverter.YcckToRgba(luma, _cbRow, _crRow, k, rgba);
+        else
+            JpegColorConverter.CmykToRgba(luma, _cbRow, _crRow, k, rgba);
     }
 
     public void Dispose()
@@ -55,6 +71,8 @@ internal readonly struct JpegRowConverter : IDisposable
         var pool = ArrayPool<byte>.Shared;
         pool.Return(_cbRow);
         pool.Return(_crRow);
+        if (_frame.Components.Length == 4)
+            pool.Return(_kRow);
         pool.Return(_blend);
     }
 }

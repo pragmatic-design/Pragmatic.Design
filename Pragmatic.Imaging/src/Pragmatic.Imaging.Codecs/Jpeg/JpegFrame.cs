@@ -5,11 +5,12 @@ namespace Pragmatic.Imaging.Codecs.Jpeg;
 /// <summary>What SOF says: the image size, the components and their geometry in MCUs.</summary>
 internal sealed class JpegFrame
 {
-    private JpegFrame(int width, int height, bool progressive, JpegComponent[] components, JpegScale scale)
+    private JpegFrame(int width, int height, bool progressive, bool arithmetic, byte precision, JpegComponent[] components, JpegScale scale)
     {
         Width = width;
         Height = height;
         Progressive = progressive;
+        _coding = (byte)((arithmetic ? ArithmeticBit : 0) | precision);
         Components = components;
         Scale = scale;
         var denominator = (int)scale;
@@ -50,7 +51,34 @@ internal sealed class JpegFrame
 
     public bool Progressive { get; }
 
+    private const int ArithmeticBit = 0x80;
+
+    // The coding and the precision in one byte: the frame's fields fill 56 bytes to the last, and two more fields made every
+    // decode's frame, Huffman and 8-bit included, eight bytes larger.
+    private readonly byte _coding;
+
+    /// <summary>Whether the scans are arithmetic-coded (SOF9, SOF10) rather than Huffman-coded.</summary>
+    public bool Arithmetic => (_coding & ArithmeticBit) != 0;
+
+    /// <summary>Bits per sample, 8 or 12. A 12-bit frame is decoded to 8 bits, each sample rounded.</summary>
+    public int Precision => _coding & ~ArithmeticBit;
+
+    /// <summary>
+    ///     Whether the scans gather each component's coefficients, not dequantised, for one transform after the last scan, instead
+    ///     of transforming each block into the plane as it is decoded: a progressive frame, whose blocks are final only after every
+    ///     scan; an arithmetic-coded one, whose decoder writes coefficients alone; and a 12-bit one, whose dequantised coefficients
+    ///     do not fit the 16 bits the sequential Huffman path dequantises into.
+    /// </summary>
+    public bool KeepsCoefficients => Progressive || Arithmetic || Precision != 8;
+
     public JpegComponent[] Components { get; }
+
+    /// <summary>
+    ///     Whether a four-component frame holds YCCK, as its Adobe marker (APP14) says with transform 2: Y, Cb and Cr of C, M and Y,
+    ///     taken as the inverse of what a CMYK frame stores, and K as a CMYK frame stores it. Otherwise the four are CMYK, inverted as
+    ///     Adobe writes them: 255 is no ink.
+    /// </summary>
+    public bool Ycck { get; set; }
 
     public int MaxHorizontalFactor { get; }
 
@@ -88,16 +116,19 @@ internal sealed class JpegFrame
     {
         if (segment.Length < 6)
             throw new ImageDecodeException("JPEG frame header is too short.");
-        if (segment[0] != 8)
-            throw new ImageDecodeException($"JPEG with {segment[0]}-bit samples is not supported; only 8-bit is.");
+        if (marker is not (JpegMarker.Sof0 or JpegMarker.Sof1 or JpegMarker.Sof2 or JpegMarker.Sof9 or JpegMarker.Sof10))
+            throw new ImageDecodeException($"JPEG frame type 0x{marker:X2} (lossless or hierarchical) is not supported.");
+        // Baseline is 8-bit by definition (T.81, B.2.2); the extended and progressive processes allow 12.
+        if (segment[0] != 8 && (segment[0] != 12 || marker == JpegMarker.Sof0))
+            throw new ImageDecodeException($"JPEG frame type 0x{marker:X2} with {segment[0]}-bit samples is not supported; 8 and 12 bits are.");
 
         var height = BinaryPrimitives.ReadUInt16BigEndian(segment[1..]);
         var width = BinaryPrimitives.ReadUInt16BigEndian(segment[3..]);
         var count = segment[5];
         if (width == 0 || height == 0)
             throw new ImageDecodeException("JPEG frame has a zero dimension (a DNL-defined height is not supported).");
-        if (count is not (1 or 3))
-            throw new ImageDecodeException($"JPEG with {count} components is not supported; greyscale and YCbCr are.");
+        if (count is not (1 or 3 or 4))
+            throw new ImageDecodeException($"JPEG with {count} components is not supported; greyscale, YCbCr, CMYK and YCCK are.");
         if (segment.Length < 6 + count * 3)
             throw new ImageDecodeException("JPEG frame header is shorter than its component count says.");
 
@@ -114,6 +145,7 @@ internal sealed class JpegFrame
             components[i] = new JpegComponent(segment[at], h, v, segment[at + 2]);
         }
 
-        return new JpegFrame(width, height, marker == JpegMarker.Sof2, components, scale);
+        return new JpegFrame(width, height, marker is JpegMarker.Sof2 or JpegMarker.Sof10, marker is JpegMarker.Sof9 or JpegMarker.Sof10,
+            segment[0], components, scale);
     }
 }

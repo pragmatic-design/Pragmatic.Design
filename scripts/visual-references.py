@@ -9,6 +9,7 @@ recorded for them.
     python -I scripts/visual-references.py tiff          # libtiff's test images and TIFF files made here, for the managed TIFF decoder
     python -I scripts/visual-references.py ccitt         # fax streams libtiff coded, for the core's CCITT decoder
     python -I scripts/visual-references.py jpeg          # JPEG files libjpeg-turbo wrote, one of each kind the managed decoder reads
+    python -I scripts/visual-references.py jpeg-kinds    # arithmetic, 12-bit, CMYK and YCCK JPEG from libjpeg-turbo's tools (needs Docker)
     python -I scripts/visual-references.py icc           # ICC profiles, and charts LittleCMS converted, for the colour engine
     python -I scripts/visual-references.py exif          # ExifTool's test images, and what ExifTool reads from them
     python -I scripts/visual-references.py exif-written  # what ExifTool reads from the EXIF Pragmatic.Imaging writes
@@ -2133,8 +2134,11 @@ def jpeg_files():
     planes, so what matters is the variety of their structure; their sides are not multiples of a block, so the last MCU row
     and column are partial."""
     JPEG.mkdir(parents=True, exist_ok=True)
+    # The files jpeg-kinds wrote stay: they come from other tools, and this command does not make them again.
+    kinds = {file: entry for file, entry in read_manifest(JPEG).items() if entry['producedBy'].startswith('scripts/visual-references.py jpeg-kinds')}
     for old in JPEG.glob('*.jpg'):
-        old.unlink()
+        if old.name not in kinds:
+            old.unlink()
     entries = {}
     tools = f'Pillow {PIL.__version__} on libjpeg-turbo {features.version("libjpeg_turbo")}, NumPy {np.__version__}'
     crop = Image.fromarray(data.chelsea()[40:191, 100:303])
@@ -2159,6 +2163,120 @@ def jpeg_files():
     grey = crop.convert('L')
     save('chelsea-grey.jpg', grey, how + ', in Pillow\'s luma (mode L)', quality=90)
     save('chelsea-grey-restart.jpg', grey, how + ', in Pillow\'s luma (mode L)', quality=90, restart_marker_blocks=7)
+    write_manifest(JPEG, {**kinds, **entries})
+
+
+# TurboJPEG writes the four-component files: cjpeg reads no CMYK input. The separation is the plain one an uncalibrated reader
+# undoes, so the file holds a black channel that is not empty. TurboJPEG writes the values it is given; the Adobe marker it adds
+# tells a reader they are inverted, so they are given inverted.
+TURBOJPEG_CMYK = r'''
+#include <stdio.h>
+#include <stdlib.h>
+#include <turbojpeg.h>
+
+static void write_jpeg(const unsigned char *cmyk, int w, int h, int colorspace, const char *path)
+{
+  tjhandle tj = tj3Init(TJINIT_COMPRESS);
+  tj3Set(tj, TJPARAM_QUALITY, 90);
+  tj3Set(tj, TJPARAM_SUBSAMP, TJSAMP_444);
+  tj3Set(tj, TJPARAM_COLORSPACE, colorspace);
+  unsigned char *out = NULL;
+  size_t size = 0;
+  if (tj3Compress8(tj, cmyk, w, 0, h, TJPF_CMYK, &out, &size) != 0) { fprintf(stderr, "%s\n", tj3GetErrorStr(tj)); exit(1); }
+  FILE *f = fopen(path, "wb");
+  fwrite(out, 1, size, f);
+  fclose(f);
+  tj3Free(out);
+  tj3Destroy(tj);
+}
+
+int main(int argc, char **argv)
+{
+  int w, h, maxval;
+  FILE *f = fopen(argv[1], "rb");
+  if (!f || fscanf(f, "P6 %d %d %d", &w, &h, &maxval) != 3 || maxval != 255) return 1;
+  fgetc(f);
+  unsigned char *rgb = malloc((size_t)w * h * 3), *cmyk = malloc((size_t)w * h * 4);
+  if (fread(rgb, 3, (size_t)w * h, f) != (size_t)w * h) return 1;
+  for (size_t i = 0; i < (size_t)w * h; i++)
+  {
+    /* K = 1 - max(R, G, B), C = (1 - R - K) / (1 - K): what R = (1 - C)(1 - K) gives back. Stored inverted, 255 for no ink, as an
+       Adobe file holds it and every reader of its APP14 marker expects: the inverted C is R / max, the inverted K is max. */
+    int r = rgb[i * 3], g = rgb[i * 3 + 1], b = rgb[i * 3 + 2];
+    int max = r > g ? (r > b ? r : b) : (g > b ? g : b);
+    cmyk[i * 4] = (unsigned char)(max == 0 ? 255 : (r * 255 + max / 2) / max);
+    cmyk[i * 4 + 1] = (unsigned char)(max == 0 ? 255 : (g * 255 + max / 2) / max);
+    cmyk[i * 4 + 2] = (unsigned char)(max == 0 ? 255 : (b * 255 + max / 2) / max);
+    cmyk[i * 4 + 3] = (unsigned char)max;
+  }
+  write_jpeg(cmyk, w, h, TJCS_CMYK, argv[2]);
+  write_jpeg(cmyk, w, h, TJCS_YCCK, argv[3]);
+  return 0;
+}
+'''
+
+JPEG_KINDS_IMAGE = 'alpine:3.22'
+
+
+def jpeg_kinds():
+    """JPEG files of the kinds Pillow does not write, from libjpeg-turbo's own tools in a container (Docker on the path):
+    arithmetic coding, sequential, progressive and with restart intervals; 12-bit samples, sequential and progressive; CMYK
+    and YCCK. With each 12-bit file, djpeg's decode of it, a 16-bit PPM of 12-bit values: the reference the managed decoder is
+    held to, where Skia reads it at 8 bits or not at all. The other kinds are held to Skia's decode at test time. The crop is
+    the one `jpeg` uses, so its files stay as they are."""
+    import subprocess
+    import tempfile
+
+    JPEG.mkdir(parents=True, exist_ok=True)
+    crop = data.chelsea()[40:191, 100:303]
+    height, width = crop.shape[:2]
+    how = 'a 203 x 151 crop of skimage.data.chelsea'
+    with tempfile.TemporaryDirectory() as work:
+        work = Path(work)
+        (work / 'crop.ppm').write_bytes(f'P6 {width} {height} 255\n'.encode() + crop.astype(np.uint8).tobytes())
+        (work / 'crop16.ppm').write_bytes(f'P6 {width} {height} 65535\n'.encode() + (crop.astype(np.uint16) * 257).astype('>u2').tobytes())
+        (work / 'cmyk.c').write_text(TURBOJPEG_CMYK, encoding='ascii')
+        cjpeg = {
+            'chelsea-420-arithmetic.jpg': '-quality 90 -sample 2x2 -arithmetic crop.ppm',
+            'chelsea-420-arithmetic-progressive.jpg': '-quality 90 -sample 2x2 -arithmetic -progressive crop.ppm',
+            'chelsea-420-arithmetic-restart.jpg': '-quality 90 -sample 2x2 -arithmetic -restart 5B crop.ppm',
+            'chelsea-420-12bit.jpg': '-quality 90 -sample 2x2 -precision 12 crop16.ppm',
+            'chelsea-420-12bit-progressive.jpg': '-quality 90 -sample 2x2 -precision 12 -progressive crop16.ppm',
+        }
+        twelve = [file for file in cjpeg if '12bit' in file]
+        script = ['set -e', 'apk add -q libjpeg-turbo-utils libjpeg-turbo-dev gcc musl-dev >/dev/null', 'cd /work',
+                  'cjpeg -version 2>&1 | head -1 > version.txt']
+        script += [f'cjpeg {options} > {file}' for file, options in cjpeg.items()]
+        script += ['gcc -O2 -o cmyk cmyk.c -lturbojpeg', './cmyk crop.ppm chelsea-cmyk.jpg chelsea-ycck.jpg']
+        script += [f'djpeg -pnm {file} > {file[:-4]}.djpeg.ppm' for file in twelve]
+        (work / 'make.sh').write_text('\n'.join(script) + '\n', encoding='ascii', newline='\n')
+        subprocess.run(['docker', 'run', '--rm', '-v', f'{work}:/work', JPEG_KINDS_IMAGE, 'sh', '/work/make.sh'], check=True)
+        version = (work / 'version.txt').read_text(encoding='ascii').strip()
+
+        entries = read_manifest(JPEG)
+        tools = f'{version} in the Docker image {JPEG_KINDS_IMAGE}'
+
+        def entry(what):
+            return {
+                'origin': f'scikit-image {skimage.__version__}, skimage.data.chelsea',
+                'licence': SOURCES['chelsea'][2],
+                'producedBy': f'scripts/visual-references.py jpeg-kinds, {tools}: {what}',
+                'date': TODAY,
+            }
+
+        for file, options in cjpeg.items():
+            shutil.copyfile(work / file, JPEG / file)
+            depth = 'its 16-bit PPM (each sample times 257)' if '12bit' in file else 'its PPM'
+            entries[file] = entry(f'{how}, {depth} written by cjpeg {options.rsplit(" ", 1)[0]}')
+        for file in twelve:
+            decoded = f'{file[:-4]}.djpeg.ppm'
+            shutil.copyfile(work / decoded, JPEG / decoded)
+            entries[decoded] = entry(f'djpeg -pnm {file}: libjpeg-turbo\'s decode of it, 12-bit samples in a 16-bit PPM (maxval 4095)')
+        for file, space in (('chelsea-cmyk.jpg', 'TJCS_CMYK'), ('chelsea-ycck.jpg', 'TJCS_YCCK')):
+            shutil.copyfile(work / file, JPEG / file)
+            entries[file] = entry(f'{how}, separated into CMYK (K = 1 - max(R, G, B), C = (1 - R - K) / (1 - K)), '
+                                  f'stored inverted as Adobe files are, and written by tj3Compress8 from TJPF_CMYK with TJPARAM_COLORSPACE={space}, quality 90, 4:4:4 '
+                                  '(scripts/visual-references.py, TURBOJPEG_CMYK)')
     write_manifest(JPEG, entries)
 
 
@@ -2166,7 +2284,7 @@ COMMANDS = {'photographs': photographs, 'metrics': metric_fixtures, 'webp': webp
             'ccitt': ccitt_files, 'icc': icc_files, 'exif': exif_files, 'exif-written': exif_written, 'xmp': xmp_files,
             'xmp-written': xmp_written, 'iptc': iptc_files, 'iptc-written': iptc_written, 'webp-written': webp_written,
             'operations': point_operations, 'analysis': analysis, 'placeholders': placeholders, 'smartcrop': smartcrop,
-            'tiff': tiff_files, 'jpeg': jpeg_files}
+            'tiff': tiff_files, 'jpeg': jpeg_files, 'jpeg-kinds': jpeg_kinds}
 
 if __name__ == '__main__':
     if len(sys.argv) != 2 or sys.argv[1] not in COMMANDS:
