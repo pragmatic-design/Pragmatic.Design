@@ -1,28 +1,43 @@
 namespace Pragmatic.Imaging.Codecs.Color;
 
 /// <summary>
-///     A colour lookup table of three inputs and three outputs: the outputs at a grid of points on each input axis, the
-///     first input varying slowest as ICC stores them, read between the points by tetrahedral interpolation, as LittleCMS
-///     reads a three-input table.
+///     A colour lookup table of three or four inputs and three outputs: the outputs at a grid of points on each input axis,
+///     the first input varying slowest as ICC stores them. Three inputs are read between the points by tetrahedral
+///     interpolation; four as LittleCMS reads them (<c>Eval4Inputs</c>), tetrahedrally on the last three at the two grid
+///     points around the first input, then linearly between the two.
 /// </summary>
 internal sealed class IccLutTable
 {
     private readonly int _points0;
     private readonly int _points1;
     private readonly int _points2;
+    private readonly int _points3;
     private readonly float[] _values;
 
-    /// <param name="points">The grid points on each of the three axes, each at least 2.</param>
+    /// <param name="points">The grid points on each of the three or four axes, each at least 2.</param>
     /// <param name="values">Three outputs, 0 to 1, for every point, the first axis slowest.</param>
     public IccLutTable(ReadOnlySpan<int> points, float[] values)
     {
-        if (points.Length != 3 || points[0] < 2 || points[1] < 2 || points[2] < 2)
-            throw new ImageDecodeException("An ICC colour lookup table needs at least two grid points on each of its three axes.");
-        if (values.Length != points[0] * points[1] * points[2] * 3)
+        if (points.Length is not (3 or 4))
+            throw new ImageDecodeException($"An ICC colour lookup table of {points.Length} inputs is not one of three or four.");
+        var count = 3;
+        foreach (var p in points)
+        {
+            if (p < 2)
+                throw new ImageDecodeException("An ICC colour lookup table needs at least two grid points on each of its axes.");
+            count *= p;
+        }
+
+        if (values.Length != count)
             throw new ImageDecodeException("An ICC colour lookup table holds a number of values its grid does not give.");
+        Inputs = points.Length;
         (_points0, _points1, _points2) = (points[0], points[1], points[2]);
+        _points3 = Inputs == 4 ? points[3] : 1;
         _values = values;
     }
+
+    /// <summary>The number of inputs: 3, or 4 for a CMYK table.</summary>
+    public int Inputs { get; }
 
     /// <summary>The three outputs at <paramref name="x" />, <paramref name="y" />, <paramref name="z" />, each clamped to 0 to 1.</summary>
     public void Evaluate(float x, float y, float z, Span<float> output)
@@ -30,13 +45,32 @@ internal sealed class IccLutTable
         var (i, fx) = Cell(x, _points0);
         var (j, fy) = Cell(y, _points1);
         var (k, fz) = Cell(z, _points2);
+        Tetrahedral((i * _points1 * _points2 + j * _points2 + k) * 3, _points1 * _points2 * 3, _points2 * 3, 3, fx, fy, fz, output);
+    }
 
-        // The offsets of the eight corners of the cell, in values.
-        var sx = _points1 * _points2 * 3;
-        var sy = _points2 * 3;
-        const int sz = 3;
-        var c000 = (i * _points1 * _points2 + j * _points2 + k) * 3;
+    /// <summary>The three outputs at the four inputs <paramref name="w" />, <paramref name="x" />, <paramref name="y" />, <paramref name="z" />.</summary>
+    public void Evaluate(float w, float x, float y, float z, Span<float> output)
+    {
+        var (h, fw) = Cell(w, _points0);
+        var (i, fx) = Cell(x, _points1);
+        var (j, fy) = Cell(y, _points2);
+        var (k, fz) = Cell(z, _points3);
+        var sw = _points1 * _points2 * _points3 * 3;
+        var (sx, sy) = (_points2 * _points3 * 3, _points3 * 3);
+        var at = h * sw + (i * _points2 * _points3 + j * _points3 + k) * 3;
 
+        Span<float> upper = stackalloc float[3];
+        Tetrahedral(at, sx, sy, 3, fx, fy, fz, output);
+        Tetrahedral(at + sw, sx, sy, 3, fx, fy, fz, upper);
+        for (var o = 0; o < 3; o++)
+            output[o] += fw * (upper[o] - output[o]);
+    }
+
+    // The tetrahedral interpolation in the cube whose first corner is at `c000`, the axes `sx`, `sy`, `sz` values apart. Inlined so
+    // that the three-input path, which an RGB table's every pixel takes, costs what it did before four inputs shared it.
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    private void Tetrahedral(int c000, int sx, int sy, int sz, float fx, float fy, float fz, Span<float> output)
+    {
         for (var o = 0; o < 3; o++)
         {
             var b = c000 + o;

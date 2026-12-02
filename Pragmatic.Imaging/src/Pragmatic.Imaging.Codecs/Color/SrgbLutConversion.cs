@@ -120,9 +120,9 @@ internal static class SrgbLutConversion
     }
 
     // The 16-bit word LittleCMS saturates a value to: half a word and down.
-    private static uint Word(float value) => (uint)MathF.Floor(Math.Clamp(value, 0f, 1f) * 65535f + 0.5f);
+    internal static uint Word(float value) => (uint)MathF.Floor(Math.Clamp(value, 0f, 1f) * 65535f + 0.5f);
 
-    private static void ToSrgb(ReadOnlySpan<double> xyz, Span<float> rgb)
+    internal static void ToSrgb(ReadOnlySpan<double> xyz, Span<float> rgb)
     {
         var m = SrgbSpace.FromXyz;
         for (var c = 0; c < 3; c++)

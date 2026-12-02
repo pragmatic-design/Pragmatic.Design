@@ -1,16 +1,19 @@
 namespace Pragmatic.Imaging.Codecs.Color;
 
 /// <summary>
-///     The device-to-connection-space transform of a LUT-based RGB profile (an <c>A2B</c> tag), as the stages of a
+///     The device-to-connection-space transform of a LUT-based RGB or CMYK profile (an <c>A2B</c> tag), as the stages of a
 ///     <c>lutAtoBType</c>: A curves, a colour lookup table, M curves, a matrix with offsets, and B curves, each optional
-///     but the B curves. A <c>lut8Type</c> or <c>lut16Type</c> is the same with input curves as A, output curves as B, and
-///     no M curves or matrix (its matrix applies to XYZ input only, not to RGB). The result is decoded from the connection
-///     space's encoding to XYZ relative to D50.
+///     but the B curves, and the table there for four inputs. A <c>lut8Type</c> or <c>lut16Type</c> is the same with input
+///     curves as A, output curves as B, and no M curves or matrix (its matrix applies to XYZ input only). The result is
+///     decoded from the connection space's encoding to XYZ relative to D50.
 /// </summary>
 internal sealed class IccLut(
-    IccCurve[]? a, IccLutTable? clut, IccCurve[]? m, float[]? matrix, IccCurve[] b, IccLutEncoding encoding)
+    int inputs, IccCurve[]? a, IccLutTable? clut, IccCurve[]? m, float[]? matrix, IccCurve[] b, IccLutEncoding encoding)
 {
     private static readonly double[] D50 = [0.9642, 1.0, 0.8249];
+
+    /// <summary>The device channels the table takes: 3 for RGB, 4 for CMYK.</summary>
+    public int Inputs { get; } = inputs;
 
     /// <summary>The XYZ (D50) of the device colour <paramref name="red" />, <paramref name="green" />, <paramref name="blue" />, each 0 to 1.</summary>
     /// <param name="red">The device's red, 0 to 1.</param>
@@ -35,6 +38,29 @@ internal sealed class IccLut(
                 ToWords(v);
         }
 
+        Rest(v, xyz, onWords);
+    }
+
+    /// <summary>
+    ///     The XYZ (D50) of the inks <paramref name="cyan" />, <paramref name="magenta" />, <paramref name="yellow" /> and
+    ///     <paramref name="black" />, each 0 (none) to 1, through a four-input table; <paramref name="onWords" /> as for RGB.
+    /// </summary>
+    public void Evaluate(float cyan, float magenta, float yellow, float black, Span<double> xyz, bool onWords = false)
+    {
+        Span<float> inks = [cyan, magenta, yellow, black];
+        Apply(a, inks, onWords);
+        if (onWords)
+            ToWords(inks);
+        Span<float> v = stackalloc float[3];
+        clut!.Evaluate(inks[0], inks[1], inks[2], inks[3], v);
+        if (onWords)
+            ToWords(v);
+        Rest(v, xyz, onWords);
+    }
+
+    // The stages after the table, on its three outputs, then the connection space decoded.
+    private void Rest(Span<float> v, Span<double> xyz, bool onWords)
+    {
         Apply(m, v, onWords);
         if (matrix is not null)
         {
@@ -51,7 +77,7 @@ internal sealed class IccLut(
     {
         if (curves is null)
             return;
-        for (var i = 0; i < 3; i++)
+        for (var i = 0; i < v.Length; i++)
         {
             v[i] = curves[i].Evaluate(v[i]);
             if (onWords && curves[i].IsSampled)
@@ -61,7 +87,7 @@ internal sealed class IccLut(
 
     private static void ToWords(Span<float> v)
     {
-        for (var i = 0; i < 3; i++)
+        for (var i = 0; i < v.Length; i++)
             v[i] = Word(v[i]);
     }
 

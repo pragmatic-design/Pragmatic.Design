@@ -3,32 +3,33 @@ using System.Buffers.Binary;
 namespace Pragmatic.Imaging.Codecs.Color;
 
 /// <summary>
-///     Reads an <c>A2B</c> tag of three inputs and three outputs: a <c>lut8Type</c> (<c>mft1</c>), a <c>lut16Type</c>
-///     (<c>mft2</c>) or a <c>lutAtoBType</c> (<c>mAB </c>), as ICC.1 lays them out.
+///     Reads an <c>A2B</c> tag of three inputs (RGB) or four (CMYK) and three outputs: a <c>lut8Type</c> (<c>mft1</c>), a
+///     <c>lut16Type</c> (<c>mft2</c>) or a <c>lutAtoBType</c> (<c>mAB </c>), as ICC.1 lays them out.
 /// </summary>
 internal static class IccLutReader
 {
     /// <param name="bytes">The tag's bytes.</param>
     /// <param name="labConnection">Whether the profile's connection space is Lab; XYZ otherwise.</param>
-    /// <exception cref="ImageDecodeException">Not one of the three types, not three in and three out, or cut short.</exception>
+    /// <exception cref="ImageDecodeException">Not one of the three types, not three or four in and three out, or cut short.</exception>
     public static IccLut Read(ReadOnlySpan<byte> bytes, bool labConnection)
     {
         if (bytes.Length < 12)
             throw new ImageDecodeException("An ICC lookup table tag is shorter than its header.");
-        if (bytes[8] != 3 || bytes[9] != 3)
-            throw new ImageDecodeException($"An ICC lookup table of {bytes[8]} inputs and {bytes[9]} outputs is not one of three and three.");
+        int inputs = bytes[8];
+        if (inputs is not (3 or 4) || bytes[9] != 3)
+            throw new ImageDecodeException($"An ICC lookup table of {bytes[8]} inputs and {bytes[9]} outputs is not one of three or four and three.");
         if (bytes.StartsWith("mft2"u8))
-            return Lut16(bytes, labConnection ? IccLutEncoding.LabLegacy16 : IccLutEncoding.Xyz);
+            return Lut16(bytes, inputs, labConnection ? IccLutEncoding.LabLegacy16 : IccLutEncoding.Xyz);
         if (bytes.StartsWith("mft1"u8))
-            return Lut8(bytes, labConnection ? IccLutEncoding.Lab : IccLutEncoding.Xyz);
+            return Lut8(bytes, inputs, labConnection ? IccLutEncoding.Lab : IccLutEncoding.Xyz);
         if (bytes.StartsWith("mAB "u8))
-            return LutAtoB(bytes, labConnection ? IccLutEncoding.Lab : IccLutEncoding.Xyz);
+            return LutAtoB(bytes, inputs, labConnection ? IccLutEncoding.Lab : IccLutEncoding.Xyz);
         throw new ImageDecodeException($"An ICC lookup table of type '{System.Text.Encoding.ASCII.GetString(bytes[..4])}' is not mft1, mft2 or mAB.");
     }
 
     // lut16Type: the header, a 3 x 3 matrix (for XYZ input only), the entries of each input and output curve, then the
     // input curves, the table and the output curves, all u16.
-    private static IccLut Lut16(ReadOnlySpan<byte> bytes, IccLutEncoding encoding)
+    private static IccLut Lut16(ReadOnlySpan<byte> bytes, int inputs, IccLutEncoding encoding)
     {
         if (bytes.Length < 52)
             throw new ImageDecodeException("An ICC lut16Type is shorter than its header.");
@@ -37,35 +38,36 @@ internal static class IccLutReader
         int outputEntries = BinaryPrimitives.ReadUInt16BigEndian(bytes[50..]);
         if (inputEntries < 2 || outputEntries < 2)
             throw new ImageDecodeException("An ICC lut16Type curve has fewer than two entries.");
-        var tableValues = points * points * points * 3;
-        if (bytes.Length < 52 + (3 * inputEntries + tableValues + 3 * outputEntries) * 2L)
+        var tableValues = GridValues(points, inputs);
+        if (bytes.Length < 52 + (inputs * inputEntries + tableValues + 3L * outputEntries) * 2)
             throw new ImageDecodeException("An ICC lut16Type is shorter than its curves and table.");
 
         var at = 52;
-        var input = Curves(bytes, ref at, inputEntries, 2);
-        var table = new IccLutTable([points, points, points], Samples(bytes, ref at, tableValues, 2));
-        var output = Curves(bytes, ref at, outputEntries, 2);
-        return new IccLut(input, table, null, null, output, encoding);
+        var input = Curves(bytes, ref at, inputs, inputEntries, 2);
+        var table = new IccLutTable(Grid(points, inputs), Samples(bytes, ref at, (int)tableValues, 2));
+        var output = Curves(bytes, ref at, 3, outputEntries, 2);
+        return new IccLut(inputs, input, table, null, null, output, encoding);
     }
 
     // lut8Type: the header and matrix as lut16Type, then 256-entry input curves, the table and 256-entry output curves, all u8.
-    private static IccLut Lut8(ReadOnlySpan<byte> bytes, IccLutEncoding encoding)
+    private static IccLut Lut8(ReadOnlySpan<byte> bytes, int inputs, IccLutEncoding encoding)
     {
         int points = bytes[10];
-        var tableValues = points * points * points * 3;
-        if (bytes.Length < 48 + 3 * 256 + tableValues + 3 * 256L)
+        var tableValues = GridValues(points, inputs);
+        if (bytes.Length < 48 + inputs * 256L + tableValues + 3 * 256L)
             throw new ImageDecodeException("An ICC lut8Type is shorter than its curves and table.");
 
         var at = 48;
-        var input = Curves(bytes, ref at, 256, 1);
-        var table = new IccLutTable([points, points, points], Samples(bytes, ref at, tableValues, 1));
-        var output = Curves(bytes, ref at, 256, 1);
-        return new IccLut(input, table, null, null, output, encoding);
+        var input = Curves(bytes, ref at, inputs, 256, 1);
+        var table = new IccLutTable(Grid(points, inputs), Samples(bytes, ref at, (int)tableValues, 1));
+        var output = Curves(bytes, ref at, 3, 256, 1);
+        return new IccLut(inputs, input, table, null, null, output, encoding);
     }
 
     // lutAtoBType: offsets, from the tag's start, to the B curves, the matrix, the M curves, the table and the A curves;
-    // zero for a stage that is absent. The B curves are always there.
-    private static IccLut LutAtoB(ReadOnlySpan<byte> bytes, IccLutEncoding encoding)
+    // zero for a stage that is absent. The B curves are always there; with four inputs the table is too, being what takes
+    // them to three.
+    private static IccLut LutAtoB(ReadOnlySpan<byte> bytes, int inputs, IccLutEncoding encoding)
     {
         if (bytes.Length < 32)
             throw new ImageDecodeException("An ICC lutAtoBType is shorter than its header.");
@@ -76,13 +78,30 @@ internal static class IccLutReader
         var offsetA = Offset(bytes, 28);
         if (offsetB == 0)
             throw new ImageDecodeException("An ICC lutAtoBType has no B curves.");
+        if (inputs != 3 && offsetClut == 0)
+            throw new ImageDecodeException($"An ICC lutAtoBType of {inputs} inputs has no table to take them to three.");
 
-        var b = CurveSet(bytes, offsetB);
-        var m = offsetM == 0 ? null : CurveSet(bytes, offsetM);
-        var a = offsetA == 0 ? null : CurveSet(bytes, offsetA);
+        var b = CurveSet(bytes, offsetB, 3);
+        var m = offsetM == 0 ? null : CurveSet(bytes, offsetM, 3);
+        var a = offsetA == 0 ? null : CurveSet(bytes, offsetA, inputs);
         var matrix = offsetMatrix == 0 ? null : Matrix(bytes, offsetMatrix);
-        var table = offsetClut == 0 ? null : Clut(bytes, offsetClut);
-        return new IccLut(a, table, m, matrix, b, encoding);
+        var table = offsetClut == 0 ? null : Clut(bytes, offsetClut, inputs);
+        return new IccLut(inputs, a, table, m, matrix, b, encoding);
+    }
+
+    private static long GridValues(int points, int inputs)
+    {
+        var values = 3L;
+        for (var i = 0; i < inputs; i++)
+            values *= points;
+        return values;
+    }
+
+    private static int[] Grid(int points, int inputs)
+    {
+        var grid = new int[inputs];
+        Array.Fill(grid, points);
+        return grid;
     }
 
     private static int Offset(ReadOnlySpan<byte> bytes, int at)
@@ -93,11 +112,11 @@ internal static class IccLutReader
         return (int)offset;
     }
 
-    // Three curves one after the other, each padded to four bytes.
-    private static IccCurve[] CurveSet(ReadOnlySpan<byte> bytes, int at)
+    // `count` curves one after the other, each padded to four bytes.
+    private static IccCurve[] CurveSet(ReadOnlySpan<byte> bytes, int at, int count)
     {
-        var curves = new IccCurve[3];
-        for (var i = 0; i < 3; i++)
+        var curves = new IccCurve[count];
+        for (var i = 0; i < count; i++)
         {
             if (at >= bytes.Length)
                 throw new ImageDecodeException("An ICC lutAtoBType's curves run past its end.");
@@ -119,27 +138,31 @@ internal static class IccLutReader
         return matrix;
     }
 
-    // The grid points of each of the 16 possible inputs (three used), the precision in bytes, three pad bytes, the values.
-    private static IccLutTable Clut(ReadOnlySpan<byte> bytes, int at)
+    // The grid points of each of the 16 possible inputs (`inputs` used), the precision in bytes, three pad bytes, the values.
+    private static IccLutTable Clut(ReadOnlySpan<byte> bytes, int at, int inputs)
     {
         if (bytes.Length < at + 20)
             throw new ImageDecodeException("An ICC lutAtoBType's table runs past its end.");
-        int[] points = [bytes[at], bytes[at + 1], bytes[at + 2]];
+        var points = new int[inputs];
+        for (var i = 0; i < inputs; i++)
+            points[i] = bytes[at + i];
         int precision = bytes[at + 16];
         if (precision is not (1 or 2))
             throw new ImageDecodeException($"An ICC lutAtoBType's table has a precision of {precision} bytes; ICC defines 1 and 2.");
-        var count = points[0] * points[1] * points[2] * 3;
-        if (bytes.Length < at + 20 + (long)count * precision)
+        var count = 3L;
+        foreach (var p in points)
+            count *= p;
+        if (bytes.Length < at + 20 + count * precision)
             throw new ImageDecodeException("An ICC lutAtoBType's table is shorter than its grid.");
         var position = at + 20;
-        return new IccLutTable(points, Samples(bytes, ref position, count, precision));
+        return new IccLutTable(points, Samples(bytes, ref position, (int)count, precision));
     }
 
-    // Three sampled curves of `entries` each.
-    private static IccCurve[] Curves(ReadOnlySpan<byte> bytes, ref int at, int entries, int size)
+    // `count` sampled curves of `entries` each.
+    private static IccCurve[] Curves(ReadOnlySpan<byte> bytes, ref int at, int count, int entries, int size)
     {
-        var curves = new IccCurve[3];
-        for (var c = 0; c < 3; c++)
+        var curves = new IccCurve[count];
+        for (var c = 0; c < count; c++)
             curves[c] = IccCurve.Table(Samples(bytes, ref at, entries, size));
         return curves;
     }

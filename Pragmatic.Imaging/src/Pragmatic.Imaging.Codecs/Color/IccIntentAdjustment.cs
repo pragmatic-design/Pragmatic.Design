@@ -59,12 +59,24 @@ internal static class IccIntentAdjustment
                 : (PerceptualBlackX, PerceptualBlackY, PerceptualBlackZ);
         }
 
+        // A printer's CMYK profile in the relative intent: LittleCMS takes the black a perceptual round trip gives, Lab 0
+        // through the profile's B2A0 and back (BlackPointUsingPerceptualBlack). Without a B2A0 there is no round trip, and the
+        // black is zero.
+        if (intent == IccRenderingIntent.RelativeColorimetric && profile.DeviceClass == "prtr" && profile.ColorSpace == "CMYK")
+        {
+            if (!profile.HasTag("B2A0"))
+                return (0, 0, 0);
+            // TODO(#1095): the engine reads no B2A0, so it takes the device's black instead, the darkest the
+            // perceptual table gives. LittleCMS's round trip stops at the profile's ink limit and is a little lighter.
+            return DarkerColorant(profile, IccRenderingIntent.Perceptual);
+        }
+
         return DarkerColorant(profile, intent);
     }
 
-    // BlackPointAsDarkerColorant: the device's black (RGB 0, 0, 0 or grey 0) through the profile with the intent, as Lab,
-    // made neutral, L* kept only between 0 and 50. Zero when the profile does not support the intent: a LUT profile
-    // without that intent's own table and without a matrix/TRC model (cmsIsIntentSupported).
+    // BlackPointAsDarkerColorant: the device's black (RGB 0, 0, 0, grey 0, or CMYK all four inks at their most) through the
+    // profile with the intent, as Lab, made neutral, L* kept only between 0 and 50. Zero when the profile does not support
+    // the intent: a LUT profile without that intent's own table and without a matrix/TRC model (cmsIsIntentSupported).
     private static (double X, double Y, double Z) DarkerColorant(IccProfile profile, IccRenderingIntent intent)
     {
         Span<double> xyz = stackalloc double[3];
@@ -73,7 +85,11 @@ internal static class IccIntentAdjustment
             if (!profile.HasTableOf(intent) && profile.MatrixShaper is null)
                 return (0, 0, 0);
             // On words, as LittleCMS's 16-bit transform to Lab evaluates the table.
-            profile.Table(intent)!.Evaluate(0, 0, 0, xyz, onWords: true);
+            var table = profile.Table(intent)!;
+            if (table.Inputs == 4)
+                table.Evaluate(1, 1, 1, 1, xyz, onWords: true);
+            else
+                table.Evaluate(0, 0, 0, xyz, onWords: true);
         }
         else if (profile.MatrixShaper is { } shaper)
         {

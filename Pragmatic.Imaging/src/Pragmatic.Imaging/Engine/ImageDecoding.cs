@@ -71,8 +71,19 @@ internal static class ImageDecoding
         kept = null;
         var span = data.Span;
         PixelBuffer image;
+        IccProfile? profile = null;
+        var intent = IntentMapping.ToIcc(options.RenderingIntent);
         try
         {
+            // A JPEG's profile is read first: a CMYK one describes the inks, which are decoded as such and converted through it,
+            // where without one the file reads as an uncalibrated Adobe file.
+            if (format == ImageFormat.Jpeg)
+            {
+                profile = EmbeddedProfiles.FromJpeg(span);
+                if (profile is not null && SrgbCmykConversion.Converts(profile, intent) && JpegDecoder.HasFourComponents(span))
+                    return ExifOrientation.Apply(ConvertedInks(data, profile, intent, options.BlackPointCompensation, jpegScale), ExifOrientation.Read(span));
+            }
+
             image = format switch
             {
                 ImageFormat.Png => PngDecoder.Decode(data),
@@ -98,12 +109,13 @@ internal static class ImageDecoding
             return image;
         try
         {
-            var profile = format == ImageFormat.Png ? EmbeddedProfiles.FromPng(span) : EmbeddedProfiles.FromJpeg(span);
+            if (format == ImageFormat.Png)
+                profile = EmbeddedProfiles.FromPng(span);
             if (profile is not null && Keeps(options, profile, image.Format))
                 kept = profile;
             else if (profile is not null)
                 // The colours the profile describes, as sRGB: what every operation and encoder after the load assumes.
-                SrgbConversion.Convert(image, profile, IntentMapping.ToIcc(options.RenderingIntent), options.BlackPointCompensation);
+                SrgbConversion.Convert(image, profile, intent, options.BlackPointCompensation);
         }
         catch (ImageDecodeException e)
         {
@@ -114,10 +126,27 @@ internal static class ImageDecoding
         return ExifOrientation.Apply(image, ExifOrientation.Read(span));
     }
 
+    // A four-component JPEG's inks through its CMYK profile, at the scale asked for.
+    private static PixelBuffer ConvertedInks(ReadOnlyMemory<byte> data, IccProfile profile, IccRenderingIntent intent, bool blackPointCompensation,
+        JpegScale scale)
+    {
+        var image = JpegDecoder.DecodeInks(data, scale);
+        try
+        {
+            SrgbCmykConversion.Convert(image, profile, intent, blackPointCompensation);
+            return image;
+        }
+        catch
+        {
+            image.Dispose();
+            throw;
+        }
+    }
+
     /// <summary>
     ///     Whether the profile stays with pixels of <paramref name="format" /> instead of converting them: asked for, and an RGB profile on
-    ///     colour pixels, which a JPEG or PNG encoder can write back. A CMYK profile on a JPEG the native library decoded to RGB, or an RGB
-    ///     one on a grey PNG, describes pixels that are not there.
+    ///     colour pixels, which a JPEG or PNG encoder can write back. A CMYK profile describes inks, which a load converts to sRGB, or an
+    ///     RGB one on a grey PNG pixels that are not there.
     /// </summary>
     internal static bool Keeps(ImagingOptions options, IccProfile profile, PixelFormat format) =>
         options.ColorProfile == ColorProfileHandling.Keep && profile.ColorSpace == "RGB " && format is not (PixelFormat.Gray8 or PixelFormat.Gray16);

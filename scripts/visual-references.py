@@ -888,6 +888,7 @@ def icc_files():
     icc_grey_files(entries, lcms, srgb, intent)
     icc_lut_files(entries, lcms, srgb, intent, chart)
     icc_intent_files(entries, lcms, srgb, chart)
+    icc_cmyk_files(entries, lcms, srgb)
     write_manifest(ICC, entries)
 
 
@@ -908,8 +909,9 @@ def icc_intent_tables():
 ICC_INTENTS = {'perceptual': 0, 'relative': 1, 'saturation': 2, 'absolute': 3}
 
 
-def icc_profile(version, device_class, pcs, tags, white=None):
-    """An RGB profile of the given class and connection space, with a 'wtpt' of `white` (D50 if none) and the given tags."""
+def icc_profile(version, device_class, pcs, tags, white=None, space=b'RGB '):
+    """A profile of the given class, data colour space and connection space, with a 'wtpt' of `white` (D50 if none) and
+    the given tags."""
     import struct
     white = ICC_D50 if white is None else white
 
@@ -925,7 +927,7 @@ def icc_profile(version, device_class, pcs, tags, white=None):
         table += signature + struct.pack('>II', offset + len(body), len(data))
         body += data
     major = bytes([4, 0x30, 0, 0]) if version == 4 else bytes([2, 0x10, 0, 0])
-    header = (struct.pack('>I', offset + len(body)) + b'\0' * 4 + major + device_class + b'RGB ' + pcs + b'\0' * 12
+    header = (struct.pack('>I', offset + len(body)) + b'\0' * 4 + major + device_class + space + pcs + b'\0' * 12
               + b'acsp' + b'\0' * 24 + struct.pack('>I', 0) + b''.join(s15(v) for v in ICC_D50) + b'\0' * 48)
     assert len(header) == 128
     return header + struct.pack('>I', len(tags)) + table + body
@@ -1163,6 +1165,153 @@ def icc_lut_files(entries, lcms, srgb, intent, chart):
                           'FORCE_CLUT',
             'date': TODAY,
         }
+
+
+# CMYK printer profiles, written here. A press is modelled, not measured: each ink's coverage is its amount through a dot
+# gain (coverage = amount ^ 0.8, in the A or input curves), and the paper's reflectance in linear RGB is filtered by each
+# ink with some crosstalk between them, then taken to XYZ (D50) through the RGB LUT profiles' colorants, so that paper is
+# D50. The transform is a known one; what the tests check is the reading of four-input tables, with LittleCMS reading the
+# same bytes. CMYK values are ink amounts, 0 for none, as ICC defines them.
+ICC_CMYK_GRID = 9
+ICC_CMYK_GAIN = 0.8
+ICC_CMYK_LEVELS = [0, 85, 170, 255]
+# How much of red, green and blue light each of C, M, Y and K takes at full coverage.
+ICC_CMYK_ABSORPTION = np.array([[0.95, 0.25, 0.10], [0.10, 0.92, 0.15], [0.02, 0.08, 0.94], [0.92, 0.92, 0.92]])
+
+
+def icc_cmyk_chart():
+    """256 CMYK colours, one 8 x 8 patch each, on a 16 x 16 grid: every combination of 0, 85, 170 and 255 in each ink."""
+    levels = ICC_CMYK_LEVELS
+    colours = [(c, m, y, k) for c in levels for m in levels for y in levels for k in levels]
+    pixels = np.zeros((16 * ICC_PATCH, 16 * ICC_PATCH, 4), dtype=np.uint8)
+    for i, colour in enumerate(colours):
+        y, x = divmod(i, 16)
+        pixels[y * ICC_PATCH:(y + 1) * ICC_PATCH, x * ICC_PATCH:(x + 1) * ICC_PATCH] = colour
+    return Image.fromarray(pixels, 'CMYK')
+
+
+def icc_cmyk_lab():
+    """Lab (D50) at the CLUT's nodes, coverage of C, M, Y and K, the first ink varying slowest as ICC orders them."""
+    levels = np.linspace(0, 1, ICC_CMYK_GRID)
+    coverage = np.array([(c, m, y, k) for c in levels for m in levels for y in levels for k in levels])
+    rgb = np.ones((len(coverage), 3))
+    for ink in range(4):
+        rgb *= 1 - coverage[:, ink:ink + 1] * ICC_CMYK_ABSORPTION[ink]
+    return icc_lut_lab(icc_lut_xyz(rgb))
+
+
+def icc_cmyk_mft2_lab():
+    """lut16Type of four inputs: identity matrix, 256-entry input curves of the dot gain, the CLUT of Lab in version 2's
+    16-bit encoding (L 100 at 0xFF00, a and b + 128 times 256), two-entry identity output curves."""
+    import struct
+    lab = icc_cmyk_lab()
+    data = b'mft2' + b'\0' * 4 + bytes([4, 3, ICC_CMYK_GRID, 0])
+    data += b''.join(struct.pack('>i', 65536 if i % 4 == 0 else 0) for i in range(9))
+    data += struct.pack('>HH', 256, 2)
+    data += np.round((np.linspace(0, 1, 256) ** ICC_CMYK_GAIN) * 65535).astype('>u2').tobytes() * 4
+    encoded = np.stack([lab[:, 0] * 65280 / 100, (lab[:, 1] + 128) * 256, (lab[:, 2] + 128) * 256], axis=1)
+    data += np.clip(np.round(encoded), 0, 65535).astype('>u2').tobytes()
+    data += struct.pack('>HH', 0, 65535) * 3
+    return data
+
+
+def icc_cmyk_mab_lab():
+    """lutAtoBType of four inputs: A curves a 'para' of the dot gain, a 16-bit CLUT of Lab in the version 4 encoding, B
+    curves the identity; no M curves, no matrix."""
+    import struct
+    lab = icc_cmyk_lab()
+    para = b'para' + b'\0' * 4 + struct.pack('>H', 0) + b'\0' * 2 + struct.pack('>i', round(ICC_CMYK_GAIN * 65536))
+    identity = b'curv' + b'\0' * 4 + struct.pack('>I', 0)
+    header = 32
+    b_curves = identity * 3
+    clut_at = header + len(b_curves)
+    encoded = np.stack([lab[:, 0] / 100, (lab[:, 1] + 128) / 255, (lab[:, 2] + 128) / 255], axis=1)
+    clut = bytes([ICC_CMYK_GRID] * 4 + [0] * 12) + bytes([2, 0, 0, 0])
+    clut += np.clip(np.round(encoded * 65535), 0, 65535).astype('>u2').tobytes()
+    while len(clut) % 4:
+        clut += b'\0'
+    data = b'mAB ' + b'\0' * 4 + bytes([4, 3, 0, 0]) + struct.pack('>IIIII', header, 0, 0, clut_at, clut_at + len(clut))
+    assert len(data) == header
+    return data + b_curves + clut + para * 4
+
+
+def icc_with_profile(jpeg, profile):
+    """A JPEG's bytes with `profile` in APP2 segments right after its SOI, as ICC.1 Annex B.4 splits a profile."""
+    import struct
+    chunk = 65519
+    parts = [profile[i:i + chunk] for i in range(0, len(profile), chunk)]
+    segments = b''.join(b'\xff\xe2' + struct.pack('>H', 2 + 14 + len(part)) + b'ICC_PROFILE\0' + bytes([i + 1, len(parts)]) + part
+                        for i, part in enumerate(parts))
+    return jpeg[:2] + segments + jpeg[2:]
+
+
+def icc_cmyk_files(entries, lcms, srgb):
+    """The CMYK chart as a JPEG tagged with each CMYK profile, the YCCK photograph of the JPEG references tagged with one,
+    and what LittleCMS makes of each in sRGB with each intent, from the inks Pillow decoded. LittleCMS's default resampling
+    of a four-channel transform is the one FORCE_CLUT forces, a 17-point grid."""
+    import io
+    from PIL import ImageCms
+    chart = icc_cmyk_chart()
+    # The version 2 profile has a relative table too, the same: with black-point compensation LittleCMS then finds no black only
+    # because a printer's CMYK profile takes its black from a B2A0, which neither has, not because the intent has no table.
+    mft2 = icc_cmyk_mft2_lab()
+    profiles = {
+        'Cmyk-mft2-Lab-v2.icc': icc_profile(2, b'prtr', b'Lab ', [(b'A2B0', mft2), (b'A2B1', mft2)], space=b'CMYK'),
+        'Cmyk-mAB-Lab-v4.icc': icc_profile(4, b'prtr', b'Lab ', [(b'A2B0', icc_cmyk_mab_lab())], space=b'CMYK'),
+    }
+    for name, profile in profiles.items():
+        (ICC / name).write_bytes(profile)
+        entries[name] = {
+            'origin': f'made here: a printer modelled by a dot gain of {ICC_CMYK_GAIN} and four inks filtering the paper, sampled into '
+                      f'{"an A2B0 and the same A2B1" if "mft2" in name else "an A2B0"} ({name.split("-")[1]}, {name.split("-")[2]} '
+                      f'connection space, a {ICC_CMYK_GRID}-point grid on each ink), no B2A tag',
+            'licence': 'made for these tests',
+            'producedBy': 'scripts/visual-references.py icc: icc_profile, the bytes written by hand to ICC.1', 'date': TODAY,
+        }
+        stem = Path(name).stem
+        source = ImageCms.ImageCmsProfile(io.BytesIO(profile))
+        chart.save(ICC / f'chart-{stem}.jpg', quality=100, subsampling=0, icc_profile=profile)
+        entries[f'chart-{stem}.jpg'] = {
+            'origin': f'made here: 256 CMYK colours, one 8 x 8 patch each (every combination of {", ".join(map(str, ICC_CMYK_LEVELS))} '
+                      f'in each ink), tagged with {name}',
+            'licence': 'made for these tests',
+            'producedBy': f'scripts/visual-references.py icc, Pillow {PIL.__version__} (libjpeg {features.version("jpg")}): quality 100, '
+                          'the inks stored inverted under an Adobe marker as Pillow writes CMYK, the profile in APP2',
+            'date': TODAY,
+        }
+        decoded = Image.open(ICC / f'chart-{stem}.jpg')
+        decoded.load()
+        for variant, intent, flags in [('relative', 1, ImageCms.Flags.NONE), ('perceptual', 0, ImageCms.Flags.NONE),
+                                       ('relative-bpc', 1, ImageCms.Flags.BLACKPOINTCOMPENSATION)]:
+            out = f'chart-{stem}-jpeg-srgb.png' if variant == 'relative' else f'intent-{stem}-{variant}.png'
+            ImageCms.profileToProfile(decoded, source, srgb, renderingIntent=ImageCms.Intent(intent), outputMode='RGB',
+                                      flags=flags | ImageCms.Flags.FORCE_CLUT).save(ICC / out)
+            entries[out] = {
+                'origin': f'chart-{stem}.jpg as Pillow decodes it, converted to sRGB', 'licence': 'made for these tests',
+                'producedBy': f'scripts/visual-references.py icc, {lcms}: {name} to LittleCMS\'s built-in sRGB, '
+                              f'intent {variant.replace("-bpc", "")}'
+                              + (', black-point compensation' if flags & ImageCms.Flags.BLACKPOINTCOMPENSATION else '')
+                              + ', FORCE_CLUT',
+                'date': TODAY,
+            }
+
+    name = 'Cmyk-mft2-Lab-v2.icc'
+    tagged = icc_with_profile((JPEG / 'chelsea-ycck.jpg').read_bytes(), profiles[name])
+    (ICC / 'chelsea-ycck-Cmyk-mft2-Lab-v2.jpg').write_bytes(tagged)
+    entries['chelsea-ycck-Cmyk-mft2-Lab-v2.jpg'] = {
+        'origin': f'chelsea-ycck.jpg of the JPEG references, tagged with {name}', 'licence': read_manifest(JPEG)['chelsea-ycck.jpg']['licence'],
+        'producedBy': 'scripts/visual-references.py icc, icc_with_profile: the file\'s bytes with the profile in an APP2 segment after SOI',
+        'date': TODAY,
+    }
+    decoded = Image.open(io.BytesIO(tagged))
+    decoded.load()
+    ImageCms.profileToProfile(decoded, ImageCms.ImageCmsProfile(io.BytesIO(profiles[name])), srgb, renderingIntent=ImageCms.Intent(1),
+                              outputMode='RGB', flags=ImageCms.Flags.FORCE_CLUT).save(ICC / 'chelsea-ycck-Cmyk-mft2-Lab-v2-srgb.png')
+    entries['chelsea-ycck-Cmyk-mft2-Lab-v2-srgb.png'] = {
+        'origin': 'chelsea-ycck-Cmyk-mft2-Lab-v2.jpg as Pillow decodes it, converted to sRGB', 'licence': 'made for these tests',
+        'producedBy': f'scripts/visual-references.py icc, {lcms}: {name} to LittleCMS\'s built-in sRGB, intent relative, FORCE_CLUT',
+        'date': TODAY,
+    }
 
 
 # A LUT profile's references are LittleCMS's 33-point resampling of the transform (Flags.FORCE_CLUT), which the engine
