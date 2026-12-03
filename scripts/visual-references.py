@@ -2533,15 +2533,45 @@ def fonts():
     builder.setupOS2(sTypoAscender=font['OS/2'].sTypoAscender, sTypoDescender=font['OS/2'].sTypoDescender, usWinAscent=font['OS/2'].usWinAscent,
                      usWinDescent=font['OS/2'].usWinDescent)
     builder.setupPost()
+    # Subroutinized, as real CFF fonts are: the charstrings call local and global subroutines for the runs they share.
+    import compreffor
     builder.save(FONTS / 'PragmaticCffTestSans.otf')
+    built = TTFont(FONTS / 'PragmaticCffTestSans.otf')
+    compreffor.compress(built)
+    built.save(FONTS / 'PragmaticCffTestSans.otf')
     entries['PragmaticCffTestSans.otf'] = {
         'origin': f'{origin}, DejaVuSans.ttf', 'licence': licence + ', renamed as it requires of a modified font',
         'producedBy': f'scripts/visual-references.py fonts, fontTools {fontTools.version}: DejaVu Sans subset to U+0020-007E and '
                       'U+00A0-00FF, each glyph drawn into a T2CharStringPen, built by FontBuilder as an OpenType CFF font named '
-                      f'"{name}"',
+                      f'"{name}", then subroutinized by compreffor {compreffor.__version__}',
         'date': TODAY,
     }
+    outlines = 'PragmaticCffTestSans.outlines.json'
+    (FONTS / outlines).write_text(json.dumps(cff_geometry(FONTS / 'PragmaticCffTestSans.otf')) + '\n', encoding='utf-8')
+    entries[outlines] = {'origin': f'{origin}, DejaVuSans.ttf', 'licence': licence,
+                         'producedBy': f'scripts/visual-references.py fonts, fontTools {fontTools.version}: for each glyph of '
+                                       'PragmaticCffTestSans.otf, [xMin, yMin, xMax, yMax, area] of its outline in font units, by '
+                                       'BoundsPen and AreaPen through fontTools\' own charstring interpreter; null for a glyph without contours',
+                         'date': TODAY}
     write_manifest(FONTS, entries)
+
+
+def cff_geometry(path):
+    """Each glyph of a CFF font as fontTools' charstring interpreter draws it: its bounds and its signed area."""
+    from fontTools.pens.areaPen import AreaPen
+    from fontTools.pens.boundsPen import BoundsPen
+    from fontTools.ttLib import TTFont
+
+    font = TTFont(path)
+    glyphs = font.getGlyphSet()
+    result = []
+    for name in font.getGlyphOrder():
+        bounds = BoundsPen(glyphs)
+        glyphs[name].draw(bounds)
+        area = AreaPen(glyphs)
+        glyphs[name].draw(area)
+        result.append(None if bounds.bounds is None else [*bounds.bounds, round(area.value, 3)])
+    return result
 
 
 COMMANDS = {'photographs': photographs, 'metrics': metric_fixtures, 'webp': webp_files, 'bmp': bmp_files, 'gif': gif_files,

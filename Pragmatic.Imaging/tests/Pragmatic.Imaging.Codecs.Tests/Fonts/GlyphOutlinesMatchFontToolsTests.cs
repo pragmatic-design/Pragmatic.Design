@@ -10,9 +10,10 @@ using SkiaSharp;
 namespace Pragmatic.Imaging.Codecs.Tests.Fonts;
 
 /// <summary>
-///     TrueType glyph outlines against fontTools, which read the same font in <c>scripts/visual-references.py fonts</c>:
-///     each glyph's bounds and signed area in font units must be fontTools'. Then a line of text, drawn by Skia as text and by
-///     this code from its outlines, against each other.
+///     Glyph outlines, TrueType and CFF, against fontTools, which read the same fonts in
+///     <c>scripts/visual-references.py fonts</c>: each glyph's bounds and signed area in font units must be fontTools'. The
+///     CFF font is subroutinized, so its charstrings call local subroutines. Then a line of text in each kind of font, drawn
+///     by Skia as text and by this code from its outlines, against each other.
 /// </summary>
 /// <remarks>
 ///     <para>
@@ -30,14 +31,14 @@ namespace Pragmatic.Imaging.Codecs.Tests.Fonts;
 ///         code is 1.18 from its text.
 ///     </para>
 /// </remarks>
-public class TrueTypeOutlinesMatchFontToolsTests
+public class GlyphOutlinesMatchFontToolsTests
 {
     private const float Size = 48;
     private const float Tolerance = 0.01f;
     private const float BoundsSlack = 0.02f;
     private const double RelativeArea = 0.001;
 
-    public static TheoryData<string> FixtureFonts() => new(FontFiles.Regular, FontFiles.Bold);
+    public static TheoryData<string> FixtureFonts() => new(FontFiles.Regular, FontFiles.Bold, FontFiles.Cff);
 
     [Theory]
     [MemberData(nameof(FixtureFonts))]
@@ -49,7 +50,7 @@ public class TrueTypeOutlinesMatchFontToolsTests
         for (var glyph = 0; glyph < reference.Length; glyph++)
         {
             var outline = new VectorPath();
-            font.AppendTrueTypeOutline((ushort)glyph, outline, Matrix3x2.Identity);
+            font.AppendOutline((ushort)glyph, outline, Matrix3x2.Identity);
             var geometry = new Geometry();
             PathFlattener.Flatten(outline, Tolerance, geometry);
             var expected = reference[glyph];
@@ -71,13 +72,16 @@ public class TrueTypeOutlinesMatchFontToolsTests
         drawn.Should().BeGreaterThan(reference.Length / 2, "most glyphs have an outline");
     }
 
-    [Fact]
-    public void A_line_of_text_drawn_from_its_outlines_matches_skias_text()
+    public static TheoryData<string> TextFonts() => new(FontFiles.Regular, FontFiles.Cff);
+
+    [Theory]
+    [MemberData(nameof(TextFonts))]
+    public void A_line_of_text_drawn_from_its_outlines_matches_skias_text(string fontPath)
     {
         const int width = 640;
         const int height = 80;
         const string text = "Hamburgefonstiv ÄÖÜ àé 0123 (AV) Wy";
-        var bytes = File.ReadAllBytes(FontFiles.Regular);
+        var bytes = File.ReadAllBytes(fontPath);
         var font = TrueTypeFont.Parse(bytes);
         using var image = new PixelBuffer(width, height);
         image.Pixels.Fill(255);
@@ -87,7 +91,7 @@ public class TrueTypeOutlinesMatchFontToolsTests
         foreach (var rune in text.EnumerateRunes())
         {
             var glyph = font.GlyphId(rune.Value);
-            font.AppendTrueTypeOutline(glyph, path, new Matrix3x2(scale, 0, 0, -scale, x, 60));
+            font.AppendOutline(glyph, path, new Matrix3x2(scale, 0, 0, -scale, x, 60));
             x += font.AdvanceWidth(glyph) * scale;
         }
 

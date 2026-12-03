@@ -34,7 +34,13 @@
     "PragmaticCffTestSans.otf": {
       "origin": "matplotlib 3.11.2, mpl-data/fonts/ttf, DejaVuSans.ttf",
       "licence": "Bitstream Vera Fonts licence with public-domain DejaVu changes (LICENSE_DEJAVU beside it), renamed as it requires of a modified font",
-      "producedBy": "scripts/visual-references.py fonts, fontTools 4.69.1: DejaVu Sans subset to U+0020-007E and U+00A0-00FF, each glyph drawn into a T2CharStringPen, built by FontBuilder as an OpenType CFF font named \"Pragmatic CFF Test Sans\"",
+      "producedBy": "scripts/visual-references.py fonts, fontTools 4.69.1: DejaVu Sans subset to U+0020-007E and U+00A0-00FF, each glyph drawn into a T2CharStringPen, built by FontBuilder as an OpenType CFF font named \"Pragmatic CFF Test Sans\", then subroutinized by compreffor 0.6.0",
+      "date": "2026-12-03"
+    },
+    "PragmaticCffTestSans.outlines.json": {
+      "origin": "matplotlib 3.11.2, mpl-data/fonts/ttf, DejaVuSans.ttf",
+      "licence": "Bitstream Vera Fonts licence with public-domain DejaVu changes (LICENSE_DEJAVU beside it)",
+      "producedBy": "scripts/visual-references.py fonts, fontTools 4.69.1: for each glyph of PragmaticCffTestSans.otf, [xMin, yMin, xMax, yMax, area] of its outline in font units, by BoundsPen and AreaPen through fontTools' own charstring interpreter; null for a glyph without contours",
       "date": "2026-12-03"
     }
   }
