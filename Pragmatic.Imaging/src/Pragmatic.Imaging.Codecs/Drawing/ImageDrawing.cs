@@ -19,15 +19,17 @@ public static class ImageDrawing
     ///     Fill <paramref name="path" /> with <paramref name="paint" />: in each pixel the paint's alpha, times how much of the
     ///     pixel the path covers under <paramref name="rule" />, times <paramref name="opacity" />, says how much of the
     ///     <paramref name="mode" /> blend of the paint with the image shows. What falls outside the image is dropped; every
-    ///     contour is closed. An <see cref="Rgba" /> is a solid paint.
+    ///     contour is closed. An <see cref="Rgba" /> is a solid paint. Through <paramref name="clip" />, each pixel shows by
+    ///     the mask's coverage too.
     /// </summary>
     /// <exception cref="ArgumentOutOfRangeException">
     ///     Thrown when <paramref name="rule" /> is not a fill rule, <paramref name="mode" /> not a blend mode,
     ///     <paramref name="opacity" /> outside 0..1, or a value of <paramref name="paint" /> out of its range.
     /// </exception>
+    /// <exception cref="ArgumentException">Thrown when <paramref name="clip" /> is not the size of <paramref name="image" />.</exception>
     public static void Fill(PixelBuffer image, VectorPath path, Paint paint, FillRule rule = FillRule.NonZero, BlendMode mode = BlendMode.Normal,
-        float opacity = 1f) =>
-        FillWithin(image, path, paint, rule, CurveTolerance, mode, opacity);
+        float opacity = 1f, ClipMask? clip = null) =>
+        FillWithin(image, path, paint, rule, CurveTolerance, mode, opacity, clip);
 
     /// <summary>
     ///     Stroke <paramref name="path" /> with <paramref name="paint" />, as <paramref name="style" /> says: the band of its
@@ -41,13 +43,14 @@ public static class ImageDrawing
     ///     of the values, a dash length below zero or not a number, a pattern whose lengths are all zero, an offset that is
     ///     not a number; or as <see cref="Fill" /> for the mode, the opacity and the paint.
     /// </exception>
+    /// <exception cref="ArgumentException">Thrown when <paramref name="clip" /> is not the size of <paramref name="image" />.</exception>
     public static void Stroke(PixelBuffer image, VectorPath path, Paint paint, StrokeStyle style, BlendMode mode = BlendMode.Normal,
-        float opacity = 1f) =>
-        StrokeWithin(image, path, paint, style, CurveTolerance, mode, opacity);
+        float opacity = 1f, ClipMask? clip = null) =>
+        StrokeWithin(image, path, paint, style, CurveTolerance, mode, opacity, clip);
 
     // A finer tolerance, for a test that needs the curve itself as the reference.
     internal static void FillWithin(PixelBuffer image, VectorPath path, Paint paint, FillRule rule, float tolerance,
-        BlendMode mode = BlendMode.Normal, float opacity = 1f)
+        BlendMode mode = BlendMode.Normal, float opacity = 1f, ClipMask? clip = null)
     {
         ArgumentNullException.ThrowIfNull(image);
         ArgumentNullException.ThrowIfNull(path);
@@ -55,22 +58,22 @@ public static class ImageDrawing
         // any collection.
         if ((uint)rule > (uint)FillRule.EvenOdd)
             throw new ArgumentOutOfRangeException(nameof(rule), rule, "Not a fill rule.");
-        if (!Paintable(paint, mode, opacity) || path.IsEmpty)
+        if (!Paintable(image, paint, mode, opacity, clip) || path.IsEmpty)
             return;
 
         using var edges = new EdgeList(image.Width, image.Height);
         PathFlattener.Flatten(path, tolerance, edges);
-        PaintEdges(image, edges, paint, rule, mode, opacity);
+        PaintEdges(image, edges, paint, rule, mode, opacity, clip);
     }
 
     internal static void StrokeWithin(PixelBuffer image, VectorPath path, Paint paint, StrokeStyle style, float tolerance,
-        BlendMode mode = BlendMode.Normal, float opacity = 1f)
+        BlendMode mode = BlendMode.Normal, float opacity = 1f, ClipMask? clip = null)
     {
         ArgumentNullException.ThrowIfNull(image);
         ArgumentNullException.ThrowIfNull(path);
         ArgumentNullException.ThrowIfNull(style);
         var pattern = Pattern(style);
-        if (!Paintable(paint, mode, opacity) || path.IsEmpty)
+        if (!Paintable(image, paint, mode, opacity, clip) || path.IsEmpty)
             return;
 
         // A dash is measured along the lines that stand for a curve, which are shorter than it: along a long curve the error
@@ -82,13 +85,15 @@ public static class ImageDrawing
             lines = Dasher.Dash(lines, pattern, style.DashOffset);
         using var edges = new EdgeList(image.Width, image.Height);
         Stroker.Stroke(lines, style, tolerance, edges);
-        PaintEdges(image, edges, paint, FillRule.NonZero, mode, opacity);
+        PaintEdges(image, edges, paint, FillRule.NonZero, mode, opacity, clip);
     }
 
-    // The paint, mode and opacity checked; false when nothing would show.
-    private static bool Paintable(Paint paint, BlendMode mode, float opacity)
+    // The paint, mode, opacity and clip checked; false when nothing would show.
+    private static bool Paintable(PixelBuffer image, Paint paint, BlendMode mode, float opacity, ClipMask? clip)
     {
         ArgumentNullException.ThrowIfNull(paint);
+        if (clip is not null && (clip.Width != image.Width || clip.Height != image.Height))
+            throw new ArgumentException($"The clip is {clip.Width}x{clip.Height}, the image {image.Width}x{image.Height}.", nameof(clip));
         if ((uint)mode > (uint)BlendMode.Lighten)
             throw new ArgumentOutOfRangeException(nameof(mode), mode, "Not a blend mode.");
         if (!(opacity >= 0f && opacity <= 1f))
@@ -131,13 +136,13 @@ public static class ImageDrawing
         return pattern;
     }
 
-    private static void PaintEdges(PixelBuffer image, EdgeList edges, Paint paint, FillRule rule, BlendMode mode, float opacity)
+    private static void PaintEdges(PixelBuffer image, EdgeList edges, Paint paint, FillRule rule, BlendMode mode, float opacity, ClipMask? clip)
     {
         var below = ArrayPool<float>.Shared.Rent(image.Width * 4);
         var above = ArrayPool<float>.Shared.Rent(image.Width * 4);
         try
         {
-            var sink = new PaintSink(image, paint, mode, opacity, below, above);
+            var sink = new PaintSink(image, paint, mode, opacity, clip, below, above);
             CoverageRasterizer.Fill(edges, rule, ref sink);
         }
         finally

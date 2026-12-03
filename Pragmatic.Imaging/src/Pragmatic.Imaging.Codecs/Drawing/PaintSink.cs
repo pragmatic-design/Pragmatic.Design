@@ -6,12 +6,15 @@ namespace Pragmatic.Imaging.Codecs.Drawing;
 ///     Paints a <see cref="Paint" /> through a row of coverage with a blend mode: the paint's alpha, times the coverage,
 ///     times the opacity, is how much of the blend shows. The arithmetic is <see cref="ImageComposition" />'s, the W3C
 ///     Compositing and Blending specification's on straight colour scaled to 0..1, so every format takes it: a grey image the
-///     result's BT.601 luma, one without alpha stays opaque.
+///     result's BT.601 luma, one without alpha stays opaque. Through a <see cref="ClipMask" />, the coverage is multiplied
+///     by the mask's.
 /// </summary>
-internal readonly struct PaintSink(PixelBuffer image, Paint paint, BlendMode mode, float opacity, float[] below, float[] above) : ICoverageSink
+internal readonly struct PaintSink(PixelBuffer image, Paint paint, BlendMode mode, float opacity, ClipMask? clip, float[] below, float[] above)
+    : ICoverageSink
 {
     public void Row(int y, int left, ReadOnlySpan<float> coverage)
     {
+        var mask = clip is null ? default : clip.Row(y).Slice(left, coverage.Length);
         var format = image.Format;
         var bytes = image.BytesPerPixel;
         var pixels = image.Row(y).Slice(left * bytes, coverage.Length * bytes);
@@ -27,6 +30,8 @@ internal readonly struct PaintSink(PixelBuffer image, Paint paint, BlendMode mod
         {
             var i = x * 4;
             var sa = coverage[x] * colours[i + 3] * opacity;
+            if (clip is not null)
+                sa *= mask[x] / 255f;
             if (!(sa > 0f))
                 continue;
 

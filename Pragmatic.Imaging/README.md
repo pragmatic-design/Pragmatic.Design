@@ -25,10 +25,10 @@ Image processing for .NET: a managed engine for PNG, JPEG, WebP, BMP, GIF, TIFF 
 - Drawing: a `VectorPath` of lines, quadratic and cubic Béziers, SVG elliptical arcs, rectangles and ellipses, with an
   affine transform, filled under the non-zero or even-odd rule, or stroked with a width, miter, round or bevel joins,
   butt, round or square caps, and dashes. The paint is a colour, a linear or radial gradient (pad, repeat or reflect) or
-  a repeated image, with an opacity and a blend mode. Each pixel takes the exact area the shape covers in it, not a
-  sample of it; curves are drawn within a tenth of a pixel. Checked against the exact area of each pixel and against
-  Skia's fills, strokes and shaders. Where a stroke overlaps itself, the pixels along the overlap's edges count it twice
-  (#1098). Clipping and text come next (#987)
+  a repeated image, with an opacity and a blend mode, through an anti-aliased `ClipMask` that nests. Each pixel takes
+  the exact area the shape covers in it, not a sample of it; curves are drawn within a tenth of a pixel. Checked against
+  the exact area of each pixel and against Skia's fills, strokes, shaders and clips. Where a stroke overlaps itself, the
+  pixels along the overlap's edges count it twice (#1098). Text comes next (#987)
 - QR code generation
 - EXIF orientation applied on load: a portrait phone photo comes out upright
 - Metadata stripping without re-encoding for JPEG and PNG, to a declared set (orientation, copyright, colour profile)
