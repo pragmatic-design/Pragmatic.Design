@@ -12,33 +12,30 @@ namespace Pragmatic.Imaging.Codecs.Drawing;
 /// <remarks>
 ///     A window narrower than the image cuts the lines the same way, at its own sides: no pixel outside it is drawn, and the
 ///     pixels inside take the coverage they would have had. A clip uses it to skip what it does not let through.
+///     <para>
+///         A list is taken with <see cref="Rent(int, int, PixelRectangle)" /> and given back by <see cref="Dispose" />, which keeps it for the next
+///         draw on the same thread: a draw allocates no list of its own. A list taken while another is out, as a glyph is
+///         rasterized in the middle of a draw, is a new one.
+///     </para>
 /// </remarks>
 internal sealed class EdgeList : ILineSink, IDisposable
 {
-    private readonly float _left;
-    private readonly float _top;
-    private readonly float _right;
-    private readonly float _bottom;
-    private EdgeLine[] _lines = ArrayPool<EdgeLine>.Shared.Rent(64);
+    [ThreadStatic]
+    private static EdgeList? t_spare;
 
-    public EdgeList(int width, int height)
-        : this(width, height, new PixelRectangle(0, 0, width, height))
+    private float _left;
+    private float _top;
+    private float _right;
+    private float _bottom;
+    private EdgeLine[] _lines = [];
+
+    private EdgeList()
     {
     }
 
-    public EdgeList(int width, int height, PixelRectangle window)
-    {
-        Width = width;
-        Height = height;
-        _left = Math.Max(window.Left, 0);
-        _top = Math.Max(window.Top, 0);
-        _right = Math.Min(window.Right, width);
-        _bottom = Math.Min(window.Bottom, height);
-    }
+    public int Width { get; private set; }
 
-    public int Width { get; }
-
-    public int Height { get; }
+    public int Height { get; private set; }
 
     public int Count { get; private set; }
 
@@ -46,6 +43,22 @@ internal sealed class EdgeList : ILineSink, IDisposable
     public float Bottom { get; private set; }
 
     public Span<EdgeLine> Lines => _lines.AsSpan(0, Count);
+
+    public static EdgeList Rent(int width, int height) => Rent(width, height, new PixelRectangle(0, 0, width, height));
+
+    public static EdgeList Rent(int width, int height, PixelRectangle window)
+    {
+        var list = t_spare ?? new EdgeList();
+        t_spare = null;
+        list.Width = width;
+        list.Height = height;
+        list._left = Math.Max(window.Left, 0);
+        list._top = Math.Max(window.Top, 0);
+        list._right = Math.Min(window.Right, width);
+        list._bottom = Math.Min(window.Bottom, height);
+        list._lines = ArrayPool<EdgeLine>.Shared.Rent(64);
+        return list;
+    }
 
     public void Add(Vector2 from, Vector2 to)
     {
@@ -103,6 +116,8 @@ internal sealed class EdgeList : ILineSink, IDisposable
         ArrayPool<EdgeLine>.Shared.Return(_lines);
         _lines = [];
         Count = 0;
+        Bottom = 0;
+        t_spare = this;
     }
 
     private void Append(Vector2 top, Vector2 bottom, float winding)

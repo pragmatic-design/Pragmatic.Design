@@ -3,16 +3,16 @@ using System.Numerics;
 namespace Pragmatic.Imaging.Codecs.Drawing;
 
 /// <summary>
-///     Writes a row of coverage into a grey mask, 0 to 255, rounded, and keeps the rectangle of the rows it wrote: outside
-///     it the mask holds what it held before.
+///     Writes a row of coverage into a grey mask, <c>width</c> bytes a row, 0 to 255, rounded, and keeps the rectangle of
+///     the rows it wrote: outside it the mask holds what it held before.
 /// </summary>
-internal struct MaskSink(PixelBuffer mask) : ICoverageSink
+internal unsafe struct MaskSink(byte* mask, int width) : ICoverageSink
 {
     public PixelRectangle Written { get; private set; }
 
     public void Row(int y, int left, ReadOnlySpan<float> coverage)
     {
-        var row = mask.Row(y).Slice(left, coverage.Length);
+        var row = new Span<byte>(mask + (long)y * width + left, coverage.Length);
         var x = 0;
         // Coverage runs from 0 to 1, so truncating it times 255 plus a half rounds as the scalar clamp does.
         if (Vector.IsHardwareAccelerated && coverage.Length >= Vector<byte>.Count)

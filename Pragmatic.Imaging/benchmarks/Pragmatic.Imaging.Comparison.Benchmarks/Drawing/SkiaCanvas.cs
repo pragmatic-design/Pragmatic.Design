@@ -50,10 +50,10 @@ internal sealed class SkiaCanvas : IDrawingCanvas
         switch (scene)
         {
             case DrawingScene.Shapes:
-                foreach (var (path, colour) in _scenes.Shapes)
+                for (var i = 0; i < _scenes.Shapes.Count; i++)
                 {
-                    _fill.Color = Colour(colour);
-                    _canvas.DrawPath(path.Skia, _fill);
+                    _fill.Color = Colour(_scenes.Shapes[i].Colour);
+                    _canvas.DrawPath(_scenes.Shapes[i].Path.Skia, _fill);
                 }
 
                 break;
@@ -69,10 +69,10 @@ internal sealed class SkiaCanvas : IDrawingCanvas
                 _canvas.Save();
                 _canvas.ClipPath(_scenes.ClipOuter.Skia, SKClipOperation.Intersect, true);
                 _canvas.ClipPath(_scenes.ClipInner.Skia, SKClipOperation.Intersect, true);
-                foreach (var (path, colour) in _scenes.ClipStripes)
+                for (var i = 0; i < _scenes.ClipStripes.Count; i++)
                 {
-                    _fill.Color = Colour(colour);
-                    _canvas.DrawPath(path.Skia, _fill);
+                    _fill.Color = Colour(_scenes.ClipStripes[i].Colour);
+                    _canvas.DrawPath(_scenes.ClipStripes[i].Path.Skia, _fill);
                 }
 
                 _canvas.Restore();

@@ -7,9 +7,9 @@ namespace Pragmatic.Imaging.Codecs.Drawing;
 ///     a pixel takes the colour of the point of that line its centre projects onto.
 /// </summary>
 public sealed record LinearGradient(Vector2 Start, Vector2 End, IReadOnlyList<GradientStop> Stops, SpreadMethod Spread = SpreadMethod.Pad)
-    : Paint, IGradientGeometry
+    : Paint, IGradient
 {
-    void IGradientGeometry.Positions(int y, int left, Span<float> into)
+    void IGradient.Positions(int y, int left, Span<float> into)
     {
         var axis = End - Start;
         var inverse = axis / axis.LengthSquared();
@@ -34,9 +34,7 @@ public sealed record LinearGradient(Vector2 Start, Vector2 End, IReadOnlyList<Gr
             into[x] = (left + x + 0.5f - Start.X) * inverse.X + centreY * inverse.Y;
     }
 
-    internal override void Shade(int y, int left, Span<float> rgba) => Prepared().Shade(y, left, rgba);
-
-    internal override Paint Prepared() => new RampedGradient(this, new GradientRamp(Stops, Spread));
+    internal override void Shade(int y, int left, Span<float> rgba) => GradientRamp.Shade(this, y, left, rgba);
 
     internal override void Validate()
     {

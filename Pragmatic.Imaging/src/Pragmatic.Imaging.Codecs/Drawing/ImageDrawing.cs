@@ -72,25 +72,34 @@ public static partial class ImageDrawing
         ArgumentNullException.ThrowIfNull(image);
         ArgumentNullException.ThrowIfNull(path);
         ArgumentNullException.ThrowIfNull(style);
-        var pattern = Pattern(style);
-        if (!Paintable(image, paint, mode, opacity, clip) || path.IsEmpty)
-            return;
+        var scratch = StrokeScratch.Rent();
+        try
+        {
+            var pattern = Pattern(style, scratch);
+            if (!Paintable(image, paint, mode, opacity, clip) || path.IsEmpty)
+                return;
 
-        // A dash is measured along the lines that stand for a curve, which are shorter than it: along a long curve the error
-        // adds up and moves the dashes. Ten times finer lines keep it to the tolerance at the far end of the ellipse in the
-        // tests. Each dash then keeps only the points that hold it within the rest of the tolerance of those lines.
-        var lines = new PolylineSet();
-        PathFlattener.Polylines(path, pattern.Length > 0 ? tolerance / 10 : tolerance, lines);
-        if (pattern.Length > 0)
-            lines = Dasher.Dash(lines, pattern, style.DashOffset, tolerance - tolerance / 10);
-        using var edges = Edges(image, clip);
-        Stroker.Stroke(lines, style, tolerance, edges);
-        PaintEdges(image, edges, paint, FillRule.NonZero, mode, opacity, clip);
+            // A dash is measured along the lines that stand for a curve, which are shorter than it: along a long curve the
+            // error adds up and moves the dashes. Ten times finer lines keep it to the tolerance at the far end of the
+            // ellipse in the tests. Each dash then keeps only the points that hold it within the rest of the tolerance of
+            // those lines.
+            var lines = scratch.Lines;
+            PathFlattener.Polylines(path, pattern.Length > 0 ? tolerance / 10 : tolerance, lines);
+            if (pattern.Length > 0)
+                lines = Dasher.Dash(lines, pattern, style.DashOffset, tolerance - tolerance / 10, scratch);
+            using var edges = Edges(image, clip);
+            Stroker.Stroke(lines, style, tolerance, edges, scratch);
+            PaintEdges(image, edges, paint, FillRule.NonZero, mode, opacity, clip);
+        }
+        finally
+        {
+            scratch.Return();
+        }
     }
 
     // The lines of a path cut to the image, or to the part of it the clip lets through: what lies outside would show by 0.
     private static EdgeList Edges(PixelBuffer image, ClipMask? clip) =>
-        clip is null ? new EdgeList(image.Width, image.Height) : new EdgeList(image.Width, image.Height, clip.Bounds);
+        clip is null ? EdgeList.Rent(image.Width, image.Height) : EdgeList.Rent(image.Width, image.Height, clip.Bounds);
 
     // The paint, mode, opacity and clip checked; false when nothing would show.
     private static bool Paintable(PixelBuffer image, Paint paint, BlendMode mode, float opacity, ClipMask? clip)
@@ -106,8 +115,8 @@ public static partial class ImageDrawing
         return opacity > 0f && paint is not SolidPaint { Colour.A: 0 } && clip is not { Bounds.IsEmpty: true };
     }
 
-    // The style checked, and its dashes as an even number of lengths.
-    private static float[] Pattern(StrokeStyle style)
+    // The style checked, and its dashes as an even number of lengths, written into the scratch's room for them.
+    private static ReadOnlySpan<float> Pattern(StrokeStyle style, StrokeScratch scratch)
     {
         if (!(style.Width > 0) || !float.IsFinite(style.Width))
             throw new ArgumentOutOfRangeException(nameof(style), style.Width, "A stroke's width is a number greater than zero.");
@@ -124,8 +133,10 @@ public static partial class ImageDrawing
         if (dashes is null || dashes.Count == 0)
             return [];
         var total = 0f;
-        foreach (var length in dashes)
+        // By index: a foreach over the interface would box the list's enumerator.
+        for (var i = 0; i < dashes.Count; i++)
         {
+            var length = dashes[i];
             if (!(length >= 0) || !float.IsFinite(length))
                 throw new ArgumentOutOfRangeException(nameof(style), length, "A dash length is a finite number of zero or more.");
             total += length;
@@ -134,7 +145,7 @@ public static partial class ImageDrawing
         if (!(total > 0))
             throw new ArgumentOutOfRangeException(nameof(style), total, "A dash pattern needs a length greater than zero.");
 
-        var pattern = new float[dashes.Count % 2 == 0 ? dashes.Count : dashes.Count * 2];
+        var pattern = scratch.Pattern(dashes.Count % 2 == 0 ? dashes.Count : dashes.Count * 2);
         for (var i = 0; i < pattern.Length; i++)
             pattern[i] = dashes[i % dashes.Count];
         return pattern;
@@ -144,13 +155,14 @@ public static partial class ImageDrawing
     {
         var below = ArrayPool<float>.Shared.Rent(image.Width * 4);
         var above = ArrayPool<float>.Shared.Rent(image.Width * 4);
+        var sink = new PaintSink(image, paint, mode, opacity, clip, below, above);
         try
         {
-            var sink = new PaintSink(image, paint, mode, opacity, clip, below, above);
             CoverageRasterizer.Fill(edges, rule, ref sink);
         }
         finally
         {
+            sink.Release();
             ArrayPool<float>.Shared.Return(below);
             ArrayPool<float>.Shared.Return(above);
         }

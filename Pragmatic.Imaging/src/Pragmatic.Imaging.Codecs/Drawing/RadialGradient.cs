@@ -7,9 +7,9 @@ namespace Pragmatic.Imaging.Codecs.Drawing;
 ///     <paramref name="Radius" /> pixels away.
 /// </summary>
 public sealed record RadialGradient(Vector2 Centre, float Radius, IReadOnlyList<GradientStop> Stops, SpreadMethod Spread = SpreadMethod.Pad)
-    : Paint, IGradientGeometry
+    : Paint, IGradient
 {
-    void IGradientGeometry.Positions(int y, int left, Span<float> into)
+    void IGradient.Positions(int y, int left, Span<float> into)
     {
         var dy = y + 0.5f - Centre.Y;
         var inverse = 1f / Radius;
@@ -36,9 +36,7 @@ public sealed record RadialGradient(Vector2 Centre, float Radius, IReadOnlyList<
         }
     }
 
-    internal override void Shade(int y, int left, Span<float> rgba) => Prepared().Shade(y, left, rgba);
-
-    internal override Paint Prepared() => new RampedGradient(this, new GradientRamp(Stops, Spread));
+    internal override void Shade(int y, int left, Span<float> rgba) => GradientRamp.Shade(this, y, left, rgba);
 
     internal override void Validate()
     {

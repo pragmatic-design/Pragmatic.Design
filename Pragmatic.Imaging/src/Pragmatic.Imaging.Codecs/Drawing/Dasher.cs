@@ -22,7 +22,8 @@ internal static class Dasher
     ///     along a curve, and each dash keeps only the points it needs to stay this close, so the stroker and the rasterizer
     ///     are not handed the fine lines.
     /// </param>
-    public static PolylineSet Dash(PolylineSet source, ReadOnlySpan<float> pattern, float offset, float simplify)
+    /// <param name="scratch">Where the dashes are collected; the set returned is its <see cref="StrokeScratch.Dashes" />.</param>
+    public static PolylineSet Dash(PolylineSet source, ReadOnlySpan<float> pattern, float offset, float simplify, StrokeScratch scratch)
     {
         var period = 0f;
         foreach (var length in pattern)
@@ -30,10 +31,10 @@ internal static class Dasher
         if (Length(source) / period * pattern.Length > MostDashes)
             return source;
 
-        var result = new PolylineSet();
-        var piece = new List<Vector2>();
-        var first = new List<Vector2>();
-        var kept = new List<Vector2>();
+        var result = scratch.Dashes;
+        var piece = scratch.Piece;
+        var first = scratch.First;
+        var kept = scratch.Kept;
         foreach (var contour in source.Contours)
         {
             var points = source.Points(contour);
@@ -104,7 +105,7 @@ internal static class Dasher
             {
                 // Still drawing at the end of a closed contour that started drawing: the two halves are one dash.
                 if (contour.Closed && startsOn && !holdingFirst)
-                    piece.AddRange(first.Skip(1));
+                    piece.AddRange(System.Runtime.InteropServices.CollectionsMarshal.AsSpan(first)[1..]);
                 else if (holdingFirst)
                     first.Clear();
                 AddDash(result, piece, simplify, kept);

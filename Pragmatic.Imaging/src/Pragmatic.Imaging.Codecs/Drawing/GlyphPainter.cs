@@ -9,7 +9,7 @@ namespace Pragmatic.Imaging.Codecs.Drawing;
 ///     Glyphs are painted one after another, so where two overlap the second is painted over the first, rather than the two
 ///     covering the pixel once as the union of their outlines would.
 /// </remarks>
-internal sealed class GlyphPainter(Font font, float size, PaintSink sink, PixelRectangle window, float[] coverage) : IGlyphRun
+internal readonly struct GlyphPainter(Font font, float size, PaintSink sink, PixelRectangle window, float[] coverage) : IGlyphRun
 {
     public void Glyph(ushort glyph, float x, float baseline)
     {

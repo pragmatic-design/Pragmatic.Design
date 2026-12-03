@@ -3,7 +3,7 @@ using System.Numerics;
 namespace Pragmatic.Imaging.Codecs.Drawing;
 
 /// <summary>A glyph's outline covered by exact area, as a fill covers a path, into a mask just large enough to hold it.</summary>
-internal static class GlyphRasterizer
+internal static unsafe class GlyphRasterizer
 {
     /// <summary>
     ///     The coverage of <paramref name="outline" />, in font units and y up, scaled by <paramref name="scale" /> with its
@@ -34,12 +34,15 @@ internal static class GlyphRasterizer
 
         var path = new VectorPath();
         path.Append(outline, new Matrix3x2(scale, 0, 0, -scale, dx - left, dy - top));
-        using var mask = new PixelBuffer(width, height, PixelFormat.Gray8);
-        mask.Pixels.Clear();
-        using var edges = new EdgeList(width, height);
+        var mask = new byte[width * height];
+        using var edges = EdgeList.Rent(width, height);
         PathFlattener.Flatten(path, ImageDrawing.CurveTolerance, edges);
-        var sink = new MaskSink(mask);
-        CoverageRasterizer.Fill(edges, FillRule.NonZero, ref sink);
-        return new GlyphMask(left, top, width, height, mask.Pixels.ToArray());
+        fixed (byte* pixels = mask)
+        {
+            var sink = new MaskSink(pixels, width);
+            CoverageRasterizer.Fill(edges, FillRule.NonZero, ref sink);
+        }
+
+        return new GlyphMask(left, top, width, height, mask);
     }
 }

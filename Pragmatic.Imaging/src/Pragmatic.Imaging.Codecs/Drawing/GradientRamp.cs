@@ -10,31 +10,73 @@ namespace Pragmatic.Imaging.Codecs.Drawing;
 ///     colour holds, after the last the last.
 /// </summary>
 /// <remarks>
-///     A ramp reads its stops once, when it is made: through the list's interface every pixel would pay a call for each stop
-///     it reads. It is made for each draw, so a list of stops changed between two draws is read again.
+///     A ramp reads its stops once a draw: through the list's interface every pixel would pay a call for each stop it reads,
+///     and a list of stops changed between two draws is read again. A draw takes one with <see cref="Rent" /> and gives it
+///     back with <see cref="Return" />, which keeps it, and the room it has for stops, for the next draw on the thread.
 /// </remarks>
 internal sealed class GradientRamp
 {
-    private readonly SpreadMethod _spread;
-    private readonly float[] _offsets;
+    [ThreadStatic]
+    private static GradientRamp? t_spare;
+
+    private SpreadMethod _spread;
+    private int _count;
+    private float[] _offsets = [];
 
     // The colour at t is a straight line in t: _bases[k] + t × _slopes[k], k the segment t falls in. Index 0 holds the first
-    // colour and no slope, for t at or before the first stop; index k from 1 the line between stop k - 1 and stop k; the
-    // last index, one past the stops, the last colour and no slope, so t past the last stop does not run on along the last
+    // colour and no slope, for t at or before the first stop; index k from 1 the line between stop k - 1 and stop k; index
+    // _count, one past the stops, the last colour and no slope, so t past the last stop does not run on along the last
     // segment.
-    private readonly Vector4[] _bases;
-    private readonly Vector4[] _slopes;
+    private Vector4[] _bases = [];
+    private Vector4[] _slopes = [];
 
-    public GradientRamp(IReadOnlyList<GradientStop> stops, SpreadMethod spread)
+    private GradientRamp()
+    {
+    }
+
+    private ReadOnlySpan<float> Offsets => _offsets.AsSpan(0, _count);
+
+    public static GradientRamp Rent(IReadOnlyList<GradientStop> stops, SpreadMethod spread)
+    {
+        var ramp = t_spare ?? new GradientRamp();
+        t_spare = null;
+        ramp.Read(stops, spread);
+        return ramp;
+    }
+
+    public void Return() => t_spare = this;
+
+    /// <summary>A row of a gradient's colours, with a ramp taken for the call: for a caller that shades outside a draw.</summary>
+    public static void Shade(IGradient gradient, int y, int left, Span<float> rgba)
+    {
+        var ramp = Rent(gradient.Stops, gradient.Spread);
+        try
+        {
+            gradient.Positions(y, left, rgba[..(rgba.Length / 4)]);
+            ramp.Colour(rgba);
+        }
+        finally
+        {
+            ramp.Return();
+        }
+    }
+
+    private void Read(IReadOnlyList<GradientStop> stops, SpreadMethod spread)
     {
         _spread = spread;
         var count = stops.Count;
-        _offsets = new float[count];
-        _bases = new Vector4[count + 1];
-        _slopes = new Vector4[count + 1];
+        _count = count;
+        if (_offsets.Length < count)
+        {
+            _offsets = new float[count];
+            _bases = new Vector4[count + 1];
+            _slopes = new Vector4[count + 1];
+        }
+
         var previous = Channels(stops[0].Colour);
         _offsets[0] = stops[0].Offset;
         _bases[0] = previous;
+        _slopes[0] = Vector4.Zero;
         for (var k = 1; k < count; k++)
         {
             var stop = stops[k];
@@ -48,6 +90,7 @@ internal sealed class GradientRamp
         }
 
         _bases[count] = previous;
+        _slopes[count] = Vector4.Zero;
     }
 
     public static void Validate(IReadOnlyList<GradientStop>? stops, SpreadMethod spread)
@@ -57,11 +100,13 @@ internal sealed class GradientRamp
         if ((uint)spread > (uint)SpreadMethod.Reflect)
             throw new ArgumentOutOfRangeException(nameof(spread), spread, "Not a spread method.");
         var previous = 0f;
-        foreach (var stop in stops)
+        // By index: a foreach over the interface would box the list's enumerator.
+        for (var i = 0; i < stops.Count; i++)
         {
-            if (!(stop.Offset >= previous) || !(stop.Offset <= 1f))
-                throw new ArgumentOutOfRangeException(nameof(stops), stop.Offset, "Stop offsets run from 0 to 1 and never go back.");
-            previous = stop.Offset;
+            var offset = stops[i].Offset;
+            if (!(offset >= previous) || !(offset <= 1f))
+                throw new ArgumentOutOfRangeException(nameof(stops), offset, "Stop offsets run from 0 to 1 and never go back.");
+            previous = offset;
         }
     }
 
@@ -121,7 +166,7 @@ internal sealed class GradientRamp
     // and between them the first segment whose end is not before t.
     private int Segment(float t)
     {
-        var offsets = _offsets;
+        var offsets = Offsets;
         if (t <= offsets[0])
             return 0;
         if (t >= offsets[^1])
@@ -135,7 +180,7 @@ internal sealed class GradientRamp
     // Segment, four positions at once, without a branch: the count of the inner stops before t picks the segment.
     private Vector128<int> Segment(Vector128<float> t)
     {
-        var offsets = _offsets;
+        var offsets = Offsets;
         var inner = Vector128<int>.One;
         for (var k = 1; k < offsets.Length - 1; k++)
             inner -= Vector128.LessThan(Vector128.Create(offsets[k]), t).AsInt32();

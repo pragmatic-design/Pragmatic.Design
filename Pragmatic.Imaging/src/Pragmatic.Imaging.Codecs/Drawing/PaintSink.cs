@@ -22,10 +22,14 @@ internal readonly struct PaintSink(PixelBuffer image, Paint paint, BlendMode mod
 
     // Worked out once for the sink rather than for each row: text paints a few short rows for every glyph.
     private readonly bool _normalRgba8 = image.Format == PixelFormat.Rgba8 && mode == BlendMode.Normal;
-    private readonly Paint _shading = paint.Prepared();
+    private readonly IGradient? _gradient = paint as IGradient;
+    private readonly GradientRamp? _ramp = paint is IGradient gradient ? GradientRamp.Rent(gradient.Stops, gradient.Spread) : null;
     private readonly SolidPaint? _solid = paint as SolidPaint;
     private readonly Vector4 _solidColour = paint is SolidPaint { Colour: var c } ? new Vector4(c.R, c.G, c.B, c.A) / 255f : default;
     private readonly uint _solidWord = paint is SolidPaint { Colour: var w } ? MemoryMarshal.Read<uint>([w.R, w.G, w.B, w.A]) : 0;
+
+    /// <summary>Gives back what the sink took for the draw; called once, by whoever made it, when the draw is over.</summary>
+    public void Release() => _ramp?.Return();
 
     public void Row(int y, int left, ReadOnlySpan<float> coverage)
     {
@@ -42,7 +46,7 @@ internal readonly struct PaintSink(PixelBuffer image, Paint paint, BlendMode mod
         var floats = below.AsSpan(0, coverage.Length * 4);
         var colours = above.AsSpan(0, coverage.Length * 4);
         PixelRows.Widen(format, pixels, floats);
-        _shading.Shade(y, left, colours);
+        Shade(y, left, colours);
 
         var scale = PixelRows.Scale(format);
         var unit = 1f / scale;
@@ -198,7 +202,7 @@ internal readonly struct PaintSink(PixelBuffer image, Paint paint, BlendMode mod
         var mask = clip is null ? default : clip.Row(y).Slice(left, coverage.Length);
         var pixels = image.Row(y).Slice(left * 4, coverage.Length * 4);
         var colours = above.AsSpan(0, coverage.Length * 4);
-        _shading.Shade(y, left, colours);
+        Shade(y, left, colours);
         var shaded = MemoryMarshal.Cast<float, Vector4>(colours);
         var replaces = clip is null && opacity >= 1f;
         for (var x = 0; x < coverage.Length; x++)
@@ -223,6 +227,19 @@ internal readonly struct PaintSink(PixelBuffer image, Paint paint, BlendMode mod
             if (sa > 0f)
                 Over(pixels.Slice(i, 4), cs, sa);
         }
+    }
+
+    // The paint's colours for a row: a gradient's from the ramp the sink read its stops into, once for the draw.
+    private void Shade(int y, int left, Span<float> colours)
+    {
+        if (_ramp is null)
+        {
+            paint.Shade(y, left, colours);
+            return;
+        }
+
+        _gradient!.Positions(y, left, colours[..(colours.Length / 4)]);
+        _ramp.Colour(colours);
     }
 
     // Where a run of full coverage that reaches from stops, or a vector of pixels short of it: the scalar loop after the
