@@ -88,4 +88,7 @@ public sealed partial class ImagePipeline
         var image = ImageDecoding.Decode(data, info.Format, options, out var profile);
         return new ImagePipeline(image, profile, IntentMapping.ToIcc(options.RenderingIntent), options.BlackPointCompensation);
     }
+
+    /// <summary>A pipeline over sRGB pixels already decoded, such as a frame of an <see cref="ImageAnimation" />; it owns them.</summary>
+    internal static ImagePipeline Of(Codecs.PixelBuffer image) => new(image);
 }

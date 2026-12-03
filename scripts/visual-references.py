@@ -24,6 +24,7 @@ recorded for them.
     python -I scripts/visual-references.py smartcrop     # where libvips's smartcrop puts each crop, by entropy and by attention
     python -I scripts/visual-references.py fonts         # DejaVu Sans from matplotlib, and a CFF font fontTools made from it
     python -I scripts/visual-references.py formats       # ICO/CUR, TGA, PBM/PGM/PPM and QOI files, and Pillow's reading of each
+    python -I scripts/visual-references.py animations    # animated GIFs Pillow wrote, each frame as Pillow composes it, and their timing
 
 Needs scikit-image, Pillow and NumPy (pip install scikit-image pillow, in a virtual environment: docs/TESTING.md,
 "Images and PDF pages, compared visually"); `fonts` needs fontTools and matplotlib too; `metrics` also downloads the CIEDE2000 test data from scikit-image's
@@ -70,6 +71,7 @@ ICO = ROOT / 'Pragmatic.Imaging' / 'tests' / 'Pragmatic.Imaging.Codecs.Tests' / 
 TGA = ROOT / 'Pragmatic.Imaging' / 'tests' / 'Pragmatic.Imaging.Codecs.Tests' / 'References' / 'Tga'
 PNM = ROOT / 'Pragmatic.Imaging' / 'tests' / 'Pragmatic.Imaging.Codecs.Tests' / 'References' / 'Pnm'
 QOI = ROOT / 'Pragmatic.Imaging' / 'tests' / 'Pragmatic.Imaging.Codecs.Tests' / 'References' / 'Qoi'
+ANIMATION = ROOT / 'Pragmatic.Imaging' / 'tests' / 'Pragmatic.Imaging.Codecs.Tests' / 'References' / 'Animation'
 TODAY = datetime.date.today().isoformat()
 TOOLS = f'scikit-image {skimage.__version__}, Pillow {PIL.__version__}, NumPy {np.__version__}'
 SKIMAGE_DATA = Path(data.__file__).parent
@@ -2738,11 +2740,166 @@ def format_files():
         write_manifest(directory, entries[kind])
 
 
+def animations():
+    """Animated GIFs Pillow wrote, for the managed decoder's frames (#989): each disposal, offsets from Pillow's own
+    optimisation of the frames, delays that differ from frame to frame, and a loop count, none or forever. Beside each
+    file, `<file>.<n>.png` is frame n as Pillow composes it on the canvas, as RGBA, and `<file>.timing.json` the frame
+    count, each frame's delay in milliseconds and the loop count (null when the file has none, which plays once).
+
+    Pillow restores a frame disposed to the background to transparent only when the frame has a transparent colour, and
+    to the opaque background colour otherwise, where browsers restore transparent either way: every file here that
+    disposes to the background has a transparent colour, so the two agree."""
+    import json
+    ANIMATION.mkdir(parents=True, exist_ok=True)
+    for old in ANIMATION.iterdir():
+        if old.name != 'references.json':
+            old.unlink()
+    coffee = data.coffee()
+    synthetic = ('synthetic', 'synthetic, made by the script', 'no licence needed: generated pixels')
+    coffee_source = ('coffee', f'scikit-image {skimage.__version__}, skimage.data.coffee, 48 x 32 crops', SOURCES['coffee'][2])
+    entries = {}
+    yy, xx = np.mgrid[0:32, 0:48]
+
+    def save(file, frames, source, how, **options):
+        frames[0].save(ANIMATION / file, 'GIF', save_all=True, append_images=frames[1:], **options)
+        settings = ', '.join(f'{key}={value!r}' for key, value in sorted(options.items()))
+        _, origin, licence = source
+        entries[file] = {'origin': origin, 'licence': licence,
+                         'producedBy': f'scripts/visual-references.py animations, {TOOLS}: {how}, saved by Pillow with save_all=True, '
+                                       f'{settings}', 'date': TODAY}
+        delays = []
+        with Image.open(ANIMATION / file) as image:
+            loop = image.info.get('loop')
+            for n in range(image.n_frames):
+                image.seek(n)
+                delays.append(image.info.get('duration', 0))
+                image.convert('RGBA').save(ANIMATION / f'{file}.{n}.png')
+        (ANIMATION / f'{file}.timing.json').write_text(
+            json.dumps({'frames': len(delays), 'delays': delays, 'loop': loop}, indent=2) + '\n', encoding='utf-8')
+
+    # Opaque, a window panning across the photograph: each frame differs everywhere, delays differ, loop forever.
+    panning = [Image.fromarray(coffee[100 + 6 * k:132 + 6 * k, 180 + 9 * k:228 + 9 * k]) for k in range(5)]
+    save('panning-forever.gif', panning, coffee_source, 'five 48 x 32 crops of the photograph, panning', duration=[100, 40, 250, 30, 70],
+         loop=0)
+
+    # A disc moving over transparency, each frame disposed to the background: the disc is gone before the next is drawn.
+    def disc(cx, colour):
+        frame = np.zeros((32, 48, 4), np.uint8)
+        inside = np.hypot(yy - 16, xx - cx) <= 7
+        frame[inside] = colour
+        return Image.fromarray(frame)
+    sprites = [disc(8 + 10 * k, (220, 40 + 40 * k, 30, 255)) for k in range(4)]
+    save('sprite-background.gif', sprites, synthetic, 'a disc of radius 7 moving right over transparency, a different red in each frame',
+         duration=[60, 80, 60, 120], loop=3, disposal=2)
+
+    # An opaque photograph kept (disposal 1), then squares drawn over it and each restored (disposal 3) before the next.
+    def square(left, colour):
+        frame = np.zeros((32, 48, 4), np.uint8)
+        frame[8:20, left:left + 12] = colour
+        return Image.fromarray(frame)
+    backdrop = Image.fromarray(np.dstack([coffee[200:232, 300:348], np.full((32, 48), 255, np.uint8)]))
+    overlays = [backdrop] + [square(4 + 14 * k, (30, 30 + 90 * k, 230, 255)) for k in range(3)]
+    save('overlay-previous.gif', overlays, coffee_source, 'a 48 x 32 crop of the photograph, then three squares over it, each restored '
+         'to the photograph after it is shown', duration=[200, 100, 100, 100], loop=0, disposal=[1, 3, 3, 3])
+
+    # Three flat frames and no loop extension: played once.
+    flats = [Image.fromarray(np.full((32, 48, 3), colour, np.uint8)) for colour in ((250, 0, 0), (0, 250, 0), (0, 0, 250))]
+    save('flat-once.gif', flats, synthetic, 'three frames of one colour each, no loop count', duration=[500, 500, 1000])
+
+    # What Pillow does not write, assembled by the script: a frame smaller than the canvas disposed to the background with
+    # no transparent colour, which browsers restore to transparent and Pillow to the background colour; an interlaced
+    # frame; a first frame disposed to the previous canvas, which is the empty one. Each frame's LZW data is Pillow's, from
+    # a single-frame GIF of that frame alone; the expected frames are the script's, by the browsers' rules.
+    import io
+    import struct
+
+    def lzw_of(pixels, interlace):
+        buffer = io.BytesIO()
+        Image.fromarray(pixels).quantize(colors=16, dither=Image.Dither.NONE).save(buffer, 'GIF', interlace=interlace)
+        gif = buffer.getvalue()
+        flags = gif[10]
+        palette = gif[13:13 + (3 << ((flags & 7) + 1))] if flags & 0x80 else b''
+        p = 13 + len(palette)
+        while gif[p] == 0x21:
+            p += 2
+            while gif[p]:
+                p += 1 + gif[p]
+            p += 1
+        descriptor = gif[p + 1:p + 10]
+        p += 10
+        if descriptor[8] & 0x80:
+            palette = gif[p:p + (3 << ((descriptor[8] & 7) + 1))]
+            p += len(palette)
+        start = p
+        p += 1
+        while gif[p]:
+            p += 1 + gif[p]
+        with Image.open(io.BytesIO(gif)) as single:
+            quantized = np.asarray(single.convert('RGB'))
+        return palette, gif[start:p + 1], bool(descriptor[8] & 0x40), quantized
+
+    # A frame's blocks, and its pixels as quantized: what the frame draws.
+    def frame_block(left, top, pixels, disposal, delay_cs, interlace=False):
+        palette, lzw, interlaced, quantized = lzw_of(pixels, interlace)
+        assert interlaced == interlace
+        size = len(palette) // 3
+        bits = max(size.bit_length() - 2, 0)
+        control = bytes([0x21, 0xF9, 4, disposal << 2]) + struct.pack('<H', delay_cs) + bytes([0, 0])
+        descriptor = bytes([0x2C]) + struct.pack('<HHHH', left, top, pixels.shape[1], pixels.shape[0]) + bytes(
+            [0x80 | (0x40 if interlace else 0) | bits])
+        return control + descriptor + palette + lzw, quantized
+
+    canvas_w, canvas_h = 32, 20
+    blue = np.zeros((canvas_h, canvas_w, 3), np.uint8)
+    blue[...] = (20, 40, 200)
+    blue[:, ::3] = (20, 200, 40)
+    red = np.zeros((7, 9, 3), np.uint8)
+    red[...] = (210, 30, 30)
+    red[::2] = (250, 220, 10)
+    stripes = np.zeros((18, 16, 3), np.uint8)
+    stripes[...] = ((np.arange(18) * 13) % 256)[:, None, None]
+    first, blue = frame_block(0, 0, blue, 3, 10)
+    second, _ = frame_block(0, 0, blue, 1, 20)
+    third, red = frame_block(5, 4, red, 2, 30)
+    fourth, stripes = frame_block(14, 1, stripes, 0, 40, interlace=True)
+    gif = (b'GIF89a' + struct.pack('<HH', canvas_w, canvas_h) + bytes([0, 0, 0]) + first + second + third + fourth + b'\x3b')
+    (ANIMATION / 'assembled.gif').write_bytes(gif)
+    entries['assembled.gif'] = {
+        'origin': synthetic[1], 'licence': synthetic[2],
+        'producedBy': f'scripts/visual-references.py animations, {TOOLS}: a 32 x 20 canvas with no global table and no loop '
+                      'count; a full frame disposed to the previous (empty) canvas, the same frame kept, a 9 x 7 frame at 5,4 '
+                      'with no transparent colour disposed to the background, and an interlaced 16 x 18 frame at 14,1; each '
+                      "frame's palette and LZW data from Pillow's single-frame GIF of it, the file assembled by the script; the "
+                      "expected frames by the script, by the browsers' rules", 'date': TODAY}
+
+    def rgba(pixels):
+        return np.dstack([pixels, np.full(pixels.shape[:2], 255, np.uint8)])
+    canvas = np.zeros((canvas_h, canvas_w, 4), np.uint8)
+    shown = []
+    canvas[:, :] = rgba(blue)
+    shown.append(canvas.copy())
+    canvas[:, :] = 0  # disposed to the previous canvas: the empty one
+    canvas[:, :] = rgba(blue)
+    shown.append(canvas.copy())
+    canvas[4:11, 5:14] = rgba(red)
+    shown.append(canvas.copy())
+    canvas[4:11, 5:14] = 0  # disposed to the background: transparent
+    canvas[1:19, 14:30] = rgba(stripes)
+    shown.append(canvas.copy())
+    for n, frame in enumerate(shown):
+        Image.fromarray(frame).save(ANIMATION / f'assembled.gif.{n}.png')
+    (ANIMATION / 'assembled.gif.timing.json').write_text(
+        json.dumps({'frames': 4, 'delays': [100, 200, 300, 400], 'loop': None}, indent=2) + '\n', encoding='utf-8')
+
+    write_manifest(ANIMATION, entries)
+
+
 COMMANDS = {'photographs': photographs, 'metrics': metric_fixtures, 'webp': webp_files, 'bmp': bmp_files, 'gif': gif_files,
             'ccitt': ccitt_files, 'icc': icc_files, 'exif': exif_files, 'exif-written': exif_written, 'xmp': xmp_files,
             'xmp-written': xmp_written, 'iptc': iptc_files, 'iptc-written': iptc_written, 'webp-written': webp_written,
             'operations': point_operations, 'analysis': analysis, 'placeholders': placeholders, 'smartcrop': smartcrop,
-            'tiff': tiff_files, 'jpeg': jpeg_files, 'jpeg-kinds': jpeg_kinds, 'fonts': fonts, 'formats': format_files}
+            'tiff': tiff_files, 'jpeg': jpeg_files, 'jpeg-kinds': jpeg_kinds, 'fonts': fonts, 'formats': format_files,
+            'animations': animations}
 
 if __name__ == '__main__':
     if len(sys.argv) != 2 or sys.argv[1] not in COMMANDS:

@@ -77,11 +77,11 @@ var png  = pipe.Encode(ImageFormat.Png);    // …and a PNG copy; pipe still val
 
 ### Decoders (read)
 
-PNG, JPEG, WebP, AVIF, GIF (first frame for static), BMP, TIFF, ICO and CUR (the largest entry), TGA, PBM/PGM/PPM, QOI.
+PNG, JPEG, WebP, AVIF, GIF (the first frame; every frame through [`ImageAnimation`](#animation)), BMP, TIFF, ICO and CUR (the largest entry), TGA, PBM/PGM/PPM, QOI.
 
 ### Encoders (write)
 
-PNG, JPEG, WebP, AVIF, GIF (first frame), BMP, TIFF, ICO (one entry, at most 256 × 256), TGA, PGM/PPM (alpha dropped), QOI: every decodable format can also be encoded, a cursor as an icon.
+PNG, JPEG, WebP, AVIF, GIF (one frame, or an animation through [`ImageAnimation`](#animation)), BMP, TIFF, ICO (one entry, at most 256 × 256), TGA, PGM/PPM (alpha dropped), QOI: every decodable format can also be encoded, a cursor as an icon.
 
 The `quality` argument (1–100) of `Encode` applies to **JPEG only**. WebP is written lossless whatever it says; lossy WebP is asked for by name, `EncodeWebP(WebPEncoding.Lossy, quality)`, so a call that names no encoding never changes what it writes. AVIF uses the native library default, which `image` 0.25 does not let a quality change. PNG/BMP/TIFF/GIF/ICO/TGA/PNM/QOI are lossless or paletted and ignore `quality` too.
 
@@ -170,6 +170,30 @@ await pipe.EncodeToStreamAsync(response.Body, ImageFormat.Png, ct: ct);
 ```
 
 Quality applies to JPEG only (see [Formats](#formats)).
+
+---
+
+## Animation
+
+`ImagePipeline` holds one image: from an animated GIF, its first frame. `ImageAnimation` holds every frame, each the whole
+canvas as it is shown, with its delay, and the loop count the file asks for (0 forever, `null` for a file with none, which
+plays once):
+
+```csharp
+using var animation = ImageAnimation.Load(gif);
+animation.Resize(320, 180);                    // every frame; the frame count, delays and loop count stay
+byte[] smaller = animation.Encode();           // GIF, a palette per frame
+using var poster = animation.Frame(0);         // one frame as an ImagePipeline of its own
+```
+
+A frame is composed the way browsers compose it: the canvas starts transparent, a frame's transparent colour leaves what
+is under it, and a frame disposed to the background is cleared to transparent. Pillow clears it to the file's background
+colour instead when the frame has no transparent colour; browsers, and this module, do not.
+
+The frames are held composed, so `MaxMegapixels` bounds them together: a 1000 × 1000 GIF of 30 frames is 30 megapixels.
+The frames are counted from the file's blocks before any is decoded, and a file over the limit fails with
+`MaxMegapixelsExceeded`. Only GIF is read and written as an animation for now; any other format is
+`UnsupportedFormat`.
 
 ---
 

@@ -37,6 +37,8 @@
     <None Include="..\Pragmatic.Imaging.Codecs.Tests\References\WebP\*.webp" Link="References\WebP\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <!-- The same for the JPEG files libjpeg-turbo's tools wrote: arithmetic, 12-bit, CMYK and YCCK. -->
     <None Include="..\Pragmatic.Imaging.Codecs.Tests\References\Jpeg\*.jpg" Link="References\Jpeg\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <!-- And the animated GIFs Pillow wrote. -->
+    <None Include="..\Pragmatic.Imaging.Codecs.Tests\References\Animation\*.gif" Link="References\Animation\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

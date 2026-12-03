@@ -1,5 +1,6 @@
 using System.Buffers;
 using System.Runtime.InteropServices;
+using Pragmatic.Imaging.Codecs.Animations;
 
 namespace Pragmatic.Imaging.Codecs.Gif;
 
@@ -7,7 +8,7 @@ namespace Pragmatic.Imaging.Codecs.Gif;
 ///     Decodes a GIF's first frame to RGBA on its logical screen, the picture the native library returned (the
 ///     image crate 0.25 over the gif crate 0.14): the frame at its offset, clipped to the screen, transparent
 ///     black around it; its transparent index as that colour with alpha 0; an index past the colour table
-///     transparent black. Interlaced frames are put back in row order. Later frames are not read.
+///     transparent black. Interlaced frames are put back in row order. <see cref="DecodeAnimation" /> reads every frame.
 /// </summary>
 public static class GifDecoder
 {
@@ -40,7 +41,7 @@ public static class GifDecoder
             {
                 var decoder = new GifLzwDecoder(new GifSubBlocks(encoded, header.DataStart), header.MinimumCodeSize, table);
                 decoder.Decode(indices.AsSpan(0, pixels));
-                Compose(header, encoded.Slice(header.PaletteStart, header.PaletteLength), indices, image);
+                Compose(header, encoded.Slice(header.PaletteStart, header.PaletteLength), indices, image, overTransparent: true);
             }
 
             return image;
@@ -57,7 +58,135 @@ public static class GifDecoder
         }
     }
 
-    private static void Compose(in GifHeader header, ReadOnlySpan<byte> palette, byte[] indices, PixelBuffer image)
+    /// <summary>How many frames the file holds, from its blocks alone: no frame is decoded and nothing is allocated for one.</summary>
+    /// <exception cref="ImageDecodeException">The bytes are truncated, corrupt, or not a GIF this decoder reads.</exception>
+    public static int FrameCount(ReadOnlySpan<byte> encoded)
+    {
+        var screen = GifScreen.Read(encoded);
+        var position = screen.FramesStart;
+        int? loop = null;
+        var count = 0;
+        // A file that ends after a frame's data, with no trailer, ends there.
+        while (position < encoded.Length && GifHeader.Next(encoded, ref position, screen, ref loop) is { } header)
+        {
+            count++;
+            position = AfterData(encoded, header.DataStart);
+        }
+
+        return count > 0 ? count : throw new ImageDecodeException("GIF: the file has no image.");
+    }
+
+    /// <summary>
+    ///     Every frame, each composed on the logical screen as browsers compose it: the canvas starts transparent, a
+    ///     frame's transparent index leaves what is under it, and after the frame its area is kept, cleared to transparent
+    ///     (disposal 2, whatever the background colour) or put back as it was before the frame (disposal 3). A disposal of
+    ///     4 to 7, which GIF leaves undefined, keeps the frame. The delay is the graphic control extension's, 0 when the
+    ///     frame has none; the loop count the NETSCAPE2.0 (or ANIMEXTS1.0) extension's, null when the file has none.
+    /// </summary>
+    /// <remarks>Each frame is a whole canvas: a caller holding untrusted files checks <see cref="FrameCount" /> first.</remarks>
+    /// <exception cref="ImageDecodeException">The bytes are truncated, corrupt, or not a GIF this decoder reads.</exception>
+    public static Animation DecodeAnimation(ReadOnlySpan<byte> encoded)
+    {
+        var screen = GifScreen.Read(encoded);
+        if (screen.Width == 0 || screen.Height == 0)
+            throw new ImageDecodeException("GIF: the logical screen has no pixels.");
+
+        var frames = new List<AnimationFrame>();
+        var canvas = new PixelBuffer(screen.Width, screen.Height);
+        PixelBuffer? saved = null;
+        var table = ArrayPool<byte>.Shared.Rent(GifLzwDecoder.TableBytes);
+        var indices = ArrayPool<byte>.Shared.Rent(1);
+        try
+        {
+            canvas.Pixels.Clear();
+            var position = screen.FramesStart;
+            int? loop = null;
+            while (position < encoded.Length && GifHeader.Next(encoded, ref position, screen, ref loop) is { } header)
+            {
+                var pixels = header.FrameWidth * header.FrameHeight;
+                if (pixels == 0 && !(header.Interlaced && header.FrameHeight == 0))
+                    throw new ImageDecodeException("GIF: a frame has no pixels.");
+                if (header.Disposal == 3)
+                {
+                    saved ??= new PixelBuffer(screen.Width, screen.Height);
+                    canvas.Pixels.CopyTo(saved.Pixels);
+                }
+
+                if (pixels > 0)
+                {
+                    if (indices.Length < pixels)
+                    {
+                        ArrayPool<byte>.Shared.Return(indices);
+                        indices = ArrayPool<byte>.Shared.Rent(pixels);
+                    }
+
+                    new GifLzwDecoder(new GifSubBlocks(encoded, header.DataStart), header.MinimumCodeSize, table).Decode(indices.AsSpan(0, pixels));
+                    Compose(header, encoded.Slice(header.PaletteStart, header.PaletteLength), indices, canvas, overTransparent: false);
+                }
+
+                var shown = new PixelBuffer(screen.Width, screen.Height);
+                canvas.Pixels.CopyTo(shown.Pixels);
+                frames.Add(new AnimationFrame(shown, TimeSpan.FromMilliseconds(header.Delay * 10L), Disposal(header.Disposal)));
+
+                if (header.Disposal == 2)
+                    Clear(canvas, header);
+                else if (header.Disposal == 3)
+                    saved!.Pixels.CopyTo(canvas.Pixels);
+                position = AfterData(encoded, header.DataStart);
+            }
+
+            return frames.Count > 0 ? new Animation(frames, loop) : throw new ImageDecodeException("GIF: the file has no image.");
+        }
+        catch
+        {
+            foreach (var frame in frames)
+                frame.Dispose();
+            throw;
+        }
+        finally
+        {
+            canvas.Dispose();
+            saved?.Dispose();
+            ArrayPool<byte>.Shared.Return(indices);
+            ArrayPool<byte>.Shared.Return(table);
+        }
+    }
+
+    private static FrameDisposal Disposal(int method) => method switch
+    {
+        2 => FrameDisposal.Background,
+        3 => FrameDisposal.Previous,
+        _ => FrameDisposal.None,
+    };
+
+    // The frame's area on the screen, cleared to transparent black.
+    private static void Clear(PixelBuffer canvas, in GifHeader header)
+    {
+        var right = Math.Min(header.FrameLeft + header.FrameWidth, canvas.Width);
+        var bottom = Math.Min(header.FrameTop + header.FrameHeight, canvas.Height);
+        if (right <= header.FrameLeft)
+            return;
+        for (var y = header.FrameTop; y < bottom; y++)
+            canvas.Row(y).Slice(header.FrameLeft * 4, (right - header.FrameLeft) * 4).Clear();
+    }
+
+    // Where the blocks after a frame start: past its data sub-blocks and their terminator.
+    private static int AfterData(ReadOnlySpan<byte> data, int position)
+    {
+        while (true)
+        {
+            if (position >= data.Length)
+                throw new ImageDecodeException("GIF: a frame's data is truncated.");
+            int length = data[position++];
+            if (length == 0)
+                return position;
+            position += length;
+        }
+    }
+
+    // The frame's pixels onto the screen. Over transparent, a transparent index writes its colour with alpha 0, as the
+    // native library's first frame did; otherwise it leaves the pixel under it, as a frame over the ones before does.
+    private static void Compose(in GifHeader header, ReadOnlySpan<byte> palette, byte[] indices, PixelBuffer image, bool overTransparent)
     {
         var width = header.FrameWidth;
         var height = header.FrameHeight;
@@ -84,8 +213,20 @@ public static class GifDecoder
             {
                 var source = indices.AsSpan(stored * width, columns);
                 var target = MemoryMarshal.Cast<byte, uint>(image.Row(y).Slice(header.FrameLeft * 4, columns * 4));
-                for (var x = 0; x < target.Length; x++)
-                    target[x] = colours[source[x]];
+                if (overTransparent)
+                {
+                    for (var x = 0; x < target.Length; x++)
+                        target[x] = colours[source[x]];
+                }
+                else
+                {
+                    for (var x = 0; x < target.Length; x++)
+                    {
+                        var colour = colours[source[x]];
+                        if (colour >> 24 != 0)
+                            target[x] = colour;
+                    }
+                }
             }
 
             if (!header.Interlaced)
