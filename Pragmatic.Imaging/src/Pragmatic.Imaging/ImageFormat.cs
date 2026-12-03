@@ -1,7 +1,8 @@
 namespace Pragmatic.Imaging;
 
 /// <summary>
-/// Supported image formats. Values match the Rust FormatCode enum.
+/// Supported image formats. Values 0 to 7 match the native library's FormatCode enum; the formats after them are read
+/// and written by the managed core only, and the native library never sees their values.
 /// </summary>
 public enum ImageFormat
 {
@@ -27,5 +28,17 @@ public enum ImageFormat
     Bmp = 6,
 
     /// <summary>TIFF — flexible multi-page format; lossless.</summary>
-    Tiff = 7
+    Tiff = 7,
+
+    /// <summary>ICO — a Windows icon; a CUR cursor reads as one. Encode writes one entry of at most 256 x 256.</summary>
+    Ico = 8,
+
+    /// <summary>TGA — Truevision Targa; encode writes run-length true colour.</summary>
+    Tga = 9,
+
+    /// <summary>PBM, PGM and PPM — the Netpbm formats; encode writes binary PGM for grey images and PPM otherwise, without alpha.</summary>
+    Pnm = 10,
+
+    /// <summary>QOI — the Quite OK Image format; lossless.</summary>
+    Qoi = 11
 }

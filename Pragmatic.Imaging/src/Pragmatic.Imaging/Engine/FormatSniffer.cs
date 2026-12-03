@@ -1,14 +1,19 @@
 using Pragmatic.Imaging.Codecs.Bmp;
 using Pragmatic.Imaging.Codecs.Gif;
+using Pragmatic.Imaging.Codecs.Ico;
+using Pragmatic.Imaging.Codecs.Pnm;
+using Pragmatic.Imaging.Codecs.Qoi;
+using Pragmatic.Imaging.Codecs.Tga;
 using Pragmatic.Imaging.Codecs.Tiff;
 using Pragmatic.Imaging.Codecs.WebP;
 
 namespace Pragmatic.Imaging.Engine;
 
 /// <summary>
-///     Whether encoded bytes are a PNG, a JPEG, a WebP, a BMP, a GIF or a TIFF, from their signature: the formats the managed
-///     core reads. Anything else is <see cref="ImageFormat.Unknown" /> here and goes to the native library,
-///     which names its own formats. Nothing past the first bytes is read, and no extension is trusted.
+///     Which format encoded bytes are, from their signature: the formats the managed core reads. Anything else is
+///     <see cref="ImageFormat.Unknown" /> here and goes to the native library, which names its own formats. Nothing past
+///     the first bytes is read, and no extension is trusted. TGA has no signature: it is recognised last, by a header
+///     whose every field holds a value the format defines.
 /// </summary>
 internal static class FormatSniffer
 {
@@ -28,6 +33,14 @@ internal static class FormatSniffer
             return ImageFormat.Gif;
         if (TiffDecoder.IsTiff(data))
             return ImageFormat.Tiff;
+        if (QoiDecoder.IsQoi(data))
+            return ImageFormat.Qoi;
+        if (PnmDecoder.IsPnm(data))
+            return ImageFormat.Pnm;
+        if (IcoDecoder.IsIco(data))
+            return ImageFormat.Ico;
+        if (TgaDecoder.IsTga(data))
+            return ImageFormat.Tga;
         return ImageFormat.Unknown;
     }
 }

@@ -1,0 +1,41 @@
+{
+  "about": "Every reference in this directory, with what produced it. Regenerate with scripts/visual-references.py; a reference is never produced by the code it checks.",
+  "references": {
+    "bmp-entries.cur": {
+      "origin": "scikit-image 0.26.0, skimage.data.coffee, a 61 x 37 crop",
+      "licence": "CC0: \"No copyright restrictions. CC0 by the photographer (Rachel Michetti).\"",
+      "producedBy": "scripts/visual-references.py formats, Pillow 13.0.0, NumPy 2.5.5: bmp-entries.ico with its type set to a cursor and each entry given a hotspot of (3, 5), written by the script; its pixels are those of bmp-entries.ico.png",
+      "date": "2026-12-03"
+    },
+    "bmp-entries.ico": {
+      "origin": "scikit-image 0.26.0, skimage.data.coffee, a 61 x 37 crop",
+      "licence": "CC0: \"No copyright restrictions. CC0 by the photographer (Rachel Michetti).\"",
+      "producedBy": "scripts/visual-references.py formats, Pillow 13.0.0, NumPy 2.5.5: the crop with its alpha ramp resized to 48 x 48 by Lanczos, saved by Pillow as ICO with bitmap_format='bmp', sizes=[(16, 16), (32, 32), (48, 48)]",
+      "date": "2026-12-03"
+    },
+    "large.ico": {
+      "origin": "scikit-image 0.26.0, skimage.data.coffee, a 61 x 37 crop",
+      "licence": "CC0: \"No copyright restrictions. CC0 by the photographer (Rachel Michetti).\"",
+      "producedBy": "scripts/visual-references.py formats, Pillow 13.0.0, NumPy 2.5.5: the crop with its alpha ramp resized to 256 x 256 by Lanczos, saved by Pillow as ICO with sizes=[(32, 32), (256, 256)]",
+      "date": "2026-12-03"
+    },
+    "palette4-bmp.ico": {
+      "origin": "scikit-image 0.26.0, skimage.data.coffee, a 61 x 37 crop",
+      "licence": "CC0: \"No copyright restrictions. CC0 by the photographer (Rachel Michetti).\"",
+      "producedBy": "scripts/visual-references.py formats, Pillow 13.0.0, NumPy 2.5.5: the 48 x 48 icon quantized to 16 colours, a 4-bit bitmap with an AND mask that is 1 where the alpha is below 128, rows padded to four bytes, written by the script",
+      "date": "2026-12-03"
+    },
+    "palette8-bmp.ico": {
+      "origin": "scikit-image 0.26.0, skimage.data.coffee, a 61 x 37 crop",
+      "licence": "CC0: \"No copyright restrictions. CC0 by the photographer (Rachel Michetti).\"",
+      "producedBy": "scripts/visual-references.py formats, Pillow 13.0.0, NumPy 2.5.5: the 48 x 48 icon quantized to 16 colours, a 8-bit bitmap with an AND mask that is 1 where the alpha is below 128, rows padded to four bytes, written by the script",
+      "date": "2026-12-03"
+    },
+    "png-entries.ico": {
+      "origin": "scikit-image 0.26.0, skimage.data.coffee, a 61 x 37 crop",
+      "licence": "CC0: \"No copyright restrictions. CC0 by the photographer (Rachel Michetti).\"",
+      "producedBy": "scripts/visual-references.py formats, Pillow 13.0.0, NumPy 2.5.5: the crop with its alpha ramp resized to 48 x 48 by Lanczos, saved by Pillow as ICO with sizes=[(16, 16), (32, 32), (48, 48)]",
+      "date": "2026-12-03"
+    }
+  }
+}

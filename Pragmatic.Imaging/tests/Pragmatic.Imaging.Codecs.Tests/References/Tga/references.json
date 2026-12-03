@@ -1,0 +1,89 @@
+{
+  "about": "Every reference in this directory, with what produced it. Regenerate with scripts/visual-references.py; a reference is never produced by the code it checks.",
+  "references": {
+    "flat-rle.tga": {
+      "origin": "synthetic, made by the script",
+      "licence": "no licence needed: generated pixels",
+      "producedBy": "scripts/visual-references.py formats, Pillow 13.0.0, NumPy 2.5.5: a 70 x 40 image of flat colours and a translucent block, saved by Pillow as TGA with compression='tga_rle'",
+      "date": "2026-12-03"
+    },
+    "flat.tga": {
+      "origin": "synthetic, made by the script",
+      "licence": "no licence needed: generated pixels",
+      "producedBy": "scripts/visual-references.py formats, Pillow 13.0.0, NumPy 2.5.5: a 70 x 40 image of flat colours and a translucent block, saved by Pillow as TGA",
+      "date": "2026-12-03"
+    },
+    "grey-rle.tga": {
+      "origin": "scikit-image 0.26.0, skimage.data.coffee, a 61 x 37 crop",
+      "licence": "CC0: \"No copyright restrictions. CC0 by the photographer (Rachel Michetti).\"",
+      "producedBy": "scripts/visual-references.py formats, Pillow 13.0.0, NumPy 2.5.5: the crop as luma, saved by Pillow as TGA with compression='tga_rle'",
+      "date": "2026-12-03"
+    },
+    "grey.tga": {
+      "origin": "scikit-image 0.26.0, skimage.data.coffee, a 61 x 37 crop",
+      "licence": "CC0: \"No copyright restrictions. CC0 by the photographer (Rachel Michetti).\"",
+      "producedBy": "scripts/visual-references.py formats, Pillow 13.0.0, NumPy 2.5.5: the crop as luma, saved by Pillow as TGA",
+      "date": "2026-12-03"
+    },
+    "palette-rle.tga": {
+      "origin": "scikit-image 0.26.0, skimage.data.coffee, a 61 x 37 crop",
+      "licence": "CC0: \"No copyright restrictions. CC0 by the photographer (Rachel Michetti).\"",
+      "producedBy": "scripts/visual-references.py formats, Pillow 13.0.0, NumPy 2.5.5: the crop quantized to 200 colours, saved by Pillow as TGA with compression='tga_rle'",
+      "date": "2026-12-03"
+    },
+    "palette.tga": {
+      "origin": "scikit-image 0.26.0, skimage.data.coffee, a 61 x 37 crop",
+      "licence": "CC0: \"No copyright restrictions. CC0 by the photographer (Rachel Michetti).\"",
+      "producedBy": "scripts/visual-references.py formats, Pillow 13.0.0, NumPy 2.5.5: the crop quantized to 200 colours, saved by Pillow as TGA",
+      "date": "2026-12-03"
+    },
+    "rgb-rle.tga": {
+      "origin": "scikit-image 0.26.0, skimage.data.coffee, a 61 x 37 crop",
+      "licence": "CC0: \"No copyright restrictions. CC0 by the photographer (Rachel Michetti).\"",
+      "producedBy": "scripts/visual-references.py formats, Pillow 13.0.0, NumPy 2.5.5: the crop, saved by Pillow as TGA with compression='tga_rle'",
+      "date": "2026-12-03"
+    },
+    "rgb-top.tga": {
+      "origin": "scikit-image 0.26.0, skimage.data.coffee, a 61 x 37 crop",
+      "licence": "CC0: \"No copyright restrictions. CC0 by the photographer (Rachel Michetti).\"",
+      "producedBy": "scripts/visual-references.py formats, Pillow 13.0.0, NumPy 2.5.5: the crop, saved by Pillow as TGA with orientation=1",
+      "date": "2026-12-03"
+    },
+    "rgb.tga": {
+      "origin": "scikit-image 0.26.0, skimage.data.coffee, a 61 x 37 crop",
+      "licence": "CC0: \"No copyright restrictions. CC0 by the photographer (Rachel Michetti).\"",
+      "producedBy": "scripts/visual-references.py formats, Pillow 13.0.0, NumPy 2.5.5: the crop, saved by Pillow as TGA",
+      "date": "2026-12-03"
+    },
+    "rgb16-noalpha-top.tga": {
+      "origin": "scikit-image 0.26.0, skimage.data.coffee, a 61 x 37 crop",
+      "licence": "CC0: \"No copyright restrictions. CC0 by the photographer (Rachel Michetti).\"",
+      "producedBy": "scripts/visual-references.py formats, Pillow 13.0.0, NumPy 2.5.5: the crop as 5-5-5 with the alpha ramp above half as the attribute bit, image type 2, 16 bits, top-left origin, written by the script; no alpha bit in the descriptor: opaque, the attribute bit ignored, as ImageMagick reads it; the colours as Pillow reads them",
+      "date": "2026-12-03"
+    },
+    "rgb16-top.tga": {
+      "origin": "scikit-image 0.26.0, skimage.data.coffee, a 61 x 37 crop",
+      "licence": "CC0: \"No copyright restrictions. CC0 by the photographer (Rachel Michetti).\"",
+      "producedBy": "scripts/visual-references.py formats, Pillow 13.0.0, NumPy 2.5.5: the crop as 5-5-5 with the alpha ramp above half as the attribute bit, image type 2, 16 bits, top-left origin, written by the script; one alpha bit in the descriptor: the attribute bit is alpha, 1 opaque, as ImageMagick reads it; the colours as Pillow reads them",
+      "date": "2026-12-03"
+    },
+    "rgba-rle-top.tga": {
+      "origin": "scikit-image 0.26.0, skimage.data.coffee, a 61 x 37 crop",
+      "licence": "CC0: \"No copyright restrictions. CC0 by the photographer (Rachel Michetti).\"",
+      "producedBy": "scripts/visual-references.py formats, Pillow 13.0.0, NumPy 2.5.5: the crop with a radial alpha ramp, saved by Pillow as TGA with compression='tga_rle', orientation=1",
+      "date": "2026-12-03"
+    },
+    "rgba-rle.tga": {
+      "origin": "scikit-image 0.26.0, skimage.data.coffee, a 61 x 37 crop",
+      "licence": "CC0: \"No copyright restrictions. CC0 by the photographer (Rachel Michetti).\"",
+      "producedBy": "scripts/visual-references.py formats, Pillow 13.0.0, NumPy 2.5.5: the crop with a radial alpha ramp, saved by Pillow as TGA with compression='tga_rle'",
+      "date": "2026-12-03"
+    },
+    "rgba.tga": {
+      "origin": "scikit-image 0.26.0, skimage.data.coffee, a 61 x 37 crop",
+      "licence": "CC0: \"No copyright restrictions. CC0 by the photographer (Rachel Michetti).\"",
+      "producedBy": "scripts/visual-references.py formats, Pillow 13.0.0, NumPy 2.5.5: the crop with a radial alpha ramp, saved by Pillow as TGA",
+      "date": "2026-12-03"
+    }
+  }
+}
