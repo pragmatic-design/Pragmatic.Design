@@ -23,6 +23,7 @@ recorded for them.
     python -I scripts/visual-references.py placeholders  # BlurHash and ThumbHash by their reference implementations (needs Node)
     python -I scripts/visual-references.py smartcrop     # where libvips's smartcrop puts each crop, by entropy and by attention
     python -I scripts/visual-references.py fonts         # DejaVu Sans from matplotlib, and a CFF font fontTools made from it
+    python -I scripts/visual-references.py formats       # ICO/CUR, TGA, PBM/PGM/PPM and QOI files, and Pillow's reading of each
 
 Needs scikit-image, Pillow and NumPy (pip install scikit-image pillow, in a virtual environment: docs/TESTING.md,
 "Images and PDF pages, compared visually"); `fonts` needs fontTools and matplotlib too; `metrics` also downloads the CIEDE2000 test data from scikit-image's
@@ -65,6 +66,10 @@ ANALYSIS = ROOT / 'Pragmatic.Imaging' / 'tests' / 'Pragmatic.Imaging.Tests' / 'R
 PLACEHOLDERS = ROOT / 'Pragmatic.Imaging' / 'tests' / 'Pragmatic.Imaging.Tests' / 'References' / 'Placeholders'
 SMARTCROP = ROOT / 'Pragmatic.Imaging' / 'tests' / 'Pragmatic.Imaging.Tests' / 'References' / 'SmartCrop'
 FONTS = ROOT / 'Pragmatic.Imaging' / 'tests' / 'Pragmatic.Imaging.Codecs.Tests' / 'References' / 'Fonts'
+ICO = ROOT / 'Pragmatic.Imaging' / 'tests' / 'Pragmatic.Imaging.Codecs.Tests' / 'References' / 'Ico'
+TGA = ROOT / 'Pragmatic.Imaging' / 'tests' / 'Pragmatic.Imaging.Codecs.Tests' / 'References' / 'Tga'
+PNM = ROOT / 'Pragmatic.Imaging' / 'tests' / 'Pragmatic.Imaging.Codecs.Tests' / 'References' / 'Pnm'
+QOI = ROOT / 'Pragmatic.Imaging' / 'tests' / 'Pragmatic.Imaging.Codecs.Tests' / 'References' / 'Qoi'
 TODAY = datetime.date.today().isoformat()
 TOOLS = f'scikit-image {skimage.__version__}, Pillow {PIL.__version__}, NumPy {np.__version__}'
 SKIMAGE_DATA = Path(data.__file__).parent
@@ -2574,11 +2579,170 @@ def cff_geometry(path):
     return result
 
 
+def format_files():
+    """ICO and CUR, TGA, PBM/PGM/PPM and QOI files, for the managed decoders of #989. Pillow writes what it can write;
+    what it cannot (the plain PNM kinds, 16-bit PPM, a maxval other than 255, 16-bit TGA, CUR) the script writes byte by
+    byte from the specification. Beside each file, `<file>.png` is Pillow's reading of it as RGBA, which the decoder is
+    held to pixel for pixel; a file deeper than 8 bits has `<file>.samples` instead, the samples the script wrote, scaled
+    to 16 bits, little-endian."""
+    import struct
+    tools = f'Pillow {PIL.__version__}, NumPy {np.__version__}'
+    coffee = data.coffee()[120:157, 200:261]  # 61 x 37: odd in both directions
+    yy, xx = np.mgrid[0:coffee.shape[0], 0:coffee.shape[1]]
+    ramp = np.clip(255 - np.hypot(yy - 18, xx - 30) * 6, 0, 255).astype(np.uint8)
+    ramp[0, 0] = 0
+    rgb = Image.fromarray(coffee)
+    rgba = Image.fromarray(np.dstack([coffee, ramp]))
+    grey = rgb.convert('L')
+    # Flat stretches and repeated colours, for run-length packets and QOI's runs and index.
+    flat = np.zeros((40, 70, 4), np.uint8)
+    flat[..., 3] = 255
+    flat[:, 10:30] = (200, 30, 30, 255)
+    flat[5:20, 40:66] = (30, 200, 30, 128)
+    flat[::7, ::5] = (10, 20, 250, 255)
+    flat = Image.fromarray(flat)
+    coffee_entry = ('coffee', f'scikit-image {skimage.__version__}, skimage.data.coffee, a 61 x 37 crop', SOURCES['coffee'][2])
+    synthetic = ('synthetic', 'synthetic, made by the script', 'no licence needed: generated pixels')
+    directories = {'ico': ICO, 'tga': TGA, 'pnm': PNM, 'qoi': QOI}
+    entries = {kind: {} for kind in directories}
+    for directory in directories.values():
+        directory.mkdir(parents=True, exist_ok=True)
+        for old in directory.iterdir():
+            if old.name != 'references.json':
+                old.unlink()
+
+    def record(kind, file, source, how):
+        _, origin, licence = source
+        entries[kind][file] = {'origin': origin, 'licence': licence,
+                               'producedBy': f'scripts/visual-references.py formats, {tools}: {how}', 'date': TODAY}
+
+    def expect(kind, file):
+        path = directories[kind] / file
+        with Image.open(path) as image:
+            image.convert('RGBA').save(path.with_name(file + '.png'))
+
+    def pillow(kind, file, image, source, how, format, **options):
+        image.save(directories[kind] / file, format, **options)
+        settings = ', '.join(f'{key}={value!r}' for key, value in sorted(options.items()))
+        record(kind, file, source, f'{how}, saved by Pillow as {format}' + (f' with {settings}' if settings else ''))
+        expect(kind, file)
+
+    def written(kind, file, content, source, how, samples=None, read=True):
+        (directories[kind] / file).write_bytes(content)
+        record(kind, file, source, how)
+        if not read:
+            return
+        if samples is None:
+            expect(kind, file)
+        else:
+            (directories[kind] / (file + '.samples')).write_bytes(np.asarray(samples, '<u2').tobytes())
+
+    # QOI: Pillow's encoder, RGB and RGBA.
+    pillow('qoi', 'coffee-rgb.qoi', rgb, coffee_entry, 'the crop', 'QOI', colorspace='sRGB')
+    pillow('qoi', 'coffee-rgba.qoi', rgba, coffee_entry, 'the crop with a radial alpha ramp', 'QOI', colorspace='sRGB')
+    pillow('qoi', 'flat-rgba.qoi', flat, synthetic, 'a 70 x 40 image of flat colours and a translucent block', 'QOI', colorspace='sRGB')
+
+    # TGA: every image type Pillow writes, uncompressed and run-length, both origins; then 16-bit, by hand.
+    palette = rgb.quantize(colors=200)
+    for name, image, source, how in (('rgb', rgb, coffee_entry, 'the crop'),
+                                     ('rgba', rgba, coffee_entry, 'the crop with a radial alpha ramp'),
+                                     ('grey', grey, coffee_entry, 'the crop as luma'),
+                                     ('palette', palette, coffee_entry, 'the crop quantized to 200 colours'),
+                                     ('flat', flat, synthetic, 'a 70 x 40 image of flat colours and a translucent block')):
+        pillow('tga', f'{name}.tga', image, source, how, 'TGA')
+        pillow('tga', f'{name}-rle.tga', image, source, how, 'TGA', compression='tga_rle')
+    pillow('tga', 'rgb-top.tga', rgb, coffee_entry, 'the crop', 'TGA', orientation=1)
+    pillow('tga', 'rgba-rle-top.tga', rgba, coffee_entry, 'the crop with a radial alpha ramp', 'TGA', compression='tga_rle', orientation=1)
+    five = (np.asarray(rgb).astype(np.uint16) >> 3)
+    words = (five[..., 0] << 10) | (five[..., 1] << 5) | five[..., 2]
+    words = words | ((ramp >= 128).astype(np.uint16) << 15)
+    # Pillow reads every 16-bit TGA as RGBA with the attribute bit inverted, whatever the descriptor says. ImageMagick reads
+    # the bit as alpha, 1 opaque, only when the descriptor gives one alpha bit, and image-rs never does. The expected
+    # pixels take Pillow's colours and ImageMagick's alpha.
+    for file, flags, how in (('rgb16-top.tga', 0x21, 'one alpha bit in the descriptor: the attribute bit is alpha, 1 opaque'),
+                             ('rgb16-noalpha-top.tga', 0x20, 'no alpha bit in the descriptor: opaque, the attribute bit ignored')):
+        header = struct.pack('<BBBHHBHHHHBB', 0, 0, 2, 0, 0, 0, 0, 0, 61, 37, 16, flags)
+        written('tga', file, header + words.astype('<u2').tobytes(), coffee_entry,
+                'the crop as 5-5-5 with the alpha ramp above half as the attribute bit, image type 2, 16 bits, top-left origin, '
+                f'written by the script; {how}, as ImageMagick reads it; the colours as Pillow reads them', read=False)
+        with Image.open(TGA / file) as image:
+            expected = np.asarray(image.convert('RGBA')).copy()
+        expected[..., 3] = (((words >> 15) & 1) * 255).astype(np.uint8) if flags & 0x0F else 255
+        Image.fromarray(expected).save(TGA / (file + '.png'))
+
+    # PNM: what Pillow writes (P4, P5, P6, P5 at 16 bits), then the plain kinds, a maxval of 15 and 16-bit PPM by hand.
+    pillow('pnm', 'bits.pbm', grey.point(lambda v: 255 if v > 110 else 0).convert('1', dither=Image.Dither.NONE),
+           coffee_entry, 'the crop thresholded at 110', 'PPM')
+    pillow('pnm', 'grey.pgm', grey, coffee_entry, 'the crop as luma', 'PPM')
+    pillow('pnm', 'rgb.ppm', rgb, coffee_entry, 'the crop', 'PPM')
+    deep = (np.asarray(grey).astype(np.uint32) * 257 + xx * 3).astype(np.uint16)
+    written('pnm', 'grey16.pgm', b'P5\n61 37\n65535\n' + deep.astype('>u2').tobytes(), coffee_entry,
+            'the crop as luma at 16 bits plus three steps a column, binary PGM, written by the script', samples=deep)
+    deep_rgb = (np.asarray(rgb).astype(np.uint32) * 257 + yy[..., None] * 5).astype(np.uint16)
+    written('pnm', 'rgb16.ppm', b'P6 61 37 65535 ' + deep_rgb.astype('>u2').tobytes(), coffee_entry,
+            'the crop at 16 bits plus five steps a row, binary PPM, one line of header, written by the script', samples=deep_rgb)
+    tenbit = (np.asarray(grey).astype(np.uint32) * 1023 // 255).astype(np.uint16)
+    written('pnm', 'grey-maxval-1023.pgm', b'P5\n# a comment in the header\n61 37\n1023\n' + tenbit.astype('>u2').tobytes(),
+            coffee_entry, 'the crop as luma on a maxval of 1023, binary PGM with a comment, written by the script',
+            samples=(tenbit.astype(np.float64) * 65535 / 1023 + 0.5).astype(np.uint16))
+    small = np.asarray(rgb)[:9, :11]
+    bits = (np.asarray(grey)[:9, :11] <= 110).astype(np.uint8)
+    lines = '\n'.join(' '.join(str(v) for v in row) for row in bits)
+    written('pnm', 'plain.pbm', f'P1\n# plain\n11 9\n{lines}\n'.encode(), coffee_entry,
+            'an 11 x 9 corner of the crop thresholded at 110 (1 is black), plain PBM, written by the script')
+    fifteen = np.asarray(grey)[:9, :11] // 17
+    lines = '\n'.join(' '.join(str(v) for v in row) for row in fifteen)
+    written('pnm', 'plain-maxval-15.pgm', f'P2\n11 9\n15\n{lines}\n'.encode(), coffee_entry,
+            'an 11 x 9 corner of the crop as luma on a maxval of 15, plain PGM, written by the script')
+    lines = '\n'.join(' '.join(str(v) for v in row.ravel()) for row in small)
+    written('pnm', 'plain.ppm', f'P3\n11 9\n255\n{lines}\n'.encode(), coffee_entry,
+            'an 11 x 9 corner of the crop, plain PPM, written by the script')
+
+    # ICO: PNG entries and BMP entries at several sizes, the largest being the image; a palette icon; a cursor.
+    icon = rgba.resize((48, 48), Image.Resampling.LANCZOS)
+    pillow('ico', 'png-entries.ico', icon, coffee_entry, 'the crop with its alpha ramp resized to 48 x 48 by Lanczos',
+           'ICO', sizes=[(16, 16), (32, 32), (48, 48)])
+    pillow('ico', 'bmp-entries.ico', icon, coffee_entry, 'the crop with its alpha ramp resized to 48 x 48 by Lanczos',
+           'ICO', sizes=[(16, 16), (32, 32), (48, 48)], bitmap_format='bmp')
+    big = rgba.resize((256, 256), Image.Resampling.LANCZOS)
+    pillow('ico', 'large.ico', big, coffee_entry, 'the crop with its alpha ramp resized to 256 x 256 by Lanczos', 'ICO',
+           sizes=[(32, 32), (256, 256)])
+    cursor = bytearray((ICO / 'bmp-entries.ico').read_bytes())
+    cursor[2] = 2
+    count = struct.unpack_from('<H', cursor, 4)[0]
+    for entry in range(count):
+        struct.pack_into('<HH', cursor, 6 + entry * 16 + 4, 3, 5)
+    # Pillow reads a cursor through its BMP plugin, which drops a 32-bit entry's alpha: the cursor is held to the
+    # reading of the icon it was made from, whose pixels it carries unchanged.
+    written('ico', 'bmp-entries.cur', bytes(cursor), coffee_entry,
+            'bmp-entries.ico with its type set to a cursor and each entry given a hotspot of (3, 5), written by the script; '
+            'its pixels are those of bmp-entries.ico.png', read=False)
+    # Fewer bits than 32: a palette and the AND mask, which alone says what is transparent. Written by the script, because
+    # Pillow writes such a mask unpadded, six bytes a row of 48 pixels where the format pads to eight, and reads the eight.
+    quantized = icon.convert('RGB').quantize(colors=16)
+    indices = np.asarray(quantized)
+    colours = np.asarray(quantized.getpalette()[:48], np.uint8).reshape(16, 3)
+    transparent = (np.asarray(icon)[..., 3] < 128).astype(np.uint8)
+    mask_rows = np.packbits(np.pad(transparent, ((0, 0), (0, 16))), axis=1)[::-1]
+    for file, bits in (('palette8-bmp.ico', 8), ('palette4-bmp.ico', 4)):
+        pixels = indices if bits == 8 else (indices[:, 0::2] << 4) | indices[:, 1::2]
+        dib = (struct.pack('<IiiHHIIiiII', 40, 48, 96, 1, bits, 0, 0, 0, 0, 16, 0)
+               + np.hstack([colours[:, ::-1], np.zeros((16, 1), np.uint8)]).tobytes()
+               + np.ascontiguousarray(pixels[::-1]).astype(np.uint8).tobytes() + mask_rows.tobytes())
+        directory = struct.pack('<HHH', 0, 1, 1) + struct.pack('<BBBBHHII', 48, 48, 16, 0, 1, bits, len(dib), 22)
+        written('ico', file, directory + dib, coffee_entry,
+                f'the 48 x 48 icon quantized to 16 colours, a {bits}-bit bitmap with an AND mask that is 1 where the alpha is '
+                'below 128, rows padded to four bytes, written by the script')
+
+    for kind, directory in directories.items():
+        write_manifest(directory, entries[kind])
+
+
 COMMANDS = {'photographs': photographs, 'metrics': metric_fixtures, 'webp': webp_files, 'bmp': bmp_files, 'gif': gif_files,
             'ccitt': ccitt_files, 'icc': icc_files, 'exif': exif_files, 'exif-written': exif_written, 'xmp': xmp_files,
             'xmp-written': xmp_written, 'iptc': iptc_files, 'iptc-written': iptc_written, 'webp-written': webp_written,
             'operations': point_operations, 'analysis': analysis, 'placeholders': placeholders, 'smartcrop': smartcrop,
-            'tiff': tiff_files, 'jpeg': jpeg_files, 'jpeg-kinds': jpeg_kinds, 'fonts': fonts}
+            'tiff': tiff_files, 'jpeg': jpeg_files, 'jpeg-kinds': jpeg_kinds, 'fonts': fonts, 'formats': format_files}
 
 if __name__ == '__main__':
     if len(sys.argv) != 2 or sys.argv[1] not in COMMANDS:

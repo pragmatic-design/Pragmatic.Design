@@ -53,6 +53,14 @@
 *.bmp binary
 *.tiff binary
 *.ico binary
+*.cur binary
+*.tga binary
+*.pbm binary
+*.pgm binary
+*.ppm binary
+*.pnm binary
+*.qoi binary
+*.samples binary
 *.pdf binary
 *.xlsx binary
 *.docx binary

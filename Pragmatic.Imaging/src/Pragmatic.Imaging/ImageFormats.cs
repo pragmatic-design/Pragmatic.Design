@@ -48,6 +48,10 @@ public static class ImageFormats
             _ when Is(ext, "gif") => ImageFormat.Gif,
             _ when Is(ext, "bmp") => ImageFormat.Bmp,
             _ when Is(ext, "tif") || Is(ext, "tiff") => ImageFormat.Tiff,
+            _ when Is(ext, "ico") || Is(ext, "cur") => ImageFormat.Ico,
+            _ when Is(ext, "tga") => ImageFormat.Tga,
+            _ when Is(ext, "pbm") || Is(ext, "pgm") || Is(ext, "ppm") || Is(ext, "pnm") => ImageFormat.Pnm,
+            _ when Is(ext, "qoi") => ImageFormat.Qoi,
             _ => ImageFormat.Unknown
         };
     }
@@ -71,6 +75,10 @@ public static class ImageFormats
         ImageFormat.Gif => ".gif",
         ImageFormat.Bmp => ".bmp",
         ImageFormat.Tiff => ".tiff",
+        ImageFormat.Ico => ".ico",
+        ImageFormat.Tga => ".tga",
+        ImageFormat.Pnm => ".pnm",
+        ImageFormat.Qoi => ".qoi",
         _ => throw new ArgumentOutOfRangeException(nameof(format), format,
             "Unknown has no extension: it is what a header that could not be read reports.")
     };

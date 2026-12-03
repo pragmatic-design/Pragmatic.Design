@@ -1,0 +1,59 @@
+{
+  "about": "Every reference in this directory, with what produced it. Regenerate with scripts/visual-references.py; a reference is never produced by the code it checks.",
+  "references": {
+    "bits.pbm": {
+      "origin": "scikit-image 0.26.0, skimage.data.coffee, a 61 x 37 crop",
+      "licence": "CC0: \"No copyright restrictions. CC0 by the photographer (Rachel Michetti).\"",
+      "producedBy": "scripts/visual-references.py formats, Pillow 13.0.0, NumPy 2.5.5: the crop thresholded at 110, saved by Pillow as PPM",
+      "date": "2026-12-03"
+    },
+    "grey-maxval-1023.pgm": {
+      "origin": "scikit-image 0.26.0, skimage.data.coffee, a 61 x 37 crop",
+      "licence": "CC0: \"No copyright restrictions. CC0 by the photographer (Rachel Michetti).\"",
+      "producedBy": "scripts/visual-references.py formats, Pillow 13.0.0, NumPy 2.5.5: the crop as luma on a maxval of 1023, binary PGM with a comment, written by the script",
+      "date": "2026-12-03"
+    },
+    "grey.pgm": {
+      "origin": "scikit-image 0.26.0, skimage.data.coffee, a 61 x 37 crop",
+      "licence": "CC0: \"No copyright restrictions. CC0 by the photographer (Rachel Michetti).\"",
+      "producedBy": "scripts/visual-references.py formats, Pillow 13.0.0, NumPy 2.5.5: the crop as luma, saved by Pillow as PPM",
+      "date": "2026-12-03"
+    },
+    "grey16.pgm": {
+      "origin": "scikit-image 0.26.0, skimage.data.coffee, a 61 x 37 crop",
+      "licence": "CC0: \"No copyright restrictions. CC0 by the photographer (Rachel Michetti).\"",
+      "producedBy": "scripts/visual-references.py formats, Pillow 13.0.0, NumPy 2.5.5: the crop as luma at 16 bits plus three steps a column, binary PGM, written by the script",
+      "date": "2026-12-03"
+    },
+    "plain-maxval-15.pgm": {
+      "origin": "scikit-image 0.26.0, skimage.data.coffee, a 61 x 37 crop",
+      "licence": "CC0: \"No copyright restrictions. CC0 by the photographer (Rachel Michetti).\"",
+      "producedBy": "scripts/visual-references.py formats, Pillow 13.0.0, NumPy 2.5.5: an 11 x 9 corner of the crop as luma on a maxval of 15, plain PGM, written by the script",
+      "date": "2026-12-03"
+    },
+    "plain.pbm": {
+      "origin": "scikit-image 0.26.0, skimage.data.coffee, a 61 x 37 crop",
+      "licence": "CC0: \"No copyright restrictions. CC0 by the photographer (Rachel Michetti).\"",
+      "producedBy": "scripts/visual-references.py formats, Pillow 13.0.0, NumPy 2.5.5: an 11 x 9 corner of the crop thresholded at 110 (1 is black), plain PBM, written by the script",
+      "date": "2026-12-03"
+    },
+    "plain.ppm": {
+      "origin": "scikit-image 0.26.0, skimage.data.coffee, a 61 x 37 crop",
+      "licence": "CC0: \"No copyright restrictions. CC0 by the photographer (Rachel Michetti).\"",
+      "producedBy": "scripts/visual-references.py formats, Pillow 13.0.0, NumPy 2.5.5: an 11 x 9 corner of the crop, plain PPM, written by the script",
+      "date": "2026-12-03"
+    },
+    "rgb.ppm": {
+      "origin": "scikit-image 0.26.0, skimage.data.coffee, a 61 x 37 crop",
+      "licence": "CC0: \"No copyright restrictions. CC0 by the photographer (Rachel Michetti).\"",
+      "producedBy": "scripts/visual-references.py formats, Pillow 13.0.0, NumPy 2.5.5: the crop, saved by Pillow as PPM",
+      "date": "2026-12-03"
+    },
+    "rgb16.ppm": {
+      "origin": "scikit-image 0.26.0, skimage.data.coffee, a 61 x 37 crop",
+      "licence": "CC0: \"No copyright restrictions. CC0 by the photographer (Rachel Michetti).\"",
+      "producedBy": "scripts/visual-references.py formats, Pillow 13.0.0, NumPy 2.5.5: the crop at 16 bits plus five steps a row, binary PPM, one line of header, written by the script",
+      "date": "2026-12-03"
+    }
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "about": "Every reference in this directory, with what produced it. Regenerate with scripts/visual-references.py; a reference is never produced by the code it checks.",
+  "references": {
+    "coffee-rgb.qoi": {
+      "origin": "scikit-image 0.26.0, skimage.data.coffee, a 61 x 37 crop",
+      "licence": "CC0: \"No copyright restrictions. CC0 by the photographer (Rachel Michetti).\"",
+      "producedBy": "scripts/visual-references.py formats, Pillow 13.0.0, NumPy 2.5.5: the crop, saved by Pillow as QOI with colorspace='sRGB'",
+      "date": "2026-12-03"
+    },
+    "coffee-rgba.qoi": {
+      "origin": "scikit-image 0.26.0, skimage.data.coffee, a 61 x 37 crop",
+      "licence": "CC0: \"No copyright restrictions. CC0 by the photographer (Rachel Michetti).\"",
+      "producedBy": "scripts/visual-references.py formats, Pillow 13.0.0, NumPy 2.5.5: the crop with a radial alpha ramp, saved by Pillow as QOI with colorspace='sRGB'",
+      "date": "2026-12-03"
+    },
+    "flat-rgba.qoi": {
+      "origin": "synthetic, made by the script",
+      "licence": "no licence needed: generated pixels",
+      "producedBy": "scripts/visual-references.py formats, Pillow 13.0.0, NumPy 2.5.5: a 70 x 40 image of flat colours and a translucent block, saved by Pillow as QOI with colorspace='sRGB'",
+      "date": "2026-12-03"
+    }
+  }
+}

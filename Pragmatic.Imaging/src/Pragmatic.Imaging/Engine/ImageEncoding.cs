@@ -3,15 +3,19 @@ using Pragmatic.Imaging.Codecs;
 using Pragmatic.Imaging.Codecs.Bmp;
 using Pragmatic.Imaging.Codecs.Color;
 using Pragmatic.Imaging.Codecs.Gif;
+using Pragmatic.Imaging.Codecs.Ico;
 using Pragmatic.Imaging.Codecs.Tiff;
 using Pragmatic.Imaging.Codecs.Jpeg;
 using Pragmatic.Imaging.Codecs.Png;
+using Pragmatic.Imaging.Codecs.Pnm;
+using Pragmatic.Imaging.Codecs.Qoi;
+using Pragmatic.Imaging.Codecs.Tga;
 using Pragmatic.Imaging.Codecs.WebP;
 
 namespace Pragmatic.Imaging.Engine;
 
 /// <summary>
-///     Writes an image with the engine that handles the format: PNG, JPEG, WebP, BMP, GIF and TIFF with the managed core,
+///     Writes an image with the engine that handles the format: PNG, JPEG, WebP, BMP, GIF, TIFF, ICO, TGA, PNM and QOI with the managed core,
 ///     straight into the output; AVIF with the native library.
 /// </summary>
 internal static class ImageEncoding
@@ -25,7 +29,7 @@ internal static class ImageEncoding
     /// </remarks>
     internal const CompressionLevel PngCompression = CompressionLevel.Fastest;
 
-    // A BMP, GIF or TIFF encoder refuses an image too large for its format with an ArgumentException; this module's
+    // A BMP, GIF, TIFF, ICO, TGA or QOI encoder refuses an image too large for its format with an ArgumentException; this module's
     // callers got the native library's ImagingException for it, and still do.
     private static void Sized(Action encode) => Sized(() =>
     {
@@ -92,6 +96,18 @@ internal static class ImageEncoding
                 return;
             case ImageFormat.Tiff:
                 Sized(() => TiffEncoder.Write(image, output));
+                return;
+            case ImageFormat.Ico:
+                Sized(() => IcoEncoder.Write(image, output));
+                return;
+            case ImageFormat.Tga:
+                Sized(() => TgaEncoder.Write(image, output));
+                return;
+            case ImageFormat.Pnm:
+                PnmEncoder.Write(image, output);
+                return;
+            case ImageFormat.Qoi:
+                Sized(() => QoiEncoder.Write(image, output));
                 return;
             case ImageFormat.Unknown:
                 throw new ImagingException("Cannot encode to an unknown format.", ImagingError.UnsupportedFormat);

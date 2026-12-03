@@ -20,6 +20,17 @@ public class EnumContractTests
         ((int)format).Should().Be(expected);
     }
 
+    // Formats only the managed core reads: their values follow the native ones and never reach the native layer.
+    [Theory]
+    [InlineData(ImageFormat.Ico, 8)]
+    [InlineData(ImageFormat.Tga, 9)]
+    [InlineData(ImageFormat.Pnm, 10)]
+    [InlineData(ImageFormat.Qoi, 11)]
+    public void ImageFormat_ManagedOnlyValuesFollowTheNativeOnes(ImageFormat format, int expected)
+    {
+        ((int)format).Should().Be(expected);
+    }
+
     [Fact]
     public void ImageFormat_DefaultIsUnknown()
     {

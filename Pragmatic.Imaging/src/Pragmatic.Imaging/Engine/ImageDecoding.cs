@@ -2,16 +2,20 @@ using Pragmatic.Imaging.Codecs;
 using Pragmatic.Imaging.Codecs.Bmp;
 using Pragmatic.Imaging.Codecs.Color;
 using Pragmatic.Imaging.Codecs.Gif;
+using Pragmatic.Imaging.Codecs.Ico;
 using Pragmatic.Imaging.Codecs.Tiff;
 using Pragmatic.Imaging.Codecs.Jpeg;
 using Pragmatic.Imaging.Codecs.Metadata;
 using Pragmatic.Imaging.Codecs.Png;
+using Pragmatic.Imaging.Codecs.Pnm;
+using Pragmatic.Imaging.Codecs.Qoi;
+using Pragmatic.Imaging.Codecs.Tga;
 using Pragmatic.Imaging.Codecs.WebP;
 
 namespace Pragmatic.Imaging.Engine;
 
 /// <summary>
-///     Reads a file with the engine that handles it: PNG, JPEG, WebP, BMP, GIF and TIFF with the managed core, AVIF
+///     Reads a file with the engine that handles it: PNG, JPEG, WebP, BMP, GIF, TIFF, ICO, TGA, PNM and QOI with the managed core, AVIF
 ///     with the native library. Every JPEG goes to the managed decoder: a lossless or hierarchical one, the only kinds
 ///     it refuses, the native library does not read either. A JPEG or PNG is returned the way it is
 ///     shown, its EXIF orientation applied whichever engine decoded it, and <see cref="Identify" /> reports that size,
@@ -38,6 +42,10 @@ internal static class ImageDecoding
                 ImageFormat.Bmp => BmpDecoder.Identify(data),
                 ImageFormat.Gif => GifDecoder.Identify(data),
                 ImageFormat.Tiff => TiffDecoder.Identify(data),
+                ImageFormat.Ico => IcoDecoder.Identify(data),
+                ImageFormat.Tga => TgaDecoder.Identify(data),
+                ImageFormat.Pnm => PnmDecoder.Identify(data),
+                ImageFormat.Qoi => QoiDecoder.Identify(data),
                 _ => JpegDecoder.Identify(data),
             };
         }
@@ -46,7 +54,8 @@ internal static class ImageDecoding
             throw Failed(e);
         }
 
-        if (format is ImageFormat.WebP or ImageFormat.Bmp or ImageFormat.Gif or ImageFormat.Tiff)
+        // Only a PNG or a JPEG carries an orientation this module applies.
+        if (format is not (ImageFormat.Png or ImageFormat.Jpeg))
             return new ImageInfo((uint)size.Width, (uint)size.Height, format);
         return ExifOrientation.SwapsAxes(ExifOrientation.Read(data))
             ? new ImageInfo((uint)size.Height, (uint)size.Width, format)
@@ -92,6 +101,10 @@ internal static class ImageDecoding
                 ImageFormat.Bmp => BmpDecoder.Decode(span),
                 ImageFormat.Gif => GifDecoder.Decode(span),
                 ImageFormat.Tiff => TiffDecoder.Decode(data),
+                ImageFormat.Ico => IcoDecoder.Decode(data),
+                ImageFormat.Tga => TgaDecoder.Decode(span),
+                ImageFormat.Pnm => PnmDecoder.Decode(span),
+                ImageFormat.Qoi => QoiDecoder.Decode(span),
                 _ => NativeCodec.Decode(span),
             };
         }

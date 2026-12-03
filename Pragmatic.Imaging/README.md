@@ -1,12 +1,12 @@
 # Pragmatic.Imaging
 
-Image processing for .NET: a managed engine for PNG, JPEG, WebP, BMP, GIF, TIFF and every operation, and a Rust native library, still shipped, for AVIF.
+Image processing for .NET: a managed engine for PNG, JPEG, WebP, BMP, GIF, TIFF, ICO, TGA, PNM, QOI and every operation, and a Rust native library, still shipped, for AVIF.
 
 `Pragmatic.Imaging` is designed for AOT-friendly server-side image work: decode, encode, resize, crop, rotate, filter, inspect, and generate QR codes without pulling in large managed imaging stacks.
 
 ## Features
 
-- Decode and encode: PNG, JPEG, WebP, AVIF, GIF, BMP, TIFF
+- Decode and encode: PNG, JPEG, WebP, AVIF, GIF, BMP, TIFF, ICO (and CUR, read), TGA, PBM/PGM/PPM, QOI
 - Indexed PNG (PNG8) of at most 256 colours: lossless for an image that has no more, quantized and optionally dithered
   for one that does
 - Transform: resize, thumbnail, crop, rotate, flip
@@ -51,6 +51,10 @@ Image processing for .NET: a managed engine for PNG, JPEG, WebP, BMP, GIF, TIFF 
 | BMP: header, decode (1 to 8-bit palettes, RLE8, RLE4, 16, 24 and 32-bit, bitfields), encode (32-bit with alpha) | yes | |
 | GIF: header, decode (the first frame on its logical screen), encode (an exact table up to 256 colours, Wu's palette over more) | yes | |
 | TIFF: header, decode (the first image: strips and tiles, chunky and planar; uncompressed, PackBits, LZW, Deflate, JPEG, Group 4; 1, 8, 16-bit grey, 8 and 16-bit RGB and RGBA, 32-bit float RGB and RGBA, CMYK), encode (8 or 16-bit RGBA, uncompressed) | yes | |
+| ICO and CUR: header, decode (the largest entry, PNG or bitmap: 1, 4, 8, 24 and 32-bit with the AND mask), encode (an icon of one entry: a 32-bit bitmap with its mask below 256 pixels, a PNG at 256) | yes | |
+| TGA: header, decode (colour-mapped, true colour and grey, uncompressed and run-length, any origin; 15, 16, 24 and 32-bit, a 16-bit pixel's top bit as alpha only when the descriptor names an alpha bit), encode (run-length, 24-bit, or 32 with alpha) | yes | |
+| PBM, PGM, PPM: header, decode (plain and binary, any maxval; above 255 kept at 16 bits), encode (binary PGM or PPM, 8 or 16-bit, without alpha) | yes | |
+| QOI: header, decode, encode (the reference encoder's bytes) | yes | |
 | AVIF: header, decode, encode | | yes, until its managed codec lands (#854) |
 | Resize, thumbnail, crop, rotate, flip, filters | yes, whatever format was loaded | |
 | QR codes, `StripExif` for JPEG and PNG | yes | |
@@ -180,7 +184,7 @@ it.
 
 ```text
 C# API -> Engine/ (routes by format)
-            ├── PNG, JPEG, WebP, BMP, GIF, TIFF, operations, QR -> Pragmatic.Imaging.Codecs (managed)
+            ├── PNG, JPEG, WebP, BMP, GIF, TIFF, ICO, TGA, PNM, QOI, operations, QR -> Pragmatic.Imaging.Codecs (managed)
             └── AVIF -> LibraryImport P/Invoke -> Rust native library
 ```
 
@@ -193,9 +197,11 @@ A `PixelBuffer` has a `PixelFormat`: `Rgba8` (the default), `Rgba16`, `RgbaFloat
 `Gray8` or `Gray16`. A file decodes at its own depth and keeps it to the end:
 
 - a 16-bit PNG or TIFF decodes to `Rgba16`, `Rgb16` or `Gray16` (RGBA when the file has alpha or a
-  transparent colour key), a float TIFF to `RgbaFloat`; every file of 8 bits or fewer decodes to `Rgba8`;
+  transparent colour key), a float TIFF to `RgbaFloat`, a PGM or PPM whose maxval is above 255 to `Gray16` or
+  `Rgb16`; every file of 8 bits or fewer decodes to `Rgba8`;
 - every operation takes every format and returns the format it was given;
-- PNG and TIFF write a deep buffer at 16 bits; JPEG, WebP, BMP, GIF and AVIF, which have no deeper form
+- PNG and TIFF write a deep buffer at 16 bits, PGM and PPM a grey or colour one; JPEG, WebP, BMP, GIF, ICO, TGA, QOI
+  and AVIF, which have no deeper form
   here, narrow it to 8 bits at the encode, each 16-bit sample to `round(v × 255 / 65535)`, the native
   library's conversion.
 
@@ -439,7 +445,7 @@ path at 32.6 ms on v2 and 27.4 ms on v3 (one run each, 2026-10-17). To target ol
 
 ## Status
 
-**Preview** within 1.0.0-alpha: PNG, JPEG, WebP, BMP, GIF and TIFF, every operation and QR codes run on the managed
+**Preview** within 1.0.0-alpha: PNG, JPEG, WebP, BMP, GIF, TIFF, ICO, TGA, PNM and QOI, every operation and QR codes run on the managed
 engine; AVIF still runs on the native library. The package ships native binaries for
 `win-x64`, `linux-x64` (glibc) and `osx-arm64`; the macOS one is built and stamped by the `Imaging
 Native` CI workflow on a macOS runner, and no test runs it on macOS yet
@@ -462,7 +468,7 @@ Samples:
 
 - .NET 10.0+
 - For AVIF, one of the platforms above: the native library is loaded from the
-  package's `runtimes/` folder. PNG, JPEG, WebP, BMP, GIF, TIFF, the operations and QR codes run anywhere .NET does.
+  package's `runtimes/` folder. PNG, JPEG, WebP, BMP, GIF, TIFF, ICO, TGA, PNM, QOI, the operations and QR codes run anywhere .NET does.
 
 ## License
 
