@@ -43,4 +43,26 @@ public class ThePipelinePaintsAsTheCoreDoesTests
         actual.Pixels.ToArray().Should().Equal(expected.Pixels.ToArray());
         actual.Pixels.ToArray().Should().NotEqual(untouched.Pixels.ToArray());
     }
+
+    [Fact]
+    public void A_fill_through_a_clip_is_the_cores()
+    {
+        var shape = new VectorPath().AddRectangle(0, 0, 400, 300);
+        using var clip = ClipMask.FromPath(400, 300, new VectorPath().AddEllipse(200.4f, 150.3f, 150.6f, 100.2f))
+            .Intersect(new VectorPath().AddRectangle(30.5f, 20.5f, 250.2f, 250.7f));
+        using var photo = PngDecoder.Decode(File.ReadAllBytes(Photograph));
+        using var expected = PixelGeometry.Crop(photo, 40, 30, 400, 300);
+        using var unclipped = PixelGeometry.Crop(photo, 40, 30, 400, 300);
+        ImageDrawing.Fill(expected, shape, new Rgba(240, 40, 90, 200), FillRule.NonZero, clip: clip);
+        ImageDrawing.Fill(unclipped, shape, new Rgba(240, 40, 90, 200));
+
+        using var pipeline = ImagePipeline.Load(File.ReadAllBytes(Photograph));
+        var encoded = pipeline.Crop(40, 30, 400, 300)
+            .Fill(shape, new Rgba(240, 40, 90, 200), clip: clip)
+            .Encode(ImageFormat.Png);
+
+        using var actual = PngDecoder.Decode(encoded);
+        actual.Pixels.ToArray().Should().Equal(expected.Pixels.ToArray());
+        actual.Pixels.ToArray().Should().NotEqual(unclipped.Pixels.ToArray(), "the clip kept the fill off part of the image");
+    }
 }
