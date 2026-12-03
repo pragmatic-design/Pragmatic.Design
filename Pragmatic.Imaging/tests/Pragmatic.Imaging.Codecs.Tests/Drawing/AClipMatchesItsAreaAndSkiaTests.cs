@@ -45,6 +45,28 @@ public class AClipMatchesItsAreaAndSkiaTests
         AssertExact(alpha, (x, y) => ExactArea.InPixel(Inner, x, y));
     }
 
+    [Fact]
+    public void A_clip_reset_to_another_path_covers_each_pixel_by_the_new_area_only()
+    {
+        // The first clip reaches rows and columns the inner polygon does not, which a reset draws nothing into: what the
+        // first clip left there must not show through.
+        using var clip = ClipMask.FromPath(Size, Size, Polygon(Outer));
+
+        clip.Reset(Polygon(Inner));
+
+        AssertExact(FillEverything(clip), (x, y) => ExactArea.InPixel(Inner, x, y));
+    }
+
+    [Fact]
+    public void A_clip_reset_and_narrowed_covers_each_pixel_as_a_new_one()
+    {
+        using var clip = ClipMask.FromPath(Size, Size, new VectorPath().AddRectangle(0, 0, Size, Size));
+
+        clip.Reset(Polygon(Outer)).Intersect(Polygon(Inner));
+
+        AssertExact(FillEverything(clip), (x, y) => ExactArea.InPixel(Inner, x, y));
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -81,6 +103,9 @@ public class AClipMatchesItsAreaAndSkiaTests
         Assert.Throws<ArgumentException>(() => ImageDrawing.Fill(image, new VectorPath().AddRectangle(0, 0, 4, 4), Rgba.Black, clip: clip));
         Assert.Throws<ArgumentOutOfRangeException>(() => ClipMask.FromPath(8, 8, new VectorPath(), (FillRule)2));
         Assert.Throws<ArgumentOutOfRangeException>(() => ClipMask.FromPath(0, 8, new VectorPath()));
+        Assert.Throws<ArgumentOutOfRangeException>(() => clip.Reset(new VectorPath(), (FillRule)2));
+        clip.Dispose();
+        Assert.Throws<ObjectDisposedException>(() => clip.Reset(new VectorPath()));
     }
 
     private static float[] FillEverything(ClipMask clip)

@@ -7,14 +7,21 @@ namespace Pragmatic.Imaging.Codecs.Drawing;
 /// <summary>
 ///     A font to draw text with: TrueType or OpenType, with TrueType or CFF outlines. <see cref="Default" /> and
 ///     <see cref="DefaultBold" /> are Noto Sans, which this package carries, so text never depends on the fonts a machine
-///     has. A font can be shared between threads; it keeps the outline of each glyph it has drawn.
+///     has. A font can be shared between threads; it keeps the outline of each glyph it has drawn, and up to four megabytes
+///     of their coverage at the sizes and positions it has drawn them.
 /// </summary>
 public sealed class Font
 {
     private static readonly Lazy<Font> Regular = new(() => Packaged("NotoSans-Regular.ttf"));
     private static readonly Lazy<Font> Bold = new(() => Packaged("NotoSans-Bold.ttf"));
 
+    // The coverage a font keeps of the glyphs it has drawn, at most this many bytes of it: past it the masks are dropped
+    // and drawn again as text asks for them.
+    internal const long MaskBudget = 4 << 20;
+
     private readonly ConcurrentDictionary<ushort, VectorPath> _outlines = new();
+    private readonly ConcurrentDictionary<GlyphKey, GlyphMask> _masks = new();
+    private long _maskBytes;
 
     // The parser reads some tables on first use without a lock; a glyph not yet cached is read under this one.
     private readonly Lock _reading = new();
@@ -41,6 +48,9 @@ public sealed class Font
     public bool IsItalic => Parsed.IsItalic;
 
     internal TrueTypeFont Parsed { get; }
+
+    /// <summary>The bytes of coverage the font keeps, counted as masks are added and reset when they are dropped.</summary>
+    internal long KeptMaskBytes => Interlocked.Read(ref _maskBytes);
 
     /// <summary>A font from the bytes of a <c>.ttf</c> or <c>.otf</c> file.</summary>
     /// <exception cref="ArgumentException">Thrown when the bytes are not a font this reader can draw: not a font, a collection, or one without outlines.</exception>
@@ -87,6 +97,28 @@ public sealed class Font
             _outlines[glyph] = outline;
             return outline;
         }
+    }
+
+    /// <summary>
+    ///     The coverage of a glyph at <paramref name="size" /> pixels to the em, its origin <paramref name="quarter" />
+    ///     quarter-pixels into a pixel (x × 4 + y), worked out once and kept within the font's budget.
+    /// </summary>
+    internal GlyphMask Mask(ushort glyph, float size, int quarter)
+    {
+        var key = new GlyphKey(glyph, size, (byte)quarter);
+        if (_masks.TryGetValue(key, out var mask))
+            return mask;
+
+        mask = GlyphRasterizer.Rasterize(Outline(glyph), size / Parsed.UnitsPerEm, (quarter >> 2) / 4f, (quarter & 3) / 4f);
+        if (Interlocked.Add(ref _maskBytes, (long)mask.Width * mask.Height) > MaskBudget)
+        {
+            // Threads that cross the budget together may each clear: the masks are rebuilt either way, and the count only
+            // ever overstates what is kept.
+            _masks.Clear();
+            Interlocked.Exchange(ref _maskBytes, (long)mask.Width * mask.Height);
+        }
+
+        return _masks.GetOrAdd(key, mask);
     }
 
     private static Font Packaged(string name)

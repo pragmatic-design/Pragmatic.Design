@@ -15,11 +15,11 @@ internal static class Stroker
     // Two directions this close to parallel are taken as one, and a turn this close to half a circle as a reversal.
     private const float Parallel = 1e-6f;
 
-    public static void Stroke<TSink>(PolylineSet set, StrokeStyle style, float tolerance, TSink sink) where TSink : ILineSink
+    public static void Stroke<TSink>(PolylineSet set, StrokeStyle style, float tolerance, TSink sink, StrokeScratch scratch) where TSink : ILineSink
     {
         var half = style.Width / 2;
-        var left = new List<Vector2>();
-        var right = new List<Vector2>();
+        var left = scratch.Left;
+        var right = scratch.Right;
         foreach (var contour in set.Contours)
         {
             var points = set.Points(contour);
@@ -161,7 +161,10 @@ internal static class Stroker
     {
         if (cap == LineCap.Square)
         {
-            outline.AddRange([point + new Vector2(-half, -half), point + new Vector2(half, -half), point + new Vector2(half, half), point + new Vector2(-half, half)]);
+            outline.Add(point + new Vector2(-half, -half));
+            outline.Add(point + new Vector2(half, -half));
+            outline.Add(point + new Vector2(half, half));
+            outline.Add(point + new Vector2(-half, half));
         }
         else if (cap == LineCap.Round)
         {

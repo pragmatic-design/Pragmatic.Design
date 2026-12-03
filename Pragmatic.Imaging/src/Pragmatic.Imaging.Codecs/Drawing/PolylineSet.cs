@@ -15,7 +15,7 @@ internal sealed class PolylineSet : ILineSink
     private int _start = -1;
     private bool _drawn;
 
-    public IReadOnlyList<PolylineContour> Contours => _contours;
+    public ReadOnlySpan<PolylineContour> Contours => CollectionsMarshal.AsSpan(_contours);
 
     public ReadOnlySpan<Vector2> Points(PolylineContour contour) => CollectionsMarshal.AsSpan(_points).Slice(contour.Start, contour.Count);
 
@@ -52,6 +52,17 @@ internal sealed class PolylineSet : ILineSink
             _contours.Add(new PolylineContour(_start, count, closed && count > 1));
         else
             _points.RemoveRange(_start, count);
+        _start = -1;
+        _drawn = false;
+    }
+
+    /// <summary>Empty again, keeping the room it had; a set that grew past <paramref name="mostKept" /> points lets it go.</summary>
+    public void Clear(int mostKept = int.MaxValue)
+    {
+        _points.Clear();
+        _contours.Clear();
+        if (_points.Capacity > mostKept)
+            _points.Capacity = 0;
         _start = -1;
         _drawn = false;
     }
