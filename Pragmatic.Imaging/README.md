@@ -28,7 +28,10 @@ Image processing for .NET: a managed engine for PNG, JPEG, WebP, BMP, GIF, TIFF 
   a repeated image, with an opacity and a blend mode, through an anti-aliased `ClipMask` that nests. Each pixel takes
   the exact area the shape covers in it, not a sample of it; curves are drawn within a tenth of a pixel. Checked against
   the exact area of each pixel and against Skia's fills, strokes, shaders and clips. Where a stroke overlaps itself, the
-  pixels along the overlap's edges count it twice (#1098). Text comes next (#987)
+  pixels along the overlap's edges count it twice (#1098)
+- Text: lines in any TrueType or OpenType font (TrueType or CFF outlines), or in Noto Sans, which the package carries,
+  aligned left, centre or right, kerned, with line spacing; drawn with any paint, and as a watermark anchored or tiled.
+  No shaping yet: no ligatures, right-to-left or complex scripts (#1005)
 - QR code generation
 - EXIF orientation applied on load: a portrait phone photo comes out upright
 - Metadata stripping without re-encoding for JPEG and PNG, to a declared set (orientation, copyright, colour profile)
@@ -102,8 +105,12 @@ var png = pipeline
     .Fill(badge, new Rgba(200, 30, 60, 220))
     .Fill(new VectorPath().AddEllipse(60, 50, 18, 18), Rgba.White, FillRule.EvenOdd)
     .Stroke(badge, Rgba.Black, new StrokeStyle(2) { Join = LineJoin.Round, Dashes = [6, 3] })
+    .DrawText("Hello", 100, 58, new TextStyle(Font.DefaultBold, 24) { Alignment = TextAlignment.Center }, Rgba.White)
+    .WatermarkText("© Example", new TextStyle(Font.Default, 12), Rgba.White, WatermarkPosition.BottomRight, margin: 8, opacity: 0.6f)
     .Encode(ImageFormat.Png);
 ```
+
+`Font.FromFile` or `Font.FromBytes` reads any `.ttf` or `.otf`; `ImageDrawing.MeasureText` gives the box a text takes.
 
 Coordinates are pixels with y down, (0, 0) the top-left corner of the top-left pixel.
 
@@ -403,7 +410,8 @@ code only, with AVX2 paths where they pay.
 It also holds the rasterizer (`VectorPath`, `ImageDrawing`), which the PDF engine will draw its pages with, the pixel operations (`PixelGeometry`, `PixelAdjustments`, `GaussianBlur`) and the
 EXIF tools (`ExifOrientation`, `ExifReader`, `ExifEditor`, `MetadataWriter`, `MetadataStripper`), which the PDF engine needs for the images it embeds
 as much as imaging does. The font parsers the PDF spike wrote (TrueType and OpenType with CFF outlines, GPOS kerning, subsetting,
-the machine's font folders) live here too, internal for now, with TrueType glyph outlines for drawing text (#987).
+the machine's font folders) live here too, internal for now, with the glyph outlines (TrueType and CFF) text is drawn from, and
+Noto Sans Regular and Bold embedded as the default font (SIL Open Font License, in `THIRD-PARTY-NOTICES.md`).
 
 It is the **low-level layer** under `Pragmatic.Imaging` and `Pragmatic.Documents.Pdf`: its types are
 public because two packages use it, and an application normally reaches it through those.

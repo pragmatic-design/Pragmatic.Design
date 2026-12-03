@@ -11,9 +11,16 @@
     <None Include="build\Pragmatic.Imaging.Codecs.targets" Pack="true" PackagePath="buildTransitive\Pragmatic.Imaging.Codecs.targets" />
   </ItemGroup>
 
-  <!-- The WebP codec follows libwebp, whose BSD licence asks a binary redistribution to carry its notice. -->
+  <!-- The WebP codec follows libwebp, whose BSD licence asks a binary redistribution to carry its notice; the packaged Noto
+       Sans fonts carry the SIL Open Font License there too. -->
   <ItemGroup>
     <None Include="THIRD-PARTY-NOTICES.md" Pack="true" PackagePath="THIRD-PARTY-NOTICES.md" />
+  </ItemGroup>
+
+  <!-- The default font for text, so drawing text never depends on the fonts a machine has (#987). -->
+  <ItemGroup>
+    <EmbeddedResource Include="Fonts\Packaged\NotoSans-Regular.ttf" LogicalName="Pragmatic.Imaging.Codecs.Fonts.NotoSans-Regular.ttf" />
+    <EmbeddedResource Include="Fonts\Packaged\NotoSans-Bold.ttf" LogicalName="Pragmatic.Imaging.Codecs.Fonts.NotoSans-Bold.ttf" />
   </ItemGroup>
 
   <ItemGroup>

@@ -168,6 +168,21 @@ public sealed class VectorPath
         _current = end;
     }
 
+    /// <summary>Every contour of <paramref name="source" />, each point mapped through <paramref name="transform" />, as new contours of this path.</summary>
+    internal void Append(VectorPath source, Matrix3x2 transform)
+    {
+        if (source.IsEmpty)
+            return;
+        Close();
+        var points = source.Points;
+        foreach (var point in points)
+            _points.Add(Vector2.Transform(point, transform));
+        _verbs.AddRange(source.Verbs);
+        _start = Vector2.Transform(source._start, transform);
+        _current = Vector2.Transform(source._current, transform);
+        _open = source._open;
+    }
+
     private void Open()
     {
         if (!_open)

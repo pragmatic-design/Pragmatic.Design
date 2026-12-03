@@ -41,4 +41,35 @@ public sealed partial class ImagePipeline
         ImageDrawing.Stroke(_image, path, paint, style, mode, opacity, clip);
         return this;
     }
+
+    /// <summary>
+    /// Draw <paramref name="text"/> with its first baseline at (<paramref name="x"/>, <paramref name="y"/>), set as
+    /// <paramref name="style"/> says (<see cref="Font.Default"/> is Noto Sans) and painted as <see cref="Fill"/> paints.
+    /// </summary>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when a value of <paramref name="style"/>, the mode, the opacity or a value of the paint is out of its range.</exception>
+    public ImagePipeline DrawText(string text, float x, float y, TextStyle style, Paint paint, BlendMode mode = BlendMode.Normal, float opacity = 1f,
+        ClipMask? clip = null)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        ArgumentNullException.ThrowIfNull(style);
+        ArgumentNullException.ThrowIfNull(paint);
+        ThrowIfDisposed();
+        ImageDrawing.DrawText(_image, text, x, y, style, paint, mode, opacity, clip);
+        return this;
+    }
+
+    /// <summary>
+    /// Draw <paramref name="text"/> as a watermark, as <see cref="Watermark"/> places an image one: anchored
+    /// <paramref name="margin"/> pixels in from the edges of <paramref name="position"/>, or tiled, at <paramref name="opacity"/>.
+    /// </summary>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when a value of <paramref name="style"/>, the opacity, the position or a value of the paint is out of its range.</exception>
+    public ImagePipeline WatermarkText(string text, TextStyle style, Paint paint, WatermarkPosition position, uint margin = 0, float opacity = 1f)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        ArgumentNullException.ThrowIfNull(style);
+        ArgumentNullException.ThrowIfNull(paint);
+        ThrowIfDisposed();
+        ImageDrawing.WatermarkText(_image, text, style, paint, position, Dimension(margin), opacity);
+        return this;
+    }
 }
