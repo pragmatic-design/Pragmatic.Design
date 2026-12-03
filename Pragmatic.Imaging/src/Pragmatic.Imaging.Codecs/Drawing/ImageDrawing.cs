@@ -7,7 +7,7 @@ namespace Pragmatic.Imaging.Codecs.Drawing;
 ///     Vector shapes drawn onto an image, in place and anti-aliased: each pixel takes the part of its area the shape covers,
 ///     worked out exactly, not sampled.
 /// </summary>
-public static class ImageDrawing
+public static partial class ImageDrawing
 {
     /// <summary>
     ///     How far, in pixels, the straight lines a curve is drawn with may stray from the curve. A tenth of a pixel changes
