@@ -1,4 +1,6 @@
 using System.Buffers;
+using System.Numerics;
+using System.Runtime.Intrinsics;
 
 namespace Pragmatic.Imaging.Codecs.Drawing;
 
@@ -17,14 +19,15 @@ internal static class CoverageRasterizer
         if (count == 0)
             return;
 
-        var lines = edges.Lines;
-        lines.Sort(static (a, b) => a.Y0.CompareTo(b.Y0));
         var width = edges.Width;
+        var sorted = ArrayPool<EdgeLine>.Shared.Rent(count);
         var accumulation = ArrayPool<float>.Shared.Rent(width + 2);
         var coverage = ArrayPool<float>.Shared.Rent(width);
         var active = ArrayPool<int>.Shared.Rent(count);
         try
         {
+            var lines = sorted.AsSpan(0, count);
+            ByRow(edges.Lines, edges.Height, lines);
             accumulation.AsSpan(0, width + 2).Clear();
             var bottom = Math.Min((int)MathF.Ceiling(edges.Bottom), edges.Height);
             var next = 0;
@@ -57,24 +60,138 @@ internal static class CoverageRasterizer
                     continue;
 
                 var last = Math.Min(right, width - 1);
-                var sum = 0f;
-                for (var x = left; x <= last; x++)
-                {
-                    sum += accumulation[x];
-                    coverage[x - left] = Wound(sum, rule);
-                }
+                if (last >= left)
+                    Accumulate(accumulation.AsSpan(left, last - left + 1), coverage.AsSpan(0, last - left + 1), rule);
 
                 accumulation.AsSpan(left, right - left + 1).Clear();
                 if (last >= left)
-                    sink.Row(y, left, coverage.AsSpan(0, last - left + 1));
+                    Emit(ref sink, y, left, coverage.AsSpan(0, last - left + 1));
             }
         }
         finally
         {
+            ArrayPool<EdgeLine>.Shared.Return(sorted);
             ArrayPool<float>.Shared.Return(accumulation);
             ArrayPool<float>.Shared.Return(coverage);
             ArrayPool<int>.Shared.Return(active);
         }
+    }
+
+    // A row's coverage to the sink without the stretches of none in it: between the two sides of a ring, or two shapes of
+    // one path, a row is mostly empty, and a pixel no path covers is one the sink would leave as it is. A stretch shorter
+    // than Gap is sent along, since a call costs more than the sink's look at a few empty pixels. The coverage is never
+    // below zero, so a vector equal to zero holds none.
+    private const int Gap = 32;
+
+    private static void Emit<TSink>(ref TSink sink, int y, int left, ReadOnlySpan<float> coverage) where TSink : struct, ICoverageSink
+    {
+        var start = 0;
+        if (Vector.IsHardwareAccelerated)
+        {
+            var lanes = Vector<float>.Count;
+            var x = 0;
+            while (x + lanes <= coverage.Length)
+            {
+                if (new Vector<float>(coverage[x..]) != Vector<float>.Zero)
+                {
+                    x += lanes;
+                    continue;
+                }
+
+                var end = x + lanes;
+                while (end + lanes <= coverage.Length && new Vector<float>(coverage[end..]) == Vector<float>.Zero)
+                    end += lanes;
+                if (end - x >= Gap)
+                {
+                    if (x > start)
+                        sink.Row(y, left + start, coverage[start..x]);
+                    start = end;
+                }
+
+                x = end;
+            }
+        }
+
+        if (coverage.Length > start)
+            sink.Row(y, left + start, coverage[start..]);
+    }
+
+    // The lines in order of the row their top falls in, which is all the row loop needs: a line joins the active list on
+    // that row, whatever its place among the lines that join with it. A counting sort, linear in the lines and the rows,
+    // where a comparison sort of a glyph run's thousands of lines cost more than drawing them.
+    private static void ByRow(ReadOnlySpan<EdgeLine> lines, int height, Span<EdgeLine> sorted)
+    {
+        var starts = ArrayPool<int>.Shared.Rent(height + 1);
+        try
+        {
+            var counts = starts.AsSpan(0, height + 1);
+            counts.Clear();
+            foreach (ref readonly var line in lines)
+                counts[(int)line.Y0 + 1]++;
+            for (var row = 1; row <= height; row++)
+                counts[row] += counts[row - 1];
+            foreach (ref readonly var line in lines)
+                sorted[counts[(int)line.Y0]++] = line;
+        }
+        finally
+        {
+            ArrayPool<int>.Shared.Return(starts);
+        }
+    }
+
+    // The running sum of a row's cells and the coverage each sum winds to, four cells at a time: the sum within a vector by
+    // two shifted adds, carried into the next by its last lane. The additions are grouped differently from one cell after
+    // another, which moves a sum by a rounding of the float, far below what an 8-bit pixel shows.
+    private static void Accumulate(ReadOnlySpan<float> cells, Span<float> coverage, FillRule rule)
+    {
+        var x = 0;
+        var sum = 0f;
+        if (Vector128.IsHardwareAccelerated && cells.Length >= Vector128<float>.Count)
+        {
+            var carry = Vector128<float>.Zero;
+            // The coverage of a sum that stays at the carry: what four cells of nothing, the inside or the outside of a
+            // shape between its edges, wind to.
+            var held = Vector128<float>.Zero;
+            for (; x + Vector128<float>.Count <= cells.Length; x += Vector128<float>.Count)
+            {
+                var v = Vector128.Create(cells.Slice(x, Vector128<float>.Count));
+                if (v == Vector128<float>.Zero)
+                {
+                    held.CopyTo(coverage.Slice(x, Vector128<float>.Count));
+                    continue;
+                }
+
+                // An index of 4 is out of the vector and reads 0: these are the cells shifted one and two lanes up.
+                v += Vector128.Shuffle(v, Vector128.Create(4, 0, 1, 2));
+                v += Vector128.Shuffle(v, Vector128.Create(4, 4, 0, 1));
+                v += carry;
+                carry = Vector128.Shuffle(v, Vector128.Create(3, 3, 3, 3));
+                Wind(v, rule).CopyTo(coverage.Slice(x, Vector128<float>.Count));
+                held = Wind(carry, rule);
+            }
+
+            sum = carry.ToScalar();
+        }
+
+        for (; x < cells.Length; x++)
+        {
+            sum += cells[x];
+            coverage[x] = Wound(sum, rule);
+        }
+    }
+
+    // Wound, four sums at once.
+    private static Vector128<float> Wind(Vector128<float> sums, FillRule rule)
+    {
+        var winding = Vector128.Abs(sums);
+        var one = Vector128<float>.One;
+        if (rule == FillRule.NonZero)
+            return Vector128.Min(winding, one);
+
+        // winding % 2, exactly: the floor of a half is exact, and so is the difference of two floats this close.
+        var two = Vector128.Create(2f);
+        var folded = winding - two * Vector128.Floor(winding * Vector128.Create(0.5f));
+        return Vector128.ConditionalSelect(Vector128.GreaterThan(folded, one), two - folded, folded);
     }
 
     private static float Wound(float sum, FillRule rule)

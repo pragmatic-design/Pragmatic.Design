@@ -20,6 +20,9 @@ public abstract record Paint
     /// </summary>
     internal abstract void Shade(int y, int left, Span<float> rgba);
 
+    /// <summary>The paint as a draw shades it, with what it needs worked out once for the draw; most paints are their own.</summary>
+    internal virtual Paint Prepared() => this;
+
     /// <summary>
     ///     Throws <see cref="ArgumentOutOfRangeException" /> for a value out of its range. Called at the draw, not at
     ///     construction, so a paint changed with <c>with</c> is checked too.

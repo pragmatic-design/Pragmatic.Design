@@ -1,3 +1,5 @@
+using System.Numerics;
+
 namespace Pragmatic.Imaging.Codecs.Drawing;
 
 /// <summary>
@@ -30,8 +32,9 @@ public sealed class ClipMask : IDisposable
         var mask = new PixelBuffer(width, height, PixelFormat.Gray8);
         try
         {
-            Rasterize(mask, path, rule);
-            return new ClipMask(mask);
+            mask.Pixels.Clear();
+            var bounds = Rasterize(mask, path, rule, new PixelRectangle(0, 0, width, height));
+            return new ClipMask(mask) { Bounds = bounds };
         }
         catch
         {
@@ -47,27 +50,63 @@ public sealed class ClipMask : IDisposable
         ArgumentNullException.ThrowIfNull(path);
         if ((uint)rule > (uint)FillRule.EvenOdd)
             throw new ArgumentOutOfRangeException(nameof(rule), rule, "Not a fill rule.");
+        if (Bounds.IsEmpty)
+            return this;
+        // Outside the bounds the mask is 0 and stays 0 whatever the path covers: the path is drawn within them only, and
+        // the product taken there.
         using var other = new PixelBuffer(Width, Height, PixelFormat.Gray8);
-        Rasterize(other, path, rule);
-        var pixels = _mask.Pixels;
-        var narrowing = other.Pixels;
-        for (var i = 0; i < pixels.Length; i++)
-            pixels[i] = (byte)((pixels[i] * narrowing[i] + 127) / 255);
+        other.Pixels.Clear();
+        var drawn = Rasterize(other, path, rule, Bounds);
+        for (var y = Bounds.Top; y < Bounds.Bottom; y++)
+            Narrow(_mask.Row(y)[Bounds.Left..Bounds.Right], other.Row(y)[Bounds.Left..Bounds.Right]);
+        Bounds = Bounds.Intersect(drawn);
         return this;
+    }
+
+    /// <summary>
+    ///     The rectangle outside which every pixel of the mask is 0: a path drawn through the clip is worked out within it
+    ///     only. Empty when the mask lets nothing through.
+    /// </summary>
+    internal PixelRectangle Bounds { get; private set; }
+
+    // Each mask byte times the other's, over 255, rounded: (a × b + 127) / 255. A vector of bytes at a time, where the
+    // division is (t + 1 + (t >> 8)) >> 8, equal to t / 255 for every t below 65,535, and t is at most 65,152.
+    private static void Narrow(Span<byte> pixels, ReadOnlySpan<byte> narrowing)
+    {
+        var i = 0;
+        if (Vector.IsHardwareAccelerated)
+        {
+            var bias = new Vector<ushort>(127);
+            var one = new Vector<ushort>(1);
+            for (; i + Vector<byte>.Count <= pixels.Length; i += Vector<byte>.Count)
+            {
+                Vector.Widen(new Vector<byte>(pixels[i..]), out var aLow, out var aHigh);
+                Vector.Widen(new Vector<byte>(narrowing[i..]), out var bLow, out var bHigh);
+                var low = aLow * bLow + bias;
+                var high = aHigh * bHigh + bias;
+                low = (low + one + (low >> 8)) >> 8;
+                high = (high + one + (high >> 8)) >> 8;
+                Vector.Narrow(low, high).CopyTo(pixels[i..]);
+            }
+        }
+
+        for (; i < pixels.Length; i++)
+            pixels[i] = (byte)((pixels[i] * narrowing[i] + 127) / 255);
     }
 
     public void Dispose() => _mask.Dispose();
 
     internal ReadOnlySpan<byte> Row(int y) => _mask.Row(y);
 
-    private static void Rasterize(PixelBuffer mask, VectorPath path, FillRule rule)
+    // The path's coverage written into a mask already cleared, within the window; returns the rectangle written to.
+    private static PixelRectangle Rasterize(PixelBuffer mask, VectorPath path, FillRule rule, PixelRectangle window)
     {
-        mask.Pixels.Clear();
         if (path.IsEmpty)
-            return;
-        using var edges = new EdgeList(mask.Width, mask.Height);
+            return default;
+        using var edges = new EdgeList(mask.Width, mask.Height, window);
         PathFlattener.Flatten(path, ImageDrawing.CurveTolerance, edges);
         var sink = new MaskSink(mask);
         CoverageRasterizer.Fill(edges, rule, ref sink);
+        return sink.Written;
     }
 }

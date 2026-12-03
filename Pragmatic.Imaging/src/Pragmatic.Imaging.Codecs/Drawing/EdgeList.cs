@@ -9,14 +9,31 @@ namespace Pragmatic.Imaging.Codecs.Drawing;
 ///     vertical there: to the pixels inside, a line further out to the left covers them as fully as one along the edge
 ///     does, and one to the right not at all. Horizontal lines cover nothing and are dropped.
 /// </summary>
+/// <remarks>
+///     A window narrower than the image cuts the lines the same way, at its own sides: no pixel outside it is drawn, and the
+///     pixels inside take the coverage they would have had. A clip uses it to skip what it does not let through.
+/// </remarks>
 internal sealed class EdgeList : ILineSink, IDisposable
 {
+    private readonly float _left;
+    private readonly float _top;
+    private readonly float _right;
+    private readonly float _bottom;
     private EdgeLine[] _lines = ArrayPool<EdgeLine>.Shared.Rent(64);
 
     public EdgeList(int width, int height)
+        : this(width, height, new PixelRectangle(0, 0, width, height))
+    {
+    }
+
+    public EdgeList(int width, int height, PixelRectangle window)
     {
         Width = width;
         Height = height;
+        _left = Math.Max(window.Left, 0);
+        _top = Math.Max(window.Top, 0);
+        _right = Math.Min(window.Right, width);
+        _bottom = Math.Min(window.Bottom, height);
     }
 
     public int Width { get; }
@@ -41,18 +58,18 @@ internal sealed class EdgeList : ILineSink, IDisposable
             winding = -1f;
         }
 
-        if (to.Y <= 0 || from.Y >= Height)
+        if (to.Y <= _top || from.Y >= _bottom)
             return;
-        if (from.Y < 0)
-            from = AtY(from, to, 0);
-        if (to.Y > Height)
-            to = AtY(from, to, Height);
+        if (from.Y < _top)
+            from = AtY(from, to, _top);
+        if (to.Y > _bottom)
+            to = AtY(from, to, _bottom);
 
-        // The points where the line crosses x = 0 and x = Width, in order down the line.
+        // The points where the line crosses the window's left and right sides, in order down the line.
         var first = to;
         var second = to;
         var crossings = 0;
-        foreach (var edge in (ReadOnlySpan<float>)[0f, Width])
+        foreach (var edge in (ReadOnlySpan<float>)[_left, _right])
         {
             if ((from.X - edge) * (to.X - edge) >= 0)
                 continue;
@@ -92,8 +109,8 @@ internal sealed class EdgeList : ILineSink, IDisposable
     {
         if (!(bottom.Y > top.Y))
             return;
-        var x0 = Math.Clamp(top.X, 0f, Width);
-        var x1 = Math.Clamp(bottom.X, 0f, Width);
+        var x0 = Math.Clamp(top.X, _left, _right);
+        var x1 = Math.Clamp(bottom.X, _left, _right);
         if (Count == _lines.Length)
         {
             var larger = ArrayPool<EdgeLine>.Shared.Rent(_lines.Length * 2);

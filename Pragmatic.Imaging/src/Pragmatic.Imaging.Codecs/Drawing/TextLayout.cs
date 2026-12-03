@@ -1,5 +1,3 @@
-using System.Numerics;
-
 namespace Pragmatic.Imaging.Codecs.Drawing;
 
 /// <summary>
@@ -10,8 +8,8 @@ namespace Pragmatic.Imaging.Codecs.Drawing;
 /// </summary>
 internal static class TextLayout
 {
-    /// <summary>The bounds of <paramref name="text" />, and, when <paramref name="into" /> is given, its glyphs added to it with the first baseline at (<paramref name="x" />, <paramref name="y" />).</summary>
-    public static TextBounds Set(string text, TextStyle style, float x, float y, VectorPath? into)
+    /// <summary>The bounds of <paramref name="text" />, and, when <paramref name="into" /> is given, its glyphs handed to it with the first baseline at (<paramref name="x" />, <paramref name="y" />).</summary>
+    public static TextBounds Set(string text, TextStyle style, float x, float y, IGlyphRun? into)
     {
         var font = style.Font.Parsed;
         var scale = style.Size / font.UnitsPerEm;
@@ -45,8 +43,8 @@ internal static class TextLayout
         return new TextBounds(widest, ascent + (lines - 1) * lineHeight + descent, ascent);
     }
 
-    // The advance of a line; with measureOnly false, its glyphs added from start.
-    private static float Advance(List<ushort> glyphs, TextStyle style, float scale, float start, float baseline, VectorPath? into, bool measureOnly)
+    // The advance of a line; with measureOnly false, its glyphs handed to the run from start.
+    private static float Advance(List<ushort> glyphs, TextStyle style, float scale, float start, float baseline, IGlyphRun? into, bool measureOnly)
     {
         var font = style.Font.Parsed;
         var pen = 0f;
@@ -56,7 +54,7 @@ internal static class TextLayout
             if (style.Kerning && i > 0)
                 pen += font.Kerning(glyphs[i - 1], glyph) * scale;
             if (!measureOnly)
-                into!.Append(style.Font.Outline(glyph), new Matrix3x2(scale, 0, 0, -scale, start + pen, baseline));
+                into!.Glyph(glyph, start + pen, baseline);
             pen += font.AdvanceWidth(glyph) * scale;
         }
 

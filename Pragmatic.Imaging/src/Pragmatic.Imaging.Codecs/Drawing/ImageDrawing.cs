@@ -61,7 +61,7 @@ public static partial class ImageDrawing
         if (!Paintable(image, paint, mode, opacity, clip) || path.IsEmpty)
             return;
 
-        using var edges = new EdgeList(image.Width, image.Height);
+        using var edges = Edges(image, clip);
         PathFlattener.Flatten(path, tolerance, edges);
         PaintEdges(image, edges, paint, rule, mode, opacity, clip);
     }
@@ -78,15 +78,19 @@ public static partial class ImageDrawing
 
         // A dash is measured along the lines that stand for a curve, which are shorter than it: along a long curve the error
         // adds up and moves the dashes. Ten times finer lines keep it to the tolerance at the far end of the ellipse in the
-        // tests.
+        // tests. Each dash then keeps only the points that hold it within the rest of the tolerance of those lines.
         var lines = new PolylineSet();
         PathFlattener.Polylines(path, pattern.Length > 0 ? tolerance / 10 : tolerance, lines);
         if (pattern.Length > 0)
-            lines = Dasher.Dash(lines, pattern, style.DashOffset);
-        using var edges = new EdgeList(image.Width, image.Height);
+            lines = Dasher.Dash(lines, pattern, style.DashOffset, tolerance - tolerance / 10);
+        using var edges = Edges(image, clip);
         Stroker.Stroke(lines, style, tolerance, edges);
         PaintEdges(image, edges, paint, FillRule.NonZero, mode, opacity, clip);
     }
+
+    // The lines of a path cut to the image, or to the part of it the clip lets through: what lies outside would show by 0.
+    private static EdgeList Edges(PixelBuffer image, ClipMask? clip) =>
+        clip is null ? new EdgeList(image.Width, image.Height) : new EdgeList(image.Width, image.Height, clip.Bounds);
 
     // The paint, mode, opacity and clip checked; false when nothing would show.
     private static bool Paintable(PixelBuffer image, Paint paint, BlendMode mode, float opacity, ClipMask? clip)
@@ -99,7 +103,7 @@ public static partial class ImageDrawing
         if (!(opacity >= 0f && opacity <= 1f))
             throw new ArgumentOutOfRangeException(nameof(opacity), opacity, "Opacity runs from 0 to 1.");
         paint.Validate();
-        return opacity > 0f && paint is not SolidPaint { Colour.A: 0 };
+        return opacity > 0f && paint is not SolidPaint { Colour.A: 0 } && clip is not { Bounds.IsEmpty: true };
     }
 
     // The style checked, and its dashes as an even number of lengths.

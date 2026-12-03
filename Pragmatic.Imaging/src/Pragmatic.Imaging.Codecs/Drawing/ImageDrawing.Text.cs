@@ -1,10 +1,16 @@
+using System.Buffers;
 using Pragmatic.Imaging.Codecs.Transforms;
 
 namespace Pragmatic.Imaging.Codecs.Drawing;
 
-// Text: its glyphs' outlines filled as one path, so they are covered by exact area as any shape is.
+// Text: each glyph's outline covered by exact area as any shape is, once per size and quarter-pixel position, and kept by
+// its font; past LargestMaskedText the glyphs are filled as one path, since a mask that large costs more to keep than to
+// draw again.
 public static partial class ImageDrawing
 {
+    // Pixels to the em past which text is filled as a path: a glyph's mask grows with the square of the size.
+    private const float LargestMaskedText = 256f;
+
     /// <summary>
     ///     Draw <paramref name="text" /> with its first baseline at (<paramref name="x" />, <paramref name="y" />), each line
     ///     aligned against <paramref name="x" /> as <paramref name="style" /> says, painted as <see cref="Fill" /> paints.
@@ -18,9 +24,34 @@ public static partial class ImageDrawing
         Check(style);
         if (!float.IsFinite(x) || !float.IsFinite(y))
             throw new ArgumentOutOfRangeException(nameof(x), "Text is drawn at a point with finite coordinates.");
-        var path = new VectorPath();
-        TextLayout.Set(text, style, x, y, path);
-        FillWithin(image, path, paint, FillRule.NonZero, CurveTolerance, mode, opacity, clip);
+        if (!Paintable(image, paint, mode, opacity, clip))
+            return;
+
+        if (style.Size > LargestMaskedText)
+        {
+            var path = new VectorPath();
+            TextLayout.Set(text, style, x, y, new PathGlyphs(style.Font, style.Size / style.Font.Parsed.UnitsPerEm, path));
+            FillWithin(image, path, paint, FillRule.NonZero, CurveTolerance, mode, opacity, clip);
+            return;
+        }
+
+        var window = new PixelRectangle(0, 0, image.Width, image.Height);
+        if (clip is not null)
+            window = window.Intersect(clip.Bounds);
+        var below = ArrayPool<float>.Shared.Rent(image.Width * 4);
+        var above = ArrayPool<float>.Shared.Rent(image.Width * 4);
+        var coverage = ArrayPool<float>.Shared.Rent(image.Width);
+        try
+        {
+            var sink = new PaintSink(image, paint, mode, opacity, clip, below, above);
+            TextLayout.Set(text, style, x, y, new GlyphPainter(style.Font, style.Size, sink, window, coverage));
+        }
+        finally
+        {
+            ArrayPool<float>.Shared.Return(below);
+            ArrayPool<float>.Shared.Return(above);
+            ArrayPool<float>.Shared.Return(coverage);
+        }
     }
 
     /// <summary>The space <paramref name="text" /> takes when drawn as <paramref name="style" /> says.</summary>

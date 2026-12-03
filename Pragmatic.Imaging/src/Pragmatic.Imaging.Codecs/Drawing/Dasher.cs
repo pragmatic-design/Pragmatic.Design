@@ -17,7 +17,12 @@ internal static class Dasher
     /// <param name="source">The polylines to cut.</param>
     /// <param name="pattern">An even number of lengths, drawn and skipped in turn, at least one of them more than zero.</param>
     /// <param name="offset">How far into the pattern each contour starts.</param>
-    public static PolylineSet Dash(PolylineSet source, ReadOnlySpan<float> pattern, float offset)
+    /// <param name="simplify">
+    ///     How far from the source a dash may stray: the source is flattened finely, so that the dashes fall where they should
+    ///     along a curve, and each dash keeps only the points it needs to stay this close, so the stroker and the rasterizer
+    ///     are not handed the fine lines.
+    /// </param>
+    public static PolylineSet Dash(PolylineSet source, ReadOnlySpan<float> pattern, float offset, float simplify)
     {
         var period = 0f;
         foreach (var length in pattern)
@@ -28,6 +33,7 @@ internal static class Dasher
         var result = new PolylineSet();
         var piece = new List<Vector2>();
         var first = new List<Vector2>();
+        var kept = new List<Vector2>();
         foreach (var contour in source.Contours)
         {
             var points = source.Points(contour);
@@ -78,7 +84,7 @@ internal static class Dasher
                         }
                         else
                         {
-                            result.AddContour(System.Runtime.InteropServices.CollectionsMarshal.AsSpan(piece), false);
+                            AddDash(result, piece, simplify, kept);
                         }
 
                         piece.Clear();
@@ -101,15 +107,53 @@ internal static class Dasher
                     piece.AddRange(first.Skip(1));
                 else if (holdingFirst)
                     first.Clear();
-                result.AddContour(System.Runtime.InteropServices.CollectionsMarshal.AsSpan(piece), false);
+                AddDash(result, piece, simplify, kept);
             }
             else if (first.Count > 0)
             {
-                result.AddContour(System.Runtime.InteropServices.CollectionsMarshal.AsSpan(first), false);
+                AddDash(result, first, simplify, kept);
             }
         }
 
         return result;
+    }
+
+    // A dash with only the points it needs: from each kept point, the line runs to the furthest point that leaves every
+    // point skipped on the way within tolerance of it. The dash's ends are always kept.
+    private static void AddDash(PolylineSet result, List<Vector2> dash, float tolerance, List<Vector2> kept)
+    {
+        var points = System.Runtime.InteropServices.CollectionsMarshal.AsSpan(dash);
+        kept.Clear();
+        kept.Add(points[0]);
+        var anchor = 0;
+        for (var candidate = 2; candidate < points.Length; candidate++)
+        {
+            if (WithinChord(points, anchor, candidate, tolerance))
+                continue;
+            anchor = candidate - 1;
+            kept.Add(points[anchor]);
+        }
+
+        if (points.Length > 1)
+            kept.Add(points[^1]);
+        result.AddContour(System.Runtime.InteropServices.CollectionsMarshal.AsSpan(kept), false);
+    }
+
+    // Whether every point strictly between from and to lies within tolerance of the segment between them.
+    private static bool WithinChord(ReadOnlySpan<Vector2> points, int from, int to, float tolerance)
+    {
+        var start = points[from];
+        var chord = points[to] - start;
+        var lengthSquared = chord.LengthSquared();
+        for (var i = from + 1; i < to; i++)
+        {
+            var offset = points[i] - start;
+            var along = lengthSquared > 0 ? Math.Clamp(Vector2.Dot(offset, chord) / lengthSquared, 0f, 1f) : 0f;
+            if (Vector2.DistanceSquared(offset, chord * along) > tolerance * tolerance)
+                return false;
+        }
+
+        return true;
     }
 
     private static float Length(PolylineSet set)

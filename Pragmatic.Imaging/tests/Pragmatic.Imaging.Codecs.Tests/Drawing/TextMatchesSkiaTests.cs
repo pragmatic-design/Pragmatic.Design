@@ -50,6 +50,20 @@ public class TextMatchesSkiaTests
     }
 
     [Fact]
+    public void Text_too_large_to_keep_as_masks_is_filled_as_one_path_and_matches_skia()
+    {
+        // Past 256 pixels to the em the glyphs are filled as a path; capitals without descenders fit the image.
+        const string large = "HE";
+        var style = new TextStyle(Font.Default, 300) { Kerning = false };
+        using var image = White();
+
+        ImageDrawing.DrawText(image, large, 10.5f, 216.25f, style, new Rgba(20, 30, 40));
+
+        var expected = Skia(NotoSans(), 300, (canvas, font, paint) => canvas.DrawText(large, 10.5f, 216.25f, SKTextAlign.Left, font, paint));
+        AssertClose(image, expected, "text at 300 pixels");
+    }
+
+    [Fact]
     public void Lines_are_a_line_height_apart_as_skia_spaces_them()
     {
         // Neither this font nor Noto Sans has a line gap (Skia's leading is 0 for both), so the gap is not exercised here.
