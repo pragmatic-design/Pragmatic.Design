@@ -22,9 +22,10 @@ recorded for them.
     python -I scripts/visual-references.py analysis      # the photographs' histograms by NumPy and their hashes by ImageHash
     python -I scripts/visual-references.py placeholders  # BlurHash and ThumbHash by their reference implementations (needs Node)
     python -I scripts/visual-references.py smartcrop     # where libvips's smartcrop puts each crop, by entropy and by attention
+    python -I scripts/visual-references.py fonts         # DejaVu Sans from matplotlib, and a CFF font fontTools made from it
 
 Needs scikit-image, Pillow and NumPy (pip install scikit-image pillow, in a virtual environment: docs/TESTING.md,
-"Images and PDF pages, compared visually"); `metrics` also downloads the CIEDE2000 test data from scikit-image's
+"Images and PDF pages, compared visually"); `fonts` needs fontTools and matplotlib too; `metrics` also downloads the CIEDE2000 test data from scikit-image's
 repository at the tag of the installed version.
 
 The rule this exists for: a reference is never produced by the code it checks. Every file written here
@@ -63,6 +64,7 @@ IPTC = ROOT / 'Pragmatic.Imaging' / 'tests' / 'Pragmatic.Imaging.Tests' / 'Refer
 ANALYSIS = ROOT / 'Pragmatic.Imaging' / 'tests' / 'Pragmatic.Imaging.Tests' / 'References' / 'Analysis'
 PLACEHOLDERS = ROOT / 'Pragmatic.Imaging' / 'tests' / 'Pragmatic.Imaging.Tests' / 'References' / 'Placeholders'
 SMARTCROP = ROOT / 'Pragmatic.Imaging' / 'tests' / 'Pragmatic.Imaging.Tests' / 'References' / 'SmartCrop'
+FONTS = ROOT / 'Pragmatic.Imaging' / 'tests' / 'Pragmatic.Imaging.Codecs.Tests' / 'References' / 'Fonts'
 TODAY = datetime.date.today().isoformat()
 TOOLS = f'scikit-image {skimage.__version__}, Pillow {PIL.__version__}, NumPy {np.__version__}'
 SKIMAGE_DATA = Path(data.__file__).parent
@@ -2429,11 +2431,124 @@ def jpeg_kinds():
     write_manifest(JPEG, entries)
 
 
+FONT_OUTLINE_GLYPHS = 1500
+
+
+def glyph_geometry(path, count):
+    """Each glyph's outline as fontTools reads it, summed up: its bounds and its area, the geometry a decoder must give.
+    A composite is decomposed by the glyf table's rules (Glyph.getCoordinates: each component through its offset and
+    transform), and the whole glyph placed by the left side bearing of hmtx, moved by that less its own xMin, as FreeType
+    places a glyph. Drawing a composite through fontTools' glyph set would instead place each component by its own side
+    bearing, which no renderer does (DejaVu Sans Bold's uni0624 by one unit)."""
+    from fontTools.pens.areaPen import AreaPen
+    from fontTools.pens.boundsPen import BoundsPen
+    from fontTools.ttLib import TTFont
+    from fontTools.ttLib.tables import ttProgram
+    from fontTools.ttLib.tables._g_l_y_f import Glyph
+
+    font = TTFont(path)
+    glyf = font['glyf']
+    result = []
+    for name in font.getGlyphOrder()[:count]:
+        glyph = glyf[name]
+        if glyph.numberOfContours == 0:
+            result.append(None)
+            continue
+        coordinates, ends, flags = glyph.getCoordinates(glyf)
+        simple = Glyph()
+        simple.numberOfContours = len(ends)
+        simple.coordinates = coordinates
+        simple.endPtsOfContours = ends
+        simple.flags = flags
+        simple.program = ttProgram.Program()
+        simple.program.fromBytecode(b'')
+        offset = font['hmtx'][name][1] - glyph.xMin
+        bounds = BoundsPen(None)
+        simple.draw(bounds, glyf, offset)
+        area = AreaPen(None)
+        simple.draw(area, glyf, offset)
+        result.append(None if bounds.bounds is None else [*bounds.bounds, round(area.value, 3)])
+    return result
+
+
+def fonts():
+    """The fonts the font parser and the glyph outlines are tested on. DejaVu Sans and DejaVu Sans Bold as matplotlib ships
+    them, copied whole with their licence: TrueType outlines, a format 4 cmap and kerning. And a font with CFF outlines, which
+    matplotlib does not ship: fontTools draws each glyph of a Latin subset of DejaVu Sans into a Type 2 charstring (its
+    quadratic curves raised to cubics, which is exact) and builds an OpenType CFF font around them. The Bitstream Vera licence
+    lets a font be modified only under a name without "Bitstream" or "Vera", so it is named Pragmatic CFF Test Sans."""
+    import matplotlib
+    import fontTools
+    from fontTools.fontBuilder import FontBuilder
+    from fontTools.pens.t2CharStringPen import T2CharStringPen
+    from fontTools.subset import Options, Subsetter
+    from fontTools.ttLib import TTFont
+
+    FONTS.mkdir(parents=True, exist_ok=True)
+    source = Path(matplotlib.__file__).parent / 'mpl-data' / 'fonts' / 'ttf'
+    licence = 'Bitstream Vera Fonts licence with public-domain DejaVu changes (LICENSE_DEJAVU beside it)'
+    origin = f'matplotlib {matplotlib.__version__}, mpl-data/fonts/ttf'
+    entries = {}
+    shutil.copyfile(source / 'LICENSE_DEJAVU', FONTS / 'LICENSE_DEJAVU')
+    entries['LICENSE_DEJAVU'] = {'origin': origin, 'licence': licence,
+                                 'producedBy': 'scripts/visual-references.py fonts: the licence of the DejaVu fonts, kept beside them as it requires',
+                                 'date': TODAY}
+    for file in ('DejaVuSans.ttf', 'DejaVuSans-Bold.ttf'):
+        shutil.copyfile(source / file, FONTS / file)
+        entries[file] = {'origin': origin, 'licence': licence, 'producedBy': f'scripts/visual-references.py fonts: {file} as matplotlib ships it',
+                         'date': TODAY}
+        outlines = file.replace('.ttf', '.outlines.json')
+        (FONTS / outlines).write_text(json.dumps(glyph_geometry(FONTS / file, FONT_OUTLINE_GLYPHS)) + '\n', encoding='utf-8')
+        entries[outlines] = {'origin': f'{origin}, {file}', 'licence': licence,
+                             'producedBy': f'scripts/visual-references.py fonts, fontTools {fontTools.version}: for each of the first '
+                                           f'{FONT_OUTLINE_GLYPHS} glyphs, [xMin, yMin, xMax, yMax, area] of its outline in font units, by '
+                                           'BoundsPen (the curve\'s own bounds, not its control points\') and AreaPen (signed, negative for '
+                                           'a clockwise outline), the glyph placed by hmtx\'s left side bearing as fontTools and FreeType '
+                                           'place it; null for a glyph without contours',
+                             'date': TODAY}
+
+    font = TTFont(source / 'DejaVuSans.ttf')
+    options = Options()
+    options.notdef_outline = True
+    subsetter = Subsetter(options)
+    subsetter.populate(unicodes=list(range(0x20, 0x7F)) + list(range(0xA0, 0x100)))
+    subsetter.subset(font)
+    glyph_order = font.getGlyphOrder()
+    glyphs = font.getGlyphSet()
+    metrics = {name: font['hmtx'][name] for name in glyph_order}
+    charstrings = {}
+    for name in glyph_order:
+        pen = T2CharStringPen(metrics[name][0], glyphs)
+        glyphs[name].draw(pen)
+        charstrings[name] = pen.getCharString()
+
+    name = 'Pragmatic CFF Test Sans'
+    builder = FontBuilder(font['head'].unitsPerEm, isTTF=False)
+    builder.setupGlyphOrder(glyph_order)
+    builder.setupCharacterMap(font.getBestCmap())
+    builder.setupCFF('PragmaticCFFTestSans', {'FullName': name, 'FamilyName': name}, charstrings, {})
+    builder.setupHorizontalMetrics(metrics)
+    builder.setupHorizontalHeader(ascent=font['hhea'].ascent, descent=font['hhea'].descent)
+    builder.setupNameTable({'familyName': name, 'styleName': 'Regular'})
+    builder.setupOS2(sTypoAscender=font['OS/2'].sTypoAscender, sTypoDescender=font['OS/2'].sTypoDescender, usWinAscent=font['OS/2'].usWinAscent,
+                     usWinDescent=font['OS/2'].usWinDescent)
+    builder.setupPost()
+    builder.save(FONTS / 'PragmaticCffTestSans.otf')
+    entries['PragmaticCffTestSans.otf'] = {
+        'origin': f'{origin}, DejaVuSans.ttf', 'licence': licence + ', renamed as it requires of a modified font',
+        'producedBy': f'scripts/visual-references.py fonts, fontTools {fontTools.version}: DejaVu Sans subset to U+0020-007E and '
+                      'U+00A0-00FF, each glyph drawn into a T2CharStringPen, built by FontBuilder as an OpenType CFF font named '
+                      f'"{name}"',
+        'date': TODAY,
+    }
+    write_manifest(FONTS, entries)
+
+
 COMMANDS = {'photographs': photographs, 'metrics': metric_fixtures, 'webp': webp_files, 'bmp': bmp_files, 'gif': gif_files,
             'ccitt': ccitt_files, 'icc': icc_files, 'exif': exif_files, 'exif-written': exif_written, 'xmp': xmp_files,
             'xmp-written': xmp_written, 'iptc': iptc_files, 'iptc-written': iptc_written, 'webp-written': webp_written,
             'operations': point_operations, 'analysis': analysis, 'placeholders': placeholders, 'smartcrop': smartcrop,
-            'tiff': tiff_files, 'jpeg': jpeg_files, 'jpeg-kinds': jpeg_kinds}
+            'tiff': tiff_files, 'jpeg': jpeg_files, 'jpeg-kinds': jpeg_kinds, 'fonts': fonts}
 
 if __name__ == '__main__':
     if len(sys.argv) != 2 or sys.argv[1] not in COMMANDS:
