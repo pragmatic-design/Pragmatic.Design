@@ -18,4 +18,18 @@ public sealed partial class ImagePipeline
         ImageDrawing.Fill(_image, path, colour, rule);
         return this;
     }
+
+    /// <summary>
+    /// Stroke <paramref name="path"/> with <paramref name="colour"/> as <paramref name="style"/> says: its width in pixels
+    /// centred on the path, its joins and caps, and its dashes. Anti-aliased by exact area, as <see cref="Fill"/>.
+    /// </summary>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when a value of <paramref name="style"/> is out of its range.</exception>
+    public ImagePipeline Stroke(VectorPath path, Rgba colour, StrokeStyle style)
+    {
+        ArgumentNullException.ThrowIfNull(path);
+        ArgumentNullException.ThrowIfNull(style);
+        ThrowIfDisposed();
+        ImageDrawing.Stroke(_image, path, colour, style);
+        return this;
+    }
 }
