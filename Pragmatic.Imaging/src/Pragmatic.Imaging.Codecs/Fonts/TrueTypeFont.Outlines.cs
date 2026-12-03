@@ -29,6 +29,19 @@ internal sealed partial class TrueTypeFont
 
     /// <summary>
     ///     Add the outline of <paramref name="glyph" /> to <paramref name="path" />, each point in font units (y up) mapped
+    ///     through <paramref name="transform" />, from the <c>glyf</c> table or the <c>CFF </c> program, whichever the font has.
+    /// </summary>
+    /// <exception cref="FontFormatException">Thrown when the glyph's outline cannot be read.</exception>
+    public void AppendOutline(ushort glyph, VectorPath path, Matrix3x2 transform)
+    {
+        if (IsCff)
+            Cff.AppendOutline(glyph, path, transform);
+        else
+            AppendTrueTypeOutline(glyph, path, transform);
+    }
+
+    /// <summary>
+    ///     Add the outline of <paramref name="glyph" /> to <paramref name="path" />, each point in font units (y up) mapped
     ///     through <paramref name="transform" />. A glyph without contours, a space, adds nothing.
     /// </summary>
     /// <remarks>
@@ -41,10 +54,10 @@ internal sealed partial class TrueTypeFont
     {
         var data = GlyphData(glyph);
         var shift = data.Length >= 10 ? LeftSideBearing(glyph) - I16(data, 2) : 0;
-        AppendOutline(glyph, path, shift == 0 ? transform : Matrix3x2.CreateTranslation(shift, 0) * transform, 0);
+        AppendGlyf(glyph, path, shift == 0 ? transform : Matrix3x2.CreateTranslation(shift, 0) * transform, 0);
     }
 
-    private void AppendOutline(ushort glyph, VectorPath path, Matrix3x2 transform, int depth)
+    private void AppendGlyf(ushort glyph, VectorPath path, Matrix3x2 transform, int depth)
     {
         if (depth > MostComponentDepth)
             throw new FontFormatException($"Glyph {glyph} nests its components deeper than {MostComponentDepth}.");
@@ -232,7 +245,7 @@ internal sealed partial class TrueTypeFont
             // The offset is in the composite's units unless the font asks for it to be scaled with the component.
             var offset = (flags & ScaledComponentOffset) != 0 ? new Vector2(a * dx + c * dy, b * dx + d * dy) : new Vector2(dx, dy);
             var local = new Matrix3x2(a, b, c, d, offset.X, offset.Y);
-            AppendOutline(component, path, local * transform, depth + 1);
+            AppendGlyf(component, path, local * transform, depth + 1);
         }
         while ((flags & MoreComponents) != 0);
     }
