@@ -1,4 +1,5 @@
 using System.Buffers;
+using Pragmatic.Imaging.Codecs.Transforms;
 
 namespace Pragmatic.Imaging.Codecs.Drawing;
 
@@ -15,31 +16,38 @@ public static class ImageDrawing
     public const float CurveTolerance = 0.1f;
 
     /// <summary>
-    ///     Fill <paramref name="path" /> with <paramref name="colour" /> in source-over: its alpha, times how much of each
-    ///     pixel the path covers under <paramref name="rule" />, says how much of the colour shows there. What falls outside
-    ///     the image is dropped; every contour is closed.
+    ///     Fill <paramref name="path" /> with <paramref name="paint" />: in each pixel the paint's alpha, times how much of the
+    ///     pixel the path covers under <paramref name="rule" />, times <paramref name="opacity" />, says how much of the
+    ///     <paramref name="mode" /> blend of the paint with the image shows. What falls outside the image is dropped; every
+    ///     contour is closed. An <see cref="Rgba" /> is a solid paint.
     /// </summary>
-    /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="rule" /> is not a fill rule.</exception>
-    public static void Fill(PixelBuffer image, VectorPath path, Rgba colour, FillRule rule = FillRule.NonZero) =>
-        FillWithin(image, path, colour, rule, CurveTolerance);
+    /// <exception cref="ArgumentOutOfRangeException">
+    ///     Thrown when <paramref name="rule" /> is not a fill rule, <paramref name="mode" /> not a blend mode,
+    ///     <paramref name="opacity" /> outside 0..1, or a value of <paramref name="paint" /> out of its range.
+    /// </exception>
+    public static void Fill(PixelBuffer image, VectorPath path, Paint paint, FillRule rule = FillRule.NonZero, BlendMode mode = BlendMode.Normal,
+        float opacity = 1f) =>
+        FillWithin(image, path, paint, rule, CurveTolerance, mode, opacity);
 
     /// <summary>
-    ///     Stroke <paramref name="path" /> with <paramref name="colour" /> in source-over, as <paramref name="style" /> says:
-    ///     the band of its width centred on each contour, with its joins and caps, dashed if it has a pattern. Each pixel
-    ///     takes the area of it the band covers, exactly where the band does not overlap itself. A closed contour is joined
-    ///     at its start; an open one is capped at both ends, and so is each dash. The width is in pixels, after any
-    ///     transform the path was given.
+    ///     Stroke <paramref name="path" /> with <paramref name="paint" />, as <paramref name="style" /> says: the band of its
+    ///     width centred on each contour, with its joins and caps, dashed if it has a pattern, painted as
+    ///     <see cref="Fill" /> paints. Each pixel takes the area of it the band covers, exactly where the band does not
+    ///     overlap itself. A closed contour is joined at its start; an open one is capped at both ends, and so is each dash.
+    ///     The width is in pixels, after any transform the path was given.
     /// </summary>
     /// <exception cref="ArgumentOutOfRangeException">
     ///     Thrown for a width that is not a number greater than zero, a miter limit below 1, a join or cap that is not one
-    ///     of the values, a dash length below zero or not a number, a pattern whose lengths are all zero, or an offset that is
-    ///     not a number.
+    ///     of the values, a dash length below zero or not a number, a pattern whose lengths are all zero, an offset that is
+    ///     not a number; or as <see cref="Fill" /> for the mode, the opacity and the paint.
     /// </exception>
-    public static void Stroke(PixelBuffer image, VectorPath path, Rgba colour, StrokeStyle style) =>
-        StrokeWithin(image, path, colour, style, CurveTolerance);
+    public static void Stroke(PixelBuffer image, VectorPath path, Paint paint, StrokeStyle style, BlendMode mode = BlendMode.Normal,
+        float opacity = 1f) =>
+        StrokeWithin(image, path, paint, style, CurveTolerance, mode, opacity);
 
     // A finer tolerance, for a test that needs the curve itself as the reference.
-    internal static void FillWithin(PixelBuffer image, VectorPath path, Rgba colour, FillRule rule, float tolerance)
+    internal static void FillWithin(PixelBuffer image, VectorPath path, Paint paint, FillRule rule, float tolerance,
+        BlendMode mode = BlendMode.Normal, float opacity = 1f)
     {
         ArgumentNullException.ThrowIfNull(image);
         ArgumentNullException.ThrowIfNull(path);
@@ -47,21 +55,22 @@ public static class ImageDrawing
         // any collection.
         if ((uint)rule > (uint)FillRule.EvenOdd)
             throw new ArgumentOutOfRangeException(nameof(rule), rule, "Not a fill rule.");
-        if (colour.A == 0 || path.IsEmpty)
+        if (!Paintable(paint, mode, opacity) || path.IsEmpty)
             return;
 
         using var edges = new EdgeList(image.Width, image.Height);
         PathFlattener.Flatten(path, tolerance, edges);
-        Paint(image, edges, colour, rule);
+        PaintEdges(image, edges, paint, rule, mode, opacity);
     }
 
-    internal static void StrokeWithin(PixelBuffer image, VectorPath path, Rgba colour, StrokeStyle style, float tolerance)
+    internal static void StrokeWithin(PixelBuffer image, VectorPath path, Paint paint, StrokeStyle style, float tolerance,
+        BlendMode mode = BlendMode.Normal, float opacity = 1f)
     {
         ArgumentNullException.ThrowIfNull(image);
         ArgumentNullException.ThrowIfNull(path);
         ArgumentNullException.ThrowIfNull(style);
         var pattern = Pattern(style);
-        if (colour.A == 0 || path.IsEmpty)
+        if (!Paintable(paint, mode, opacity) || path.IsEmpty)
             return;
 
         // A dash is measured along the lines that stand for a curve, which are shorter than it: along a long curve the error
@@ -73,7 +82,19 @@ public static class ImageDrawing
             lines = Dasher.Dash(lines, pattern, style.DashOffset);
         using var edges = new EdgeList(image.Width, image.Height);
         Stroker.Stroke(lines, style, tolerance, edges);
-        Paint(image, edges, colour, FillRule.NonZero);
+        PaintEdges(image, edges, paint, FillRule.NonZero, mode, opacity);
+    }
+
+    // The paint, mode and opacity checked; false when nothing would show.
+    private static bool Paintable(Paint paint, BlendMode mode, float opacity)
+    {
+        ArgumentNullException.ThrowIfNull(paint);
+        if ((uint)mode > (uint)BlendMode.Lighten)
+            throw new ArgumentOutOfRangeException(nameof(mode), mode, "Not a blend mode.");
+        if (!(opacity >= 0f && opacity <= 1f))
+            throw new ArgumentOutOfRangeException(nameof(opacity), opacity, "Opacity runs from 0 to 1.");
+        paint.Validate();
+        return opacity > 0f && paint is not SolidPaint { Colour.A: 0 };
     }
 
     // The style checked, and its dashes as an even number of lengths.
@@ -110,17 +131,19 @@ public static class ImageDrawing
         return pattern;
     }
 
-    private static void Paint(PixelBuffer image, EdgeList edges, Rgba colour, FillRule rule)
+    private static void PaintEdges(PixelBuffer image, EdgeList edges, Paint paint, FillRule rule, BlendMode mode, float opacity)
     {
-        var row = ArrayPool<float>.Shared.Rent(image.Width * 4);
+        var below = ArrayPool<float>.Shared.Rent(image.Width * 4);
+        var above = ArrayPool<float>.Shared.Rent(image.Width * 4);
         try
         {
-            var sink = new SolidColourSink(image, colour, row);
+            var sink = new PaintSink(image, paint, mode, opacity, below, above);
             CoverageRasterizer.Fill(edges, rule, ref sink);
         }
         finally
         {
-            ArrayPool<float>.Shared.Return(row);
+            ArrayPool<float>.Shared.Return(below);
+            ArrayPool<float>.Shared.Return(above);
         }
     }
 }

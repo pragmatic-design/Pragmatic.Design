@@ -173,7 +173,8 @@ public static class ImageComposition
         }
     }
 
-    private static float Blend(BlendMode mode, float cb, float cs) => mode switch
+    // B(Cb, Cs) of each separable mode; the drawing paints mix through it too.
+    internal static float Blend(BlendMode mode, float cb, float cs) => mode switch
     {
         BlendMode.Multiply => cb * cs,
         BlendMode.Screen => cb + cs - cb * cs,

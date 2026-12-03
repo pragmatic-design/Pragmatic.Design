@@ -23,11 +23,12 @@ Image processing for .NET: a managed engine for PNG, JPEG, WebP, BMP, GIF, TIFF 
 - Composition: one image over another with an opacity and a blend mode (normal, multiply, screen, overlay, darken,
   lighten), a luma mask, and an image watermark anchored or tiled, checked against Skia's
 - Drawing: a `VectorPath` of lines, quadratic and cubic Béziers, SVG elliptical arcs, rectangles and ellipses, with an
-  affine transform, filled with a colour under the non-zero or even-odd rule, or stroked with a width, miter, round or
-  bevel joins, butt, round or square caps, and dashes. Each pixel takes the exact area the shape covers in it, not a
+  affine transform, filled under the non-zero or even-odd rule, or stroked with a width, miter, round or bevel joins,
+  butt, round or square caps, and dashes. The paint is a colour, a linear or radial gradient (pad, repeat or reflect) or
+  a repeated image, with an opacity and a blend mode. Each pixel takes the exact area the shape covers in it, not a
   sample of it; curves are drawn within a tenth of a pixel. Checked against the exact area of each pixel and against
-  Skia's fill and stroke. Where a stroke overlaps itself, the pixels along the overlap's edges count it twice. Clipping,
-  gradients and text come next (#987)
+  Skia's fills, strokes and shaders. Where a stroke overlaps itself, the pixels along the overlap's edges count it twice
+  (#1098). Clipping and text come next (#987)
 - QR code generation
 - EXIF orientation applied on load: a portrait phone photo comes out upright
 - Metadata stripping without re-encoding for JPEG and PNG, to a declared set (orientation, copyright, colour profile)
