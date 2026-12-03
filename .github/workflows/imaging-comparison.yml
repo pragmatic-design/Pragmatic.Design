@@ -1,7 +1,8 @@
 name: Imaging comparison
 
 # Pragmatic.Imaging against the libraries an application would otherwise use (#990): SkiaSharp, Magick.NET and
-# NetVips, on the workload of Pragmatic.Imaging.Benchmarks, all in one run on one runner. Run by hand when a report
+# NetVips, on the workload of Pragmatic.Imaging.Benchmarks, and the rasterizer against SkiaSharp's on the drawing
+# scenes of #987, all in one run on one runner. Run by hand when a report
 # is wanted; the report is committed under Pragmatic.Imaging/benchmarks/reports with its date, never compared with a
 # stored history and never failing anything but a wrong output.
 #
