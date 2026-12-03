@@ -1,35 +1,39 @@
 using Pragmatic.Imaging.Codecs;
 using Pragmatic.Imaging.Codecs.Drawing;
+using Pragmatic.Imaging.Codecs.Transforms;
 
 namespace Pragmatic.Imaging;
 
 public sealed partial class ImagePipeline
 {
     /// <summary>
-    /// Fill <paramref name="path"/> with <paramref name="colour"/>, anti-aliased by the exact area each pixel has inside the
-    /// path, in source-over: the colour's alpha times that coverage says how much of it shows. Curves are drawn within
+    /// Fill <paramref name="path"/> with <paramref name="paint"/> (an <see cref="Rgba"/> is a solid paint), anti-aliased by
+    /// the exact area each pixel has inside the path: the paint's alpha times that coverage, times
+    /// <paramref name="opacity"/>, says how much of the <paramref name="mode"/> blend shows. Curves are drawn within
     /// <see cref="ImageDrawing.CurveTolerance"/> of a pixel; what falls outside the image is dropped.
     /// </summary>
-    /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="rule"/> is not a fill rule.</exception>
-    public ImagePipeline Fill(VectorPath path, Rgba colour, FillRule rule = FillRule.NonZero)
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when the rule, the mode, the opacity or a value of the paint is out of its range.</exception>
+    public ImagePipeline Fill(VectorPath path, Paint paint, FillRule rule = FillRule.NonZero, BlendMode mode = BlendMode.Normal, float opacity = 1f)
     {
         ArgumentNullException.ThrowIfNull(path);
+        ArgumentNullException.ThrowIfNull(paint);
         ThrowIfDisposed();
-        ImageDrawing.Fill(_image, path, colour, rule);
+        ImageDrawing.Fill(_image, path, paint, rule, mode, opacity);
         return this;
     }
 
     /// <summary>
-    /// Stroke <paramref name="path"/> with <paramref name="colour"/> as <paramref name="style"/> says: its width in pixels
-    /// centred on the path, its joins and caps, and its dashes. Anti-aliased by exact area, as <see cref="Fill"/>.
+    /// Stroke <paramref name="path"/> with <paramref name="paint"/> as <paramref name="style"/> says: its width in pixels
+    /// centred on the path, its joins and caps, and its dashes, painted as <see cref="Fill"/> paints.
     /// </summary>
-    /// <exception cref="ArgumentOutOfRangeException">Thrown when a value of <paramref name="style"/> is out of its range.</exception>
-    public ImagePipeline Stroke(VectorPath path, Rgba colour, StrokeStyle style)
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when a value of <paramref name="style"/>, the mode, the opacity or a value of the paint is out of its range.</exception>
+    public ImagePipeline Stroke(VectorPath path, Paint paint, StrokeStyle style, BlendMode mode = BlendMode.Normal, float opacity = 1f)
     {
         ArgumentNullException.ThrowIfNull(path);
+        ArgumentNullException.ThrowIfNull(paint);
         ArgumentNullException.ThrowIfNull(style);
         ThrowIfDisposed();
-        ImageDrawing.Stroke(_image, path, colour, style);
+        ImageDrawing.Stroke(_image, path, paint, style, mode, opacity);
         return this;
     }
 }
