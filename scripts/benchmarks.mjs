@@ -185,6 +185,9 @@ export const ONE_OFF_BYTES = {
   'Pragmatic.Imaging.Benchmarks.OperationBenchmarks.FlipHorizontal_Managed': 18_876,
   'Pragmatic.Imaging.Benchmarks.OperationBenchmarks.FlipHorizontal_Native': 18_876,
   'Pragmatic.Imaging.Benchmarks.OperationBenchmarks.Grayscale_Managed': 18_876,
+  // 338,944 B over 64 operations on the base side, 351,280 on the head side, 12,336 B more with the histogram's
+  // code the same on both (Benchmarks run 47055118445).
+  'Pragmatic.Imaging.Benchmarks.OperationBenchmarks.Histogram_Managed': 18_876,
   'Pragmatic.Imaging.Benchmarks.OperationBenchmarks.Grayscale_Native': 18_876,
   'Pragmatic.Imaging.Benchmarks.OperationBenchmarks.Rotate90_Managed': 18_876,
   'Pragmatic.Imaging.Benchmarks.OperationBenchmarks.Rotate90_Native': 18_876,

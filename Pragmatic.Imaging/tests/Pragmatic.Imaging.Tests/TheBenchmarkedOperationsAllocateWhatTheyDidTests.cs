@@ -78,6 +78,10 @@ public sealed class TheBenchmarkedOperationsAllocateWhatTheyDidTests : IDisposab
     [NativeRequiredFact]
     public void GrayscaleNative_OneCall_AllocatesNothingManaged() => Expect(0, _operations.Grayscale_Native);
 
+    // The histogram object and its five tables of 256 counts, as the runner's baseline measures it.
+    [Fact]
+    public void HistogramManaged_OneCall_AllocatesTheHistogram() => Expect(5296, () => _operations.Histogram_Managed());
+
     [Fact]
     public void Rotate90Managed_OneCall_AllocatesTheResult() => Expect(40, _operations.Rotate90_Managed);
 
