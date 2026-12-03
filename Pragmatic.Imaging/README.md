@@ -402,7 +402,8 @@ code only, with AVX2 paths where they pay.
 
 It also holds the rasterizer (`VectorPath`, `ImageDrawing`), which the PDF engine will draw its pages with, the pixel operations (`PixelGeometry`, `PixelAdjustments`, `GaussianBlur`) and the
 EXIF tools (`ExifOrientation`, `ExifReader`, `ExifEditor`, `MetadataWriter`, `MetadataStripper`), which the PDF engine needs for the images it embeds
-as much as imaging does.
+as much as imaging does. The font parsers the PDF spike wrote (TrueType and OpenType with CFF outlines, GPOS kerning, subsetting,
+the machine's font folders) live here too, internal for now, with TrueType glyph outlines for drawing text (#987).
 
 It is the **low-level layer** under `Pragmatic.Imaging` and `Pragmatic.Documents.Pdf`: its types are
 public because two packages use it, and an application normally reaches it through those.
