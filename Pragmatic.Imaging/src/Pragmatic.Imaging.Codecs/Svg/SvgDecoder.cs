@@ -9,10 +9,12 @@ namespace Pragmatic.Imaging.Codecs.Svg;
 /// </summary>
 /// <remarks>
 ///     What is drawn is the static subset of SVG 1.1 and 2 the issue scoped: structure, shapes and paths, fills and
-///     strokes of a colour or a gradient, opacity, clip paths and masks, CSS. Nothing outside the bytes is ever read: an
-///     external image, font or style sheet is not fetched. A file whose drawing would exceed
+///     strokes of a colour or a gradient, opacity, clip paths and masks, CSS, text in Noto Sans whatever font it names,
+///     filters of <c>feGaussianBlur</c> alone, and images held in a <c>data:</c> URI. Nothing outside the bytes is ever
+///     read: an external image, font or style sheet is not fetched. A file whose drawing would exceed
 ///     <see cref="MaxElementsDrawn" /> elements, such as one whose <c>use</c> elements multiply each other, or whose
-///     layers would exceed <see cref="MaxLayerPixels" /> pixels, is refused rather than drawn for as long as it asks.
+///     layers would exceed <see cref="MaxLayerPixels" /> pixels, is refused rather than drawn for as long as it asks;
+///     the files it embeds count against the same bounds.
 /// </remarks>
 public static class SvgDecoder
 {
@@ -22,7 +24,8 @@ public static class SvgDecoder
 
     /// <summary>
     ///     The pixels of all the layers one file may draw on, counted at the size it is drawn at: a group with an opacity, an
-    ///     element with a clip path or a mask, and each clip path and mask, takes a layer the size of the image.
+    ///     element with a clip path, a mask or a filter, and each clip path and mask, takes a layer the size of the image; an
+    ///     embedded image counts its pixels too.
     /// </summary>
     // ASSUMPTION: about a second of layers. A thousand at a million pixels, sixty-four at sixteen million: more than the
     // groups of a drawing exported from an editor, and far fewer than the elements a file may draw, each of which could
@@ -109,7 +112,7 @@ public static class SvgDecoder
     {
         var (root, sheets) = SvgXmlReader.Read(data);
         var (width, height) = Size(root);
-        return Render(root, sheets, width, height, Pixels(width), Pixels(height), Vector2.One);
+        return Render(root, sheets, width, height, Pixels(width), Pixels(height), Vector2.One, Budget());
     }
 
     /// <summary>The file drawn to fill <paramref name="width" /> by <paramref name="height" /> pixels, its size scaled along each axis to them.</summary>
@@ -120,11 +123,24 @@ public static class SvgDecoder
         var (root, sheets) = SvgXmlReader.Read(data);
         var (intrinsicWidth, intrinsicHeight) = Size(root);
         return Render(root, sheets, intrinsicWidth, intrinsicHeight, width, height,
-            new Vector2(width / intrinsicWidth, height / intrinsicHeight));
+            new Vector2(width / intrinsicWidth, height / intrinsicHeight), Budget());
+    }
+
+    private static SvgBudget Budget() => new(MaxElementsDrawn, MaxLayerPixels);
+
+    /// <summary>
+    ///     A file another embeds, drawn at <paramref name="pixelsPerUnit" /> into <paramref name="pixelWidth" /> by
+    ///     <paramref name="pixelHeight" /> pixels, against what is left of the embedding file's budget.
+    /// </summary>
+    internal static PixelBuffer RenderEmbedded(SvgElement root, List<string> sheets, float width, float height, int pixelWidth, int pixelHeight,
+        Vector2 pixelsPerUnit, SvgBudget budget)
+    {
+        budget.Charge((long)pixelWidth * pixelHeight);
+        return Render(root, sheets, width, height, pixelWidth, pixelHeight, pixelsPerUnit, budget);
     }
 
     private static PixelBuffer Render(SvgElement root, List<string> sheets, float width, float height, int pixelWidth, int pixelHeight,
-        Vector2 pixelsPerUnit)
+        Vector2 pixelsPerUnit, SvgBudget budget)
     {
         SvgCascade.Apply(root, sheets);
         var image = new PixelBuffer(pixelWidth, pixelHeight);
@@ -140,7 +156,7 @@ public static class SvgDecoder
             var viewBox = SvgViewBox.Parse(root.Attribute("viewBox"));
             var transform = viewBox is { } box ? box.Fit(width, height, root.Attribute("preserveAspectRatio")) * scale : scale;
             var state = new SvgState(transform, canvas, viewBox?.Width ?? width, viewBox?.Height ?? height);
-            new SvgRenderer(root, MaxElementsDrawn, MaxLayerPixels).RenderRoot(frame, state);
+            new SvgRenderer(root, budget).RenderRoot(frame, state);
             return image;
         }
         catch
@@ -155,7 +171,7 @@ public static class SvgDecoder
     ///     that share of the viewBox's size, or of 100 without one. When only one is a length and there is a viewBox, the
     ///     other keeps its aspect ratio.
     /// </summary>
-    private static (float Width, float Height) Size(SvgElement root)
+    internal static (float Width, float Height) Size(SvgElement root)
     {
         var viewBox = SvgViewBox.Parse(root.Attribute("viewBox"));
         var width = Absolute(root.Attribute("width"));

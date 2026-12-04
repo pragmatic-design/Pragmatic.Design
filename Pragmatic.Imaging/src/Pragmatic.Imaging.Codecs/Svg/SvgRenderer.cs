@@ -28,16 +28,16 @@ internal sealed partial class SvgRenderer
     private readonly Dictionary<string, SvgElement> _ids = new(StringComparer.Ordinal);
     // The elements a use is drawing right now, so a use that refers to one of them, directly or not, draws nothing.
     private readonly HashSet<SvgElement> _using = [];
-    private int _budget;
-    private long _layerPixels;
+    private readonly SvgBudget _budget;
 
     /// <param name="root">The document.</param>
-    /// <param name="budget">How many elements may be drawn, each draw a use makes counted again.</param>
-    /// <param name="layerPixels">How many pixels the layers may hold together, each layer counted when it is made.</param>
-    public SvgRenderer(SvgElement root, int budget, long layerPixels)
+    /// <param name="budget">
+    ///     How many elements may be drawn, each draw a use makes counted again, and how many pixels the layers and images may
+    ///     hold together, each counted when it is made.
+    /// </param>
+    public SvgRenderer(SvgElement root, SvgBudget budget)
     {
         _budget = budget;
-        _layerPixels = layerPixels;
         Index(root);
     }
 
@@ -70,8 +70,7 @@ internal sealed partial class SvgRenderer
         var element = frame.Element;
         if (NeverDrawn.Contains(element.Name) || !Displayed(frame) || !SvgConditions.Pass(element))
             return;
-        if (--_budget < 0)
-            throw new ImageDecodeException($"SVG: the file draws more than {SvgDecoder.MaxElementsDrawn} elements.");
+        _budget.Draw();
 
         var transform = Transform(frame, state) * state.Transform;
         if (!Invertible(transform))
@@ -109,6 +108,12 @@ internal sealed partial class SvgRenderer
                 break;
             case "rect" or "circle" or "ellipse" or "line" or "polyline" or "polygon" or "path":
                 Shape(frame, state);
+                break;
+            case "text":
+                Text(frame, state);
+                break;
+            case "image":
+                Image(frame, state);
                 break;
         }
     }
@@ -155,12 +160,9 @@ internal sealed partial class SvgRenderer
         return buffer;
     }
 
-    private void Charge(PixelBuffer like)
-    {
-        _layerPixels -= (long)like.Width * like.Height;
-        if (_layerPixels < 0)
-            throw new ImageDecodeException($"SVG: the file's layers cover more than {SvgDecoder.MaxLayerPixels} pixels.");
-    }
+    private void Charge(PixelBuffer like) => ChargePixels((long)like.Width * like.Height);
+
+    private void ChargePixels(long pixels) => _budget.Charge(pixels);
 
     private void NestedViewport(SvgFrame frame, SvgState state)
     {

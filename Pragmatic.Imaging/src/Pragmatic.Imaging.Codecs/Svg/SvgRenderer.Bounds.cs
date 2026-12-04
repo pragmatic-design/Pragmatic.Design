@@ -1,4 +1,5 @@
 using System.Numerics;
+using Pragmatic.Imaging.Codecs.Drawing;
 
 namespace Pragmatic.Imaging.Codecs.Svg;
 
@@ -18,6 +19,27 @@ internal sealed partial class SvgRenderer
         {
             case "rect" or "circle" or "ellipse" or "line" or "polyline" or "polygon" or "path":
                 return Outline(frame, state) is { } outline ? SvgBox.Of(outline, toBox) : null;
+            case "text":
+                return TextCharacters(frame, state) is { Count: > 0 } characters
+                    ? SvgBox.Of(TextOutline(characters, 0, characters.Count), toBox)
+                    : null;
+            case "image":
+            {
+                using var picture = Embedded(frame);
+                return picture is not null && ImageViewport(frame, state, picture) is { } viewport
+                    ? SvgBox.Of(new VectorPath().AddRectangle(viewport.X, viewport.Y, viewport.Width, viewport.Height), toBox)
+                    : null;
+            }
+
+            case "tspan":
+            {
+                // A tspan has no box of its own: what refers to its box takes the text's.
+                var text = frame.Parent;
+                while (text is not null && text.Element.Name != "text")
+                    text = text.Parent;
+                return text is null ? null : Bounds(text, state, toBox);
+            }
+
             case "g" or "a" or "switch":
             {
                 SvgBox? box = null;

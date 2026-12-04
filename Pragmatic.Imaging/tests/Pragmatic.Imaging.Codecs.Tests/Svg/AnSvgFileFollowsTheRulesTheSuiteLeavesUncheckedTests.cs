@@ -138,6 +138,22 @@ public class AnSvgFileFollowsTheRulesTheSuiteLeavesUncheckedTests
             .Should().Equal(Green);
 
     [Fact]
+    public void A_file_in_the_encoding_its_declaration_names_draws_as_its_utf8_twin()
+    {
+        // The suite's own test of this draws its Cyrillic in a font other than Noto Sans, so it is checked here instead.
+        const string drawing = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 40"><text x="4" y="30" font-family="Noto Sans" font-size="24">Привет</text></svg>""";
+        var cyrillic = System.Text.CodePagesEncodingProvider.Instance.GetEncoding(1251)!;
+        var declared = cyrillic.GetBytes("""<?xml version="1.0" encoding="windows-1251"?>""" + drawing);
+        var utf8 = Encoding.UTF8.GetBytes("""<?xml version="1.0" encoding="UTF-8"?>""" + drawing);
+
+        using var expected = SvgDecoder.Decode(utf8);
+        using var image = SvgDecoder.Decode(declared);
+
+        expected.Pixels.ToArray().Count(b => b != 0).Should().BeGreaterThan(0);
+        image.Pixels.ToArray().Should().Equal(expected.Pixels.ToArray());
+    }
+
+    [Fact]
     public void A_root_of_no_width_without_a_view_box_draws_nothing_at_another_size()
     {
         using var image = SvgDecoder.Decode(Svg("""<rect width="10" height="10" fill="#00ff00"/>""", """width="0" height="10" """), 8, 8);

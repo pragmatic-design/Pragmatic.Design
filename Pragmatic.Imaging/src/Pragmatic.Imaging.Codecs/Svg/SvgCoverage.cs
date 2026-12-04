@@ -1,3 +1,5 @@
+using Pragmatic.Imaging.Codecs.Drawing;
+
 namespace Pragmatic.Imaging.Codecs.Svg;
 
 /// <summary>
@@ -44,6 +46,18 @@ internal static class SvgCoverage
                 var luminance = Red * Channel(source[x], linear) + Green * Channel(source[x + 1], linear) + Blue * Channel(source[x + 2], linear);
                 destination[x + 3] = Scale(destination[x + 3], luminance * alpha);
             }
+        }
+    }
+
+    /// <summary>Scales the layer's alpha by a clip mask's coverage, for a layer drawn without the clips it is laid over through.</summary>
+    public static void ByMask(PixelBuffer target, ClipMask mask)
+    {
+        for (var y = 0; y < target.Height; y++)
+        {
+            var coverage = mask.Row(y);
+            var destination = target.Row(y);
+            for (var x = 0; x < coverage.Length; x++)
+                destination[x * 4 + 3] = Scale(destination[x * 4 + 3], coverage[x] / 255f);
         }
     }
 

@@ -32,6 +32,13 @@ internal static class SvgXmlReader
 
         try
         {
+            if (CodePage(data) is { } encoding)
+            {
+                using var text = new StringReader(encoding.GetString(data));
+                using var decoded = XmlReader.Create(text, settings);
+                return Read(decoded);
+            }
+
             using var stream = new MemoryStream(data.ToArray(), writable: false);
             using var reader = XmlReader.Create(stream, settings);
             return Read(reader);
@@ -121,6 +128,29 @@ internal static class SvgXmlReader
         }
 
         return root is null ? throw new ImageDecodeException("SVG: the file has no root element.") : (root, sheets);
+    }
+
+    /// <summary>
+    ///     The encoding the XML declaration names when it is a Windows or ISO code page, which XmlReader reads only once the
+    ///     process registers the code pages; taken from their provider here, so reading a file registers nothing. Null for
+    ///     no declaration, no encoding, or one XmlReader reads itself.
+    /// </summary>
+    private static Encoding? CodePage(ReadOnlySpan<byte> data)
+    {
+        var head = Encoding.ASCII.GetString(data[..Math.Min(data.Length, 200)]);
+        var end = head.IndexOf("?>", StringComparison.Ordinal);
+        if (!head.StartsWith("<?xml", StringComparison.Ordinal) || end < 0)
+            return null;
+        var declaration = head[..end];
+        var at = declaration.IndexOf("encoding", StringComparison.Ordinal);
+        if (at < 0)
+            return null;
+        var quote = declaration.IndexOfAny(['"', '\''], at);
+        var close = quote < 0 ? -1 : declaration.IndexOf(declaration[quote], quote + 1);
+        if (close < 0)
+            return null;
+        // The provider has only the code pages the runtime lacks: for UTF-8 or UTF-16 it has none.
+        return CodePagesEncodingProvider.Instance.GetEncoding(declaration[(quote + 1)..close]);
     }
 
     private static void ReadAttributes(XmlReader reader, SvgElement element)

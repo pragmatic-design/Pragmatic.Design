@@ -13,8 +13,9 @@ Image processing for .NET: a managed engine for PNG, JPEG, WebP, BMP, GIF, TIFF,
 ## Features
 
 - Decode and encode: PNG, JPEG, WebP, AVIF, GIF, BMP, TIFF, ICO (and CUR, read), TGA, PBM/PGM/PPM, QOI
-- SVG drawn to pixels at the size it asks for or any other (`ImagePipeline.LoadSvg`): shapes and paths, solid fills
-  and strokes, opacity, `use` and `symbol`, nested viewports, CSS; nothing outside the file is ever read
+- SVG drawn to pixels at the size it asks for or any other (`ImagePipeline.LoadSvg`): shapes and paths, fills and
+  strokes in a colour or a gradient, opacity, clip paths and masks, `use` and `symbol`, nested viewports, CSS, text in
+  Noto Sans, Gaussian blur, images from data URIs; nothing outside the file is ever read
 - Animated GIF, WebP and PNG (APNG): every frame, composed on the canvas as browsers show it, with its delay and the
   play count; resized frame by frame and written back in any of the three (`ImageAnimation`)
 - Indexed PNG (PNG8) of at most 256 colours: lossless for an image that has no more, quantized and optionally dithered
@@ -68,7 +69,7 @@ Image processing for .NET: a managed engine for PNG, JPEG, WebP, BMP, GIF, TIFF,
 | TGA: header, decode (colour-mapped, true colour and grey, uncompressed and run-length, any origin; 15, 16, 24 and 32-bit, a 16-bit pixel's top bit as alpha only when the descriptor names an alpha bit), encode (run-length, 24-bit, or 32 with alpha) | yes | |
 | PBM, PGM, PPM: header, decode (plain and binary, any maxval; above 255 kept at 16 bits), encode (binary PGM or PPM, 8 or 16-bit, without alpha) | yes | |
 | QOI: header, decode, encode (the reference encoder's bytes) | yes | |
-| SVG: size, drawing (the static subset: structure, shapes and paths, fill and stroke in a colour or a gradient, opacity, clip paths, masks, CSS; patterns, text, filters and images not yet), held to resvg's test suite; not written | yes | |
+| SVG: size, drawing (the static subset: structure, shapes and paths, fill and stroke in a colour or a gradient, opacity, clip paths, masks, CSS, text in Noto Sans, Gaussian blur, images from data URIs; patterns, markers and other filters not yet), held to resvg's test suite; not written | yes | |
 | AVIF: header, decode, encode | | yes, until its managed codec lands (#854) |
 | Resize, thumbnail, crop, rotate, flip, filters | yes, whatever format was loaded | |
 | QR codes, `StripExif` for JPEG and PNG | yes | |

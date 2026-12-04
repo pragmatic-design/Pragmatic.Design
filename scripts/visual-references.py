@@ -2989,16 +2989,39 @@ RESVG_SUITE = f'https://codeload.github.com/linebender/resvg-test-suite/tar.gz/{
 # GitHub generates the archive; should the bytes ever change, check the files against the commit before taking a new hash.
 RESVG_SUITE_SHA256 = 'ab3825d42d8f7a19d89d100a0058e589358ddf7ccef769e456e0b67cdeb4a11a'
 RESVG_LICENCE = 'MIT, LICENSE-resvg-test-suite beside the files: "Copyright (c) 2018 Reizner Evgeniy"'
-SVG_CATEGORIES = ('shapes', 'structure', 'painting', 'paint-servers', 'masking')
+SVG_CATEGORIES = ('shapes', 'structure', 'painting', 'paint-servers', 'masking', 'text', 'filters')
 # What the renderer does not draw yet, found in a test's markup (its title, description and comments left out): a test
 # that uses any of it is not copied, whatever it scores, so none passes because the part it checks is small.
 SVG_FEATURES = [
     (r'<marker|marker-(start|mid|end)|marker\s*[=:]', 'markers'),
-    (r'<image', 'the image element'),
-    (r'<text|<tspan|<textPath|<tref', 'text'),
+    (r'(?<![-\w])clip\s*[=:]\s*["\']?\s*rect\(', 'the clip property, which SVG 2 deprecates'),
+    (r'<image[^>]*[\s:]href\s*=\s*["\']\s*(?!data:)', 'an image in another file or at a URL, which the renderer never reads'),
+    (r'<textPath', 'text on a path'),
+    (r'<tref', 'tref, which SVG 2 removed'),
+    (r'text-decoration', 'text decoration'),
+    (r'writing-mode|glyph-orientation', 'vertical text'),
+    (r'baseline-shift|dominant-baseline|alignment-baseline', 'baselines other than the alphabetic one'),
+    (r'textLength|lengthAdjust', 'textLength'),
+    (r'font-variant|font-stretch|font-size-adjust', 'font variants, stretches and size adjustment'),
+    (r'font-style\s*[=:]\s*["\']?\s*(italic|oblique)', 'italic and oblique text, whose font the package does not carry'),
+    (r'(?<![-\w])font\s*[=:]', 'the font shorthand'),
+    (r'(?<![-\w])kerning\s*[=:]', "SVG 1.1's kerning property"),
+    (r'(?<![-\w])direction\s*[=:]|unicode-bidi', 'right-to-left and bidirectional text'),
+    # Only where there is text: a font family elsewhere, such as one that sizes an ic unit, draws nothing in it.
+    (r'(?s)(?=.*<text)(?=.*font-family\s*[=:]\s*(?!["\']?\s*Noto Sans\s*(["\';]|$)))',
+     'a font family other than Noto Sans, the one the package carries'),
+    (r'[\u0590-\u08FF\u0900-\u0DFF\u0E00-\u0FFF\u1100-\u11FF\u2E80-\u9FFF\uAC00-\uD7AF\uF900-\uFAFF\uFE70-\uFEFF\U0001F000-\U0001FAFF]',
+     'a script or emoji that needs shaping, or a font other than Noto Sans'),
+    (r'[\u0300-\u036F]', 'combining marks, which need shaping'),
     (r'<pattern', 'patterns'),
     (r'clip-path\s*[=:]\s*["\']?\s*(circle|ellipse|inset|polygon|path)\(', 'a CSS shape as a clip path'),
-    (r'filter\s*[=:]|<filter', 'filters'),
+    (r'<fe(?!GaussianBlur\b)', 'filter primitives other than feGaussianBlur'),
+    (r'filter\s*[=:]\s*["\']?[^;"\'>]*\b(blur|brightness|contrast|drop-shadow|grayscale|hue-rotate|invert|opacity|saturate|sepia)\(',
+     'CSS filter functions'),
+    (r'BackgroundImage|BackgroundAlpha|FillPaint|StrokePaint|enable-background',
+     'filter inputs other than the source graphic, its alpha and earlier results'),
+    (r'<feGaussianBlur[^>]*\s(x|y|width|height)\s*=', "a filter primitive's subregion"),
+    (r'<filter[^>]*href', 'a filter that takes its attributes or primitives from another'),
     (r'mix-blend-mode|isolation', 'blend modes'),
     (r'context-(fill|stroke)', 'context paint'),
     (r'paint-order', 'paint-order'),
@@ -3011,6 +3034,17 @@ SVG_EXCLUDED = {
     'structure/svg/no-size.svg': 'no width, height or viewBox: the size comes from the page, and the reference assumes 200 x 200',
     'structure/style/external-CSS.svg': 'it imports another file, which the renderer never reads',
     'structure/use/xlink-to-an-external-file.svg': 'it refers to another file, which the renderer never reads',
+    'structure/svg/not-UTF-8-encoding.svg': 'the reference draws its Cyrillic in a font other than Noto Sans; the encoding itself is tested in C#',
+    'structure/image/embedded-svg-with-text.svg': 'the reference draws no text inside an embedded SVG file; this renderer draws it, as a browser does',
+    'filters/feGaussianBlur/complex-transform.svg': "a blur on a turned element: along the image's axes here, along the element's in the reference",
+    'filters/filter/transform-on-shape-with-filter-region.svg': "a filter on a skewed element: its region and blur along the image's axes here, along the element's in the reference",
+    'filters/filter/on-a-thin-rect.svg': 'a filter region a few pixels wide: the reference blurs past it, by a rule not found',
+    'filters/feGaussianBlur/huge-stdDeviation.svg': 'a deviation many times the filter region: the reference narrows it, by a rule no specification states',
+    'text/font-size/named-value.svg': "the reference's medium is 12 user units; CSS's, and this renderer's, is 16",
+    'text/font-size/named-value-without-a-parent.svg': "the reference's medium is 12 user units; CSS's, and this renderer's, is 16",
+    'text/font-size/percent-value-without-a-parent.svg': "the reference's medium is 12 user units; CSS's, and this renderer's, is 16",
+    'text/font-size/em-on-the-root-element.svg': "the reference's medium is 12 user units; CSS's, and this renderer's, is 16",
+    'text/font-size/ex-on-the-root-element.svg': "the reference's medium is 12 user units; CSS's, and this renderer's, is 16",
 }
 
 
@@ -3043,6 +3077,8 @@ def svg_files():
             title = re.search(r'<title>(.*?)</title>', text, re.S)
             markup = re.sub(r'<title>.*?</title>|<desc>.*?</desc>|<!--.*?-->', '', text, flags=re.S)
             reason = SVG_EXCLUDED.get(test) or next((r for p, r in SVG_FEATURES if re.search(p, markup)), None)
+            if reason is None and re.search(r'<text', markup) and not re.search(r'font-family', markup):
+                reason = 'text in the reference renderer\'s default font, which is not the one the package carries'
             if reason is None and title and '(UB)' in title.group(1):
                 reason = 'undefined behaviour, the reference one renderer\'s choice'
             if reason is not None:

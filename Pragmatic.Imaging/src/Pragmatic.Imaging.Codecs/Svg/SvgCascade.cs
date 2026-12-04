@@ -25,6 +25,9 @@ internal static class SvgCascade
         "transform-origin", "unicode-bidi", "visibility", "word-spacing", "writing-mode",
     };
 
+    // Properties CSS sets and SVG gives no presentation attribute for: an attribute of that name is not one.
+    private static readonly HashSet<string> CssOnly = new(StringComparer.Ordinal) { "font-kerning" };
+
     public static void Apply(SvgElement root, List<string> sheets)
     {
         var sheet = new CssStyleSheet();
@@ -39,7 +42,7 @@ internal static class SvgCascade
         var ranks = new Dictionary<string, (bool Important, int Origin, int Specificity, int Order)>(StringComparer.Ordinal);
         foreach (var (name, value) in element.Attributes)
         {
-            if (Properties.Contains(name))
+            if (Properties.Contains(name) && !CssOnly.Contains(name))
                 Set(element, ranks, name, value.Trim(), (false, 0, 0, 0));
         }
 
