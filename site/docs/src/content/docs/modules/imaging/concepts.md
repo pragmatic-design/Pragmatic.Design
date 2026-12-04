@@ -244,20 +244,40 @@ fallback colour, or nothing.
 `clip-path` takes a `clipPath`: its shapes, and a `use` of one, filled with their `clip-rule`, their paint, stroke and
 opacity ignored; in its units, with its transform, clipped in turn by the `clip-path` it has. `mask` takes a `mask`: its
 content's luminance, or its alpha with `mask-type="alpha"`, inside its region, in its units, masked in turn by the
-`mask` it has. A clip path or mask that refers back to itself, directly or not, is drawn without that reference. A CSS
-shape such as `circle()` in `clip-path` is not drawn, and neither are patterns, markers, text, filters and the `image`
-element.
+`mask` it has. A clip path or mask that refers back to itself, directly or not, is drawn without that reference. 
+
+`text` and `tspan` are drawn in Noto Sans, the font the package carries for text drawn on an image, bold for a weight above 500:
+white space as `xml:space` says, each character placed by the `x`, `y`, `dx`, `dy` and `rotate` lists of its element or
+of its ancestors within the text, the font's kerning (unless `font-kerning: none`), `letter-spacing`, `word-spacing`,
+and `text-anchor` on each chunk an absolute position starts; filled and stroked as a shape is, a tspan with its own clip
+path and mask. There is no shaping: no ligatures, no right-to-left reordering, no vertical text, and `font-family`
+chooses nothing, since there is one family. A file in an encoding other than UTF-8 or UTF-16 is read in the one its XML
+declaration names.
+
+`filter` takes a `filter` whose primitives are `feGaussianBlur`: on the source graphic, its alpha or an earlier
+primitive's `result`, in linear RGB unless `color-interpolation-filters="sRGB"`, inside the filter region in its
+units, before the element's clip path and mask. A filter with any other primitive, or with none, and a reference that
+names no filter, leave the element undrawn.
+
+`image` draws what its `href` holds when that is a `data:` URI: a PNG, JPEG, GIF, WebP or BMP image, or an SVG file,
+gzip-compressed or not, told by its bytes and not its media type, fitted into its viewport by `preserveAspectRatio` and
+clipped to it; a missing or `auto` width or height is the image's own. An `href` to a file or a URL is never read, and
+the element draws nothing; so does one whose data does not decode.
+
+A CSS shape such as `circle()` in `clip-path` is not drawn, and neither are patterns, markers, filter primitives other
+than the blur, text on a path, text decoration and blend modes.
 
 The drawing is held to [resvg's test suite](https://github.com/linebender/resvg-test-suite): every test of its `shapes`,
-`structure`, `painting`, `paint-servers` and `masking` directories that uses nothing above, 651 of 926, drawn at the
-size of the suite's image and compared with it by the SSIM of luma and the mean CIEDE2000. Which were left out, and why,
+`structure`, `painting`, `paint-servers`, `masking`, `text` and `filters` directories that uses nothing above, 866 of
+1,679, drawn at the size of the suite's image and compared with it by the SSIM of luma and the mean CIEDE2000. Which were left out, and why,
 is the `svg` command of `scripts/visual-references.py`.
 
 A file is read within bounds. Nothing outside its bytes is read: no external entity, DTD, style sheet, image or font is
-fetched. Internal entities are expanded up to a million characters, and a file that draws more than
+fetched. A gzip-compressed SVG file in a data URI is unpacked up to 16 MiB. Internal entities are expanded up to a million characters, and a file that draws more than
 `SvgDecoder.MaxElementsDrawn` elements, counting each one a `use` draws again, or whose layers cover more than
-`SvgDecoder.MaxLayerPixels` pixels, each group with an opacity and each element with a clip path or mask taking one the
-size of the image, is a decode error rather than a drawing that never ends. SVG is not written: `Encode(ImageFormat.Svg)` is `UnsupportedFormat`. A loaded SVG is a raster from
+`SvgDecoder.MaxLayerPixels` pixels, each group with an opacity and each element with a clip path, mask or filter taking
+one the size of the image, and each embedded image counted at its size before it is decoded, is a decode error rather than a drawing that never ends. An SVG file in a data URI is drawn within what is left of the file that
+embeds it, so files nested in each other multiply nothing. SVG is not written: `Encode(ImageFormat.Svg)` is `UnsupportedFormat`. A loaded SVG is a raster from
 then on, and every operation applies to it.
 
 ---

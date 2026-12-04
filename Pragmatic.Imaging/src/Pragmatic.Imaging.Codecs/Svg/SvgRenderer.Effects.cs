@@ -14,26 +14,38 @@ internal sealed partial class SvgRenderer
     private bool _clipping;
 
     /// <summary>
-    ///     Draws an element through its <c>clip-path</c> and <c>mask</c>: on a layer of its own, the layer's alpha scaled by
-    ///     each, then laid over the canvas. An element with neither, or whose references name nothing that applies, is drawn
-    ///     as it is.
+    ///     Draws an element through its <c>filter</c>, <c>clip-path</c> and <c>mask</c>, in that order: on a layer of its
+    ///     own, the layer replaced by what the filter makes of it, its alpha scaled by the clip and the mask, then laid over
+    ///     the canvas. An element with none of them, or whose references name nothing that applies, is drawn as it is; one
+    ///     whose filter names no filter is not drawn.
     /// </summary>
     private void Effects(SvgFrame frame, SvgState state, Action<SvgState> draw)
     {
+        // Inside a clip path only geometry counts: a filter or a mask changes nothing there.
+        var (use, filter) = _clipping ? (FilterUse.None, null) : Filtered(frame);
+        if (use == FilterUse.Invalid)
+            return;
         var clip = Referenced(frame, "clip-path", "clipPath");
-        // A mask inside a clip path changes nothing: the clip takes only geometry.
         var mask = _clipping ? null : Referenced(frame, "mask", "mask");
-        if (clip is null && mask is null)
+        if (filter is null && clip is null && mask is null)
         {
             draw(state);
             return;
         }
 
         var parent = state.Canvas;
-        using var layer = Layer(parent);
+        // A filtered element is drawn whole, its blur reaching past the clips it is drawn in, which apply after it.
+        using var layer = filter is null ? Layer(parent) : new SvgCanvas(Blank(parent.Target), []);
         try
         {
             draw(state with { Canvas = layer });
+            if (filter is not null)
+            {
+                Filter(filter, frame, state, layer.Target);
+                if (parent.Mask is { } outer)
+                    SvgCoverage.ByMask(layer.Target, outer);
+            }
+
             if (clip is not null)
                 Clip(clip, frame, state, layer.Target);
             if (mask is not null)
