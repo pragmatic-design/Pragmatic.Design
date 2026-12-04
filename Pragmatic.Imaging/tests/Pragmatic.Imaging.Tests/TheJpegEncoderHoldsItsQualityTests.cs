@@ -25,10 +25,9 @@ namespace Pragmatic.Imaging.Tests;
 ///         the native one at the highest quality whose file is no larger. A failure carries the whole table.
 ///     </para>
 ///     <para>
-///         What this does not hold: colour against the native encoder. The managed encoder subsamples
-///         chroma 4:2:0 at every quality, the native one keeps 4:4:4, so at the same size the native one
-///         renders colour edges closer to the source from quality 85 up (CIEDE2000 1.52 against 1.34 on the
-///         astronaut at 95). Which to write at a high setting is a choice for the encoder: #1018.
+///         From quality 85 up, where the managed encoder's default keeps chroma 4:4:4 as the native one
+///         does, it may not be worse than the native encoder by mean CIEDE2000 either, at the same file
+///         size (#1018). Below 85 it writes 4:2:0, and colour is held to the ceiling alone.
 ///     </para>
 /// </remarks>
 public sealed class TheJpegEncoderHoldsItsQualityTests
@@ -79,6 +78,8 @@ public sealed class TheJpegEncoderHoldsItsQualityTests
                 failures.Add($"{name}: SSIM {m.Ssim:0.0000} more than {SameSettingSlack} under the native encoder's {n.Ssim:0.0000} at the same setting");
             if (m.Ssim < s.Ssim)
                 failures.Add($"{name}: SSIM {m.Ssim:0.0000} under the native encoder's {s.Ssim:0.0000} at the same size");
+            if (quality >= 85 && m.DeltaE > s.DeltaE)
+                failures.Add($"{name}: mean CIEDE2000 {m.DeltaE:0.00} over the native encoder's {s.DeltaE:0.00} at the same size");
         }
 
         failures.Should().BeEmpty(table.ToString());

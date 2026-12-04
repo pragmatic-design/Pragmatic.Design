@@ -20,7 +20,7 @@ public class JpegPlanesTests
         using var image = new PixelBuffer(width, height);
         rgba.CopyTo(image.Pixels);
 
-        using var planes = JpegPlanes.From(image);
+        using var planes = JpegPlanes.From(image, fullChroma: false);
 
         for (var y = 0; y < planes.LumaHeight; y++)
         {
@@ -61,6 +61,55 @@ public class JpegPlanesTests
                 Assert.True(cb == planes.Cb[at], $"Cb at ({cx}, {cy}): {planes.Cb[at]}, expected {cb}");
                 Assert.True(cr == planes.Cr[at], $"Cr at ({cx}, {cy}): {planes.Cr[at]}, expected {cr}");
             }
+        }
+    }
+
+    [Theory]
+    [InlineData(400, 267)]
+    [InlineData(333, 211)]
+    [InlineData(17, 3)]
+    public void Full_chroma_planes_match_the_scalar_formulas(int width, int height)
+    {
+        var rgba = SyntheticPhoto.Rgba(width, height);
+        using var image = new PixelBuffer(width, height);
+        rgba.CopyTo(image.Pixels);
+
+        using var planes = JpegPlanes.From(image, fullChroma: true);
+
+        // MCUs of 8 x 8, so the chroma planes are the size of the luma plane and padded the same way.
+        Assert.Equal((planes.LumaStride, planes.LumaHeight), (planes.ChromaStride, planes.ChromaHeight));
+        Assert.Equal(((width + 7) / 8 * 8, (height + 7) / 8 * 8), (planes.LumaStride, planes.LumaHeight));
+        for (var y = 0; y < planes.ChromaHeight; y++)
+        {
+            var sy = Math.Min(y, height - 1);
+            for (var x = 0; x < planes.ChromaStride; x++)
+            {
+                var o = (sy * width + Math.Min(x, width - 1)) * 4;
+                int r = rgba[o], g = rgba[o + 1], b = rgba[o + 2];
+                var cb = (byte)Math.Clamp((-11056 * r - 21712 * g + 32768 * b + (128 << 16) + (1 << 15)) >> 16, 0, 255);
+                var cr = (byte)Math.Clamp((32768 * r - 27440 * g - 5328 * b + (128 << 16) + (1 << 15)) >> 16, 0, 255);
+                var at = y * planes.ChromaStride + x;
+                Assert.True(cb == planes.Cb[at], $"Cb at ({x}, {y}): {planes.Cb[at]}, expected {cb}");
+                Assert.True(cr == planes.Cr[at], $"Cr at ({x}, {y}): {planes.Cr[at]}, expected {cr}");
+            }
+        }
+    }
+
+    [Fact]
+    public void Full_chroma_reaches_both_ends_of_its_range()
+    {
+        // Pure blue has the largest Cb and the smallest Cr, pure red the reverse: 255 and 0 after the clamp, on the vector path and the tail.
+        using var image = new PixelBuffer(9, 1);
+        for (var x = 0; x < 9; x++)
+            (x % 2 == 0 ? [0, 0, 255, 255] : new byte[] { 255, 0, 0, 255 }).CopyTo(image.Pixels.Slice(x * 4, 4));
+
+        using var planes = JpegPlanes.From(image, fullChroma: true);
+
+        for (var x = 0; x < 9; x++)
+        {
+            var blue = x % 2 == 0;
+            Assert.Equal(blue ? (byte)255 : (byte)85, planes.Cb[x]);
+            Assert.Equal(blue ? (byte)107 : (byte)255, planes.Cr[x]);
         }
     }
 }

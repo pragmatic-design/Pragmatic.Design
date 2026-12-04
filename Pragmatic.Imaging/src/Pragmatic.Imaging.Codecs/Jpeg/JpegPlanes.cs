@@ -4,28 +4,36 @@ using System.Runtime.Intrinsics;
 namespace Pragmatic.Imaging.Codecs.Jpeg;
 
 /// <summary>
-///     RGBA to the three planes a 4:2:0 JPEG is made of: luma at full size, each chroma averaged over
-///     2×2 pixels, every plane padded to whole MCUs by repeating its last column and row. The planes of
-///     a whole image (<see cref="From" />), or of one row of MCUs (<see cref="Band" />) that an encoder
-///     fed rows refills sixteen rows at a time.
+///     RGBA to the three planes a JPEG is made of: luma at full size, and each chroma either averaged over
+///     2×2 pixels (4:2:0, MCUs of 16×16) or kept for every pixel (4:4:4, MCUs of 8×8), every plane padded
+///     to whole MCUs by repeating its last column and row. The planes of a whole image (<see cref="From" />),
+///     or of one row of MCUs (<see cref="Band" />) that an encoder fed rows refills one MCU height at a time.
 /// </summary>
 internal sealed class JpegPlanes : IDisposable
 {
     private readonly ArrayPool<byte> _pool;
 
-    private JpegPlanes(int width, int height, ArrayPool<byte> pool)
+    private JpegPlanes(int width, int height, bool fullChroma, ArrayPool<byte> pool)
     {
         _pool = pool;
-        McusPerLine = (width + 15) / 16;
-        McusPerColumn = (height + 15) / 16;
-        LumaStride = McusPerLine * 16;
-        LumaHeight = McusPerColumn * 16;
+        FullChroma = fullChroma;
+        McuSize = fullChroma ? 8 : 16;
+        McusPerLine = (width + McuSize - 1) / McuSize;
+        McusPerColumn = (height + McuSize - 1) / McuSize;
+        LumaStride = McusPerLine * McuSize;
+        LumaHeight = McusPerColumn * McuSize;
         ChromaStride = McusPerLine * 8;
         ChromaHeight = McusPerColumn * 8;
         Luma = _pool.Rent(LumaStride * LumaHeight);
         Cb = _pool.Rent(ChromaStride * ChromaHeight);
         Cr = _pool.Rent(ChromaStride * ChromaHeight);
     }
+
+    /// <summary>Whether each chroma plane keeps every pixel (4:4:4), or one sample per 2×2 pixels (4:2:0).</summary>
+    public bool FullChroma { get; }
+
+    /// <summary>The side of an MCU in pixels: 8 at 4:4:4, 16 at 4:2:0.</summary>
+    public int McuSize { get; }
 
     public int McusPerLine { get; }
 
@@ -46,15 +54,15 @@ internal sealed class JpegPlanes : IDisposable
     public byte[] Cr { get; }
 
     /// <summary>The planes of the whole of <paramref name="image" />, 8-bit RGBA.</summary>
-    public static JpegPlanes From(PixelBuffer image)
+    public static JpegPlanes From(PixelBuffer image, bool fullChroma)
     {
-        var planes = new JpegPlanes(image.Width, image.Height, ArrayPool<byte>.Shared);
+        var planes = new JpegPlanes(image.Width, image.Height, fullChroma, ArrayPool<byte>.Shared);
         planes.Fill(image.Pixels, image.Width, image.Height);
         return planes;
     }
 
     /// <summary>The planes of one row of MCUs of an image <paramref name="width" /> wide, rented from <paramref name="pool" />.</summary>
-    public static JpegPlanes Band(int width, ArrayPool<byte> pool) => new(width, 16, pool);
+    public static JpegPlanes Band(int width, bool fullChroma, ArrayPool<byte> pool) => new(width, fullChroma ? 8 : 16, fullChroma, pool);
 
     /// <summary>
     ///     Every row of the planes from <paramref name="rows" /> rows of 8-bit RGBA, <paramref name="width" /> pixels each (the width
@@ -82,6 +90,12 @@ internal sealed class JpegPlanes : IDisposable
             luma[width..].Fill(luma[width - 1]);
         }
 
+        if (FullChroma)
+        {
+            FillFullChroma(rgba, width, height);
+            return;
+        }
+
         // Chroma from 2×2 blocks of pixels, each pixel's Cb/Cr summed then averaged.
         for (var cy = 0; cy < ChromaHeight; cy++)
         {
@@ -106,6 +120,63 @@ internal sealed class JpegPlanes : IDisposable
             cb[chromaWidth..].Fill(cb[chromaWidth - 1]);
             cr[chromaWidth..].Fill(cr[chromaWidth - 1]);
         }
+    }
+
+    // Cb and Cr of every pixel, padded to the right and down as luma is.
+    private void FillFullChroma(ReadOnlySpan<byte> rgba, int width, int height)
+    {
+        var stride = width * 4;
+        for (var y = 0; y < ChromaHeight; y++)
+        {
+            var sourceRow = rgba.Slice(Math.Min(y, height - 1) * stride, stride);
+            var cb = Cb.AsSpan(y * ChromaStride, ChromaStride);
+            var cr = Cr.AsSpan(y * ChromaStride, ChromaStride);
+            var x = ChromaPixelsAvx2(sourceRow, cb, cr, width);
+            for (; x < width; x++)
+            {
+                var o = x * 4;
+                int r = sourceRow[o], g = sourceRow[o + 1], b = sourceRow[o + 2];
+                cb[x] = (byte)Math.Clamp((-11056 * r - 21712 * g + 32768 * b + (128 << 16) + (1 << 15)) >> 16, 0, 255);
+                cr[x] = (byte)Math.Clamp((32768 * r - 27440 * g - 5328 * b + (128 << 16) + (1 << 15)) >> 16, 0, 255);
+            }
+
+            cb[width..].Fill(cb[width - 1]);
+            cr[width..].Fill(cr[width - 1]);
+        }
+    }
+
+    /// <summary>Cb and Cr of eight pixels at a time from their RGBA bytes; returns how many pixels it did.</summary>
+    private static unsafe int ChromaPixelsAvx2(ReadOnlySpan<byte> rgba, Span<byte> cb, Span<byte> cr, int width)
+    {
+        if (!System.Runtime.Intrinsics.X86.Avx2.IsSupported || width < 8)
+            return 0;
+
+        var count = width & ~7;
+        fixed (byte* source = rgba)
+        fixed (byte* cbOut = cb)
+        fixed (byte* crOut = cr)
+        {
+            var mask = Vector256.Create(0xFFu);
+            var cbR = Vector256.Create(-11056);
+            var cbG = Vector256.Create(-21712);
+            var cbB = Vector256.Create(32768);
+            var crR = Vector256.Create(32768);
+            var crG = Vector256.Create(-27440);
+            var crB = Vector256.Create(-5328);
+            // Never negative: the most a weighted sum takes away is 32,768 × 255, under the 128 offset of 8,388,608.
+            var offset = Vector256.Create((128 << 16) + (1 << 15));
+            for (var x = 0; x < count; x += 8)
+            {
+                var pixels = System.Runtime.Intrinsics.X86.Avx.LoadVector256((uint*)(source + x * 4));
+                var r = (pixels & mask).AsInt32();
+                var g = ((pixels >> 8) & mask).AsInt32();
+                var b = ((pixels >> 16) & mask).AsInt32();
+                StoreClamped((r * cbR + g * cbG + b * cbB + offset) >> 16, cbOut + x);
+                StoreClamped((r * crR + g * crG + b * crB + offset) >> 16, crOut + x);
+            }
+        }
+
+        return count;
     }
 
     /// <summary>Y of eight pixels at a time from their RGBA bytes; returns how many pixels it did.</summary>

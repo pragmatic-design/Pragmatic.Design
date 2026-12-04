@@ -10,15 +10,18 @@ namespace Pragmatic.Imaging.Codecs.Tests;
 /// </summary>
 public class JpegRowEncoderTests
 {
-    public static TheoryData<int, int, int, bool> Cases()
+    public static TheoryData<int, int, int, bool, ChromaSubsampling> Cases()
     {
-        var data = new TheoryData<int, int, int, bool>();
+        var data = new TheoryData<int, int, int, bool, ChromaSubsampling>();
         foreach (var (width, height) in (ReadOnlySpan<(int, int)>)[(203, 151), (37, 9), (16, 16), (17, 33), (1, 1), (400, 300)])
         {
             foreach (var quality in (ReadOnlySpan<int>)[50, 85, 95])
             {
-                data.Add(width, height, quality, true);
-                data.Add(width, height, quality, false);
+                foreach (var chroma in (ReadOnlySpan<ChromaSubsampling>)[ChromaSubsampling.Auto, ChromaSubsampling.Full, ChromaSubsampling.Half])
+                {
+                    data.Add(width, height, quality, true, chroma);
+                    data.Add(width, height, quality, false, chroma);
+                }
             }
         }
 
@@ -27,21 +30,21 @@ public class JpegRowEncoderTests
 
     [Theory]
     [MemberData(nameof(Cases))]
-    public void Rows_give_the_bytes_of_the_whole_image(int width, int height, int quality, bool optimizeCoding)
+    public void Rows_give_the_bytes_of_the_whole_image(int width, int height, int quality, bool optimizeCoding, ChromaSubsampling chroma)
     {
         using var image = Noise(width, height);
         using var whole = new MemoryStream();
-        JpegEncoder.Write(image, whole, quality, optimizeCoding);
+        JpegEncoder.Write(image, whole, quality, optimizeCoding, chroma: chroma);
 
         using var rows = new MemoryStream();
-        using (var encoder = new JpegRowEncoder(width, height, rows, quality, optimizeCoding))
+        using (var encoder = new JpegRowEncoder(width, height, rows, quality, optimizeCoding, chroma: chroma))
         {
             for (var y = 0; y < height; y++)
                 encoder.Accept(image.Row(y));
             encoder.Finish();
         }
 
-        Assert.True(whole.ToArray().AsSpan().SequenceEqual(rows.ToArray()), $"{width} x {height} at {quality}: the files differ");
+        Assert.True(whole.ToArray().AsSpan().SequenceEqual(rows.ToArray()), $"{width} x {height} at {quality}, {chroma}: the files differ");
     }
 
     [Fact]
@@ -62,17 +65,20 @@ public class JpegRowEncoderTests
         Assert.True(whole.ToArray().AsSpan().SequenceEqual(rows.ToArray()), "the files differ");
     }
 
+    // 400 wide. At 4:2:0 sixteen RGBA rows are 25,600 bytes, and the planes of one row of MCUs 400 x 16 of luma and two of 200 x 8 of
+    // chroma, 9,600. At 4:4:4 eight rows are 12,800 bytes, and the planes three of 400 x 8, 9,600. The whole image's planes at 1920
+    // rows would be 1,152,000 at 4:2:0 and 2,304,000 at 4:4:4.
     [Theory]
-    [InlineData(480)]
-    [InlineData(1920)]
-    public void The_band_and_its_planes_do_not_grow_with_the_height_of_the_image(int height)
+    [InlineData(480, ChromaSubsampling.Half, 25_600 + 9_600)]
+    [InlineData(1920, ChromaSubsampling.Half, 25_600 + 9_600)]
+    [InlineData(480, ChromaSubsampling.Full, 12_800 + 9_600)]
+    [InlineData(1920, ChromaSubsampling.Full, 12_800 + 9_600)]
+    public void The_band_and_its_planes_do_not_grow_with_the_height_of_the_image(int height, ChromaSubsampling chroma, int bytes)
     {
-        // 400 wide: sixteen RGBA rows are 25,600 bytes; the planes of one row of MCUs are 400 x 16 of luma and two of 200 x 8 of
-        // chroma, 9,600. The whole image's planes at 1920 rows would be 1,152,000.
         const int width = 400;
         using var image = Noise(width, height);
         var pool = new CountingArrayPool<byte>();
-        using (var encoder = new JpegRowEncoder(width, height, Stream.Null, 85, optimizeCoding: true, profile: null, pool,
+        using (var encoder = new JpegRowEncoder(width, height, Stream.Null, 85, optimizeCoding: true, profile: null, chroma, pool,
                    System.Buffers.ArrayPool<JpegCountingEmitter.Symbol>.Shared))
         {
             for (var y = 0; y < height; y++)
@@ -80,7 +86,7 @@ public class JpegRowEncoderTests
             encoder.Finish();
         }
 
-        Assert.Equal(16 * width * 4 + width * 16 + 2 * (width / 2) * 8, pool.Peak);
+        Assert.Equal(bytes, pool.Peak);
         Assert.Equal(0, pool.Outstanding);
     }
 

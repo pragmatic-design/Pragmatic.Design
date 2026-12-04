@@ -102,8 +102,8 @@ public sealed class TheBenchmarkedOperationsAllocateWhatTheyDidTests : IDisposab
 
     // The managed decode is the one path whose count depends on the build: in this suite's Debug build it
     // allocates more than the runner's Release one measures (1,512 B for the decode, 36,488 with the
-    // thumbnail, 100,576 with the encode), and 24 B less on .NET 11 than on .NET 10. The numbers here are
-    // this build's; the baseline keeps the runner's.
+    // thumbnail, 118,280 with the encode, 4:4:4 at quality 85), and 24 B less on .NET 11 than on .NET 10.
+    // The numbers here are this build's; the baseline keeps the runner's.
     [Fact]
     public void DecodeManaged_OneCall_AllocatesWhatItDid() => Expect(OnNet11 ? 1552 : 1576, () => _uploads.Decode_Managed());
 
@@ -114,7 +114,7 @@ public sealed class TheBenchmarkedOperationsAllocateWhatTheyDidTests : IDisposab
     public void EncodeNative_OneCall_AllocatesTheEncodedImage() => Expect(15088, () => _uploads.Encode_Native());
 
     [Fact]
-    public void PipelineManaged_OneCall_AllocatesWhatItDid() => Expect(OnNet11 ? 100832 : 100856, () => _uploads.Pipeline_Managed());
+    public void PipelineManaged_OneCall_AllocatesWhatItDid() => Expect(OnNet11 ? 118536 : 118560, () => _uploads.Pipeline_Managed());
 
     [NativeRequiredFact]
     public void PipelineNative_OneCall_AllocatesTwoWrappersAndTheEncodedImage() => Expect(20096, () => _uploads.Pipeline_Native());
