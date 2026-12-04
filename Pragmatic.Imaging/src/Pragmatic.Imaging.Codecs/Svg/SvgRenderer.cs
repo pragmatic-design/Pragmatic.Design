@@ -5,9 +5,9 @@ namespace Pragmatic.Imaging.Codecs.Svg;
 
 /// <summary>
 ///     Draws a document's elements onto an image, in document order: groups and nested viewports, <c>use</c> and the
-///     <c>symbol</c>s it places, the basic shapes and paths, each filled and then stroked. A group or shape with an
-///     opacity below 1 is drawn on a layer of its own and laid over what is beneath, so its parts do not show through each
-///     other.
+///     <c>symbol</c>s it places, the basic shapes and paths, each filled and then stroked, with a colour or a gradient. A
+///     group or shape with an opacity below 1 is drawn on a layer of its own and laid over what is beneath, so its parts do
+///     not show through each other; so is an element with a clip path or a mask, its layer scaled by them first.
 /// </summary>
 internal sealed partial class SvgRenderer
 {
@@ -29,12 +29,15 @@ internal sealed partial class SvgRenderer
     // The elements a use is drawing right now, so a use that refers to one of them, directly or not, draws nothing.
     private readonly HashSet<SvgElement> _using = [];
     private int _budget;
+    private long _layerPixels;
 
     /// <param name="root">The document.</param>
     /// <param name="budget">How many elements may be drawn, each draw a use makes counted again.</param>
-    public SvgRenderer(SvgElement root, int budget)
+    /// <param name="layerPixels">How many pixels the layers may hold together, each layer counted when it is made.</param>
+    public SvgRenderer(SvgElement root, int budget, long layerPixels)
     {
         _budget = budget;
+        _layerPixels = layerPixels;
         Index(root);
     }
 
@@ -51,7 +54,7 @@ internal sealed partial class SvgRenderer
     public void RenderRoot(SvgFrame root, SvgState state)
     {
         if (Displayed(root) && SvgConditions.Pass(root.Element))
-            Group(root, state, inner => RenderChildren(root, inner));
+            Effects(root, state, clipped => Group(root, clipped, inner => RenderChildren(root, inner)));
     }
 
     private void Index(SvgElement element)
@@ -74,7 +77,12 @@ internal sealed partial class SvgRenderer
         if (!Invertible(transform))
             return;
         state = state with { Transform = transform };
+        Effects(frame, state, drawn => Draw(frame, drawn));
+    }
 
+    private void Draw(SvgFrame frame, SvgState state)
+    {
+        var element = frame.Element;
         switch (element.Name)
         {
             case "g" or "a":
@@ -105,10 +113,11 @@ internal sealed partial class SvgRenderer
         }
     }
 
-    // Opacity below 1 isolates the group: drawn alone on a layer, then laid over the canvas with that opacity.
-    private static void Group(SvgFrame frame, SvgState state, Action<SvgState> draw)
+    // Opacity below 1 isolates the group: drawn alone on a layer, then laid over the canvas with that opacity. Inside a
+    // clip path opacity has no effect.
+    private void Group(SvgFrame frame, SvgState state, Action<SvgState> draw)
     {
-        var opacity = Opacity(frame.Value("opacity"));
+        var opacity = _clipping ? 1 : Opacity(frame.Value("opacity"));
         if (opacity <= 0)
             return;
         if (opacity >= 1)
@@ -118,7 +127,7 @@ internal sealed partial class SvgRenderer
         }
 
         var parent = state.Canvas;
-        using var layer = parent.Layer();
+        using var layer = Layer(parent);
         try
         {
             draw(state with { Canvas = layer });
@@ -128,6 +137,29 @@ internal sealed partial class SvgRenderer
         {
             layer.Target.Dispose();
         }
+    }
+
+    /// <summary>A transparent layer the size of the canvas, drawn through its clips, counted against the layers' bound.</summary>
+    private SvgCanvas Layer(SvgCanvas parent)
+    {
+        Charge(parent.Target);
+        return parent.Layer();
+    }
+
+    /// <summary>A transparent image the size of <paramref name="like" />, with no clip, counted against the layers' bound.</summary>
+    private PixelBuffer Blank(PixelBuffer like)
+    {
+        Charge(like);
+        var buffer = new PixelBuffer(like.Width, like.Height);
+        buffer.Pixels.Clear();
+        return buffer;
+    }
+
+    private void Charge(PixelBuffer like)
+    {
+        _layerPixels -= (long)like.Width * like.Height;
+        if (_layerPixels < 0)
+            throw new ImageDecodeException($"SVG: the file's layers cover more than {SvgDecoder.MaxLayerPixels} pixels.");
     }
 
     private void NestedViewport(SvgFrame frame, SvgState state)
@@ -243,11 +275,15 @@ internal sealed partial class SvgRenderer
         !string.Equals(frame.Element.Specified.GetValueOrDefault("display")?.Trim(), "none", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>The element's transform, about its <c>transform-origin</c> when it has one.</summary>
-    private static Matrix3x2 Transform(SvgFrame frame, SvgState state)
+    private static Matrix3x2 Transform(SvgFrame frame, SvgState state) =>
+        frame.Element.Specified.TryGetValue("transform", out var text) ? AboutOrigin(SvgTransform.Parse(text), frame, state) : Matrix3x2.Identity;
+
+    /// <summary>
+    ///     A transform the element gives, such as its <c>transform</c> or a gradient's <c>gradientTransform</c>, about the
+    ///     element's <c>transform-origin</c> when it has one.
+    /// </summary>
+    private static Matrix3x2 AboutOrigin(Matrix3x2 transform, SvgFrame frame, SvgState state)
     {
-        if (!frame.Element.Specified.TryGetValue("transform", out var text))
-            return Matrix3x2.Identity;
-        var transform = SvgTransform.Parse(text);
         if (frame.Element.Specified.TryGetValue("transform-origin", out var originText)
             && Origin(originText, frame, state) is { } origin && origin != Vector2.Zero)
             transform = Matrix3x2.CreateTranslation(-origin) * transform * Matrix3x2.CreateTranslation(origin);

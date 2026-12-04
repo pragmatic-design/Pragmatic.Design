@@ -87,6 +87,56 @@ public class AnSvgFileFollowsTheRulesTheSuiteLeavesUncheckedTests
         Pixel(image, 10, 5)[3].Should().BeInRange((byte)100, (byte)160);
     }
 
+    // A focal point at (15, 5) outside the end circle about (5, 5): the cone it makes opens to the left, and the pixel at
+    // (18, 5), behind the focal point, is on no circle of it.
+    private const string Cone = """<radialGradient id="g" gradientUnits="userSpaceOnUse" cx="5" cy="5" r="2" fx="15" fy="5">""";
+
+    [Fact]
+    public void A_radial_gradient_leaves_nothing_where_no_circle_of_it_passes()
+    {
+        var body = $"""<defs>{Cone}<stop offset="0" stop-color="#ff0000"/><stop offset="1" stop-color="#00ff00"/></radialGradient></defs><rect width="20" height="10" fill="url(#g)"/>""";
+
+        Draw(body, 18, 5).Should().Equal(Nothing);
+        Draw(body, 2, 5)[3].Should().Be(255);
+    }
+
+    [Fact]
+    public void A_gradient_of_one_stop_is_its_colour_everywhere() =>
+        Draw($"""<defs>{Cone}<stop offset="0" stop-color="#00ff00"/></radialGradient></defs><rect width="20" height="10" fill="url(#g)"/>""", 18, 5)
+            .Should().Equal(Green);
+
+    [Fact]
+    public void A_linear_gradient_of_no_length_is_its_last_colour() =>
+        Draw("""<defs><linearGradient id="g" gradientUnits="userSpaceOnUse" x1="5" y1="5" x2="5" y2="5"><stop offset="0" stop-color="#ff0000"/><stop offset="1" stop-color="#00ff00"/></linearGradient></defs><rect width="20" height="10" fill="url(#g)"/>""", 10, 5)
+            .Should().Equal(Green);
+
+    // A clip path the size of the bounding box: what it keeps is where the box is.
+    private const string BoxClip = """<defs><clipPath id="c" clipPathUnits="objectBoundingBox"><rect width="1" height="1"/></clipPath><rect id="r" width="5" height="10" fill="#00ff00"/></defs>""";
+
+    [Fact]
+    public void A_group_s_bounding_box_reaches_its_rightmost_child() =>
+        Draw(BoxClip + """<g clip-path="url(#c)"><rect width="5" height="10" fill="#ff0000"/><rect x="15" width="5" height="10" fill="#00ff00"/></g>""", 17, 5)
+            .Should().Equal(Green);
+
+    [Fact]
+    public void A_group_s_bounding_box_takes_its_children_s_transforms() =>
+        Draw(BoxClip + """<g clip-path="url(#c)"><rect width="5" height="10" fill="#00ff00" transform="translate(15)"/></g>""", 17, 5)
+            .Should().Equal(Green);
+
+    [Fact]
+    public void A_use_s_bounding_box_is_where_its_x_and_y_place_it() =>
+        Draw(BoxClip + """<use href="#r" x="15" clip-path="url(#c)"/>""", 17, 5).Should().Equal(Green);
+
+    [Fact]
+    public void A_clip_path_in_bounding_box_units_leaves_nothing_of_an_element_with_no_area() =>
+        Draw(BoxClip + """<line x1="0" y1="5" x2="20" y2="5" stroke="#00ff00" stroke-width="4" clip-path="url(#c)"/>""", 10, 5)
+            .Should().Equal(Nothing);
+
+    [Fact]
+    public void Opacity_inside_a_clip_path_changes_nothing() =>
+        Draw("""<defs><rect id="s" width="20" height="10"/><clipPath id="h"><use href="#s" opacity="0.5"/></clipPath></defs><rect width="20" height="10" fill="#00ff00" clip-path="url(#h)"/>""", 10, 5)
+            .Should().Equal(Green);
+
     [Fact]
     public void A_root_of_no_width_without_a_view_box_draws_nothing_at_another_size()
     {

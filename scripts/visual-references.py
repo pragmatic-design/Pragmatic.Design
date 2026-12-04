@@ -2989,17 +2989,15 @@ RESVG_SUITE = f'https://codeload.github.com/linebender/resvg-test-suite/tar.gz/{
 # GitHub generates the archive; should the bytes ever change, check the files against the commit before taking a new hash.
 RESVG_SUITE_SHA256 = 'ab3825d42d8f7a19d89d100a0058e589358ddf7ccef769e456e0b67cdeb4a11a'
 RESVG_LICENCE = 'MIT, LICENSE-resvg-test-suite beside the files: "Copyright (c) 2018 Reizner Evgeniy"'
-SVG_CATEGORIES = ('shapes', 'structure', 'painting')
+SVG_CATEGORIES = ('shapes', 'structure', 'painting', 'paint-servers', 'masking')
 # What the renderer does not draw yet, found in a test's markup (its title, description and comments left out): a test
 # that uses any of it is not copied, whatever it scores, so none passes because the part it checks is small.
 SVG_FEATURES = [
     (r'<marker|marker-(start|mid|end)|marker\s*[=:]', 'markers'),
     (r'<image', 'the image element'),
     (r'<text|<tspan|<textPath|<tref', 'text'),
-    (r'Gradient', 'gradients'),
     (r'<pattern', 'patterns'),
-    (r'clip-path|<clipPath', 'clipping paths'),
-    (r'mask\s*[=:]|<mask', 'masks'),
+    (r'clip-path\s*[=:]\s*["\']?\s*(circle|ellipse|inset|polygon|path)\(', 'a CSS shape as a clip path'),
     (r'filter\s*[=:]|<filter', 'filters'),
     (r'mix-blend-mode|isolation', 'blend modes'),
     (r'context-(fill|stroke)', 'context paint'),
