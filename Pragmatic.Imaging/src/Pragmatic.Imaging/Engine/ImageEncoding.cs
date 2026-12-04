@@ -111,6 +111,8 @@ internal static class ImageEncoding
                 return;
             case ImageFormat.Unknown:
                 throw new ImagingException("Cannot encode to an unknown format.", ImagingError.UnsupportedFormat);
+            case ImageFormat.Svg:
+                throw new ImagingException("SVG is read, not written: a vector drawing is not made from pixels.", ImagingError.UnsupportedFormat);
             default:
                 using (var native = NativeCodec.Encode(image, format, quality))
                     output.Write(native.AsSpan());

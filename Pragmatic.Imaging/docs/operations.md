@@ -396,7 +396,6 @@ byte[][] custom = await ImageBatch.ProcessAsync(images, data =>
 
 ## What's not supported
 
-- Text overlay and drawing (an image watermark is supported; text waits for a rasterizer)
 - Colour-space conversion (sRGB assumed throughout)
 - EXIF-preserving operations (an encode writes no EXIF; the orientation is applied to the pixels on load, so nothing is lost by it)
 - AVIF quality control (upstream `image` 0.25 limitation)

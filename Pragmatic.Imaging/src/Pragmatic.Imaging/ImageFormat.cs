@@ -40,5 +40,11 @@ public enum ImageFormat
     Pnm = 10,
 
     /// <summary>QOI — the Quite OK Image format; lossless.</summary>
-    Qoi = 11
+    Qoi = 11,
+
+    /// <summary>
+    ///     SVG — a vector drawing, rendered at the size it asks for; decode only. The static subset is drawn, and nothing
+    ///     outside the file is fetched.
+    /// </summary>
+    Svg = 12
 }

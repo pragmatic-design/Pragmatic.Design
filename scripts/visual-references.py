@@ -25,6 +25,7 @@ recorded for them.
     python -I scripts/visual-references.py fonts         # DejaVu Sans from matplotlib, and a CFF font fontTools made from it
     python -I scripts/visual-references.py formats       # ICO/CUR, TGA, PBM/PGM/PPM and QOI files, and Pillow's reading of each
     python -I scripts/visual-references.py animations    # animated GIFs Pillow wrote, each frame as Pillow composes it, and their timing
+    python -I scripts/visual-references.py svg           # resvg's test suite: SVG files and the images renderers are held to
 
 Needs scikit-image, Pillow and NumPy (pip install scikit-image pillow, in a virtual environment: docs/TESTING.md,
 "Images and PDF pages, compared visually"); `fonts` needs fontTools and matplotlib too; `metrics` also downloads the CIEDE2000 test data from scikit-image's
@@ -72,6 +73,7 @@ TGA = ROOT / 'Pragmatic.Imaging' / 'tests' / 'Pragmatic.Imaging.Codecs.Tests' / 
 PNM = ROOT / 'Pragmatic.Imaging' / 'tests' / 'Pragmatic.Imaging.Codecs.Tests' / 'References' / 'Pnm'
 QOI = ROOT / 'Pragmatic.Imaging' / 'tests' / 'Pragmatic.Imaging.Codecs.Tests' / 'References' / 'Qoi'
 ANIMATION = ROOT / 'Pragmatic.Imaging' / 'tests' / 'Pragmatic.Imaging.Codecs.Tests' / 'References' / 'Animation'
+SVG = ROOT / 'Pragmatic.Imaging' / 'tests' / 'Pragmatic.Imaging.Codecs.Tests' / 'References' / 'Svg'
 TODAY = datetime.date.today().isoformat()
 TOOLS = f'scikit-image {skimage.__version__}, Pillow {PIL.__version__}, NumPy {np.__version__}'
 SKIMAGE_DATA = Path(data.__file__).parent
@@ -2982,12 +2984,100 @@ def animations():
     write_manifest(ANIMATION, entries)
 
 
+RESVG_SUITE_COMMIT = 'd8e064337faf01bc5a9579187a56dbdbe3eacc72'
+RESVG_SUITE = f'https://codeload.github.com/linebender/resvg-test-suite/tar.gz/{RESVG_SUITE_COMMIT}'
+# GitHub generates the archive; should the bytes ever change, check the files against the commit before taking a new hash.
+RESVG_SUITE_SHA256 = 'ab3825d42d8f7a19d89d100a0058e589358ddf7ccef769e456e0b67cdeb4a11a'
+RESVG_LICENCE = 'MIT, LICENSE-resvg-test-suite beside the files: "Copyright (c) 2018 Reizner Evgeniy"'
+SVG_CATEGORIES = ('shapes', 'structure', 'painting')
+# What the renderer does not draw yet, found in a test's markup (its title, description and comments left out): a test
+# that uses any of it is not copied, whatever it scores, so none passes because the part it checks is small.
+SVG_FEATURES = [
+    (r'<marker|marker-(start|mid|end)|marker\s*[=:]', 'markers'),
+    (r'<image', 'the image element'),
+    (r'<text|<tspan|<textPath|<tref', 'text'),
+    (r'Gradient', 'gradients'),
+    (r'<pattern', 'patterns'),
+    (r'clip-path|<clipPath', 'clipping paths'),
+    (r'mask\s*[=:]|<mask', 'masks'),
+    (r'filter\s*[=:]|<filter', 'filters'),
+    (r'mix-blend-mode|isolation', 'blend modes'),
+    (r'context-(fill|stroke)', 'context paint'),
+    (r'paint-order', 'paint-order'),
+    (r'image-rendering', 'image-rendering'),
+]
+SVG_EXCLUDED = {
+    'shapes/rect/ch-values.svg': 'ch is the advance of a glyph, which needs the font',
+    'shapes/rect/vw-and-vh-values.svg': 'viewport units are of the page a file is shown in, which a file drawn alone does not have',
+    'shapes/rect/vmin-and-vmax-values.svg': 'viewport units are of the page a file is shown in, which a file drawn alone does not have',
+    'structure/svg/no-size.svg': 'no width, height or viewBox: the size comes from the page, and the reference assumes 200 x 200',
+    'structure/style/external-CSS.svg': 'it imports another file, which the renderer never reads',
+    'structure/use/xlink-to-an-external-file.svg': 'it refers to another file, which the renderer never reads',
+}
+
+
+def svg_files():
+    """The static tests of resvg's test suite, each an SVG file and the PNG its renderer is held to, at a fixed commit;
+    the tarball is checked against its SHA-256 first. A test is left out when it uses a feature the renderer does not
+    draw, when its title marks the behaviour undefined (UB), or when SVG_EXCLUDED names it; the reasons are printed."""
+    import hashlib
+    import io
+    import re
+    import tarfile
+    from collections import Counter
+    with urllib.request.urlopen(RESVG_SUITE) as response:
+        tarball = response.read()
+    if hashlib.sha256(tarball).hexdigest() != RESVG_SUITE_SHA256:
+        raise SystemExit(f'{RESVG_SUITE}: the SHA-256 is not the one recorded')
+    if SVG.exists():
+        shutil.rmtree(SVG)
+    SVG.mkdir(parents=True)
+    entries = {}
+    left_out = Counter()
+    prefix = f'resvg-test-suite-{RESVG_SUITE_COMMIT}/'
+    with tarfile.open(fileobj=io.BytesIO(tarball), mode='r:gz') as archive:
+        names = sorted(m.name[len(prefix):] for m in archive.getmembers() if m.isfile())
+        tests = [n[len('tests/'):] for n in names
+                 if n.startswith('tests/') and n.endswith('.svg') and n.split('/')[1] in SVG_CATEGORIES]
+        for test in tests:
+            svg = archive.extractfile(prefix + 'tests/' + test).read()
+            text = svg.decode('utf-8', errors='replace')
+            title = re.search(r'<title>(.*?)</title>', text, re.S)
+            markup = re.sub(r'<title>.*?</title>|<desc>.*?</desc>|<!--.*?-->', '', text, flags=re.S)
+            reason = SVG_EXCLUDED.get(test) or next((r for p, r in SVG_FEATURES if re.search(p, markup)), None)
+            if reason is None and title and '(UB)' in title.group(1):
+                reason = 'undefined behaviour, the reference one renderer\'s choice'
+            if reason is not None:
+                left_out[reason] += 1
+                continue
+            name = test.replace('/', '.')
+            png = test[:-4] + '.png'
+            (SVG / name).write_bytes(svg)
+            (SVG / (name[:-4] + '.png')).write_bytes(archive.extractfile(prefix + 'tests/' + png).read())
+            origin = f'resvg-test-suite at commit {RESVG_SUITE_COMMIT}, tests/{{}} ({RESVG_SUITE})'
+            entries[name] = {'origin': origin.format(test), 'licence': RESVG_LICENCE,
+                             'producedBy': 'scripts/visual-references.py svg: copied byte for byte', 'date': TODAY}
+            entries[name[:-4] + '.png'] = {
+                'origin': origin.format(png), 'licence': RESVG_LICENCE,
+                'producedBy': 'scripts/visual-references.py svg: copied byte for byte, the image the suite holds renderers to',
+                'date': TODAY}
+        (SVG / 'LICENSE-resvg-test-suite').write_bytes(archive.extractfile(prefix + 'LICENSE').read())
+        entries['LICENSE-resvg-test-suite'] = {
+            'origin': f'resvg-test-suite at commit {RESVG_SUITE_COMMIT}, LICENSE ({RESVG_SUITE})', 'licence': RESVG_LICENCE,
+            'producedBy': 'scripts/visual-references.py svg: copied byte for byte, the notice the MIT licence asks copies to carry',
+            'date': TODAY}
+    write_manifest(SVG, entries)
+    print(f'{len(tests) - sum(left_out.values())} of {len(tests)} tests copied; left out:')
+    for reason, count in left_out.most_common():
+        print(f'  {count:4}  {reason}')
+
+
 COMMANDS = {'photographs': photographs, 'metrics': metric_fixtures, 'webp': webp_files, 'bmp': bmp_files, 'gif': gif_files,
             'ccitt': ccitt_files, 'icc': icc_files, 'exif': exif_files, 'exif-written': exif_written, 'xmp': xmp_files,
             'xmp-written': xmp_written, 'iptc': iptc_files, 'iptc-written': iptc_written, 'webp-written': webp_written,
             'operations': point_operations, 'analysis': analysis, 'placeholders': placeholders, 'smartcrop': smartcrop,
             'tiff': tiff_files, 'jpeg': jpeg_files, 'jpeg-kinds': jpeg_kinds, 'fonts': fonts, 'formats': format_files,
-            'animations': animations}
+            'animations': animations, 'svg': svg_files}
 
 if __name__ == '__main__':
     if len(sys.argv) != 2 or sys.argv[1] not in COMMANDS:

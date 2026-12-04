@@ -42,7 +42,9 @@ internal static class Dasher
             if (phase < 0)
                 phase += period;
             var index = 0;
-            while (phase >= pattern[index])
+            // A dash of length zero where the contour starts is drawn, a dot or a square cap there, as Skia draws it: only
+            // an interval the phase is past, or reaches and has length, is skipped.
+            while (phase > pattern[index] || (phase == pattern[index] && pattern[index] > 0))
             {
                 phase -= pattern[index];
                 index = (index + 1) % pattern.Length;
