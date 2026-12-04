@@ -313,7 +313,7 @@ public readonly record struct ImageInfo(uint Width, uint Height, ImageFormat For
 
 ## QR codes
 
-### `QrCode.GeneratePng(text, moduleSize, margin)` / `GeneratePng(text, output, moduleSize, margin)`
+### `QrCode.GeneratePng(text, moduleSize, margin, errorCorrection)` / `GeneratePng(text, output, moduleSize, margin, errorCorrection)`
 
 Generate a PNG-encoded QR code as `byte[]`, or write it to a stream. `GeneratePngAsync` offloads to the thread pool.
 
@@ -322,13 +322,24 @@ Generate a PNG-encoded QR code as `byte[]`, or write it to a stream. `GeneratePn
 | `text` | n/a | Payload: URL, text, any UTF-8 string (non-empty) |
 | `moduleSize` | `10` | Pixels per QR module (1–1000) |
 | `margin` | `2` | Quiet-zone size in modules (≤100) |
+| `errorCorrection` | `QrErrorCorrection.M` | How much of the symbol may be lost and still be read: `L` about 7%, `M` 15%, `Q` 25%, `H` 30% |
 
 ```csharp
 byte[] qr = QrCode.GeneratePng("https://pragmaticdesign.net");
 QrCode.GeneratePng("payload", output: fileStream, moduleSize: 8, margin: 2);
+byte[] printed = QrCode.GeneratePng("INV-2026-0001", errorCorrection: QrErrorCorrection.H); // survives a smudge
 ```
 
-The text is encoded as UTF-8 in byte mode, at error-correction level Medium, in the smallest version that holds it: up to 2,331 bytes (version 40). Longer text throws `ArgumentException`; so does an image side over 8,192 pixels (`ImagingException`). Output is always PNG, black on white: no colour, logo, or ECC tuning. For richer QR output, use a dedicated library.
+The text is encoded as UTF-8, split into numeric, alphanumeric (`0-9`, `A-Z`, space and `$%*+-./:`) and byte segments in the fewest bits, in the smallest version that holds it. Digits take about 3.3 bits each, upper-case letters 5.5, any other byte 8, so an invoice number or a run of digits inside a URL makes a smaller symbol than its bytes would. At version 40 a symbol holds:
+
+| Level | Digits | Alphanumeric | Bytes |
+|-------|--------|--------------|-------|
+| L | 7,089 | 4,296 | 2,953 |
+| M | 5,596 | 3,391 | 2,331 |
+| Q | 3,993 | 2,420 | 1,663 |
+| H | 3,057 | 1,852 | 1,273 |
+
+Longer text throws `ArgumentException`; so does an image side over 8,192 pixels (`ImagingException`). Output is always PNG, black on white: no colour or logo. Kanji mode is not used. For richer QR output, use a dedicated library.
 
 ---
 

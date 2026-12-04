@@ -43,7 +43,7 @@ Image processing for .NET: a managed engine for PNG, JPEG, WebP, BMP, GIF, TIFF,
 - Text: lines in any TrueType or OpenType font (TrueType or CFF outlines), or in Noto Sans, which the package carries,
   aligned left, centre or right, kerned, with line spacing; drawn with any paint, and as a watermark anchored or tiled.
   No shaping yet: no ligatures, right-to-left or complex scripts (#1005)
-- QR code generation
+- QR code generation: numeric, alphanumeric and byte segments in the fewest bits, error correction L, M, Q or H
 - EXIF orientation applied on load: a portrait phone photo comes out upright
 - Metadata stripping without re-encoding for JPEG and PNG, to a declared set (orientation, copyright, colour profile)
 - EXIF and XMP reading from JPEG, PNG, WebP and TIFF, and IPTC from JPEG, PNG and TIFF, typed for the common tags,

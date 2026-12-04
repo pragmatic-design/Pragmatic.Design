@@ -54,7 +54,7 @@ Argument-shape mistakes throw `ArgumentException`:
 - `Rotate(45)`: only 90/180/270 allowed
 - `Resize(0, 0)`: dimensions must be positive
 - `Blur(-1f)`, `Sharpen(0f)`: sigma must be a positive, finite number (`0` is allowed for `Blur`, meaning 0.8)
-- `QrCode.GeneratePng("")`: empty text, text over 2,331 UTF-8 bytes, or `moduleSize`/`margin` out of range
+- `QrCode.GeneratePng("")`: empty text, text too long for a QR code at its level (2,331 UTF-8 bytes at the default level M, more for digits or upper-case text), or `moduleSize`/`margin` out of range
 
 The message identifies which argument failed.
 

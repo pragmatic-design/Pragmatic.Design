@@ -1,8 +1,9 @@
 namespace Pragmatic.Imaging.Codecs.Barcodes;
 
 /// <summary>
-///     A QR code (ISO/IEC 18004) as a module matrix: byte mode, error correction level M, the smallest
-///     version that holds the data, the mask with the lowest penalty. Built the way the reference
+///     A QR code (ISO/IEC 18004) as a module matrix: the data split into numeric, alphanumeric and byte
+///     segments in the fewest bits, at an error correction level (M unless another is asked for), in the
+///     smallest version that holds it, with the mask of the lowest penalty. Built the way the reference
 ///     encoders do it (data codewords, Reed-Solomon per block, interleaving, placement, masking, format
 ///     and version information), with nothing outside the standard.
 /// </summary>
@@ -10,14 +11,17 @@ public sealed class QrCode
 {
     private readonly bool[,] _modules;
 
-    private QrCode(int version, int mask, bool[,] modules)
+    private QrCode(int version, QrErrorCorrection errorCorrection, int mask, bool[,] modules)
     {
         Version = version;
+        ErrorCorrection = errorCorrection;
         Mask = mask;
         _modules = modules;
     }
 
     public int Version { get; }
+
+    public QrErrorCorrection ErrorCorrection { get; }
 
     public int Mask { get; }
 
@@ -28,23 +32,26 @@ public sealed class QrCode
     public bool this[int x, int y] => _modules[y, x];
 
     /// <summary>Encodes text as UTF-8 bytes.</summary>
-    public static QrCode Encode(string text) => Encode(System.Text.Encoding.UTF8.GetBytes(text));
+    /// <exception cref="ArgumentException">The text does not fit a QR code at the level, or the level is not one.</exception>
+    public static QrCode Encode(string text, QrErrorCorrection errorCorrection = QrErrorCorrection.M) =>
+        Encode(System.Text.Encoding.UTF8.GetBytes(text), errorCorrection);
 
-    public static QrCode Encode(ReadOnlySpan<byte> data)
+    /// <summary>Encodes the bytes: digits and the alphanumeric set in the denser modes where that takes fewer bits.</summary>
+    /// <exception cref="ArgumentException">The data does not fit a QR code at the level, or the level is not one.</exception>
+    public static QrCode Encode(ReadOnlySpan<byte> data, QrErrorCorrection errorCorrection = QrErrorCorrection.M)
     {
-        var version = SmallestVersion(data.Length);
-        var dataCodewords = QrTables.DataCodewords(version);
+        if (!Enum.IsDefined(errorCorrection))
+            throw new ArgumentException($"{errorCorrection} is not an error correction level.", nameof(errorCorrection));
+        var (version, segments) = SmallestVersion(data, errorCorrection);
+        var dataCodewords = QrTables.DataCodewords(version, errorCorrection);
         var bits = new QrBitBuffer(dataCodewords);
-        bits.Append(0b0100, 4); // byte mode
-        bits.Append(data.Length, version >= 10 ? 16 : 8);
-        foreach (var b in data)
-            bits.Append(b, 8);
+        QrSegments.Write(bits, data, segments, QrSegments.VersionClass(version));
         bits.Append(0, Math.Min(4, bits.Capacity - bits.Length)); // terminator
         bits.Append(0, (8 - bits.Length % 8) % 8); // to a byte boundary
         for (var pad = 0xEC; bits.Length < bits.Capacity; pad ^= 0xEC ^ 0x11)
             bits.Append(pad, 8);
 
-        var codewords = Interleave(bits.ToBytes(), version);
+        var codewords = Interleave(bits.ToBytes(), version, errorCorrection);
         var size = 17 + 4 * version;
         var modules = new bool[size, size];
         var isFunction = new bool[size, size];
@@ -56,7 +63,7 @@ public sealed class QrCode
         for (var mask = 0; mask < 8; mask++)
         {
             ApplyMask(modules, isFunction, mask);
-            DrawFormat(modules, mask);
+            DrawFormat(modules, errorCorrection, mask);
             var penalty = QrPenalty.Score(modules);
             if (penalty < bestPenalty)
             {
@@ -68,27 +75,29 @@ public sealed class QrCode
         }
 
         ApplyMask(modules, isFunction, best);
-        DrawFormat(modules, best);
-        return new QrCode(version, best, modules);
+        DrawFormat(modules, errorCorrection, best);
+        return new QrCode(version, errorCorrection, best, modules);
     }
 
-    private static int SmallestVersion(int byteCount)
+    // The smallest version whose data codewords hold the data split for its class of versions, which sets the counts' bits.
+    private static (int Version, (QrSegments.Mode, int, int)[] Segments) SmallestVersion(ReadOnlySpan<byte> data, QrErrorCorrection level)
     {
+        var splits = new ((QrSegments.Mode, int, int)[] Segments, int Bits)?[3];
         for (var version = 1; version <= 40; version++)
         {
-            var capacityBits = QrTables.DataCodewords(version) * 8;
-            var needed = 4 + (version >= 10 ? 16 : 8) + byteCount * 8;
-            if (needed <= capacityBits)
-                return version;
+            var versionClass = QrSegments.VersionClass(version);
+            var split = splits[versionClass] ??= QrSegments.Split(data, versionClass);
+            if (split.Bits <= QrTables.DataCodewords(version, level) * 8)
+                return (version, split.Segments);
         }
 
-        throw new ArgumentException($"{byteCount} bytes do not fit a QR code (at most {QrTables.DataCodewords(40) - 3} at level M).");
+        throw new ArgumentException($"{data.Length} bytes do not fit a QR code at level {level}.");
     }
 
     /// <summary>Splits the data into blocks, appends each block's Reed-Solomon codewords, and interleaves them as the symbol wants.</summary>
-    private static byte[] Interleave(byte[] data, int version)
+    private static byte[] Interleave(byte[] data, int version, QrErrorCorrection level)
     {
-        var (ecPerBlock, group1Blocks, group1Data, group2Blocks, group2Data) = QrTables.Blocks(version);
+        var (ecPerBlock, group1Blocks, group1Data, group2Blocks, group2Data) = QrTables.Blocks(version, level);
         var blockCount = group1Blocks + group2Blocks;
         var blocks = new byte[blockCount][];
         var ecs = new byte[blockCount][];
@@ -151,7 +160,7 @@ public sealed class QrCode
         }
 
         // Reserved areas for the format information (drawn later) and the version information.
-        DrawFormat(modules, 0);
+        DrawFormat(modules, QrErrorCorrection.M, 0);
         for (var i = 0; i < 8; i++)
         {
             isFunction[8, i] = isFunction[i, 8] = true;
@@ -188,11 +197,13 @@ public sealed class QrCode
         }
     }
 
-    /// <summary>The 15-bit format information (level M, the mask) in both its places, BCH-protected.</summary>
-    private static void DrawFormat(bool[,] modules, int mask)
+    /// <summary>The 15-bit format information (the level, the mask) in both its places, BCH-protected.</summary>
+    private static void DrawFormat(bool[,] modules, QrErrorCorrection level, int mask)
     {
         var size = modules.GetLength(0);
-        var data = (0b00 << 3) | mask; // level M is 00
+        // The level's two bits are not in its order: L is 01, M 00, Q 11, H 10.
+        var levelBits = level switch { QrErrorCorrection.L => 0b01, QrErrorCorrection.M => 0b00, QrErrorCorrection.Q => 0b11, _ => 0b10 };
+        var data = (levelBits << 3) | mask;
         var rem = data;
         for (var i = 0; i < 10; i++)
             rem = (rem << 1) ^ ((rem >> 9) * 0x537);

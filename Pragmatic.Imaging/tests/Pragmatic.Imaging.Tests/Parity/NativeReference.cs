@@ -42,6 +42,18 @@ internal static unsafe class NativeReference
         return new Image(buffer.ToArray(), (int)width, (int)height);
     }
 
+    /// <summary>The native QR code (the qrcode crate, level M) as a PNG, one pixel a module and no margin: what the managed one replaced.</summary>
+    public static byte[] QrPng(string text)
+    {
+        nint output;
+        nuint length;
+        var rc = NativeImports.pragmatic_qr_generate(text, 1, 0, &output, &length);
+        NativeError.CheckResult(rc, "reference qr");
+
+        using var buffer = new NativeBuffer(output, length);
+        return buffer.ToArray();
+    }
+
     /// <summary>The native WebP encoder, lossless whatever the quality: what the managed one replaced.</summary>
     public static byte[] EncodeWebP(Image source)
     {

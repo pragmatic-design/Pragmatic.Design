@@ -1,4 +1,5 @@
 using Pragmatic.Imaging.Codecs;
+using Pragmatic.Imaging.Codecs.Barcodes;
 using Pragmatic.Imaging.Codecs.Png;
 using CoreQr = Pragmatic.Imaging.Codecs.Barcodes.QrCode;
 
@@ -8,8 +9,9 @@ namespace Pragmatic.Imaging;
 /// QR code generation utilities.
 /// </summary>
 /// <remarks>
-/// The symbol is the managed core's: byte mode (UTF-8), error correction level M, the smallest version
-/// that holds the text, the mask with the lowest penalty. Drawn black on white, with the quiet zone.
+/// The symbol is the managed core's: the text as UTF-8, split into numeric, alphanumeric and byte segments
+/// in the fewest bits, at error correction level M unless another is asked for, in the smallest version
+/// that holds it, with the mask of the lowest penalty. Drawn black on white, with the quiet zone.
 /// </remarks>
 public static class QrCode
 {
@@ -25,13 +27,14 @@ public static class QrCode
     /// <param name="text">The text to encode.</param>
     /// <param name="moduleSize">Pixel size of each QR module (default 10).</param>
     /// <param name="margin">Quiet zone in modules (default 2).</param>
+    /// <param name="errorCorrection">How much of the symbol may be lost and still be read (default M, about 15%).</param>
     /// <returns>PNG-encoded QR code image.</returns>
-    /// <exception cref="ArgumentException">The text is empty or does not fit a QR code, or a size is out of range.</exception>
+    /// <exception cref="ArgumentException">The text is empty or does not fit a QR code at the level, or a size or the level is out of range.</exception>
     /// <exception cref="ImagingException">The rendered image would exceed 8192 pixels a side.</exception>
-    public static byte[] GeneratePng(string text, uint moduleSize = 10, uint margin = 2)
+    public static byte[] GeneratePng(string text, uint moduleSize = 10, uint margin = 2, QrErrorCorrection errorCorrection = QrErrorCorrection.M)
     {
         using var output = new MemoryStream();
-        GeneratePng(text, output, moduleSize, margin);
+        GeneratePng(text, output, moduleSize, margin, errorCorrection);
         return output.ToArray();
     }
 
@@ -39,7 +42,7 @@ public static class QrCode
     /// Generate a QR code and write it to a stream.
     /// </summary>
     /// <remarks>The PNG is written straight into <paramref name="output"/>.</remarks>
-    public static void GeneratePng(string text, Stream output, uint moduleSize = 10, uint margin = 2)
+    public static void GeneratePng(string text, Stream output, uint moduleSize = 10, uint margin = 2, QrErrorCorrection errorCorrection = QrErrorCorrection.M)
     {
         ArgumentNullException.ThrowIfNull(text);
         ArgumentNullException.ThrowIfNull(output);
@@ -50,7 +53,7 @@ public static class QrCode
         if (margin > 100)
             throw new ArgumentException("margin must be at most 100.", nameof(margin));
 
-        var symbol = CoreQr.Encode(text);
+        var symbol = CoreQr.Encode(text, errorCorrection);
         // In longs: moduleSize and margin are each bounded, their products are not bounded by uint.
         var side = ((long)symbol.Size + 2L * margin) * moduleSize;
         if (side > MaxDimension)
@@ -66,7 +69,7 @@ public static class QrCode
     /// </summary>
     /// <remarks>
     /// <para>
-    /// The synchronous <see cref="GeneratePng(string, uint, uint)"/> call is CPU-bound and has no
+    /// The synchronous <see cref="GeneratePng(string, uint, uint, QrErrorCorrection)"/> call is CPU-bound and has no
     /// overlapped/async path. To prevent it from stalling the calling thread (notably an ASP.NET Core
     /// request thread), this overload offloads the work onto a <see cref="System.Threading.ThreadPool"/>
     /// worker via <see cref="Task.Run{TResult}(Func{TResult}, CancellationToken)"/>.
@@ -82,16 +85,18 @@ public static class QrCode
     /// each call individually, to amortise the ThreadPool dispatch cost.
     /// </para>
     /// </remarks>
-    public static Task<byte[]> GeneratePngAsync(string text, uint moduleSize = 10, uint margin = 2, CancellationToken ct = default)
-        => Task.Run(() => GeneratePng(text, moduleSize, margin), ct);
+    public static Task<byte[]> GeneratePngAsync(
+        string text, uint moduleSize = 10, uint margin = 2, QrErrorCorrection errorCorrection = QrErrorCorrection.M, CancellationToken ct = default)
+        => Task.Run(() => GeneratePng(text, moduleSize, margin, errorCorrection), ct);
 
     /// <summary>
     /// Generate a QR code and write to a stream asynchronously.
     /// </summary>
-    public static async Task GeneratePngAsync(string text, Stream output, uint moduleSize = 10, uint margin = 2, CancellationToken ct = default)
+    public static async Task GeneratePngAsync(
+        string text, Stream output, uint moduleSize = 10, uint margin = 2, QrErrorCorrection errorCorrection = QrErrorCorrection.M, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(output);
-        var png = await GeneratePngAsync(text, moduleSize, margin, ct).ConfigureAwait(false);
+        var png = await GeneratePngAsync(text, moduleSize, margin, errorCorrection, ct).ConfigureAwait(false);
         await output.WriteAsync(png, ct).ConfigureAwait(false);
     }
 

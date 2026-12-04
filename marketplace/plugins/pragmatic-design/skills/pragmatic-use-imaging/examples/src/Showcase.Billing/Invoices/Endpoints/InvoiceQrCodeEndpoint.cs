@@ -6,7 +6,7 @@ namespace Showcase.Billing.Endpoints;
 /// <summary>
 /// Renders a QR code PNG for a payload (e.g. an invoice pay-link).
 /// Demonstrates: Pragmatic.Imaging integration end-to-end — the managed PNG pipeline exercised
-/// over HTTP: <see cref="QrCode.GeneratePng(string, uint, uint)"/> (QR to PNG) →
+/// over HTTP: <see cref="QrCode.GeneratePng(string, uint, uint, Pragmatic.Imaging.Codecs.Barcodes.QrErrorCorrection)"/> (QR to PNG) →
 /// <see cref="ImagePipeline.Load(byte[], ImagingOptions)"/> (decode) →
 /// <see cref="ImagePipeline.Thumbnail"/> (resize) → <see cref="ImagePipeline.Encode"/> (encode),
 /// streamed back via the endpoint <see cref="FileResponse"/> contract.
