@@ -8,16 +8,26 @@ namespace Pragmatic.Imaging.Codecs.Svg;
 ///     pixels at that size or at another.
 /// </summary>
 /// <remarks>
-///     What is drawn is the static subset of SVG 1.1 and 2 the issue scoped: structure, shapes and paths, solid fills and
-///     strokes, opacity, CSS. Nothing outside the bytes is ever read: an external image, font or style sheet is not
-///     fetched. A file whose drawing would exceed <see cref="MaxElementsDrawn" /> elements, such as one whose
-///     <c>use</c> elements multiply each other, is refused rather than drawn for as long as it asks.
+///     What is drawn is the static subset of SVG 1.1 and 2 the issue scoped: structure, shapes and paths, fills and
+///     strokes of a colour or a gradient, opacity, clip paths and masks, CSS. Nothing outside the bytes is ever read: an
+///     external image, font or style sheet is not fetched. A file whose drawing would exceed
+///     <see cref="MaxElementsDrawn" /> elements, such as one whose <c>use</c> elements multiply each other, or whose
+///     layers would exceed <see cref="MaxLayerPixels" /> pixels, is refused rather than drawn for as long as it asks.
 /// </remarks>
 public static class SvgDecoder
 {
     /// <summary>The elements one file may draw, counting each time a <c>use</c> draws one again.</summary>
     // ASSUMPTION: a bound that no hand-drawn or exported file reaches and that a file of nested uses reaches at once.
     public const int MaxElementsDrawn = 100_000;
+
+    /// <summary>
+    ///     The pixels of all the layers one file may draw on, counted at the size it is drawn at: a group with an opacity, an
+    ///     element with a clip path or a mask, and each clip path and mask, takes a layer the size of the image.
+    /// </summary>
+    // ASSUMPTION: about a second of layers. A thousand at a million pixels, sixty-four at sixteen million: more than the
+    // groups of a drawing exported from an editor, and far fewer than the elements a file may draw, each of which could
+    // otherwise ask for one.
+    public const long MaxLayerPixels = 1L << 30;
 
     // An SVG file is text: the signature is the root element, after what XML allows before it.
     private const int SniffLength = 4096;
@@ -130,7 +140,7 @@ public static class SvgDecoder
             var viewBox = SvgViewBox.Parse(root.Attribute("viewBox"));
             var transform = viewBox is { } box ? box.Fit(width, height, root.Attribute("preserveAspectRatio")) * scale : scale;
             var state = new SvgState(transform, canvas, viewBox?.Width ?? width, viewBox?.Height ?? height);
-            new SvgRenderer(root, MaxElementsDrawn).RenderRoot(frame, state);
+            new SvgRenderer(root, MaxElementsDrawn, MaxLayerPixels).RenderRoot(frame, state);
             return image;
         }
         catch

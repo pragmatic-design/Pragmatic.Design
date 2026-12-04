@@ -229,21 +229,35 @@ byte[] png = icon.Encode(ImageFormat.Png);
 ```
 
 What is drawn is the static subset of SVG: `svg`, `g`, `defs`, `use`, `symbol`, `switch` with `systemLanguage`, `a`;
-`rect` with rounded corners, `circle`, `ellipse`, `line`, `polyline`, `polygon` and `path`; fill and stroke in a solid
-colour with their opacity, rule, width, caps, joins and dashes; `opacity`, a group's drawn on a layer of its own;
-`transform` and `transform-origin`; `viewBox`, `preserveAspectRatio` and `overflow`; `display` and `visibility`;
-presentation attributes, the `style` attribute and `<style>` sheets with type, class, id, attribute and child
-selectors, specificity and `!important`. Gradients, patterns, clipping paths, masks, markers, text, filters and the
-`image` element are not drawn yet: a paint that refers to a gradient draws its fallback colour, or nothing.
+`rect` with rounded corners, `circle`, `ellipse`, `line`, `polyline`, `polygon` and `path`; fill and stroke with their
+opacity, rule, width, caps, joins and dashes; `opacity`, a group's drawn on a layer of its own; `transform` and
+`transform-origin`; `viewBox`, `preserveAspectRatio` and `overflow`; `display` and `visibility`; presentation
+attributes, the `style` attribute and `<style>` sheets with type, class, id, attribute and child selectors, specificity
+and `!important`.
+
+A fill or stroke is a colour or a gradient. `linearGradient` and `radialGradient` take their units, `gradientTransform`,
+`spreadMethod` and stops, and the attributes and stops they leave out from the gradient their `href` names; a radial
+gradient has SVG 2's focal circle, `fr`, and a focal point outside the end circle makes a cone, with no colour outside
+it. A gradient with no stop, or in `objectBoundingBox` units on a shape with no width or no height, draws the paint's
+fallback colour, or nothing.
+
+`clip-path` takes a `clipPath`: its shapes, and a `use` of one, filled with their `clip-rule`, their paint, stroke and
+opacity ignored; in its units, with its transform, clipped in turn by the `clip-path` it has. `mask` takes a `mask`: its
+content's luminance, or its alpha with `mask-type="alpha"`, inside its region, in its units, masked in turn by the
+`mask` it has. A clip path or mask that refers back to itself, directly or not, is drawn without that reference. A CSS
+shape such as `circle()` in `clip-path` is not drawn, and neither are patterns, markers, text, filters and the `image`
+element.
 
 The drawing is held to [resvg's test suite](https://github.com/linebender/resvg-test-suite): every test of its `shapes`,
-`structure` and `painting` directories that uses nothing above, 423 of 684, drawn at the size of the suite's image and
-compared with it by SSIM. Which were left out, and why, is the `svg` command of `scripts/visual-references.py`.
+`structure`, `painting`, `paint-servers` and `masking` directories that uses nothing above, 651 of 926, drawn at the
+size of the suite's image and compared with it by the SSIM of luma and the mean CIEDE2000. Which were left out, and why,
+is the `svg` command of `scripts/visual-references.py`.
 
 A file is read within bounds. Nothing outside its bytes is read: no external entity, DTD, style sheet, image or font is
 fetched. Internal entities are expanded up to a million characters, and a file that draws more than
-`SvgDecoder.MaxElementsDrawn` elements, counting each one a `use` draws again, is a decode error rather than a drawing
-that never ends. SVG is not written: `Encode(ImageFormat.Svg)` is `UnsupportedFormat`. A loaded SVG is a raster from
+`SvgDecoder.MaxElementsDrawn` elements, counting each one a `use` draws again, or whose layers cover more than
+`SvgDecoder.MaxLayerPixels` pixels, each group with an opacity and each element with a clip path or mask taking one the
+size of the image, is a decode error rather than a drawing that never ends. SVG is not written: `Encode(ImageFormat.Svg)` is `UnsupportedFormat`. A loaded SVG is a raster from
 then on, and every operation applies to it.
 
 ---

@@ -160,6 +160,22 @@ public class AnSvgFileIsReadWithinItsBoundsTests
         decode.Should().Throw<ImageDecodeException>().Which.Message.Should().Contain("elements");
     }
 
+    // Each layer is the size of the image: 1100 of them at 1000 x 1000 are past the bound, which a thousand are not, and a
+    // renderer without the bound draws them in seconds, so the test fails rather than hangs.
+    [Theory]
+    [InlineData("""<g opacity="0.5"><rect width="1" height="1"/></g>""")]
+    [InlineData("""<rect width="1" height="1" clip-path="url(#c)"/>""")]
+    [InlineData("""<rect width="1" height="1" mask="url(#m)"/>""")]
+    public void A_drawing_whose_layers_cover_past_the_bound_is_a_decode_error(string element)
+    {
+        var body = """<defs><clipPath id="c"><rect width="1" height="1"/></clipPath><mask id="m"><rect width="1" height="1" fill="white"/></mask></defs>"""
+                   + string.Concat(Enumerable.Repeat(element, 1100));
+
+        var decode = () => SvgDecoder.Decode(Svg(body), 1000, 1000);
+
+        decode.Should().Throw<ImageDecodeException>().Which.Message.Should().Contain("layers");
+    }
+
     [Fact]
     public void A_use_that_draws_itself_draws_nothing()
     {

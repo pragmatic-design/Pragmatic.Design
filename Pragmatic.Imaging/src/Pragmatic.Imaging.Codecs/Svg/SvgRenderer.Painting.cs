@@ -12,9 +12,17 @@ internal sealed partial class SvgRenderer
             return;
         if (frame.Value("visibility")?.Trim() is "hidden" or "collapse")
             return;
+        if (_clipping)
+        {
+            // In a clip path a shape is its geometry: no paint, no stroke, no opacity, filled with its clip-rule.
+            var clipRule = frame.Value("clip-rule")?.Trim() == "evenodd" ? FillRule.EvenOdd : FillRule.NonZero;
+            ImageDrawing.Fill(state.Canvas.Target, Mapped(outline, state.Transform), Opaque, clipRule, clip: state.Canvas.Mask);
+            return;
+        }
 
-        var fill = Paint(frame, "fill", SvgColor.Black);
-        var stroke = Paint(frame, "stroke", null);
+        var target = new SvgPaintTarget(frame, state, outline);
+        var fill = Paint(target, "fill", SvgColor.Black);
+        var stroke = Paint(target, "stroke", null);
         var style = stroke is null ? null : StrokeStyle(frame, state);
         if (fill is null && style is null)
             return;
@@ -62,13 +70,13 @@ internal sealed partial class SvgRenderer
     ///     reference, which is a paint server or, when it names none, its fallback, or nothing. A value that does not parse
     ///     is ignored, and the parent's stands.
     /// </summary>
-    private Paint? Paint(SvgFrame frame, string name, SvgColor? initial)
+    private Paint? Paint(SvgPaintTarget target, string name, SvgColor? initial)
     {
-        for (var f = frame; f is not null; f = f.Parent)
+        for (var f = target.Frame; f is not null; f = f.Parent)
         {
             if (!f.Element.Specified.TryGetValue(name, out var text) || text.Trim().Equals("inherit", StringComparison.OrdinalIgnoreCase))
                 continue;
-            if (PaintValue(f, text.Trim()) is { } paint)
+            if (PaintValue(f, text.Trim(), target) is { } paint)
                 return paint.Paint;
         }
 
@@ -76,7 +84,7 @@ internal sealed partial class SvgRenderer
     }
 
     // The paint a value names, wrapped so "none" (a null paint) is told apart from a value that does not parse (null).
-    private (Paint? Paint, bool _)? PaintValue(SvgFrame frame, string text)
+    private (Paint? Paint, bool _)? PaintValue(SvgFrame frame, string text, SvgPaintTarget target)
     {
         if (text.Equals("none", StringComparison.OrdinalIgnoreCase))
             return (null, true);
@@ -87,21 +95,18 @@ internal sealed partial class SvgRenderer
                 return null;
             var reference = text[4..close].Trim().Trim('"', '\'');
             var server = reference.StartsWith('#') ? Find(reference[1..]) : null;
-            if (server is not null && PaintServer(server, frame) is { } paint)
-                return (paint, true);
+            if (server is not null && PaintServer(server, target) is { } paint)
+                return paint;
             var fallback = text[(close + 1)..].Trim();
             if (fallback.Length == 0)
                 return (null, true);
-            return PaintValue(frame, fallback) ?? (null, true);
+            return PaintValue(frame, fallback, target) ?? (null, true);
         }
 
         if (text.Equals("currentColor", StringComparison.OrdinalIgnoreCase))
             return (new SolidPaint(CurrentColor(frame).ToRgba(1)), true);
         return SvgColor.Parse(text) is { } colour ? (new SolidPaint(colour.ToRgba(1)), true) : null;
     }
-
-    // Gradients and patterns come later; until then a reference to one draws its fallback.
-    private static Paint? PaintServer(SvgElement server, SvgFrame frame) => null;
 
     private static SvgColor CurrentColor(SvgFrame frame)
     {
