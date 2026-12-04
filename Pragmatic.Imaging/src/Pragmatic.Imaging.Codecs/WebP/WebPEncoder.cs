@@ -7,7 +7,7 @@ namespace Pragmatic.Imaging.Codecs.WebP;
 ///     Encodes RGBA to WebP: lossless (VP8L), where every pixel decodes back exactly, transparent ones included
 ///     with their colour; or lossy (VP8) at a quality setting, with any alpha kept exactly beside it.
 /// </summary>
-public static class WebPEncoder
+public static partial class WebPEncoder
 {
     private const int HeaderSize = 20;
     private const int ChunkHeaderSize = 8;

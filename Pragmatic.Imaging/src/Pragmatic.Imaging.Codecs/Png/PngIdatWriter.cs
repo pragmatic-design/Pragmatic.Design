@@ -1,4 +1,5 @@
 using System.Buffers;
+using System.Buffers.Binary;
 
 namespace Pragmatic.Imaging.Codecs.Png;
 
@@ -6,7 +7,7 @@ namespace Pragmatic.Imaging.Codecs.Png;
 ///     A sink for the deflater: compressed bytes arrive here and leave as IDAT chunks of a fixed size,
 ///     each with its length and CRC, so the whole compressed stream never has to be held to be chunked.
 ///     The chunk buffer is rented and given back on dispose, so an encode allocates no managed copy of
-///     its output.
+///     its output. An APNG frame after the first leaves as fdAT chunks instead, each led by its sequence number.
 /// </summary>
 internal sealed class PngIdatWriter : Stream
 {
@@ -15,8 +16,23 @@ internal sealed class PngIdatWriter : Stream
     private readonly Stream _output;
     private byte[] _chunk = ArrayPool<byte>.Shared.Rent(ChunkSize);
     private int _filled;
+    // The next fdAT chunk's sequence number, or -1 for IDAT chunks: one field, so that a still PNG's writer allocates no
+    // more than it did before APNG.
+    private int _sequence = -1;
 
     public PngIdatWriter(Stream output) => _output = output;
+
+    /// <summary>A writer of fdAT chunks, numbered from <paramref name="sequence" />.</summary>
+    public static PngIdatWriter FrameData(Stream output, int sequence)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(sequence);
+        return new PngIdatWriter(output) { _sequence = sequence, _filled = 4 };
+    }
+
+    /// <summary>The sequence number the next fdAT chunk would take.</summary>
+    public int Sequence => _sequence;
+
+    private int Prefix => _sequence < 0 ? 0 : 4;
 
     public override void Write(ReadOnlySpan<byte> buffer)
     {
@@ -36,14 +52,22 @@ internal sealed class PngIdatWriter : Stream
     /// <summary>Writes what is pending as a last, shorter IDAT. Call once, after the deflater is done.</summary>
     public void Finish()
     {
-        if (_filled > 0)
+        if (_filled > Prefix)
             FlushChunk();
     }
 
     private void FlushChunk()
     {
-        PngChunkWriter.Write(_output, PngChunk.Idat, _chunk.AsSpan(0, _filled));
-        _filled = 0;
+        if (_sequence < 0)
+        {
+            PngChunkWriter.Write(_output, PngChunk.Idat, _chunk.AsSpan(0, _filled));
+            _filled = 0;
+            return;
+        }
+
+        BinaryPrimitives.WriteInt32BigEndian(_chunk, _sequence++);
+        PngChunkWriter.Write(_output, PngChunk.Fdat, _chunk.AsSpan(0, _filled));
+        _filled = 4;
     }
 
     protected override void Dispose(bool disposing)

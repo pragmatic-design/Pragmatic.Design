@@ -7,10 +7,40 @@
       "producedBy": "scripts/visual-references.py animations, scikit-image 0.26.0, Pillow 13.0.0, NumPy 2.5.5: a 32 x 20 canvas with no global table and no loop count; a full frame disposed to the previous (empty) canvas, the same frame kept, a 9 x 7 frame at 5,4 with no transparent colour disposed to the background, and an interlaced 16 x 18 frame at 14,1; each frame's palette and LZW data from Pillow's single-frame GIF of it, the file assembled by the script; the expected frames by the script, by the browsers' rules",
       "date": "2026-12-04"
     },
+    "blend-assembled.webp": {
+      "origin": "synthetic, made by the script",
+      "licence": "no licence needed: generated pixels",
+      "producedBy": "scripts/visual-references.py animations, scikit-image 0.26.0, Pillow 13.0.0, NumPy 2.5.5: a 30 x 20 canvas played 4 times; a ground opaque, translucent and transparent in thirds and marked to blend over the empty canvas (a key frame libwebp copies), then a veil of alpha rising from 20 to 235 blended over it at 4,4 and disposed to the background, then a crop of the veil blended at 6,2; each frame's VP8L data from Pillow's lossless still image of it, the file assembled by the script; the expected frames libwebp's reading through Pillow",
+      "date": "2026-12-04"
+    },
+    "default-image.apng": {
+      "origin": "synthetic, made by the script",
+      "licence": "no licence needed: generated pixels",
+      "producedBy": "scripts/visual-references.py animations, scikit-image 0.26.0, Pillow 13.0.0, NumPy 2.5.5: three frames of one colour each, the first the default image outside the animation, saved by Pillow with save_all=True, default_image=True, duration=[500, 1000], loop=1",
+      "date": "2026-12-04"
+    },
     "flat-once.gif": {
       "origin": "synthetic, made by the script",
       "licence": "no licence needed: generated pixels",
       "producedBy": "scripts/visual-references.py animations, scikit-image 0.26.0, Pillow 13.0.0, NumPy 2.5.5: three frames of one colour each, no loop count, saved by Pillow with save_all=True, duration=[500, 500, 1000]",
+      "date": "2026-12-04"
+    },
+    "glaze-mixed.webp": {
+      "origin": "scikit-image 0.26.0, skimage.data.coffee, 48 x 32 crops",
+      "licence": "CC0: \"No copyright restrictions. CC0 by the photographer (Rachel Michetti).\"",
+      "producedBy": "scripts/visual-references.py animations, scikit-image 0.26.0, Pillow 13.0.0, NumPy 2.5.5: the 48 x 32 crop of the photograph, then three translucent squares over it, each frame whole, saved by Pillow with save_all=True, allow_mixed=True, duration=[200, 100, 100, 100], loop=0, lossless=True, minimize_size=True",
+      "date": "2026-12-04"
+    },
+    "overlay-over.apng": {
+      "origin": "scikit-image 0.26.0, skimage.data.coffee, 48 x 32 crops",
+      "licence": "CC0: \"No copyright restrictions. CC0 by the photographer (Rachel Michetti).\"",
+      "producedBy": "scripts/visual-references.py animations, scikit-image 0.26.0, Pillow 13.0.0, NumPy 2.5.5: the photograph, then three opaque squares blended over it and kept, saved by Pillow with save_all=True, blend=[0, 1, 1, 1], disposal=0, duration=[200, 100, 100, 100], loop=0",
+      "date": "2026-12-04"
+    },
+    "overlay-previous.apng": {
+      "origin": "scikit-image 0.26.0, skimage.data.coffee, 48 x 32 crops",
+      "licence": "CC0: \"No copyright restrictions. CC0 by the photographer (Rachel Michetti).\"",
+      "producedBy": "scripts/visual-references.py animations, scikit-image 0.26.0, Pillow 13.0.0, NumPy 2.5.5: the photograph, then three opaque squares on transparency, each replacing its rectangle and restored to the photograph after it is shown, saved by Pillow with save_all=True, blend=0, disposal=[0, 2, 2, 2], duration=[200, 100, 100, 100], loop=0",
       "date": "2026-12-04"
     },
     "overlay-previous.gif": {
@@ -25,10 +55,34 @@
       "producedBy": "scripts/visual-references.py animations, scikit-image 0.26.0, Pillow 13.0.0, NumPy 2.5.5: five 48 x 32 crops of the photograph, panning, saved by Pillow with save_all=True, duration=[100, 40, 250, 30, 70], loop=0",
       "date": "2026-12-04"
     },
+    "panning-lossless.webp": {
+      "origin": "scikit-image 0.26.0, skimage.data.coffee, 48 x 32 crops",
+      "licence": "CC0: \"No copyright restrictions. CC0 by the photographer (Rachel Michetti).\"",
+      "producedBy": "scripts/visual-references.py animations, scikit-image 0.26.0, Pillow 13.0.0, NumPy 2.5.5: the five panning crops, lossless, saved by Pillow with save_all=True, duration=[100, 40, 250, 30, 70], loop=0, lossless=True",
+      "date": "2026-12-04"
+    },
+    "panning.apng": {
+      "origin": "scikit-image 0.26.0, skimage.data.coffee, 48 x 32 crops",
+      "licence": "CC0: \"No copyright restrictions. CC0 by the photographer (Rachel Michetti).\"",
+      "producedBy": "scripts/visual-references.py animations, scikit-image 0.26.0, Pillow 13.0.0, NumPy 2.5.5: the five panning crops, saved by Pillow with save_all=True, duration=[100, 40, 250, 30, 70], loop=0",
+      "date": "2026-12-04"
+    },
+    "sprite-background.apng": {
+      "origin": "synthetic, made by the script",
+      "licence": "no licence needed: generated pixels",
+      "producedBy": "scripts/visual-references.py animations, scikit-image 0.26.0, Pillow 13.0.0, NumPy 2.5.5: the disc moving over transparency, each frame disposed to the background, saved by Pillow with save_all=True, blend=0, disposal=1, duration=[60, 80, 60, 120], loop=3",
+      "date": "2026-12-04"
+    },
     "sprite-background.gif": {
       "origin": "synthetic, made by the script",
       "licence": "no licence needed: generated pixels",
       "producedBy": "scripts/visual-references.py animations, scikit-image 0.26.0, Pillow 13.0.0, NumPy 2.5.5: a disc of radius 7 moving right over transparency, a different red in each frame, saved by Pillow with save_all=True, disposal=2, duration=[60, 80, 60, 120], loop=3",
+      "date": "2026-12-04"
+    },
+    "sprite-lossy.webp": {
+      "origin": "synthetic, made by the script",
+      "licence": "no licence needed: generated pixels",
+      "producedBy": "scripts/visual-references.py animations, scikit-image 0.26.0, Pillow 13.0.0, NumPy 2.5.5: the disc moving over transparency, lossy with an alpha plane, saved by Pillow with save_all=True, duration=[60, 80, 60, 120], loop=2, lossless=False, quality=70",
       "date": "2026-12-04"
     }
   }
