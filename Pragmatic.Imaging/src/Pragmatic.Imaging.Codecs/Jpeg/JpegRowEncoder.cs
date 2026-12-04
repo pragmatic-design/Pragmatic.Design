@@ -5,15 +5,13 @@ using Pragmatic.Imaging.Codecs.Transforms;
 namespace Pragmatic.Imaging.Codecs.Jpeg;
 
 /// <summary>
-///     <see cref="JpegEncoder.Write(PixelBuffer, Stream, int, bool, IccProfile?)" /> of 8-bit RGBA rows that arrive one at a time, top to
-///     bottom (#988): sixteen rows are gathered, made into the planes of one row of MCUs, and walked into the emitter at once, so the
-///     encoder holds a band and never the image. The file is the whole-image encoder's, byte for byte. A single pass writes as the rows
+///     <see cref="JpegEncoder.Write(PixelBuffer, Stream, int, bool, IccProfile?, ChromaSubsampling)" /> of 8-bit RGBA rows that arrive one
+///     at a time, top to bottom (#988): one MCU height of rows (sixteen at 4:2:0, eight at 4:4:4) is gathered, made into the planes of
+///     one row of MCUs, and walked into the emitter at once, so the encoder holds a band and never the image. The file is the whole-image encoder's, byte for byte. A single pass writes as the rows
 ///     arrive; optimised coding keeps the symbols, which <see cref="Finish" /> writes once the tables are fitted.
 /// </summary>
 internal sealed class JpegRowEncoder : IRowSink, IDisposable
 {
-    private const int BandRows = 16;
-
     private readonly Stream _output;
     private readonly int _width;
     private readonly int _height;
@@ -22,6 +20,7 @@ internal sealed class JpegRowEncoder : IRowSink, IDisposable
     private readonly byte[] _lumaQuant;
     private readonly byte[] _chromaQuant;
     private readonly ArrayPool<byte> _pool;
+    private readonly int _bandRows;
     private readonly byte[] _band;
     private readonly JpegPlanes _planes;
     private readonly int[] _predictors = new int[3];
@@ -37,18 +36,21 @@ internal sealed class JpegRowEncoder : IRowSink, IDisposable
     private bool _finished;
     private bool _disposed;
 
-    public JpegRowEncoder(int width, int height, Stream output, int quality = 85, bool optimizeCoding = true, IccProfile? profile = null)
-        : this(width, height, output, quality, optimizeCoding, profile, ArrayPool<byte>.Shared, ArrayPool<JpegCountingEmitter.Symbol>.Shared)
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="chroma" /> is not one of the enumeration's values.</exception>
+    public JpegRowEncoder(int width, int height, Stream output, int quality = 85, bool optimizeCoding = true, IccProfile? profile = null,
+        ChromaSubsampling chroma = ChromaSubsampling.Auto)
+        : this(width, height, output, quality, optimizeCoding, profile, chroma, ArrayPool<byte>.Shared, ArrayPool<JpegCountingEmitter.Symbol>.Shared)
     {
     }
 
     /// <summary>As the public constructor, with the band and its planes rented from <paramref name="planes" />, which the tests count.</summary>
-    internal JpegRowEncoder(int width, int height, Stream output, int quality, bool optimizeCoding, IccProfile? profile,
+    internal JpegRowEncoder(int width, int height, Stream output, int quality, bool optimizeCoding, IccProfile? profile, ChromaSubsampling chroma,
         ArrayPool<byte> planes, ArrayPool<JpegCountingEmitter.Symbol> symbols)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(width, 1);
         ArgumentOutOfRangeException.ThrowIfLessThan(height, 1);
         ArgumentNullException.ThrowIfNull(output);
+        var fullChroma = JpegEncoder.IsFullChroma(chroma, quality);
         if (profile is not null)
             JpegProfileSegments.Check(profile);
 
@@ -59,10 +61,11 @@ internal sealed class JpegRowEncoder : IRowSink, IDisposable
         _profile = profile;
         (_lumaQuant, _chromaQuant) = JpegQuantization.ForQuality(quality);
         _pool = planes;
-        _band = planes.Rent(BandRows * width * 4);
+        _bandRows = fullChroma ? 8 : 16;
+        _band = planes.Rent(_bandRows * width * 4);
         try
         {
-            _planes = JpegPlanes.Band(width, planes);
+            _planes = JpegPlanes.Band(width, fullChroma, planes);
         }
         catch
         {
@@ -81,7 +84,7 @@ internal sealed class JpegRowEncoder : IRowSink, IDisposable
         else
         {
             // A single pass knows its tables before any row: the headers go first, and each band's symbols straight after.
-            JpegEncoder.WriteStandardHeaders(output, width, height, _lumaQuant, _chromaQuant, profile);
+            JpegEncoder.WriteStandardHeaders(output, width, height, fullChroma, _lumaQuant, _chromaQuant, profile);
             _writer = new JpegBitWriter(output);
             _direct = new JpegDirectEmitter(_writer, JpegStandardHuffmanTables.Flattened);
         }
@@ -98,7 +101,7 @@ internal sealed class JpegRowEncoder : IRowSink, IDisposable
         row[..stride].CopyTo(_band.AsSpan(_rowsInBand * stride, stride));
         _rowsInBand++;
         _received++;
-        if (_rowsInBand == BandRows || _received == _height)
+        if (_rowsInBand == _bandRows || _received == _height)
             WalkBand();
     }
 
@@ -112,7 +115,7 @@ internal sealed class JpegRowEncoder : IRowSink, IDisposable
             return;
 
         if (_optimize)
-            JpegEncoder.WriteFitted(_output, _width, _height, _lumaQuant, _chromaQuant, _profile, _counting, _dcLuma!, _acLuma!, _dcChroma!, _acChroma!);
+            JpegEncoder.WriteFitted(_output, _width, _height, _planes.FullChroma, _lumaQuant, _chromaQuant, _profile, _counting, _dcLuma!, _acLuma!, _dcChroma!, _acChroma!);
         else
             _writer!.Finish();
         _output.Write([0xFF, JpegMarker.Eoi]);

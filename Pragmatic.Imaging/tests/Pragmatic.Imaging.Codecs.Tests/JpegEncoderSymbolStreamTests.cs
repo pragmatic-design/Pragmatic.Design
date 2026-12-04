@@ -7,7 +7,8 @@ namespace Pragmatic.Imaging.Codecs.Tests;
 /// <summary>
 ///     Optimised coding walks the blocks into a stream of symbols before the Huffman tables can be fitted (#988). The stream holds what
 ///     the blocks produced, not the most every block could: the files are those the encoder wrote when it rented room for 66 symbols a
-///     block, pinned by hash before the stream changed, and the bytes it asks for follow the symbols.
+///     block, pinned by hash before the stream changed, and the bytes it asks for follow the symbols. Those files were 4:2:0 at every
+///     quality, so every encode here asks for 4:2:0.
 /// </summary>
 public class JpegEncoderSymbolStreamTests
 {
@@ -72,7 +73,7 @@ public class JpegEncoderSymbolStreamTests
 
         var optimised = Encode(pixels, 95, pool);
         using var singlePass = new MemoryStream();
-        JpegEncoder.Write(pixels, singlePass, 95, optimizeCoding: false);
+        JpegEncoder.Write(pixels, singlePass, 95, optimizeCoding: false, chroma: ChromaSubsampling.Half);
 
         Assert.True(pool.Peak > 16 * JpegCountingEmitter.SegmentLength * SymbolBytes, $"{pool.Peak:N0} bytes");
         Assert.Equal(0, pool.Outstanding);
@@ -84,7 +85,7 @@ public class JpegEncoderSymbolStreamTests
     private static byte[] Encode(PixelBuffer pixels, int quality, CountingArrayPool<JpegCountingEmitter.Symbol> pool)
     {
         using var output = new MemoryStream();
-        JpegEncoder.Write(pixels, output, quality, optimizeCoding: true, profile: null, pool);
+        JpegEncoder.Write(pixels, output, quality, optimizeCoding: true, profile: null, ChromaSubsampling.Half, pool);
         return output.ToArray();
     }
 

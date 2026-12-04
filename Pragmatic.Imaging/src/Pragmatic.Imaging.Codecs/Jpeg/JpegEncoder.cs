@@ -5,8 +5,9 @@ using Pragmatic.Imaging.Codecs.Color;
 namespace Pragmatic.Imaging.Codecs.Jpeg;
 
 /// <summary>
-///     8-bit RGBA to a baseline JPEG: YCbCr 4:2:0 and the quantisation tables of Annex K scaled for the
-///     quality. With optimised coding (the default) the Huffman tables are fitted to the file: the
+///     8-bit RGBA to a baseline JPEG: YCbCr, 4:4:4 or 4:2:0 as <see cref="ChromaSubsampling" /> chooses (by
+///     default 4:4:4 from quality 85 up), and the quantisation tables of Annex K scaled for the quality.
+///     With optimised coding (the default) the Huffman tables are fitted to the file: the
 ///     coefficients are walked once into a compact stream of symbols, counted as they go, the tables are
 ///     built from the counts, and the stream is written through them. Without, the standard tables of
 ///     Annex K.3 are used and the symbols go straight to the output in one pass: faster, a somewhat
@@ -19,22 +20,27 @@ public static class JpegEncoder
     /// <param name="quality">1 to 100, on libjpeg's scale.</param>
     /// <param name="optimizeCoding">Huffman tables fitted to the file, or the standard ones of Annex K.3.</param>
     /// <param name="profile">An RGB profile to embed in <c>APP2 ICC_PROFILE</c> segments, or null for none.</param>
+    /// <param name="chroma">How the chroma planes are sampled; <see cref="ChromaSubsampling.Auto" /> decides by the quality.</param>
     /// <exception cref="ArgumentException"><paramref name="profile" /> is not RGB, or too large for 255 segments.</exception>
-    public static void Write(PixelBuffer image, Stream output, int quality = 85, bool optimizeCoding = true, IccProfile? profile = null) =>
-        Write(image, output, quality, optimizeCoding, profile, ArrayPool<JpegCountingEmitter.Symbol>.Shared);
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="chroma" /> is not one of the enumeration's values.</exception>
+    public static void Write(PixelBuffer image, Stream output, int quality = 85, bool optimizeCoding = true, IccProfile? profile = null,
+        ChromaSubsampling chroma = ChromaSubsampling.Auto) =>
+        Write(image, output, quality, optimizeCoding, profile, chroma, ArrayPool<JpegCountingEmitter.Symbol>.Shared);
 
     /// <summary>As the public overload, with the symbol stream of optimised coding rented from <paramref name="symbols" />, which the tests count.</summary>
-    internal static void Write(PixelBuffer image, Stream output, int quality, bool optimizeCoding, IccProfile? profile, ArrayPool<JpegCountingEmitter.Symbol> symbols)
+    internal static void Write(PixelBuffer image, Stream output, int quality, bool optimizeCoding, IccProfile? profile, ChromaSubsampling chroma,
+        ArrayPool<JpegCountingEmitter.Symbol> symbols)
     {
         ArgumentNullException.ThrowIfNull(image);
         ArgumentNullException.ThrowIfNull(output);
+        var fullChroma = IsFullChroma(chroma, quality);
         if (profile is not null)
             JpegProfileSegments.Check(profile);
         using var lease = new Rgba8Lease(image);
         image = lease.Image;
 
         var (lumaQuant, chromaQuant) = JpegQuantization.ForQuality(quality);
-        using var planes = JpegPlanes.From(image);
+        using var planes = JpegPlanes.From(image, fullChroma);
 
         if (optimizeCoding)
             WriteOptimized(planes, image, output, lumaQuant, chromaQuant, profile, symbols);
@@ -43,6 +49,19 @@ public static class JpegEncoder
 
         output.Write([0xFF, JpegMarker.Eoi]);
     }
+
+    /// <summary>The quality from which <see cref="ChromaSubsampling.Auto" /> keeps chroma for every pixel.</summary>
+    internal const int FullChromaFromQuality = 85;
+
+    /// <summary>Whether <paramref name="chroma" /> at <paramref name="quality" /> writes 4:4:4.</summary>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="chroma" /> is not one of the enumeration's values.</exception>
+    internal static bool IsFullChroma(ChromaSubsampling chroma, int quality) => chroma switch
+    {
+        ChromaSubsampling.Auto => quality >= FullChromaFromQuality,
+        ChromaSubsampling.Full => true,
+        ChromaSubsampling.Half => false,
+        _ => throw new ArgumentOutOfRangeException(nameof(chroma), chroma, "Not a chroma subsampling."),
+    };
 
     private static void WriteOptimized(JpegPlanes planes, PixelBuffer image, Stream output, byte[] lumaQuant, byte[] chromaQuant, IccProfile? profile, ArrayPool<JpegCountingEmitter.Symbol> symbols)
     {
@@ -56,7 +75,7 @@ public static class JpegEncoder
         {
             Span<int> predictors = stackalloc int[3];
             Walk(planes, lumaQuant, chromaQuant, predictors, ref emitter);
-            WriteFitted(output, image.Width, image.Height, lumaQuant, chromaQuant, profile, emitter, dcLuma, acLuma, dcChroma, acChroma);
+            WriteFitted(output, image.Width, image.Height, planes.FullChroma, lumaQuant, chromaQuant, profile, emitter, dcLuma, acLuma, dcChroma, acChroma);
         }
         finally
         {
@@ -65,14 +84,14 @@ public static class JpegEncoder
     }
 
     /// <summary>The headers with the tables fitted to the counts, then the symbol stream through them: optimised coding's second pass.</summary>
-    internal static void WriteFitted(Stream output, int width, int height, byte[] lumaQuant, byte[] chromaQuant, IccProfile? profile,
+    internal static void WriteFitted(Stream output, int width, int height, bool fullChroma, byte[] lumaQuant, byte[] chromaQuant, IccProfile? profile,
         in JpegCountingEmitter emitter, JpegHuffmanBuilder dcLuma, JpegHuffmanBuilder acLuma, JpegHuffmanBuilder dcChroma, JpegHuffmanBuilder acChroma)
     {
         var tables = (dcLuma.Build(), acLuma.Build(), dcChroma.Build(), acChroma.Build());
         Span<uint> codes = stackalloc uint[4 * 256];
         JpegEncodingTable.Flatten(tables.Item1, tables.Item2, tables.Item3, tables.Item4, codes);
 
-        WriteHeaders(output, width, height, lumaQuant, chromaQuant, tables.Item1, tables.Item2, tables.Item3, tables.Item4, profile);
+        WriteHeaders(output, width, height, fullChroma, lumaQuant, chromaQuant, tables.Item1, tables.Item2, tables.Item3, tables.Item4, profile);
         var writer = new JpegBitWriter(output);
         emitter.WriteStream(writer, codes);
         writer.Finish();
@@ -80,7 +99,7 @@ public static class JpegEncoder
 
     private static void WriteSinglePass(JpegPlanes planes, PixelBuffer image, Stream output, byte[] lumaQuant, byte[] chromaQuant, IccProfile? profile)
     {
-        WriteStandardHeaders(output, image.Width, image.Height, lumaQuant, chromaQuant, profile);
+        WriteStandardHeaders(output, image.Width, image.Height, planes.FullChroma, lumaQuant, chromaQuant, profile);
         var writer = new JpegBitWriter(output);
         var emitter = new JpegDirectEmitter(writer, JpegStandardHuffmanTables.Flattened);
         Span<int> predictors = stackalloc int[3];
@@ -89,8 +108,8 @@ public static class JpegEncoder
     }
 
     /// <summary>The headers of a single pass: the standard tables of Annex K.3.</summary>
-    internal static void WriteStandardHeaders(Stream output, int width, int height, byte[] lumaQuant, byte[] chromaQuant, IccProfile? profile) =>
-        WriteHeaders(output, width, height, lumaQuant, chromaQuant,
+    internal static void WriteStandardHeaders(Stream output, int width, int height, bool fullChroma, byte[] lumaQuant, byte[] chromaQuant, IccProfile? profile) =>
+        WriteHeaders(output, width, height, fullChroma, lumaQuant, chromaQuant,
             JpegStandardHuffmanTables.DcLuma, JpegStandardHuffmanTables.AcLuma, JpegStandardHuffmanTables.DcChroma, JpegStandardHuffmanTables.AcChroma, profile);
 
     /// <summary>
@@ -110,6 +129,27 @@ public static class JpegEncoder
 
         Span<float> dct = stackalloc float[64];
         Span<short> block = stackalloc short[64];
+        if (planes.FullChroma)
+        {
+            // An MCU of 8×8: one block of each component, at the same place in every plane.
+            for (var mcuY = 0; mcuY < planes.McusPerColumn; mcuY++)
+            {
+                for (var mcuX = 0; mcuX < planes.McusPerLine; mcuX++)
+                {
+                    var lumaOffset = mcuY * 8 * planes.LumaStride + mcuX * 8;
+                    var mask = Quantize(planes.Luma.AsSpan(lumaOffset), planes.LumaStride, lumaQuant, lumaReciprocals, dct, block);
+                    emitter.Emit(block, mask, ref predictors[0], 0);
+                    var offset = mcuY * 8 * planes.ChromaStride + mcuX * 8;
+                    var maskCb = Quantize(planes.Cb.AsSpan(offset), planes.ChromaStride, chromaQuant, chromaReciprocals, dct, block);
+                    emitter.Emit(block, maskCb, ref predictors[1], 1);
+                    var maskCr = Quantize(planes.Cr.AsSpan(offset), planes.ChromaStride, chromaQuant, chromaReciprocals, dct, block);
+                    emitter.Emit(block, maskCr, ref predictors[2], 1);
+                }
+            }
+
+            return;
+        }
+
         for (var mcuY = 0; mcuY < planes.McusPerColumn; mcuY++)
         {
             for (var mcuX = 0; mcuX < planes.McusPerLine; mcuX++)
@@ -171,7 +211,7 @@ public static class JpegEncoder
         return mask;
     }
 
-    private static void WriteHeaders(Stream output, int width, int height, byte[] lumaQuant, byte[] chromaQuant,
+    private static void WriteHeaders(Stream output, int width, int height, bool fullChroma, byte[] lumaQuant, byte[] chromaQuant,
         JpegEncodingTable dcLuma, JpegEncodingTable acLuma, JpegEncodingTable dcChroma, JpegEncodingTable acChroma, IccProfile? profile)
     {
         output.Write([0xFF, JpegMarker.Soi]);
@@ -198,7 +238,8 @@ public static class JpegEncoder
         BinaryPrimitives.WriteUInt16BigEndian(sof[1..], (ushort)height);
         BinaryPrimitives.WriteUInt16BigEndian(sof[3..], (ushort)width);
         sof[5] = 3;
-        sof[6] = 1; sof[7] = 0x22; sof[8] = 0;
+        // Luma's sampling factors: 2×2 against the chroma's 1×1 at 4:2:0, 1×1 like them at 4:4:4.
+        sof[6] = 1; sof[7] = fullChroma ? (byte)0x11 : (byte)0x22; sof[8] = 0;
         sof[9] = 2; sof[10] = 0x11; sof[11] = 1;
         sof[12] = 3; sof[13] = 0x11; sof[14] = 1;
         WriteSegment(output, JpegMarker.Sof0, sof);

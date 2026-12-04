@@ -103,6 +103,11 @@ is decoded already reduced, so the whole image never exists in memory ([operatio
 > WebP encodes lossless and AVIF uses the native library default. PNG is written at zlib's fastest
 > level, which on the benchmark's 2 MP round trip is both smaller and faster than the native encoder was.
 
+A JPEG keeps the colour of every pixel (4:4:4) from quality 85 up, and averages it over each 2×2 block of
+pixels (4:2:0) below. At the same file size, 4:4:4 keeps fine colour edges closer to the source from 85 up,
+and 4:2:0 is as close or closer below, with a smaller file. `JpegEncoder.Write` in `Pragmatic.Imaging.Codecs`
+takes `ChromaSubsampling.Full` or `ChromaSubsampling.Half` for one at every quality.
+
 ### Drawing a shape
 
 ```csharp

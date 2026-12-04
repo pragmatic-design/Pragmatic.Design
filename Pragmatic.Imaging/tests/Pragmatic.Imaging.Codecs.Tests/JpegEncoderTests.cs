@@ -20,7 +20,7 @@ public class JpegEncoderTests
 
         Assert.Equal((width, height), (w, h));
         var psnr = Psnr(decoded, source);
-        // Lossy, 4:2:0: what a JPEG of this quality looks like against its source. Skia's own encode of
+        // Lossy: what a JPEG of this quality looks like against its source. Skia's own encode of
         // the same pixels at the same quality is the yardstick, within a decibel or two.
         var skiaPsnr = Psnr(SkiaOracle.DecodeRgba(SkiaOracle.EncodeJpegRgba(source, width, height, quality)).Rgba, source);
         Assert.True(psnr > skiaPsnr - 2, $"PSNR to source is {psnr:F1} dB; Skia's own encode gets {skiaPsnr:F1} dB");
@@ -47,10 +47,12 @@ public class JpegEncoderTests
         const int height = 267;
         var source = SyntheticPhoto.Rgba(width, height);
 
-        var ours = Encode(source, width, height, 85).Length;
-        var theirs = SkiaOracle.EncodeJpegRgba(source, width, height, 85).Length;
+        var skia = SkiaOracle.EncodeJpegRgba(source, width, height, 85);
+        var ours = Encode(source, width, height, 85, chroma: ChromaSubsampling.Half).Length;
+        var theirs = skia.Length;
 
-        // Fitted Huffman tables against standard ones, the same quantisers: ours should not be bigger.
+        // Fitted Huffman tables against standard ones, the same quantisers and the same sampling: ours should not be bigger.
+        Assert.Equal(0x22, LumaSampling(skia));
         Assert.True(ours <= theirs * 1.05, $"ours {ours} bytes, Skia {theirs} bytes");
     }
 
@@ -71,13 +73,26 @@ public class JpegEncoderTests
         Assert.True(singlePass.Length >= optimized.Length, $"single pass {singlePass.Length} bytes, optimised {optimized.Length}");
     }
 
-    private static byte[] Encode(byte[] rgba, int width, int height, int quality, bool optimizeCoding = true)
+    private static byte[] Encode(byte[] rgba, int width, int height, int quality, bool optimizeCoding = true,
+        ChromaSubsampling chroma = ChromaSubsampling.Auto)
     {
         using var image = new PixelBuffer(width, height);
         rgba.CopyTo(image.Pixels);
         using var output = new MemoryStream();
-        JpegEncoder.Write(image, output, quality, optimizeCoding);
+        JpegEncoder.Write(image, output, quality, optimizeCoding, chroma: chroma);
         return output.ToArray();
+    }
+
+    // The sampling factors of the first component in SOF0: marker, length, precision, height, width, count, then its id and factors.
+    private static int LumaSampling(byte[] file)
+    {
+        for (var i = 2; i + 11 < file.Length; i++)
+        {
+            if (file[i] == 0xFF && file[i + 1] == 0xC0)
+                return file[i + 11];
+        }
+
+        throw new InvalidOperationException("No SOF0 in the file.");
     }
 
     private static double Psnr(ReadOnlySpan<byte> a, ReadOnlySpan<byte> b)
