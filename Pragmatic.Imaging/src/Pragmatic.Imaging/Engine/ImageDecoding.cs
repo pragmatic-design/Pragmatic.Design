@@ -9,6 +9,7 @@ using Pragmatic.Imaging.Codecs.Metadata;
 using Pragmatic.Imaging.Codecs.Png;
 using Pragmatic.Imaging.Codecs.Pnm;
 using Pragmatic.Imaging.Codecs.Qoi;
+using Pragmatic.Imaging.Codecs.Svg;
 using Pragmatic.Imaging.Codecs.Tga;
 using Pragmatic.Imaging.Codecs.WebP;
 
@@ -46,6 +47,7 @@ internal static class ImageDecoding
                 ImageFormat.Tga => TgaDecoder.Identify(data),
                 ImageFormat.Pnm => PnmDecoder.Identify(data),
                 ImageFormat.Qoi => QoiDecoder.Identify(data),
+                ImageFormat.Svg => SvgDecoder.Identify(data),
                 _ => JpegDecoder.Identify(data),
             };
         }
@@ -105,6 +107,7 @@ internal static class ImageDecoding
                 ImageFormat.Tga => TgaDecoder.Decode(span),
                 ImageFormat.Pnm => PnmDecoder.Decode(span),
                 ImageFormat.Qoi => QoiDecoder.Decode(span),
+                ImageFormat.Svg => SvgDecoder.Decode(span),
                 _ => NativeCodec.Decode(span),
             };
         }

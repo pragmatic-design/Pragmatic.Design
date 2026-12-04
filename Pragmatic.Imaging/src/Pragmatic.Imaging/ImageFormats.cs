@@ -52,6 +52,7 @@ public static class ImageFormats
             _ when Is(ext, "tga") => ImageFormat.Tga,
             _ when Is(ext, "pbm") || Is(ext, "pgm") || Is(ext, "ppm") || Is(ext, "pnm") => ImageFormat.Pnm,
             _ when Is(ext, "qoi") => ImageFormat.Qoi,
+            _ when Is(ext, "svg") => ImageFormat.Svg,
             _ => ImageFormat.Unknown
         };
     }
@@ -79,6 +80,7 @@ public static class ImageFormats
         ImageFormat.Tga => ".tga",
         ImageFormat.Pnm => ".pnm",
         ImageFormat.Qoi => ".qoi",
+        ImageFormat.Svg => ".svg",
         _ => throw new ArgumentOutOfRangeException(nameof(format), format,
             "Unknown has no extension: it is what a header that could not be read reports.")
     };

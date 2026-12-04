@@ -1,12 +1,14 @@
 # Pragmatic.Imaging
 
-Image processing for .NET: a managed engine for PNG, JPEG, WebP, BMP, GIF, TIFF, ICO, TGA, PNM, QOI and every operation, and a Rust native library, still shipped, for AVIF.
+Image processing for .NET: a managed engine for PNG, JPEG, WebP, BMP, GIF, TIFF, ICO, TGA, PNM, QOI, SVG (read) and every operation, and a Rust native library, still shipped, for AVIF.
 
 `Pragmatic.Imaging` is designed for AOT-friendly server-side image work: decode, encode, resize, crop, rotate, filter, inspect, and generate QR codes without pulling in large managed imaging stacks.
 
 ## Features
 
 - Decode and encode: PNG, JPEG, WebP, AVIF, GIF, BMP, TIFF, ICO (and CUR, read), TGA, PBM/PGM/PPM, QOI
+- SVG drawn to pixels at the size it asks for or any other (`ImagePipeline.LoadSvg`): shapes and paths, solid fills
+  and strokes, opacity, `use` and `symbol`, nested viewports, CSS; nothing outside the file is ever read
 - Animated GIF, WebP and PNG (APNG): every frame, composed on the canvas as browsers show it, with its delay and the
   play count; resized frame by frame and written back in any of the three (`ImageAnimation`)
 - Indexed PNG (PNG8) of at most 256 colours: lossless for an image that has no more, quantized and optionally dithered
@@ -60,6 +62,7 @@ Image processing for .NET: a managed engine for PNG, JPEG, WebP, BMP, GIF, TIFF,
 | TGA: header, decode (colour-mapped, true colour and grey, uncompressed and run-length, any origin; 15, 16, 24 and 32-bit, a 16-bit pixel's top bit as alpha only when the descriptor names an alpha bit), encode (run-length, 24-bit, or 32 with alpha) | yes | |
 | PBM, PGM, PPM: header, decode (plain and binary, any maxval; above 255 kept at 16 bits), encode (binary PGM or PPM, 8 or 16-bit, without alpha) | yes | |
 | QOI: header, decode, encode (the reference encoder's bytes) | yes | |
+| SVG: size, drawing (the static subset: structure, shapes and paths, solid paint, stroke, opacity, CSS; gradients, clipping, masks, text, filters and images not yet), held to resvg's test suite; not written | yes | |
 | AVIF: header, decode, encode | | yes, until its managed codec lands (#854) |
 | Resize, thumbnail, crop, rotate, flip, filters | yes, whatever format was loaded | |
 | QR codes, `StripExif` for JPEG and PNG | yes | |
@@ -189,7 +192,7 @@ it.
 
 ```text
 C# API -> Engine/ (routes by format)
-            ├── PNG, JPEG, WebP, BMP, GIF, TIFF, ICO, TGA, PNM, QOI, operations, QR -> Pragmatic.Imaging.Codecs (managed)
+            ├── PNG, JPEG, WebP, BMP, GIF, TIFF, ICO, TGA, PNM, QOI, SVG, operations, QR -> Pragmatic.Imaging.Codecs (managed)
             └── AVIF -> LibraryImport P/Invoke -> Rust native library
 ```
 
@@ -450,7 +453,7 @@ path at 32.6 ms on v2 and 27.4 ms on v3 (one run each, 2026-10-17). To target ol
 
 ## Status
 
-**Preview** within 1.0.0-alpha: PNG, JPEG, WebP, BMP, GIF, TIFF, ICO, TGA, PNM and QOI, every operation and QR codes run on the managed
+**Preview** within 1.0.0-alpha: PNG, JPEG, WebP, BMP, GIF, TIFF, ICO, TGA, PNM, QOI and SVG, every operation and QR codes run on the managed
 engine; AVIF still runs on the native library. The package ships native binaries for
 `win-x64`, `linux-x64` (glibc) and `osx-arm64`; the macOS one is built and stamped by the `Imaging
 Native` CI workflow on a macOS runner, and no test runs it on macOS yet
@@ -473,7 +476,7 @@ Samples:
 
 - .NET 10.0+
 - For AVIF, one of the platforms above: the native library is loaded from the
-  package's `runtimes/` folder. PNG, JPEG, WebP, BMP, GIF, TIFF, ICO, TGA, PNM, QOI, the operations and QR codes run anywhere .NET does.
+  package's `runtimes/` folder. PNG, JPEG, WebP, BMP, GIF, TIFF, ICO, TGA, PNM, QOI, SVG, the operations and QR codes run anywhere .NET does.
 
 ## License
 

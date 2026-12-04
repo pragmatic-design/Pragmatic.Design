@@ -3,6 +3,7 @@ using Pragmatic.Imaging.Codecs.Gif;
 using Pragmatic.Imaging.Codecs.Ico;
 using Pragmatic.Imaging.Codecs.Pnm;
 using Pragmatic.Imaging.Codecs.Qoi;
+using Pragmatic.Imaging.Codecs.Svg;
 using Pragmatic.Imaging.Codecs.Tga;
 using Pragmatic.Imaging.Codecs.Tiff;
 using Pragmatic.Imaging.Codecs.WebP;
@@ -39,6 +40,8 @@ internal static class FormatSniffer
             return ImageFormat.Pnm;
         if (IcoDecoder.IsIco(data))
             return ImageFormat.Ico;
+        if (SvgDecoder.IsSvg(data))
+            return ImageFormat.Svg;
         if (TgaDecoder.IsTga(data))
             return ImageFormat.Tga;
         return ImageFormat.Unknown;

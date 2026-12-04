@@ -1,6 +1,6 @@
 # Architecture and Core Concepts
 
-`Pragmatic.Imaging` is a small image pipeline for server-side .NET: a managed engine (`Pragmatic.Imaging.Codecs`) for PNG, JPEG, WebP, BMP, GIF, TIFF, ICO, TGA, PNM, QOI and every operation, and a Rust native library built on the `image` crate, still shipped, for AVIF until its managed codec lands. It exists to give server-side .NET code a small, AOT-friendly, predictable image pipeline without adopting a heavy managed dependency.
+`Pragmatic.Imaging` is a small image pipeline for server-side .NET: a managed engine (`Pragmatic.Imaging.Codecs`) for PNG, JPEG, WebP, BMP, GIF, TIFF, ICO, TGA, PNM, QOI, SVG (read) and every operation, and a Rust native library built on the `image` crate, still shipped, for AVIF until its managed codec lands. It exists to give server-side .NET code a small, AOT-friendly, predictable image pipeline without adopting a heavy managed dependency.
 
 ---
 
@@ -36,7 +36,7 @@ Pragmatic.Imaging takes a different shape: a small, purposeful API over its own 
           ▼                          ▼
     Pragmatic.Imaging.Codecs   Pragmatic.Imaging.Native.dll / .so / .dylib
     PNG, JPEG, WebP, BMP, GIF, TIFF  AVIF
-    ICO, TGA, PNM, QOI
+    ICO, TGA, PNM, QOI, SVG
     (managed)                  (LibraryImport P/Invoke)
 ```
 
@@ -77,11 +77,11 @@ var png  = pipe.Encode(ImageFormat.Png);    // …and a PNG copy; pipe still val
 
 ### Decoders (read)
 
-PNG, JPEG, WebP, AVIF, GIF (the first frame; every frame of a GIF, WebP or APNG through [`ImageAnimation`](#animation)), BMP, TIFF, ICO and CUR (the largest entry), TGA, PBM/PGM/PPM, QOI.
+PNG, JPEG, WebP, AVIF, GIF (the first frame; every frame of a GIF, WebP or APNG through [`ImageAnimation`](#animation)), BMP, TIFF, ICO and CUR (the largest entry), TGA, PBM/PGM/PPM, QOI, SVG ([drawn](#svg)).
 
 ### Encoders (write)
 
-PNG, JPEG, WebP, AVIF, GIF (one frame; a GIF, WebP or APNG animation through [`ImageAnimation`](#animation)), BMP, TIFF, ICO (one entry, at most 256 × 256), TGA, PGM/PPM (alpha dropped), QOI: every decodable format can also be encoded, a cursor as an icon.
+PNG, JPEG, WebP, AVIF, GIF (one frame; a GIF, WebP or APNG animation through [`ImageAnimation`](#animation)), BMP, TIFF, ICO (one entry, at most 256 × 256), TGA, PGM/PPM (alpha dropped), QOI: every decodable format can also be encoded, a cursor as an icon, except SVG, which is drawn and not written.
 
 The `quality` argument (1–100) of `Encode` applies to **JPEG only**. WebP is written lossless whatever it says; lossy WebP is asked for by name, `EncodeWebP(WebPEncoding.Lossy, quality)`, so a call that names no encoding never changes what it writes. AVIF uses the native library default, which `image` 0.25 does not let a quality change. PNG/BMP/TIFF/GIF/ICO/TGA/PNM/QOI are lossless or paletted and ignore `quality` too.
 
@@ -207,6 +207,39 @@ The frames are held composed, so `MaxMegapixels` bounds them together: a 1000 ×
 The frames are counted from the file's blocks before any is decoded, and a file over the limit fails with
 `MaxMegapixelsExceeded`. GIF, WebP and PNG are read and written as an animation; any other format is
 `UnsupportedFormat`.
+
+---
+
+## SVG
+
+An SVG file is a drawing, and loading it draws it. `ImagePipeline.Load` draws it at the size the root asks for, one user
+unit to a pixel; `ImagePipeline.LoadSvg(data, width, height)` draws it to fill the size given, sharp at any size, and
+holds that size to the limits as any decoded image is held. The size the root asks for is its `width` and `height`; a
+percentage, or none, is that share of the `viewBox`, or of 100 without one, and a root with one length and a `viewBox`
+keeps the box's aspect ratio. A width or height of zero draws nothing.
+
+```csharp
+using var icon = ImagePipeline.LoadSvg(svg, 512, 512);
+byte[] png = icon.Encode(ImageFormat.Png);
+```
+
+What is drawn is the static subset of SVG: `svg`, `g`, `defs`, `use`, `symbol`, `switch` with `systemLanguage`, `a`;
+`rect` with rounded corners, `circle`, `ellipse`, `line`, `polyline`, `polygon` and `path`; fill and stroke in a solid
+colour with their opacity, rule, width, caps, joins and dashes; `opacity`, a group's drawn on a layer of its own;
+`transform` and `transform-origin`; `viewBox`, `preserveAspectRatio` and `overflow`; `display` and `visibility`;
+presentation attributes, the `style` attribute and `<style>` sheets with type, class, id, attribute and child
+selectors, specificity and `!important`. Gradients, patterns, clipping paths, masks, markers, text, filters and the
+`image` element are not drawn yet: a paint that refers to a gradient draws its fallback colour, or nothing.
+
+The drawing is held to [resvg's test suite](https://github.com/linebender/resvg-test-suite): every test of its `shapes`,
+`structure` and `painting` directories that uses nothing above, 423 of 684, drawn at the size of the suite's image and
+compared with it by SSIM. Which were left out, and why, is the `svg` command of `scripts/visual-references.py`.
+
+A file is read within bounds. Nothing outside its bytes is read: no external entity, DTD, style sheet, image or font is
+fetched. Internal entities are expanded up to a million characters, and a file that draws more than
+`SvgDecoder.MaxElementsDrawn` elements, counting each one a `use` draws again, is a decode error rather than a drawing
+that never ends. SVG is not written: `Encode(ImageFormat.Svg)` is `UnsupportedFormat`. A loaded SVG is a raster from
+then on, and every operation applies to it.
 
 ---
 
