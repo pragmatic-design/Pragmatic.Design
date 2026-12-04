@@ -71,11 +71,12 @@ jobs:
     if: needs.native.outputs.imaging == 'missing'
     uses: ./.github/workflows/imaging-native.yml
 
-  # Clean build with --warnaserror, plus every suite that needs no container.
+  # Clean build with --warnaserror, every ratchet, the supply chain and the samples: the full tier without its
+  # hermetic suites, which run beside it in the hermetic-suites jobs; the gate job below requires both.
   # Clean is not optional: an incremental build does not re-evaluate up-to-date projects, so
   # --warnaserror over one reports 0 errors on sources that clean-build with 14.
-  gate:
-    name: Gate (clean build + hermetic tests)
+  build:
+    name: Clean build, ratchets and samples
     needs: [native, pdf-native, imaging-native]
     # A build that was not needed is skipped, and a job after a skipped one is skipped too unless it says
     # otherwise. Skipped would also read as passed to the branch rules, so the gate runs whatever the
@@ -158,8 +159,8 @@ jobs:
           key: supply-chain-${{ github.run_id }}
           restore-keys: supply-chain-
 
-      - name: Gate
-        run: node scripts/check.mjs --tier ${{ steps.change.outputs.scope == 'full' && 'full' || 'docs' }} --keep-going
+      - name: Build
+        run: node scripts/check.mjs --tier ${{ steps.change.outputs.scope == 'full' && 'build' || 'docs' }} --keep-going
 
       # The log prints one capped line per failed test; the record beside it holds the message and the
       # stack. A failure that does not reproduce on a re-run is only diagnosable from that record.
@@ -193,6 +194,117 @@ jobs:
           path: artifacts/sbom/Pragmatic.*.cdx.json
           if-no-files-found: error
           retention-days: 7
+
+  # The hermetic suites, in three jobs beside the build (scripts/hermetic-shards.mjs). They ran inside the gate job, two
+  # at a time on the runner's four cores after the clean build: 15 to 20 minutes of suites after 9 to 11 of build, a job
+  # of 22 to 39 minutes against its limit of 40. Each shard builds only its own suites and what they reference, as a
+  # container shard does (#197); the build job's clean build still compiles everything, with every ratchet. The split
+  # is computed from the suites on disk, so a new suite runs in one of them without being placed.
+  hermetic-suites:
+    name: Hermetic suites (${{ matrix.shard }}/3)
+    needs: [native, pdf-native, imaging-native]
+    if: ${{ !cancelled() }}   # as the build: run whatever the native jobs did, and fail if one failed
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read     # the native libraries, from the run that built them
+    strategy:
+      # Each shard is its own verdict: one red shard cancelling the others would hide whether they pass.
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+
+    steps:
+      - name: The native libraries were built where they had to be
+        if: needs.native.result != 'success' || needs.pdf-native.result == 'failure' || needs.imaging-native.result == 'failure' || needs.pdf-native.result == 'cancelled' || needs.imaging-native.result == 'cancelled'
+        run: |
+          echo "::error::native: ${{ needs.native.result }}, pdf: ${{ needs.pdf-native.result }}, imaging: ${{ needs.imaging-native.result }}"
+          exit 1
+
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+
+      # As in the build job (#424): the same key, so the jobs share one entry.
+      - name: Restore the native libraries
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            Pragmatic.Documents/runtimes/linux-x64/native/libpragmatic_pdf_native.so
+            Pragmatic.Imaging/runtimes/linux-x64/native/libpragmatic_imaging_native.so
+          key: native-linux-x64-${{ hashFiles('Pragmatic.Documents/native/pragmatic-pdf/**', 'Pragmatic.Imaging/native/pragmatic-imaging/**', 'shared/native/**') }}
+
+      - name: Native libraries
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/fetch-native.mjs --rid linux-x64
+
+      # As in the build job: a change whose scope is not `full` runs no suite, and the shard reports green under its
+      # own name having done nothing else.
+      - name: Classify the change
+        id: change
+        run: node scripts/ci-paths.mjs ${{ github.event_name == 'pull_request' && format('--base {0}', github.event.pull_request.base.sha) || github.event_name == 'merge_group' && format('--base {0}', github.event.merge_group.base_sha) || '' }}
+
+      # As the build: the SDK global.json names builds, the 10 runtime runs the net10.0 suites.
+      - name: Setup .NET
+        if: steps.change.outputs.scope == 'full'
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+          dotnet-version: '10.0.404'
+
+      - name: Restore
+        if: steps.change.outputs.scope == 'full'
+        run: dotnet restore Pragmatic.Design.slnx --locked-mode
+
+      - name: Hermetic suites
+        if: steps.change.outputs.scope == 'full'
+        run: node scripts/check.mjs --tier hermetic --shard ${{ matrix.shard }}/3 --keep-going
+
+      - name: Keep the failure record
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: gate-failures-hermetic-${{ matrix.shard }}
+          path: artifacts/gate/failures-*.json
+          if-no-files-found: ignore
+          retention-days: 30
+
+      # A visual comparison that fails writes the actual, the expected and an amplified difference image
+      # (shared/VisualTesting): a wrong image or PDF page is diagnosed by looking at it, not from a number.
+      - name: Keep the visual differences
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: visual-differences-${{ matrix.shard }}
+          path: artifacts/visual/
+          if-no-files-found: ignore
+          retention-days: 30
+
+  # The check the branch rules require, under the name they have always required: green when the build and every
+  # hermetic shard are. It does nothing else; the work is in the jobs it waits for.
+  gate:
+    name: Gate (clean build + hermetic tests)
+    needs: [build, hermetic-suites]
+    # Without this a red shard would skip the gate, and a skipped check reads as passed to the branch rules.
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: The build and every hermetic shard passed
+        if: needs.build.result != 'success' || needs.hermetic-suites.result != 'success'
+        run: |
+          echo "::error::build: ${{ needs.build.result }}, hermetic suites: ${{ needs.hermetic-suites.result }}"
+          exit 1
+
+      - name: Green
+        run: echo "build and hermetic suites passed"
 
   # The suites that start Testcontainers, run ONE AT A TIME within a job. In parallel on one host they
   # exhaust Docker and fail on container start-up, which reads exactly like a code regression — and on a
