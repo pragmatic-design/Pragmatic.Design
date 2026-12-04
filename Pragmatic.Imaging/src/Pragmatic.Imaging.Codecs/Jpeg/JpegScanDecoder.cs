@@ -79,6 +79,7 @@ internal ref partial struct JpegScanDecoder
         return _reader.Position;
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private ComponentTables Resolve(JpegComponent c)
     {
         // A progressive AC scan has no DC table and a DC scan no AC table; a missing one is only an
@@ -179,6 +180,7 @@ internal ref partial struct JpegScanDecoder
     }
 
     [SkipLocalsInit]
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private void DecodeBlock(in ComponentTables tables, int blockRow, int blockCol)
     {
         var c = tables.Component;
@@ -236,6 +238,7 @@ internal ref partial struct JpegScanDecoder
     /// <param name="tables">The component and its tables.</param>
     /// <param name="block">Receives the 64 dequantised coefficients.</param>
     /// <param name="zigzagToIndex">Where zigzag position k lands in the block: natural order, or the transposed one.</param>
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private unsafe void DecodeSequentialBlock(in ComponentTables tables, scoped Span<short> block, ReadOnlySpan<byte> zigzagToIndex)
     {
         block.Clear();

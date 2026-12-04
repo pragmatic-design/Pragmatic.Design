@@ -129,6 +129,7 @@ internal sealed class Vp8LHuffmanCodes : IDisposable
         return root;
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private void Fill(int root, ReadOnlySpan<int> sorted, Span<int> count)
     {
         var key = 0;

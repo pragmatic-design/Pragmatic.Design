@@ -1,5 +1,6 @@
 // Follows libwebp (BSD-3-Clause, Copyright (c) 2010 Google Inc.): see THIRD-PARTY-NOTICES.md.
 using System.Buffers;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Runtime.Intrinsics;
 using Pragmatic.Imaging.Codecs.Animations;
@@ -153,6 +154,7 @@ public static class WebPDecoder
         }
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private static void DecodeFrame(ReadOnlySpan<byte> image, ReadOnlySpan<byte> file, WebPLayout layout, Span<byte> rgba)
     {
         if (layout.IsLossless)

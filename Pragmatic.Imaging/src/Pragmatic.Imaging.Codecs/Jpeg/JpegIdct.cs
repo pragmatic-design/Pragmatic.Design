@@ -1,3 +1,5 @@
+using System.Runtime.CompilerServices;
+
 namespace Pragmatic.Imaging.Codecs.Jpeg;
 
 /// <summary>
@@ -34,6 +36,7 @@ internal static class JpegIdct
     ///     it is and saves a transpose (see <see cref="JpegIdctAvx2.TransformTransposed" />); the scalar
     ///     one puts it back in natural order first.
     /// </summary>
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     public static void TransformTransposed(ReadOnlySpan<short> block, Span<byte> output, int outputStride)
     {
         if (JpegIdctAvx2.IsSupported)

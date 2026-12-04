@@ -1,4 +1,6 @@
 // Follows libwebp (BSD-3-Clause, Copyright (c) 2010 Google Inc.): see THIRD-PARTY-NOTICES.md.
+using System.Runtime.CompilerServices;
+
 namespace Pragmatic.Imaging.Codecs.WebP;
 
 /// <summary>
@@ -26,6 +28,7 @@ internal sealed class Vp8MacroblockModes
     /// <param name="header">The frame header: segment map and skip probabilities.</param>
     /// <param name="above">The subblock modes along the bottom of the macroblocks above, four per macroblock column; updated.</param>
     /// <param name="left">The subblock modes along the right of the macroblock to the left; updated.</param>
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     public void Read(Vp8BoolDecoder reader, Vp8FrameHeader header, Span<byte> above, Span<byte> left)
     {
         Segment = header.UpdateSegmentMap

@@ -44,6 +44,7 @@ internal static class Vp8LPredictor
     ///     column. The top-right pixel of the last column is, by memory position, the first pixel of the
     ///     current row: the format defines it that way.
     /// </summary>
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private static void Run(Span<uint> p, int from, int to, int width, int mode)
     {
         switch (mode)

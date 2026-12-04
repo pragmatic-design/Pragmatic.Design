@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.Runtime.CompilerServices;
 
 namespace Pragmatic.Imaging.Codecs.Jpeg;
 
@@ -112,6 +113,7 @@ internal sealed class JpegFrame
     /// <summary>A side of the image at the decode scale: rounded up, so a partial block still makes a sample.</summary>
     public static int Scaled(int length, JpegScale scale) => (length + (int)scale - 1) / (int)scale;
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     public static JpegFrame Parse(byte marker, ReadOnlySpan<byte> segment, JpegScale scale = JpegScale.Full)
     {
         if (segment.Length < 6)

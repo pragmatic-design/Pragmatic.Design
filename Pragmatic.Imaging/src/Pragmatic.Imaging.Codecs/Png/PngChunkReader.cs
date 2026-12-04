@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.Runtime.CompilerServices;
 
 namespace Pragmatic.Imaging.Codecs.Png;
 
@@ -22,6 +23,7 @@ internal ref struct PngChunkReader
     }
 
     /// <summary>The next chunk, or false after IEND or at the end of the bytes.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     public bool TryNext(out PngChunk chunk)
     {
         chunk = default;

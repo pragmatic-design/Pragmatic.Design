@@ -1,5 +1,6 @@
 using System.Buffers;
 using System.Buffers.Binary;
+using System.Runtime.CompilerServices;
 using Pragmatic.Imaging.Codecs.Transforms;
 
 namespace Pragmatic.Imaging.Codecs.Jpeg;
@@ -181,6 +182,7 @@ public static partial class JpegDecoder
             ArrayPool<short>.Shared.Return(coefficients);
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private static JpegFrame DecodeFrame<TListener>(ReadOnlySpan<byte> data, JpegScale scale, ArrayPool<byte> planes, List<byte[]> rented,
         List<short[]> rentedCoefficients, ref TListener listener)
         where TListener : struct, IJpegBandListener

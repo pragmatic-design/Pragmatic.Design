@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 
 namespace Pragmatic.Imaging.Codecs;
@@ -31,6 +32,7 @@ public static unsafe class NativeBufferPool
     public static long RentedBytes => Interlocked.Read(ref _rentedBytes);
 
     /// <summary>A 64-byte-aligned block of exactly <paramref name="length" /> bytes, contents undefined.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     public static byte* Rent(nuint length)
     {
         Interlocked.Add(ref _rentedBytes, (long)length);
@@ -44,6 +46,7 @@ public static unsafe class NativeBufferPool
     }
 
     /// <summary>Gives a block back: kept for reuse while under the limit, freed otherwise.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     public static void Return(byte* pointer, nuint length)
     {
         if (Interlocked.Read(ref _retainedBytes) + (long)length > RetainedLimitBytes)

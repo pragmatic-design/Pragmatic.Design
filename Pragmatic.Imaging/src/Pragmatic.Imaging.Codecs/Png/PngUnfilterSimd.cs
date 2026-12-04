@@ -41,6 +41,7 @@ internal static unsafe class PngUnfilterSimd
         }
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     public static void Average(Span<byte> row, ReadOnlySpan<byte> prior, int bpp)
     {
         fixed (byte* p = row)
@@ -76,6 +77,7 @@ internal static unsafe class PngUnfilterSimd
         }
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     public static void Paeth(Span<byte> row, ReadOnlySpan<byte> prior, int bpp)
     {
         fixed (byte* p = row)

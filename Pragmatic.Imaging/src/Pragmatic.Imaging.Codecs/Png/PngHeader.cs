@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.Runtime.CompilerServices;
 
 namespace Pragmatic.Imaging.Codecs.Png;
 
@@ -23,6 +24,7 @@ internal readonly record struct PngHeader(int Width, int Height, int BitDepth, P
     /// <summary>The distance the Sub, Average and Paeth filters look back: a whole pixel, at least one byte.</summary>
     public int FilterStep => Math.Max(1, BitsPerPixel / 8);
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     public static PngHeader Parse(ReadOnlySpan<byte> ihdr)
     {
         if (ihdr.Length != 13)
