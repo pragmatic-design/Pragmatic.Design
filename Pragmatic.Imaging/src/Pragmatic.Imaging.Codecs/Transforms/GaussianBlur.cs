@@ -19,6 +19,9 @@ namespace Pragmatic.Imaging.Codecs.Transforms;
 /// </remarks>
 public static class GaussianBlur
 {
+    // The most taps a kernel takes on the stack, a kilobyte; a larger one, sigma past about 38, comes from the pool.
+    private const int StackTaps = 256;
+
     /// <summary>
     ///     Blurs with standard deviation <paramref name="sigma" /> pixels. Zero means the crate's default
     ///     of 0.8, as the native library's <c>blur</c> treats it.
@@ -26,7 +29,20 @@ public static class GaussianBlur
     public static PixelBuffer Blur(PixelBuffer source, float sigma)
     {
         ArgumentNullException.ThrowIfNull(source);
-        return Convolve(source, Kernel(sigma == 0f ? 0.8f : sigma));
+        sigma = sigma == 0f ? 0.8f : sigma;
+        var size = KernelSize(sigma);
+        var rented = size > StackTaps ? ArrayPool<float>.Shared.Rent(size) : null;
+        var kernel = rented is null ? stackalloc float[size] : rented.AsSpan(0, size);
+        try
+        {
+            Kernel(sigma, kernel);
+            return Convolve(source, kernel);
+        }
+        finally
+        {
+            if (rented is not null)
+                ArrayPool<float>.Shared.Return(rented);
+        }
     }
 
     /// <summary>
@@ -40,7 +56,21 @@ public static class GaussianBlur
         ArgumentNullException.ThrowIfNull(source);
         if (!float.IsFinite(amount) || amount < 0f)
             throw new ArgumentOutOfRangeException(nameof(amount), amount, "The amount must be a finite number, zero or more.");
-        var result = Convolve(source, Kernel(sigma));
+        var size = KernelSize(sigma);
+        var rentedKernel = size > StackTaps ? ArrayPool<float>.Shared.Rent(size) : null;
+        var kernel = rentedKernel is null ? stackalloc float[size] : rentedKernel.AsSpan(0, size);
+        PixelBuffer result;
+        try
+        {
+            Kernel(sigma, kernel);
+            result = Convolve(source, kernel);
+        }
+        finally
+        {
+            if (rentedKernel is not null)
+                ArrayPool<float>.Shared.Return(rentedKernel);
+        }
+
         var format = source.Format;
         var scale = PixelRows.Scale(format);
         var limit = threshold * scale / 255f;
@@ -124,14 +154,26 @@ public static class GaussianBlur
     /// <summary>The crate's kernel: odd size from sigma (at least 3), Gaussian weights normalised to one.</summary>
     internal static float[] Kernel(float sigma)
     {
+        var kernel = new float[KernelSize(sigma)];
+        Kernel(sigma, kernel);
+        return kernel;
+    }
+
+    /// <summary>The crate's kernel size for <paramref name="sigma" />: odd, at least 3.</summary>
+    /// <exception cref="ArgumentOutOfRangeException">Sigma is not a positive, finite number.</exception>
+    private static int KernelSize(float sigma)
+    {
         if (!float.IsNormal(sigma) || sigma < 0f)
             throw new ArgumentOutOfRangeException(nameof(sigma), sigma, "Sigma must be a positive, finite number.");
 
         var size = (int)MathF.Max(((sigma - 0.8f) / 0.3f + 1f) * 2f + 1f, 3f);
-        if (size % 2 == 0)
-            size++;
+        return size % 2 == 0 ? size + 1 : size;
+    }
 
-        var kernel = new float[size];
+    // The crate's Gaussian weights, normalised to one, into a kernel of the size KernelSize gives.
+    private static void Kernel(float sigma, Span<float> kernel)
+    {
+        var size = kernel.Length;
         var scale = 1f / (MathF.Sqrt(2f * MathF.PI) * sigma);
         var mean = (float)(size / 2);
         var sum = 0f;
@@ -148,11 +190,9 @@ public static class GaussianBlur
             for (var x = 0; x < size; x++)
                 kernel[x] *= normalise;
         }
-
-        return kernel;
     }
 
-    private static PixelBuffer Convolve(PixelBuffer source, float[] kernel)
+    private static PixelBuffer Convolve(PixelBuffer source, ReadOnlySpan<float> kernel)
     {
         var format = source.Format;
         var hasAlpha = format.HasAlpha();
@@ -228,7 +268,7 @@ public static class GaussianBlur
     ///     One source row, widened to floats in place inside its padding, its edge pixels repeated, convolved
     ///     horizontally. A row with a translucent pixel is premultiplied first; the return says whether it was.
     /// </summary>
-    private static bool FilterRow(PixelFormat format, ReadOnlySpan<byte> row, int width, float[] padded, float[] kernel, Span<float> output, bool hasAlpha, float scale)
+    private static bool FilterRow(PixelFormat format, ReadOnlySpan<byte> row, int width, float[] padded, ReadOnlySpan<float> kernel, Span<float> output, bool hasAlpha, float scale)
     {
         var half = kernel.Length / 2;
         var line = padded.AsSpan(0, (width + 2 * half) * 4);
