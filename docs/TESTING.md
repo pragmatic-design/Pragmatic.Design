@@ -10,6 +10,8 @@ it does not happen again.
 ```bash
 node scripts/check.mjs --tier fast     # dev loop: build + hermetic tests of changed modules
 node scripts/check.mjs --tier full     # clean build --warnaserror + ALL hermetic suites
+node scripts/check.mjs --tier build    # the full tier without its hermetic suites: CI's build job
+node scripts/check.mjs --tier hermetic --shard 2/3   # one CI job's part of the hermetic suites (scripts/hermetic-shards.mjs)
 node scripts/check.mjs --tier aot      # publish the AOT smokes Native AOT and run them
 node scripts/check.mjs --tier docker   # the container suites, one at a time
 node scripts/check.mjs --tier docker --shard 2/3   # one CI job's part of them (scripts/docker-shards.mjs)
@@ -19,17 +21,18 @@ node scripts/check.mjs --tier verify   # only: does every path CI names exist?
 ```
 
 `--tier docs` is what CI runs for a pull request that changes only Markdown nothing builds:
-`scripts/ci-paths.mjs` classifies the changed paths, and on `docs` the gate job runs this tier while the
-container shards and Pack & Validate skip their work. A module's `README.md` and `docs/`, the root
+`scripts/ci-paths.mjs` classifies the changed paths, and on `docs` the build job runs this tier while the
+hermetic and container shards and Pack & Validate skip their work. A module's `README.md` and `docs/`, the root
 `README.md` (all packed into packages) and anything under `marketplace/` (skills, synced from compiled
 examples) still run everything. It is not a gate for code: it leaves out the build and whatever reads it.
 
 Options: `--jobs N` (hermetic parallelism, default cores−2), `--keep-going` (don't stop at the first
 red suite), `--only <substring>` (run only the suites whose name contains it; **narrows the suites and
 nothing else**: the clean build and every ratchet still run, and the run declares itself NOT the gate,
-at the top and again at the end), `--shard k/n` (with `--tier docker` only: the `k`-th of the `n` parts
-of the container suites in `scripts/docker-shards.mjs`; unlike `--only` it is the gate for its part,
-because the union of the shards is every container suite).
+at the top and again at the end), `--shard k/n` (with `--tier docker`: the `k`-th of the `n` parts
+of the container suites in `scripts/docker-shards.mjs`; with `--tier hermetic`: the `k`-th of the parts
+`scripts/hermetic-shards.mjs` computes from the hermetic suites on disk; unlike `--only` it is the gate
+for its part, because the union of the shards is every suite).
 
 ## Which tier, when
 
@@ -69,8 +72,17 @@ generator regression.
 story is what makes people abandon the gate for a bare `dotnet test`, which is the incremental-build
 trap this script exists to close.
 
-CI splits it further: `ci.yml` runs `--tier full` beside three `--tier docker --shard k/3` jobs, all
-four at once. The suites stay one at a time **within** a job, and the jobs run on separate runners, which
+CI splits it further. `ci.yml` runs `--tier build` (the clean build, every ratchet, the supply chain
+and the samples) beside three `--tier hermetic --shard k/3` jobs and three `--tier docker --shard k/3`
+jobs, all at once; the job named `Gate (clean build + hermetic tests)`, the check the branch rules
+require, is green when the build and the three hermetic shards are. The hermetic suites ran inside the
+gate job until the job took 22 to 39 minutes against its limit of 40: 15 to 20 minutes of suites, two at
+a time on the runner's four cores, after 9 to 11 of build. Each hermetic shard builds only its own suites
+and what they reference, and the split is computed from the suites on disk, longest first, from the
+runner's durations in `scripts/hermetic-shards.mjs`, so a new suite runs in one of them without being
+placed.
+
+The container suites stay one at a time **within** a job, and their jobs run on separate runners, which
 do not share a Docker. The shards are an explicit map in `scripts/docker-shards.mjs`, balanced by each
 suite's duration on the CI runner, and the full tier fails when a container suite is in no shard or a
 shard names one that does not exist: a suite added with `<RequiresDocker>` has to be placed, or no CI job

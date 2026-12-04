@@ -42,6 +42,8 @@
  * -----
  *   node scripts/check.mjs --tier fast     # build + hermetic tests for changed modules (dev loop)
  *   node scripts/check.mjs --tier full     # clean build --warnaserror + ALL hermetic tests
+ *   node scripts/check.mjs --tier build    # the full tier without its hermetic suites: CI's build job
+ *   node scripts/check.mjs --tier hermetic --shard 2/3   # one CI job's part of the hermetic suites (hermetic-shards.mjs)
  *   node scripts/check.mjs --tier aot      # publish the AOT smokes and run them
  *   node scripts/check.mjs --tier docker   # the container suites, sequentially
  *   node scripts/check.mjs --tier docker --shard 2/3   # one CI job's part of them (docker-shards.mjs)
@@ -82,6 +84,7 @@ import { skillCoverage, BUDGET as SKILL_BUDGET } from './skill-coverage.mjs';
 import { silentDrops, BUDGET as SILENT_BUDGET } from './silent-drops.mjs';
 import { hostProvidedContracts, BUDGET as CONTRACTS_BUDGET } from './host-provided-contracts.mjs';
 import { DOCKER_SHARDS, parseShard, shardProblems } from './docker-shards.mjs';
+import { parseHermeticShard } from './hermetic-shards.mjs';
 import { ENGINE_PROJECTS_DIR, engineProjectProblems } from './engine-projects.mjs';
 import { ENGINE_SUITES, SUITE_DIR, engineSuiteProblems, suiteCount, suiteFilter } from './engine-suites.mjs';
 import { COVERAGE_PAGE, expectedPage as expectedCoveragePage } from './engine-coverage.mjs';
@@ -126,11 +129,13 @@ const keepGoing = args.includes('--keep-going');
 const only = flag('--only', null);
 
 /**
- *     Run one CI job's part of the container suites: `--tier docker --shard k/n`.
+ *     Run one CI job's part of the container suites: `--tier docker --shard k/n`, or of the hermetic
+ *     suites: `--tier hermetic --shard k/n`.
  *
  * Unlike `--only`, a shard run is the gate for its part: the union of the shards is every container
- * suite, and the full tier fails when a suite is in no shard (docker-shards.mjs). Locally, `--tier docker`
- * without it still runs them all.
+ * suite, and the full tier fails when a suite is in no shard (docker-shards.mjs); the hermetic suites are
+ * split by hermetic-shards.mjs from the suites on disk, so none can be in no shard. Locally,
+ * `--tier docker` and `--tier hermetic` without it still run them all.
  */
 const shard = flag('--shard', null);
 
@@ -179,14 +184,14 @@ for (let i = 0; i < args.length; i++) {
     continue;
   }
   console.error(`unknown option '${arg}'\n`);
-  console.error('usage: node scripts/check.mjs [--tier fast|full|aot|docker|docs|all|verify] [--jobs N] [--keep-going] [--only <substring>] [--shard k/n]');
+  console.error('usage: node scripts/check.mjs [--tier fast|full|build|hermetic|aot|docker|docs|all|verify] [--jobs N] [--keep-going] [--only <substring>] [--shard k/n]');
   process.exit(2);
 }
 
-// A shard only means something for the container suites, and narrowing it further with --only would make
-// a run that calls itself the gate for its part run less than that part.
-if (shard !== null && (tier !== 'docker' || only !== null)) {
-  console.error('--shard goes with --tier docker, and not with --only');
+// A shard only means something for the container or the hermetic suites, and narrowing it further with --only
+// would make a run that calls itself the gate for its part run less than that part.
+if (shard !== null && ((tier !== 'docker' && tier !== 'hermetic') || only !== null)) {
+  console.error('--shard goes with --tier docker or --tier hermetic, and not with --only');
   process.exit(2);
 }
 
@@ -2692,7 +2697,15 @@ const suiteName = (proj) => basename(proj, '.csproj');
 // A shard is read against a whole map: running part of a map that has lost a suite would be green and
 // leave that suite unrun in every job.
 let shardNames = null;
-if (shard !== null) {
+let hermeticShardNames = null;
+if (shard !== null && tier === 'hermetic') {
+  try {
+    hermeticShardNames = parseHermeticShard(shard, everyHermetic.map(suiteName)).names;
+  } catch (err) {
+    console.error(bad(err.message));
+    process.exit(2);
+  }
+} else if (shard !== null) {
   const problems = shardProblems(DOCKER_SHARDS, everyDocker.map(suiteName));
   if (problems.length > 0) {
     console.error(bad('scripts/docker-shards.mjs does not cover the container suites:'));
@@ -2708,7 +2721,8 @@ if (shard !== null) {
 }
 
 const docker = everyDocker.filter(matchesOnly).filter((p) => shardNames === null || shardNames.includes(suiteName(p)));
-const hermetic = everyHermetic.filter(matchesOnly);
+const hermetic = everyHermetic.filter(matchesOnly)
+  .filter((p) => hermeticShardNames === null || hermeticShardNames.includes(suiteName(p)));
 
 console.log(`\n${dim(`${all.length} test projects — ${hermetic.length} hermetic, ${docker.length} require Docker`)}\n`);
 
@@ -2764,9 +2778,11 @@ if (tier === 'verify') {
   console.log(dim('  For a change that touches only Markdown nothing builds (scripts/ci-paths.mjs). NOT the gate for code.\n'));
   good = sourceChecks();
   console.log(dim(`  docs: ${took(docsStartedAt)}`));
-} else if (tier === 'full' || tier === 'all') {
+} else if (tier === 'full' || tier === 'all' || tier === 'build') {
   const fullStartedAt = performance.now();
-  console.log('full — clean build --warnaserror + every hermetic suite');
+  console.log(tier === 'build'
+    ? 'build — the full tier without its hermetic suites: CI runs those in the hermetic shard jobs'
+    : 'full — clean build --warnaserror + every hermetic suite');
   // The source checks first: they need no build, and a red one is known before the build's minutes.
   good = sourceChecks()
     && buildSolution({ clean: true })
@@ -2777,15 +2793,19 @@ if (tier === 'verify') {
     // than short-circuited: a known CVE and a failing test are independent signals, and letting the
     // first hide the second would cost a whole run to learn the second half.
     const supply = supplyChain({ ok, bad, dim });
-    const suitesStartedAt = performance.now();
-    const hermeticResults = await runSuites(hermetic, { parallel: true });
-    console.log(dim(`  ${hermetic.length} hermetic suites in ${took(suitesStartedAt)}`));
+    let suites = true;
+    if (tier !== 'build') {
+      const suitesStartedAt = performance.now();
+      const hermeticResults = await runSuites(hermetic, { parallel: true });
+      console.log(dim(`  ${hermetic.length} hermetic suites in ${took(suitesStartedAt)}`));
+      suites = summarise(hermeticResults);
+    }
     // ANDed like the supply chain: a broken sample and a failing test are independent signals.
     const samples = samplesRun();
-    good = summarise(hermeticResults) && supply && samples;
+    good = suites && supply && samples;
   }
 
-  console.log(dim(`  full: ${took(fullStartedAt)}`));
+  console.log(dim(`  ${tier === 'build' ? 'build' : 'full'}: ${took(fullStartedAt)}`));
 
   if (good && tier === 'all') {
     const aotStartedAt = performance.now();
@@ -2811,6 +2831,16 @@ if (tier === 'verify') {
     }
     console.log(dim(`  docker: ${took(dockerStartedAt)}`));
   }
+} else if (tier === 'hermetic') {
+  const hermeticStartedAt = performance.now();
+  console.log(`hermetic — ${hermetic.length} hermetic suites${shard ? `, shard ${shard} of scripts/hermetic-shards.mjs` : ''}`);
+  for (const p of hermetic) console.log(dim(`    ${suiteName(p)}`));
+  // A shard runs part of the suites: build those and what they reference, not the solution. The build job's clean
+  // build still compiles everything, with every ratchet.
+  const subset = hermetic.length < everyHermetic.length ? hermetic : null;
+  good = buildSolution({ clean: false, projects: subset })
+    && summarise(await runSuites(hermetic, { parallel: true }));
+  console.log(dim(`  hermetic: ${took(hermeticStartedAt)}`));
 } else if (tier === 'aot') {
   console.log('aot — publish each smoke Native AOT and run it');
   if (!nativeToolchainAvailable()) {
@@ -2833,7 +2863,7 @@ if (tier === 'verify') {
   }
   console.log(dim(`  docker: ${took(dockerStartedAt)}`));
 } else {
-  console.error(`unknown --tier '${tier}' (fast | full | aot | docker | docs | all | verify)`);
+  console.error(`unknown --tier '${tier}' (fast | full | build | hermetic | aot | docker | docs | all | verify)`);
   process.exit(2);
 }
 
@@ -2849,6 +2879,7 @@ function sourceChecks() {
   return verifyPaths() && everyProjectIsInTheSolution() && everyTestSourceHasAProject()
     && dockerShardsAreWhole()
     && nodeTestCases('scripts/docker-shards.test.mjs', 'the shard check refuses a suite in no shard')
+    && nodeTestCases('scripts/hermetic-shards.test.mjs', 'the hermetic split puts every suite in one shard')
     && engineProjectsHold()
     && nodeTestCases('scripts/engine-projects.test.mjs', 'the engine-projects check refuses EF Core and an exclusion not allowed')
     && engineSuitesHold()
