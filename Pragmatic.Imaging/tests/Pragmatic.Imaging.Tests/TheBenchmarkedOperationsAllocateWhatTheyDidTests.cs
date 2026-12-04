@@ -46,7 +46,7 @@ public sealed class TheBenchmarkedOperationsAllocateWhatTheyDidTests : IDisposab
     }
 
     [Fact]
-    public void BlurManaged_OneCall_AllocatesTheResultAndTheKernel() => Expect(112, _operations.Blur_Managed);
+    public void BlurManaged_OneCall_AllocatesTheResult() => Expect(40, _operations.Blur_Managed);
 
     [NativeRequiredFact]
     public void BlurNative_OneCall_AllocatesNothingManaged() => Expect(0, _operations.Blur_Native);
@@ -89,7 +89,7 @@ public sealed class TheBenchmarkedOperationsAllocateWhatTheyDidTests : IDisposab
     public void Rotate90Native_OneCall_AllocatesNothingManaged() => Expect(0, _operations.Rotate90_Native);
 
     [Fact]
-    public void SharpenManaged_OneCall_AllocatesTheResultAndTheKernel() => Expect(88, _operations.Sharpen_Managed);
+    public void SharpenManaged_OneCall_AllocatesTheResult() => Expect(40, _operations.Sharpen_Managed);
 
     [NativeRequiredFact]
     public void SharpenNative_OneCall_AllocatesNothingManaged() => Expect(0, _operations.Sharpen_Native);
