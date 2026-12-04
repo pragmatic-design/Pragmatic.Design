@@ -142,9 +142,12 @@ first failure.
 ```csharp
 byte[] qr = QrCode.GeneratePng("https://example.com/pay/INV-2026-0001", moduleSize: 8, margin: 2);
 QrCode.GeneratePng("payload", output: stream);
+QrCode.GeneratePng("INV-2026-0001", errorCorrection: QrErrorCorrection.H); // QrErrorCorrection is in Pragmatic.Imaging.Codecs.Barcodes
 ```
 
-Always PNG, black on white, Medium error-correction, UTF-8 byte mode (up to 2,331 bytes). No colour/logo/ECC tuning.
+Always PNG, black on white. Error correction L, M (default), Q or H. The UTF-8 text is split into numeric,
+alphanumeric and byte segments, so digits and upper-case text fit a smaller symbol: at level M up to 2,331 bytes,
+3,391 upper-case characters or 5,596 digits. No colour or logo.
 
 ## Error handling
 

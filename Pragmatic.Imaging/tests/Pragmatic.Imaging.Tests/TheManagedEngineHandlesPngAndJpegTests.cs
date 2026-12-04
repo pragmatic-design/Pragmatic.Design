@@ -5,6 +5,7 @@ using Pragmatic.Imaging.Tests.Exif;
 using Pragmatic.Testing.Assertions;
 using ZXing;
 using ZXing.Common;
+using Pragmatic.Imaging.Codecs.Barcodes;
 using CoreQr = Pragmatic.Imaging.Codecs.Barcodes.QrCode;
 
 namespace Pragmatic.Imaging.Tests;
@@ -57,16 +58,20 @@ public class TheManagedEngineHandlesPngAndJpegTests
         decoded.Pixels.ToArray().Should().Equal(reference.Pixels.ToArray());
     }
 
-    [Fact]
-    public void A_qr_code_is_the_managed_matrix_and_reads_back()
+    [Theory]
+    [InlineData(QrErrorCorrection.L)]
+    [InlineData(QrErrorCorrection.M)]
+    [InlineData(QrErrorCorrection.Q)]
+    [InlineData(QrErrorCorrection.H)]
+    public void A_qr_code_is_the_managed_matrix_at_its_level_and_reads_back(QrErrorCorrection level)
     {
-        // Digits only: a native encoder picks numeric mode, the core byte mode, so the matrices differ.
-        const string text = "0123456789012345678901234567890123456789";
+        // Digits, then letters: two segments, numeric and byte.
+        const string text = "0123456789012345678901234567890123456789 and some words";
         const uint moduleSize = 4;
         const uint margin = 4;
-        var matrix = CoreQr.Encode(text);
+        var matrix = CoreQr.Encode(text, level);
 
-        var png = QrCode.GeneratePng(text, moduleSize, margin);
+        var png = QrCode.GeneratePng(text, moduleSize, margin, level);
 
         using var image = PngDecoder.Decode(png);
         image.Width.Should().Be((int)((matrix.Size + 2 * margin) * moduleSize));
@@ -85,5 +90,6 @@ public class TheManagedEngineHandlesPngAndJpegTests
         var result = reader.Decode(new RGBLuminanceSource(image.Pixels.ToArray(), image.Width, image.Height, RGBLuminanceSource.BitmapFormat.RGBA32));
         result.Should().NotBeNull();
         result!.Text.Should().Be(text);
+        result.ResultMetadata[ResultMetadataType.ERROR_CORRECTION_LEVEL].Should().Be(level.ToString());
     }
 }

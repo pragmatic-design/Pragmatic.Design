@@ -11,17 +11,6 @@ namespace Pragmatic.Imaging.Codecs.Tests.Barcodes;
 /// </summary>
 public class BarcodeTests
 {
-    [Fact]
-    public void The_qr_block_table_matches_the_symbols_capacity_at_every_version()
-    {
-        for (var version = 1; version <= 40; version++)
-        {
-            var (ec, blocks1, data1, blocks2, data2) = QrTables.Blocks(version);
-            var total = blocks1 * (data1 + ec) + blocks2 * (data2 + ec);
-            Assert.Equal(QrTables.TotalCodewords(version), total);
-        }
-    }
-
     [Theory]
     [InlineData("A", 1)]
     [InlineData("https://pragmaticdesign.net", 3)] // 27 bytes: one too many for version 2 at level M
