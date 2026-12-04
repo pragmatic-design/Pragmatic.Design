@@ -189,6 +189,9 @@ export const ONE_OFF_BYTES = {
   // code the same on both (Benchmarks run 47055118445).
   'Pragmatic.Imaging.Benchmarks.OperationBenchmarks.Histogram_Managed': 18_876,
   'Pragmatic.Imaging.Benchmarks.OperationBenchmarks.Grayscale_Native': 18_876,
+  // 40 B on the base side, 12,616 B over 7 operations on the head side, 12,336 B more with the perspective's code
+  // the same on both (Benchmarks run 47387934005).
+  'Pragmatic.Imaging.Benchmarks.OperationBenchmarks.Perspective_Managed': 18_876,
   'Pragmatic.Imaging.Benchmarks.OperationBenchmarks.Rotate90_Managed': 18_876,
   'Pragmatic.Imaging.Benchmarks.OperationBenchmarks.Rotate90_Native': 18_876,
   'Pragmatic.Imaging.Benchmarks.OperationBenchmarks.Sharpen_Managed': 18_876,

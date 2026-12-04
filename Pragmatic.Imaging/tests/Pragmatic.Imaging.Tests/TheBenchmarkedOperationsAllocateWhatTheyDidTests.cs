@@ -83,6 +83,9 @@ public sealed class TheBenchmarkedOperationsAllocateWhatTheyDidTests : IDisposab
     public void HistogramManaged_OneCall_AllocatesTheHistogram() => Expect(5296, () => _operations.Histogram_Managed());
 
     [Fact]
+    public void PerspectiveManaged_OneCall_AllocatesTheResult() => Expect(40, _operations.Perspective_Managed);
+
+    [Fact]
     public void Rotate90Managed_OneCall_AllocatesTheResult() => Expect(40, _operations.Rotate90_Managed);
 
     [NativeRequiredFact]
@@ -93,6 +96,9 @@ public sealed class TheBenchmarkedOperationsAllocateWhatTheyDidTests : IDisposab
 
     [NativeRequiredFact]
     public void SharpenNative_OneCall_AllocatesNothingManaged() => Expect(0, _operations.Sharpen_Native);
+
+    [Fact]
+    public void UnsharpMaskManaged_OneCall_AllocatesTheResult() => Expect(40, _operations.UnsharpMask_Managed);
 
     // The managed decode is the one path whose count depends on the build: in this suite's Debug build it
     // allocates more than the runner's Release one measures (1,512 B for the decode, 36,488 with the
