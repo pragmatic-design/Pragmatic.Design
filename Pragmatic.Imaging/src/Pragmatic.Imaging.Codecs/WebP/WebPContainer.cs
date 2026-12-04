@@ -18,6 +18,7 @@ internal static class WebPContainer
     private const uint Vp8L = 'V' | ('P' << 8) | ('8' << 16) | ((uint)'L' << 24);
     private const uint Vp8X = 'V' | ('P' << 8) | ('8' << 16) | ((uint)'X' << 24);
     private const uint Alph = 'A' | ('L' << 8) | ('P' << 16) | ((uint)'H' << 24);
+    private const uint Anim = 'A' | ('N' << 8) | ('I' << 16) | ((uint)'M' << 24);
     private const uint Anmf = 'A' | ('N' << 8) | ('M' << 16) | ((uint)'F' << 24);
 
     public static bool HasSignature(ReadOnlySpan<byte> data) =>
@@ -75,15 +76,59 @@ internal static class WebPContainer
         {
             var (chunk, chunkPayload, chunkSize) = Chunk(data, position, end);
             if (chunk == Anmf)
-                return Frame(data, chunkPayload, chunkSize, canvasWidth, canvasHeight, hasAlpha);
+                return Frame(data, chunkPayload, chunkSize, canvasWidth, canvasHeight, hasAlpha).Layout;
             position = chunkPayload + Padded(chunkSize);
         }
 
         throw new ImageDecodeException("WebP: the animation has no frame.");
     }
 
-    /// <summary>The first frame of an animation: its offset and size on the canvas, then its image chunks.</summary>
-    private static WebPLayout Frame(ReadOnlySpan<byte> data, int payload, int size, int canvasWidth, int canvasHeight, bool hasAlpha)
+    /// <summary>
+    ///     Every frame, in order, and how many times the animation is played: the <c>ANIM</c> chunk's loop count, which
+    ///     WebP stores as the number of plays, 0 for forever. A still image is one frame, shown once, for no time.
+    /// </summary>
+    public static List<WebPFrame> Frames(ReadOnlySpan<byte> data, out int playCount)
+    {
+        var (fourCc, payload, size) = FirstChunk(data);
+        if (fourCc == Vp8X && size < 10)
+            throw new ImageDecodeException("WebP: the extended header is truncated.");
+        if (fourCc != Vp8X || (data[payload] & 0x02) == 0)
+        {
+            var still = Read(data);
+            playCount = 1;
+            return [new WebPFrame(still, still.CanvasWidth, still.CanvasHeight, 0, false, false)];
+        }
+
+        var hasAlpha = (data[payload] & 0x10) != 0;
+        var (canvasWidth, canvasHeight) = Canvas(data.Slice(payload, size));
+        var end = End(data);
+        var position = payload + Padded(size);
+        // ASSUMPTION: an animation with no ANIM chunk, which the container requires, plays forever, as its loop count
+        // field would say were it present and zero.
+        playCount = 0;
+        var frames = new List<WebPFrame>();
+        while (position + ChunkHeader <= end)
+        {
+            var (chunk, chunkPayload, chunkSize) = Chunk(data, position, end);
+            if (chunk == Anim)
+            {
+                if (chunkSize < 6)
+                    throw new ImageDecodeException("WebP: the animation header is truncated.");
+                playCount = BinaryPrimitives.ReadUInt16LittleEndian(data[(chunkPayload + 4)..]);
+            }
+            else if (chunk == Anmf)
+            {
+                frames.Add(Frame(data, chunkPayload, chunkSize, canvasWidth, canvasHeight, hasAlpha));
+            }
+
+            position = chunkPayload + Padded(chunkSize);
+        }
+
+        return frames.Count > 0 ? frames : throw new ImageDecodeException("WebP: the animation has no frame.");
+    }
+
+    /// <summary>A frame of an animation: its offset and size on the canvas, duration and flags, then its image chunks.</summary>
+    private static WebPFrame Frame(ReadOnlySpan<byte> data, int payload, int size, int canvasWidth, int canvasHeight, bool hasAlpha)
     {
         if (size < 16)
             throw new ImageDecodeException("WebP: an animation frame header is truncated.");
@@ -100,7 +145,8 @@ internal static class WebPContainer
         var (frameWidth, frameHeight) = BitstreamSize(layout, data);
         if (frameWidth != width || frameHeight != height)
             throw new ImageDecodeException("WebP: an animation frame's image is not the size its header gives.");
-        return layout;
+        var flags = frame[15];
+        return new WebPFrame(layout, width, height, UInt24(frame[12..]), (flags & 1) != 0, (flags & 2) == 0);
     }
 
     /// <summary>From <paramref name="position" />: an optional <c>ALPH</c> chunk, unknown ones, then the image.</summary>

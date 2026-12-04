@@ -1,13 +1,16 @@
 using Pragmatic.Imaging.Codecs.Animations;
 using Pragmatic.Imaging.Codecs.Gif;
+using Pragmatic.Imaging.Codecs.Png;
 using Pragmatic.Imaging.Codecs.Tests.Formats;
+using Pragmatic.Imaging.Codecs.WebP;
 using Pragmatic.Testing.Assertions;
 
 namespace Pragmatic.Imaging.Codecs.Tests.Animations;
 
 /// <summary>
-///     An animation written as a GIF reads back as the same frames, delays and loop count: every frame of the references
-///     has at most 256 colours, so its palette loses nothing.
+///     An animation written in its own format reads back as the same frames, delays and play count: a WebP is written
+///     lossless, an APNG exactly, and every frame of the GIF references has at most 256 colours, so its palette loses
+///     nothing.
 /// </summary>
 public class AnAnimationEncodesWhatItDecodesTests
 {
@@ -17,12 +20,17 @@ public class AnAnimationEncodesWhatItDecodesTests
     [MemberData(nameof(Files))]
     public void A_reference_animation_reads_back_as_itself(string name)
     {
-        using var original = GifDecoder.DecodeAnimation(FormatFiles.Read(name));
+        using var original = AnimationFiles.Decode(name, FormatFiles.Read(name));
 
-        var written = GifEncoder.EncodeAnimation(original);
-        using var read = GifDecoder.DecodeAnimation(written);
+        var written = Path.GetExtension(name) switch
+        {
+            ".gif" => GifEncoder.EncodeAnimation(original),
+            ".webp" => WebPEncoder.EncodeAnimation(original),
+            _ => PngEncoder.EncodeAnimation(original),
+        };
+        using var read = AnimationFiles.Decode(name, written);
 
-        read.LoopCount.Should().Be(original.LoopCount);
+        read.PlayCount.Should().Be(original.PlayCount);
         read.Frames.Select(f => f.Delay).Should().Equal(original.Frames.Select(f => f.Delay));
         AnimationFiles.AssertSame(read, original, name);
     }
@@ -46,7 +54,7 @@ public class AnAnimationEncodesWhatItDecodesTests
     [InlineData(700_000, 65_535)]
     public void A_delay_is_written_in_hundredths_of_a_second_rounded(int milliseconds, int hundredths)
     {
-        using var animation = new Animation([new AnimationFrame(Opaque(), TimeSpan.FromMilliseconds(milliseconds))], loopCount: null);
+        using var animation = new Animation([new AnimationFrame(Opaque(), TimeSpan.FromMilliseconds(milliseconds))], playCount: 1);
 
         using var read = GifDecoder.DecodeAnimation(GifEncoder.EncodeAnimation(animation));
 
@@ -54,27 +62,43 @@ public class AnAnimationEncodesWhatItDecodesTests
     }
 
     [Theory]
-    [InlineData(null)]
-    [InlineData(0)]
+    [InlineData(Animation.Forever)]
     [InlineData(1)]
-    [InlineData(65_535)]
-    public void The_loop_count_is_written_as_it_is_held(int? loop)
+    [InlineData(2)]
+    [InlineData(65_536)]
+    public void The_play_count_is_written_as_it_is_held(int plays)
     {
-        using var animation = new Animation([new AnimationFrame(Opaque(), TimeSpan.Zero)], loop);
+        using var animation = new Animation([new AnimationFrame(Opaque(), TimeSpan.Zero)], plays);
 
         using var read = GifDecoder.DecodeAnimation(GifEncoder.EncodeAnimation(animation));
 
-        read.LoopCount.Should().Be(loop);
+        read.PlayCount.Should().Be(plays);
+    }
+
+    [Theory]
+    [InlineData(1, false, 0)]
+    [InlineData(Animation.Forever, true, 0)]
+    [InlineData(2, true, 1)]
+    public void A_gif_stores_the_repeats_after_the_first_play(int plays, bool extension, int repeats)
+    {
+        using var animation = new Animation([new AnimationFrame(Opaque(), TimeSpan.Zero)], plays);
+
+        var file = GifEncoder.EncodeAnimation(animation);
+
+        var at = file.AsSpan().IndexOf("NETSCAPE2.0"u8);
+        (at >= 0).Should().Be(extension);
+        if (extension)
+            BitConverter.ToUInt16(file, at + 13).Should().Be((ushort)repeats);
     }
 
     [Fact]
-    public void A_loop_count_a_gif_cannot_hold_is_refused()
+    public void A_play_count_a_gif_cannot_hold_is_refused()
     {
-        using var animation = new Animation([new AnimationFrame(Opaque(), TimeSpan.Zero)], 65_536);
+        using var animation = new Animation([new AnimationFrame(Opaque(), TimeSpan.Zero)], 65_537);
 
         var encode = () => GifEncoder.EncodeAnimation(animation);
 
-        encode.Should().Throw<ArgumentException>().WithMessage("*65535*");
+        encode.Should().Throw<ArgumentException>().WithMessage("*65536*");
     }
 
     [Fact]
@@ -82,7 +106,7 @@ public class AnAnimationEncodesWhatItDecodesTests
     {
         var frames = new[] { new AnimationFrame(Opaque(), TimeSpan.Zero), new AnimationFrame(new PixelBuffer(3, 2), TimeSpan.Zero) };
 
-        var create = () => new Animation(frames, null);
+        var create = () => new Animation(frames, 1);
 
         create.Should().Throw<ArgumentException>().WithMessage("*size of the first*");
     }

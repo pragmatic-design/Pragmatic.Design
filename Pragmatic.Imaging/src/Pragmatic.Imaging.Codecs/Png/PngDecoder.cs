@@ -8,7 +8,7 @@ namespace Pragmatic.Imaging.Codecs.Png;
 ///     8-bit RGBA; a 16-bit one keeps its depth, as RGBA, RGB or grey (<see cref="PngWideScanlineConverter" />). Rows are inflated,
 ///     unfiltered and converted one at a time, so what the decode holds beyond the pixels is two rows.
 /// </summary>
-public static class PngDecoder
+public static partial class PngDecoder
 {
     /// <summary>
     ///     The image's size from its IHDR chunk, without inflating anything: what a caller checks against

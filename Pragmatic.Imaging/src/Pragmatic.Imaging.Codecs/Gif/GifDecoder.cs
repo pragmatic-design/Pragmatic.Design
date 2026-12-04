@@ -81,7 +81,7 @@ public static class GifDecoder
     ///     frame's transparent index leaves what is under it, and after the frame its area is kept, cleared to transparent
     ///     (disposal 2, whatever the background colour) or put back as it was before the frame (disposal 3). A disposal of
     ///     4 to 7, which GIF leaves undefined, keeps the frame. The delay is the graphic control extension's, 0 when the
-    ///     frame has none; the loop count the NETSCAPE2.0 (or ANIMEXTS1.0) extension's, null when the file has none.
+    ///     frame has none. The play count is the NETSCAPE2.0 (or ANIMEXTS1.0) extension's repeats, plus the first play.
     /// </summary>
     /// <remarks>Each frame is a whole canvas: a caller holding untrusted files checks <see cref="FrameCount" /> first.</remarks>
     /// <exception cref="ImageDecodeException">The bytes are truncated, corrupt, or not a GIF this decoder reads.</exception>
@@ -135,7 +135,9 @@ public static class GifDecoder
                 position = AfterData(encoded, header.DataStart);
             }
 
-            return frames.Count > 0 ? new Animation(frames, loop) : throw new ImageDecodeException("GIF: the file has no image.");
+            // NETSCAPE2.0 counts the repeats after the first play, 0 for forever; a file without it plays once.
+            var plays = loop switch { null => 1, 0 => Animation.Forever, var repeats => repeats.Value + 1 };
+            return frames.Count > 0 ? new Animation(frames, plays) : throw new ImageDecodeException("GIF: the file has no image.");
         }
         catch
         {

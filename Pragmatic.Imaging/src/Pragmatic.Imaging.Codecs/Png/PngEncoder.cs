@@ -15,7 +15,7 @@ namespace Pragmatic.Imaging.Codecs.Png;
 ///     to the deflater as it is; filtered rows gather in a staging buffer so the deflater is called a
 ///     few times per image rather than once per row, since each call costs a lock and a buffer round.
 /// </summary>
-public static class PngEncoder
+public static partial class PngEncoder
 {
     private const int StagingSize = 256 * 1024;
 
@@ -34,9 +34,6 @@ public static class PngEncoder
         var rgba8 = image.Format == PixelFormat.Rgba8;
         var opaque = rgba8 && IsOpaque(image.Pixels);
         var layout = rgba8 ? new PngRowLayout(opaque ? PngColorType.Rgb : PngColorType.Rgba, 8, opaque ? 3 : 4) : PngRowLayout.Of(image);
-        var channels = layout.BytesPerPixel;
-        var rowBytes = image.Width * channels;
-        var filteredRowBytes = rowBytes + 1;
         if (profile is not null)
             PngProfileChunk.Check(profile, layout.ColorType);
 
@@ -45,7 +42,25 @@ public static class PngEncoder
         if (profile is not null)
             PngProfileChunk.Write(output, profile);
 
-        using var idat = new PngIdatWriter(output);
+        using (var idat = new PngIdatWriter(output))
+        {
+            WriteRows(image, idat, layout, opaque, level);
+            idat.Finish();
+        }
+
+        PngChunkWriter.Write(output, PngChunk.Iend, ReadOnlySpan<byte>.Empty);
+    }
+
+    /// <summary>
+    ///     The image's rows, each filtered as libpng's heuristic chooses, deflated into <paramref name="sink" />: an
+    ///     opaque 8-bit RGBA image as RGB, any other as <paramref name="layout" /> lays it out.
+    /// </summary>
+    internal static void WriteRows(PixelBuffer image, Stream sink, PngRowLayout layout, bool opaque, CompressionLevel level)
+    {
+        var rgba8 = image.Format == PixelFormat.Rgba8;
+        var channels = layout.BytesPerPixel;
+        var rowBytes = image.Width * channels;
+        var filteredRowBytes = rowBytes + 1;
         var pool = ArrayPool<byte>.Shared;
         var prior = pool.Rent(rowBytes);
         var raw = pool.Rent(rowBytes);
@@ -56,7 +71,7 @@ public static class PngEncoder
         var staging = pool.Rent(stagingLength);
         try
         {
-            using (var deflater = new ZLibStream(idat, level, leaveOpen: true))
+            using (var deflater = new ZLibStream(sink, level, leaveOpen: true))
             {
                 Array.Clear(prior, 0, rowBytes);
                 var staged = 0;
@@ -86,8 +101,6 @@ public static class PngEncoder
                 if (staged > 0)
                     deflater.Write(staging, 0, staged);
             }
-
-            idat.Finish();
         }
         finally
         {
@@ -97,8 +110,6 @@ public static class PngEncoder
                 pool.Return(candidate);
             pool.Return(staging);
         }
-
-        PngChunkWriter.Write(output, PngChunk.Iend, ReadOnlySpan<byte>.Empty);
     }
 
     internal static void WriteHeader(Stream output, int width, int height, PngColorType colorType, int bitDepth)

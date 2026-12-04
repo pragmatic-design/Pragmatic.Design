@@ -36,10 +36,11 @@ public static class GifEncoder
     /// <summary>
     ///     Writes every frame of the animation, each over the whole screen with a palette of its own built as
     ///     <see cref="Encode" /> builds one, disposed to the background so that the next frame, a whole canvas too, is
-    ///     shown alone. A delay is written in hundredths of a second, rounded, at most 655.35 seconds; a loop count, when
-    ///     there is one, as a NETSCAPE2.0 extension.
+    ///     shown alone. A delay is written in hundredths of a second, rounded, at most 655.35 seconds. The play count is
+    ///     written as a NETSCAPE2.0 extension of the repeats after the first play, 0 for forever, and not at all for an
+    ///     animation played once.
     /// </summary>
-    /// <exception cref="ArgumentException">The canvas is wider or taller than 65,535 pixels, or the loop count above 65,535.</exception>
+    /// <exception cref="ArgumentException">The canvas is wider or taller than 65,535 pixels, or the play count above 65,536.</exception>
     public static byte[] EncodeAnimation(Animation animation, bool dither = false)
     {
         using var output = WriteAnimation(animation, dither);
@@ -60,8 +61,8 @@ public static class GifEncoder
         int width = animation.Width, height = animation.Height;
         if (width > MaxSide || height > MaxSide)
             throw new ArgumentException($"A GIF is at most {MaxSide} pixels a side; this animation is {width} x {height}.", nameof(animation));
-        if (animation.LoopCount > ushort.MaxValue)
-            throw new ArgumentException($"A GIF loops at most {ushort.MaxValue} times; this animation asks for {animation.LoopCount}.", nameof(animation));
+        if (animation.PlayCount > ushort.MaxValue + 1)
+            throw new ArgumentException($"A GIF plays at most {ushort.MaxValue + 1} times; this animation asks for {animation.PlayCount}.", nameof(animation));
 
         var pixels = width * height;
         var indices = ArrayPool<byte>.Shared.Rent(pixels);
@@ -70,8 +71,9 @@ public static class GifEncoder
         try
         {
             Screen(output, width, height);
-            if (animation.LoopCount is { } loop)
+            if (animation.PlayCount != 1)
             {
+                var loop = animation.PlayCount == Animation.Forever ? 0 : animation.PlayCount - 1;
                 Span<byte> looping = [0x21, 0xFF, 11, .. "NETSCAPE2.0"u8, 3, 1, (byte)loop, (byte)(loop >> 8), 0];
                 output.Bytes(looping);
             }

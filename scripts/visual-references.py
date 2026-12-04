@@ -2741,7 +2741,7 @@ def format_files():
 
 
 def animations():
-    """Animated GIFs Pillow wrote, for the managed decoder's frames (#989): each disposal, offsets from Pillow's own
+    """Animated GIFs, WebPs and APNGs Pillow wrote, for the managed decoders' frames (#989): each disposal, offsets from Pillow's own
     optimisation of the frames, delays that differ from frame to frame, and a loop count, none or forever. Beside each
     file, `<file>.<n>.png` is frame n as Pillow composes it on the canvas, as RGBA, and `<file>.timing.json` the frame
     count, each frame's delay in milliseconds and the loop count (null when the file has none, which plays once).
@@ -2761,19 +2761,25 @@ def animations():
     yy, xx = np.mgrid[0:32, 0:48]
 
     def save(file, frames, source, how, **options):
-        frames[0].save(ANIMATION / file, 'GIF', save_all=True, append_images=frames[1:], **options)
+        kind = {'.gif': 'GIF', '.webp': 'WEBP', '.apng': 'PNG'}[Path(file).suffix]
+        frames[0].save(ANIMATION / file, kind, save_all=True, append_images=frames[1:], **options)
         settings = ', '.join(f'{key}={value!r}' for key, value in sorted(options.items()))
         _, origin, licence = source
         entries[file] = {'origin': origin, 'licence': licence,
                          'producedBy': f'scripts/visual-references.py animations, {TOOLS}: {how}, saved by Pillow with save_all=True, '
                                        f'{settings}', 'date': TODAY}
         delays = []
+        # Pillow shows an APNG's default image, which is not part of the animation, as its frame 0: the expected
+        # frames start after it.
+        first = 1 if options.get('default_image') else 0
         with Image.open(ANIMATION / file) as image:
             loop = image.info.get('loop')
-            for n in range(image.n_frames):
+            for n in range(first, image.n_frames):
                 image.seek(n)
-                delays.append(image.info.get('duration', 0))
-                image.convert('RGBA').save(ANIMATION / f'{file}.{n}.png')
+                # A WebP frame's duration is set when the frame is loaded, which the conversion does.
+                rgba = image.convert('RGBA')
+                delays.append(round(image.info.get('duration', 0)))
+                rgba.save(ANIMATION / f'{file}.{n - first}.png')
         (ANIMATION / f'{file}.timing.json').write_text(
             json.dumps({'frames': len(delays), 'delays': delays, 'loop': loop}, indent=2) + '\n', encoding='utf-8')
 
@@ -2890,6 +2896,88 @@ def animations():
         Image.fromarray(frame).save(ANIMATION / f'assembled.gif.{n}.png')
     (ANIMATION / 'assembled.gif.timing.json').write_text(
         json.dumps({'frames': 4, 'delays': [100, 200, 300, 400], 'loop': None}, indent=2) + '\n', encoding='utf-8')
+
+    # Animated WebP, written by libwebp's animation encoder through Pillow, which cuts each frame to the rectangle that
+    # changed and chooses its blending and disposal; read back through libwebp's animation decoder, whose frames are the
+    # expected ones. The translucent squares make the blend of straight alpha matter.
+    save('panning-lossless.webp', panning, coffee_source, 'the five panning crops, lossless', duration=[100, 40, 250, 30, 70], loop=0,
+         lossless=True)
+    save('sprite-lossy.webp', sprites, synthetic, 'the disc moving over transparency, lossy with an alpha plane',
+         duration=[60, 80, 60, 120], loop=2, lossless=False, quality=70)
+
+    def translucent(left, colour):
+        frame = np.zeros((32, 48, 4), np.uint8)
+        frame[6:22, left:left + 14] = colour
+        return Image.fromarray(frame)
+    glazes = [backdrop] + [translucent(3 + 15 * k, (240, 30 + 100 * k, 40, 90 + 60 * k)) for k in range(3)]
+    save('glaze-mixed.webp', glazes, coffee_source, 'the 48 x 32 crop of the photograph, then three translucent squares over it, each '
+         'frame whole', duration=[200, 100, 100, 100], loop=0, lossless=True, allow_mixed=True, minimize_size=True)
+
+    # What libwebp's encoder does not write from whole frames: a translucent frame blended over what is already there.
+    # Each frame's VP8L data is Pillow's, from a lossless still image of that frame alone; the file is assembled by the
+    # script; the expected frames are libwebp's reading of it, through Pillow.
+    def vp8l_of(rgba):
+        buffer = io.BytesIO()
+        Image.fromarray(rgba).save(buffer, 'WEBP', lossless=True, exact=True)
+        still = buffer.getvalue()
+        assert still[12:16] == b'VP8L', 'a lossless still image is a simple VP8L file'
+        return still[20:20 + struct.unpack_from('<I', still, 16)[0]]
+
+    def riff_chunk(tag, payload):
+        return tag + struct.pack('<I', len(payload)) + payload + (bytes(1) if len(payload) & 1 else b'')
+
+    def anmf(x, y, rgba, duration, blend, dispose):
+        height, width = rgba.shape[:2]
+        header = (bytes([x // 2 & 255, x // 2 >> 8 & 255, 0, y // 2 & 255, y // 2 >> 8 & 255, 0])
+                  + (width - 1).to_bytes(3, 'little') + (height - 1).to_bytes(3, 'little') + duration.to_bytes(3, 'little')
+                  + bytes([(0 if blend else 2) | (1 if dispose else 0)]))
+        return riff_chunk(b'ANMF', header + riff_chunk(b'VP8L', vp8l_of(rgba)))
+
+    ground = np.zeros((20, 30, 4), np.uint8)
+    ground[...] = (30, 90, 200, 255)
+    ground[:, :10, 3] = 140
+    ground[:, 20:, 3] = 0
+    veil = np.zeros((12, 22, 4), np.uint8)
+    veil[...] = (250, 200, 20, 0)
+    veil[:, :, 3] = np.linspace(20, 235, 22, dtype=np.uint8)[None, :]
+    veil[4:8, :, 3] = 255
+    body = (riff_chunk(b'VP8X', bytes([0x12, 0, 0, 0]) + (30 - 1).to_bytes(3, 'little') + (20 - 1).to_bytes(3, 'little'))
+            + riff_chunk(b'ANIM', bytes([0, 0, 0, 0]) + (4).to_bytes(2, 'little'))
+            + anmf(0, 0, ground, 150, True, False) + anmf(4, 4, veil, 250, True, True) + anmf(6, 2, veil[:8, :14], 350, True, False))
+    (ANIMATION / 'blend-assembled.webp').write_bytes(b'RIFF' + struct.pack('<I', 4 + len(body)) + b'WEBP' + body)
+    entries['blend-assembled.webp'] = {
+        'origin': synthetic[1], 'licence': synthetic[2],
+        'producedBy': f'scripts/visual-references.py animations, {TOOLS}: a 30 x 20 canvas played 4 times; a ground opaque, '
+                      'translucent and transparent in thirds and marked to blend over the empty canvas (a key frame libwebp copies), then a veil of alpha rising from 20 to 235 blended over it at 4,4 '
+                      "and disposed to the background, then a crop of the veil blended at 6,2; each frame's VP8L data from "
+                      "Pillow's lossless still image of it, the file assembled by the script; the expected frames libwebp's "
+                      'reading through Pillow', 'date': TODAY}
+    with Image.open(ANIMATION / 'blend-assembled.webp') as image:
+        delays = []
+        for n in range(image.n_frames):
+            image.seek(n)
+            rgba = image.convert('RGBA')
+            delays.append(round(image.info.get('duration', 0)))
+            rgba.save(ANIMATION / f'blend-assembled.webp.{n}.png')
+        (ANIMATION / 'blend-assembled.webp.timing.json').write_text(
+            json.dumps({'frames': len(delays), 'delays': delays, 'loop': image.info.get('loop')}, indent=2) + '\n', encoding='utf-8')
+
+    # APNG, written by Pillow, which also cuts each frame to the rectangle that changed. Its reader blends a frame over
+    # the canvas by pasting through the frame's alpha, which is the APNG "over" only where the alpha is 0 or 255: every
+    # frame here that blends is opaque or fully transparent, pixel by pixel.
+    save('panning.apng', panning, coffee_source, 'the five panning crops', duration=[100, 40, 250, 30, 70], loop=0)
+    save('sprite-background.apng', sprites, synthetic, 'the disc moving over transparency, each frame disposed to the background',
+         duration=[60, 80, 60, 120], loop=3, disposal=1, blend=0)
+    # Pillow's reader keeps the canvas after a frame blended over as the "previous" one too (it pastes into _prev_im and
+    # makes it the image), so a frame disposed to the previous canvas after one that blends is restored wrongly: the
+    # file disposed to the previous canvas replaces, and the one that blends over keeps.
+    save('overlay-previous.apng', overlays, coffee_source, 'the photograph, then three opaque squares on transparency, each '
+         'replacing its rectangle and restored to the photograph after it is shown', duration=[200, 100, 100, 100], loop=0,
+         disposal=[0, 2, 2, 2], blend=0)
+    save('overlay-over.apng', overlays, coffee_source, 'the photograph, then three opaque squares blended over it and kept',
+         duration=[200, 100, 100, 100], loop=0, disposal=0, blend=[0, 1, 1, 1])
+    save('default-image.apng', flats, synthetic, 'three frames of one colour each, the first the default image outside the animation',
+         duration=[500, 1000], loop=1, default_image=True)
 
     write_manifest(ANIMATION, entries)
 

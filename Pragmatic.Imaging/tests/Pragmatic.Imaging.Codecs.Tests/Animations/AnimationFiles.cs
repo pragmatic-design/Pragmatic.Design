@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Pragmatic.Imaging.Codecs.Animations;
+using Pragmatic.Imaging.Codecs.Gif;
 using Pragmatic.Imaging.Codecs.Png;
 using Pragmatic.Imaging.Codecs.Tests.Formats;
 using Pragmatic.Testing.Assertions;
@@ -7,22 +8,41 @@ using Pragmatic.Testing.Assertions;
 namespace Pragmatic.Imaging.Codecs.Tests.Animations;
 
 /// <summary>
-///     The animated GIFs of <c>References/Animation</c>, with their provenance in its manifest: beside each,
-///     <c>&lt;file&gt;.&lt;n&gt;.png</c> is frame n as the canvas shows it, and <c>&lt;file&gt;.timing.json</c> the frame
-///     count, each delay in milliseconds and the loop count.
+///     The animated GIFs, WebPs and APNGs of <c>References/Animation</c>, with their provenance in its manifest: beside
+///     each, <c>&lt;file&gt;.&lt;n&gt;.png</c> is frame n as the canvas shows it, and <c>&lt;file&gt;.timing.json</c> the
+///     frame count, each delay in milliseconds and the loop count as Pillow reports it, the file's own field.
 /// </summary>
 internal static class AnimationFiles
 {
     public static TheoryData<string> All() => FormatFiles.Of("Animation");
 
-    public static (int Frames, int[] Delays, int? Loop) Timing(string name)
+    /// <summary>
+    ///     The frame count, the delays, and how many times the file is played: a GIF's loop field counts the repeats after
+    ///     the first play, as browsers read it, and a GIF without one plays once; WebP's and APNG's count the plays.
+    /// </summary>
+    public static (int Frames, int[] Delays, int Plays) Timing(string name)
     {
         using var json = JsonDocument.Parse(FormatFiles.Read(name + ".timing.json"));
         var root = json.RootElement;
         var loop = root.GetProperty("loop");
-        return (root.GetProperty("frames").GetInt32(), [.. root.GetProperty("delays").EnumerateArray().Select(d => d.GetInt32())],
-            loop.ValueKind == JsonValueKind.Null ? null : loop.GetInt32());
+        int? field = loop.ValueKind == JsonValueKind.Null ? null : loop.GetInt32();
+        var plays = !name.EndsWith(".gif", StringComparison.Ordinal) ? field!.Value : field switch { null => 1, 0 => 0, var n => n.Value + 1 };
+        return (root.GetProperty("frames").GetInt32(), [.. root.GetProperty("delays").EnumerateArray().Select(d => d.GetInt32())], plays);
     }
+
+    public static Animation Decode(string name, byte[] file) => Path.GetExtension(name) switch
+    {
+        ".gif" => GifDecoder.DecodeAnimation(file),
+        ".webp" => Codecs.WebP.WebPDecoder.DecodeAnimation(file),
+        _ => PngDecoder.DecodeAnimation(file),
+    };
+
+    public static int FrameCount(string name, ReadOnlySpan<byte> file) => Path.GetExtension(name) switch
+    {
+        ".gif" => GifDecoder.FrameCount(file),
+        ".webp" => Codecs.WebP.WebPDecoder.FrameCount(file),
+        _ => PngDecoder.FrameCount(file),
+    };
 
     public static byte[] Frame(string name, int n)
     {

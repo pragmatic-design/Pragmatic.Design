@@ -2,6 +2,8 @@
 using System.Buffers;
 using System.Runtime.InteropServices;
 using System.Runtime.Intrinsics;
+using Pragmatic.Imaging.Codecs.Animations;
+using Pragmatic.Imaging.Codecs.Drawing;
 
 namespace Pragmatic.Imaging.Codecs.WebP;
 
@@ -57,6 +59,97 @@ public static class WebPDecoder
         {
             result.Dispose();
             throw;
+        }
+    }
+
+    /// <summary>How many frames the file holds, from its chunks and frame headers alone; a still image is one.</summary>
+    /// <exception cref="ImageDecodeException">The bytes are truncated, corrupt, or not WebP.</exception>
+    public static int FrameCount(ReadOnlySpan<byte> encoded) => WebPContainer.Frames(encoded, out _).Count;
+
+    /// <summary>
+    ///     Every frame, each the canvas as libwebp's animation decoder shows it: the canvas starts transparent, a frame
+    ///     that blends is alpha-blended over it as straight (not premultiplied) RGBA, one that does not replaces its
+    ///     rectangle, and a frame disposed to the background has its rectangle cleared to transparent afterwards, whatever
+    ///     background colour the file names. A still image is one frame, played once.
+    /// </summary>
+    /// <remarks>Each frame is a whole canvas: a caller holding untrusted files checks <see cref="FrameCount" /> first.</remarks>
+    /// <exception cref="ImageDecodeException">The bytes are truncated, corrupt, or not WebP.</exception>
+    public static Animation DecodeAnimation(ReadOnlySpan<byte> encoded)
+    {
+        var frames = WebPContainer.Frames(encoded, out var playCount);
+        var first = frames[0].Layout;
+        var canvas = new PixelBuffer(first.CanvasWidth, first.CanvasHeight);
+        var shown = new List<AnimationFrame>(frames.Count);
+        byte[] pixels = [];
+        try
+        {
+            canvas.Pixels.Clear();
+            // The rectangle the previous frame cleared, empty when it cleared none; before the first frame, the whole
+            // canvas, so that the first frame is copied and not blended, as libwebp takes it as a key frame.
+            var cleared = new PixelRectangle(0, 0, canvas.Width, canvas.Height);
+            foreach (var frame in frames)
+            {
+                var length = frame.Width * frame.Height * 4;
+                if (pixels.Length < length)
+                {
+                    ArrayPool<byte>.Shared.Return(pixels);
+                    pixels = ArrayPool<byte>.Shared.Rent(length);
+                }
+
+                var layout = frame.Layout;
+                DecodeFrame(encoded.Slice(layout.Image.Offset, layout.Image.Length), encoded, layout, pixels.AsSpan(0, length));
+                for (var y = 0; y < frame.Height; y++)
+                {
+                    var source = MemoryMarshal.Cast<byte, uint>(pixels.AsSpan(y * frame.Width * 4, frame.Width * 4));
+                    var target = MemoryMarshal.Cast<byte, uint>(canvas.Row(layout.FrameY + y).Slice(layout.FrameX * 4, frame.Width * 4));
+                    if (!frame.Blend)
+                    {
+                        source.CopyTo(target);
+                        continue;
+                    }
+
+                    // libwebp's animation decoder blends only outside the rectangle the previous frame cleared; inside
+                    // it the frame's pixels are taken as they are.
+                    var canvasY = layout.FrameY + y;
+                    var left = 0;
+                    var right = 0;
+                    if (canvasY >= cleared.Top && canvasY < cleared.Bottom)
+                    {
+                        left = Math.Clamp(cleared.Left - layout.FrameX, 0, frame.Width);
+                        right = Math.Clamp(cleared.Right - layout.FrameX, left, frame.Width);
+                    }
+
+                    WebPBlend.Over(source[..left], target[..left]);
+                    source[left..right].CopyTo(target[left..right]);
+                    WebPBlend.Over(source[right..], target[right..]);
+                }
+
+                var image = new PixelBuffer(canvas.Width, canvas.Height);
+                canvas.Pixels.CopyTo(image.Pixels);
+                shown.Add(new AnimationFrame(image, TimeSpan.FromMilliseconds(frame.Duration),
+                    frame.DisposeToBackground ? FrameDisposal.Background : FrameDisposal.None));
+
+                cleared = new PixelRectangle(0, 0, 0, 0);
+                if (frame.DisposeToBackground)
+                {
+                    for (var y = 0; y < frame.Height; y++)
+                        canvas.Row(layout.FrameY + y).Slice(layout.FrameX * 4, frame.Width * 4).Clear();
+                    cleared = new PixelRectangle(layout.FrameX, layout.FrameY, layout.FrameX + frame.Width, layout.FrameY + frame.Height);
+                }
+            }
+
+            return new Animation(shown, playCount);
+        }
+        catch
+        {
+            foreach (var frame in shown)
+                frame.Dispose();
+            throw;
+        }
+        finally
+        {
+            canvas.Dispose();
+            ArrayPool<byte>.Shared.Return(pixels);
         }
     }
 

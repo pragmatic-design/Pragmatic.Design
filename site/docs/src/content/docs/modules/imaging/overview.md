@@ -13,8 +13,8 @@ Image processing for .NET: a managed engine for PNG, JPEG, WebP, BMP, GIF, TIFF,
 ## Features
 
 - Decode and encode: PNG, JPEG, WebP, AVIF, GIF, BMP, TIFF, ICO (and CUR, read), TGA, PBM/PGM/PPM, QOI
-- Animated GIF: every frame, composed on the canvas as browsers show it, with its delay and the loop count; resized
-  frame by frame and written back (`ImageAnimation`)
+- Animated GIF, WebP and PNG (APNG): every frame, composed on the canvas as browsers show it, with its delay and the
+  play count; resized frame by frame and written back in any of the three (`ImageAnimation`)
 - Indexed PNG (PNG8) of at most 256 colours: lossless for an image that has no more, quantized and optionally dithered
   for one that does
 - Transform: resize, thumbnail, crop, rotate, flip
@@ -58,7 +58,9 @@ Image processing for .NET: a managed engine for PNG, JPEG, WebP, BMP, GIF, TIFF,
 | WebP: encode, lossless, and lossy with `EncodeWebP` | yes | |
 | BMP: header, decode (1 to 8-bit palettes, RLE8, RLE4, 16, 24 and 32-bit, bitfields), encode (32-bit with alpha) | yes | |
 | GIF: header, decode (the first frame on its logical screen), encode (an exact table up to 256 colours, Wu's palette over more) | yes | |
-| GIF animation: every frame composed (disposal, transparency, interlace), delays, loop count; encode with a palette per frame | yes | |
+| GIF animation: every frame composed (disposal, transparency, interlace), delays, play count; encode with a palette per frame | yes | |
+| WebP animation: every frame composed (blend and disposal as libwebp's decoder does them), durations, play count; encode lossless | yes | |
+| APNG: every frame composed (blend over or source, disposal to background or previous, the default image left out), delays, play count; encode exactly | yes | |
 | TIFF: header, decode (the first image: strips and tiles, chunky and planar; uncompressed, PackBits, LZW, Deflate, JPEG, Group 4; 1, 8, 16-bit grey, 8 and 16-bit RGB and RGBA, 32-bit float RGB and RGBA, CMYK), encode (8 or 16-bit RGBA, uncompressed) | yes | |
 | ICO and CUR: header, decode (the largest entry, PNG or bitmap: 1, 4, 8, 24 and 32-bit with the AND mask), encode (an icon of one entry: a 32-bit bitmap with its mask below 256 pixels, a PNG at 256) | yes | |
 | TGA: header, decode (colour-mapped, true colour and grey, uncompressed and run-length, any origin; 15, 16, 24 and 32-bit, a 16-bit pixel's top bit as alpha only when the descriptor names an alpha bit), encode (run-length, 24-bit, or 32 with alpha) | yes | |

@@ -82,11 +82,11 @@ var png  = pipe.Encode(ImageFormat.Png);    // …and a PNG copy; pipe still val
 
 ### Decoders (read)
 
-PNG, JPEG, WebP, AVIF, GIF (the first frame; every frame through [`ImageAnimation`](#animation)), BMP, TIFF, ICO and CUR (the largest entry), TGA, PBM/PGM/PPM, QOI.
+PNG, JPEG, WebP, AVIF, GIF (the first frame; every frame of a GIF, WebP or APNG through [`ImageAnimation`](#animation)), BMP, TIFF, ICO and CUR (the largest entry), TGA, PBM/PGM/PPM, QOI.
 
 ### Encoders (write)
 
-PNG, JPEG, WebP, AVIF, GIF (one frame, or an animation through [`ImageAnimation`](#animation)), BMP, TIFF, ICO (one entry, at most 256 × 256), TGA, PGM/PPM (alpha dropped), QOI: every decodable format can also be encoded, a cursor as an icon.
+PNG, JPEG, WebP, AVIF, GIF (one frame; a GIF, WebP or APNG animation through [`ImageAnimation`](#animation)), BMP, TIFF, ICO (one entry, at most 256 × 256), TGA, PGM/PPM (alpha dropped), QOI: every decodable format can also be encoded, a cursor as an icon.
 
 The `quality` argument (1–100) of `Encode` applies to **JPEG only**. WebP is written lossless whatever it says; lossy WebP is asked for by name, `EncodeWebP(WebPEncoding.Lossy, quality)`, so a call that names no encoding never changes what it writes. AVIF uses the native library default, which `image` 0.25 does not let a quality change. PNG/BMP/TIFF/GIF/ICO/TGA/PNM/QOI are lossless or paletted and ignore `quality` too.
 
@@ -180,24 +180,37 @@ Quality applies to JPEG only (see [Formats](#formats)).
 
 ## Animation
 
-`ImagePipeline` holds one image: from an animated GIF, its first frame. `ImageAnimation` holds every frame, each the whole
-canvas as it is shown, with its delay, and the loop count the file asks for (0 forever, `null` for a file with none, which
-plays once):
+`ImagePipeline` holds one image: from an animated file, its first frame. `ImageAnimation` holds every frame of a GIF, an
+animated WebP or an APNG, each the whole canvas as it is shown, with its delay, and how many times the file asks to be
+played (`PlayCount`, 0 for forever). A PNG that is not animated, like a GIF of one frame, is one frame played once.
 
 ```csharp
 using var animation = ImageAnimation.Load(gif);
-animation.Resize(320, 180);                    // every frame; the frame count, delays and loop count stay
+animation.Resize(320, 180);                    // every frame; the frame count, delays and play count stay
 byte[] smaller = animation.Encode();           // GIF, a palette per frame
+byte[] exact = animation.Encode(ImageFormat.WebP); // or ImageFormat.Png, an APNG: every frame exact
 using var poster = animation.Frame(0);         // one frame as an ImagePipeline of its own
 ```
 
-A frame is composed the way browsers compose it: the canvas starts transparent, a frame's transparent colour leaves what
-is under it, and a frame disposed to the background is cleared to transparent. Pillow clears it to the file's background
-colour instead when the frame has no transparent colour; browsers, and this module, do not.
+The three formats count plays differently, and `PlayCount` is the plays: a GIF stores the repeats after the first play,
+so a GIF that stores 2 plays 3 times and one that stores none plays once; WebP and APNG store the plays. A GIF is played
+at most 65,536 times, a WebP 65,535; more is `EncodeFailed`.
+
+A frame is composed the way browsers compose it: the canvas starts transparent, a GIF frame's transparent colour leaves
+what is under it, and a frame disposed to the background is cleared to transparent. Pillow clears a GIF frame to the
+file's background colour instead when the frame has no transparent colour; browsers, and this module, do not. A WebP
+frame is blended as libwebp's animation decoder blends it, with its integer approximation of "over", and taken as it is
+where the frame before it was cleared; an APNG frame that blends over is composed with the PNG specification's "over",
+rounded, and one disposed to the previous canvas puts it back. An APNG's default image, an image before the first frame,
+is not a frame.
+
+Written, every frame covers the whole canvas and replaces it: a GIF quantized to a palette per frame, a WebP lossless, an
+APNG in 8-bit RGB, or RGBA when a frame is not opaque. A delay is written in hundredths of a second in a GIF and to the
+millisecond in a WebP or an APNG.
 
 The frames are held composed, so `MaxMegapixels` bounds them together: a 1000 × 1000 GIF of 30 frames is 30 megapixels.
 The frames are counted from the file's blocks before any is decoded, and a file over the limit fails with
-`MaxMegapixelsExceeded`. Only GIF is read and written as an animation for now; any other format is
+`MaxMegapixelsExceeded`. GIF, WebP and PNG are read and written as an animation; any other format is
 `UnsupportedFormat`.
 
 ---
