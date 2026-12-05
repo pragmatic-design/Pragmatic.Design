@@ -1,10 +1,12 @@
 using System.Buffers.Binary;
+using Pragmatic.Imaging.Codecs.Avif;
 
 namespace Pragmatic.Imaging.Codecs.Metadata;
 
 /// <summary>
 ///     Where a container keeps its EXIF block: a JPEG's first APP1 segment that starts <c>Exif\0\0</c>, a PNG's
-///     <c>eXIf</c> chunk, a WebP's <c>EXIF</c> chunk (which some writers also start with <c>Exif\0\0</c>).
+///     <c>eXIf</c> chunk, a WebP's <c>EXIF</c> chunk (which some writers also start with <c>Exif\0\0</c>), an AVIF's
+///     <c>Exif</c> item.
 /// </summary>
 internal static class EmbeddedExif
 {
@@ -20,7 +22,24 @@ internal static class EmbeddedExif
             return Png(file);
         if (file.Length >= 12 && file.StartsWith("RIFF"u8) && file.Slice(8, 4).SequenceEqual("WEBP"u8))
             return WebP(file);
+        if (AvifContainer.IsAvif(file))
+            return Avif(file);
         return (0, 0);
+    }
+
+    // An Exif item (ISO/IEC 23008-12, A.2.1): a 32-bit offset from after itself to the TIFF header, then the block. An
+    // item in several extents is not one span of the file, and is left unread.
+    private static (int, int) Avif(ReadOnlySpan<byte> file)
+    {
+        if (AvifContainer.MetadataItem(file, "Exif") is not { Extents: [var (offset, length)] })
+            return (0, 0);
+        if (length < 4)
+            throw new ImageDecodeException("AVIF: the Exif item is shorter than its header.");
+        var headerOffset = BinaryPrimitives.ReadUInt32BigEndian(file[offset..]);
+        if (headerOffset > (uint)(length - 4))
+            throw new ImageDecodeException("AVIF: the Exif item's TIFF header offset points past the item.");
+        var start = offset + 4 + (int)headerOffset;
+        return (start, offset + length - start);
     }
 
     private static (int, int) Jpeg(ReadOnlySpan<byte> jpeg)

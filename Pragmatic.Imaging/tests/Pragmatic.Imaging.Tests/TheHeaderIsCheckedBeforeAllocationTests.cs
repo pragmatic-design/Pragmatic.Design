@@ -45,6 +45,26 @@ public class TheHeaderIsCheckedBeforeAllocationTests
         ((ImagingException)thrown!).Reason.Should().Be(ImagingError.MaxMegapixelsExceeded);
     }
 
+    [NativeRequiredFact]
+    public void An_avif_whose_ispe_announces_too_many_pixels_is_refused_with_nothing_allocated()
+    {
+        // A real AV1 payload of 16 x 16, in a container whose ispe says 20000 x 20000: the size a reader trusts first.
+        var native = TheAvifContainerIsReadAndWrittenTests.NativeAvif(16, 16, alpha: false);
+        var read = Codecs.Avif.AvifContainer.Read(native);
+        var bomb = Codecs.Avif.AvifContainerWriter.Write(read.Primary.Data(native), Side, Side, read.Configuration, read.Colour);
+
+        var poolBefore = NativeBufferPool.RentedBytes;
+        var heapBefore = GC.GetAllocatedBytesForCurrentThread();
+        var thrown = Record.Exception(() => ImagePipeline.Load(bomb));
+        var rented = NativeBufferPool.RentedBytes - poolBefore;
+        var managed = GC.GetAllocatedBytesForCurrentThread() - heapBefore;
+
+        rented.Should().Be(0);
+        managed.Should().BeLessThan(256 * 1024);
+        thrown.Should().BeOfType<ImagingException>();
+        ((ImagingException)thrown!).Reason.Should().Be(ImagingError.MaxMegapixelsExceeded);
+    }
+
     [Fact]
     public void A_png_within_the_limit_does_allocate_its_pixels()
     {

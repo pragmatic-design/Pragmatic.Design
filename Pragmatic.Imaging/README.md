@@ -6,7 +6,8 @@ Image processing for .NET: a managed engine for PNG, JPEG, WebP, BMP, GIF, TIFF,
 
 ## Features
 
-- Decode and encode: PNG, JPEG, WebP, AVIF, GIF, BMP, TIFF, ICO (and CUR, read), TGA, PBM/PGM/PPM, QOI
+- Decode and encode: PNG, JPEG, WebP, GIF, BMP, TIFF, ICO (and CUR, read), TGA, PBM/PGM/PPM, QOI; AVIF encoded, its
+  header and metadata read (decoding it comes with its managed codec, #854)
 - SVG drawn to pixels at the size it asks for or any other (`ImagePipeline.LoadSvg`): shapes and paths, fills and
   strokes in a colour or a gradient, opacity, clip paths and masks, `use` and `symbol`, nested viewports, CSS, text in
   Noto Sans, Gaussian blur, images from data URIs; nothing outside the file is ever read
@@ -64,7 +65,8 @@ Image processing for .NET: a managed engine for PNG, JPEG, WebP, BMP, GIF, TIFF,
 | PBM, PGM, PPM: header, decode (plain and binary, any maxval; above 255 kept at 16 bits), encode (binary PGM or PPM, 8 or 16-bit, without alpha) | yes | |
 | QOI: header, decode, encode (the reference encoder's bytes) | yes | |
 | SVG: size, drawing (the static subset: structure, shapes and paths, fill and stroke in a colour or a gradient, opacity, clip paths, masks, CSS, text in Noto Sans, Gaussian blur, images from data URIs; patterns, markers and other filters not yet), held to resvg's test suite; not written | yes | |
-| AVIF: header, decode, encode | | yes, until its managed codec lands (#854) |
+| AVIF: header (the ISOBMFF container: the primary image's size, its AV1 configuration, bit depth and colour, its items, EXIF and XMP), and a container written around an AV1 payload | yes | |
+| AVIF: encode; decode is not in the shipped binary | | yes, until its managed codec lands (#854) |
 | Resize, thumbnail, crop, rotate, flip, filters | yes, whatever format was loaded | |
 | QR codes, `StripExif` for JPEG and PNG | yes | |
 
@@ -403,7 +405,9 @@ var clean = ImageMetadata.Strip(upload, KeptMetadata.Orientation | KeptMetadata.
 - **Not kept right:** an AFCP trailer after the image holds offsets from the file's start, which a block of another
   size moves (#1065).
 
-Writing into a TIFF follows in #1068. An AVIF's or HEIF's metadata is read once its container is (#1038).
+Writing into a TIFF follows in #1068. An AVIF's EXIF and XMP are read from its `Exif` item and its
+`application/rdf+xml` item, as ExifTool reads them; an EXIF item stored in more than one extent is not read. A HEIC
+file, the same container around HEVC, is not read.
 
 Important public entrypoints:
 

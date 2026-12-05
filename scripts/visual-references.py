@@ -1723,13 +1723,15 @@ def exif_files():
         exif = gps.info['exif']
         gps.save(EXIF / 'GPS.png', exif=exif)
         gps.save(EXIF / 'GPS.webp', exif=exif, lossless=True)
-        for name, how in [('GPS.png', 'an eXIf chunk'), ('GPS.webp', 'an EXIF chunk, lossless')]:
+        gps.save(EXIF / 'GPS.avif', exif=exif)
+        for name, how in [('GPS.png', 'an eXIf chunk'), ('GPS.webp', 'an EXIF chunk, lossless'),
+                          ('GPS.avif', f'an Exif item, written by libavif {features.version("avif")}')]:
             entries[name] = {
                 'origin': f'GPS.jpg\'s pixels and EXIF block in {how}', 'licence': EXIFTOOL_LICENCE,
                 'producedBy': f'scripts/visual-references.py exif, Pillow {PIL.__version__}', 'date': TODAY,
             }
 
-        names = EXIF_FIXTURES + ['GPS.png', 'GPS.webp']
+        names = EXIF_FIXTURES + ['GPS.png', 'GPS.webp', 'GPS.avif']
         output = subprocess.run(
             [perl, str(tool / 'exiftool'), '-j', '-n', '-G1', '-D', '-u', '-a', '-EXIF:all',
              '-Composite:GPSLatitude', '-Composite:GPSLongitude', '-Composite:GPSAltitude'] + [str(EXIF / n) for n in names],
@@ -1795,7 +1797,14 @@ def xmp_files():
                               + ''.join(f'; {w.removeprefix("Warning: ").split(" - ")[0]}' for w in warnings),
                 'date': TODAY,
             }
-        for name in XMP_FIXTURES + list(XMP_GPS):
+        # XMP.jpg's pixels and packet in an AVIF's application/rdf+xml item.
+        source = Image.open(XMP / 'XMP.jpg')
+        source.save(XMP / 'XMP.avif', xmp=source.info['xmp'])
+        entries['XMP.avif'] = {
+            'origin': f'XMP.jpg\'s pixels and XMP packet in an application/rdf+xml item, written by libavif {features.version("avif")}',
+            'licence': EXIFTOOL_LICENCE, 'producedBy': f'scripts/visual-references.py xmp, Pillow {PIL.__version__}', 'date': TODAY,
+        }
+        for name in XMP_FIXTURES + list(XMP_GPS) + ['XMP.avif']:
             path = str(XMP / name)
             record = json.loads(subprocess.run([perl, str(tool / 'exiftool'), '-j', '-n', '-G1', '-struct', '-XMP:all', path],
                                                capture_output=True, check=True).stdout)[0]
