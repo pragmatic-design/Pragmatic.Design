@@ -18,6 +18,7 @@ recorded for them.
     python -I scripts/visual-references.py iptc          # ExifTool's IPTC test images, files it writes, and what it reads
     python -I scripts/visual-references.py iptc-written  # what ExifTool reads from the IPTC Pragmatic.Imaging writes
     python -I scripts/visual-references.py webp-written  # what ExifTool reads from the EXIF and XMP Pragmatic.Imaging writes into WebP
+    python -I scripts/visual-references.py tiff-written  # what ExifTool reads from the EXIF, XMP and IPTC Pragmatic.Imaging writes into TIFF
     python -I scripts/visual-references.py operations    # tone and geometry applied to the photographs by NumPy, SciPy, scikit-image and Pillow
     python -I scripts/visual-references.py analysis      # the photographs' histograms by NumPy and their hashes by ImageHash
     python -I scripts/visual-references.py placeholders  # BlurHash and ThumbHash by their reference implementations (needs Node)
@@ -1707,8 +1708,9 @@ def exif_files():
     import tempfile
     url = EXIFTOOL_URL
     EXIF.mkdir(parents=True, exist_ok=True)
-    # exif-written and webp-written keep their own entries in the same manifest.
-    entries = {name: entry for name, entry in read_manifest(EXIF).items() if name in ('exiftool-written.json', 'webp-written.json')}
+    # exif-written, webp-written and tiff-written keep their own entries in the same manifest.
+    entries = {name: entry for name, entry in read_manifest(EXIF).items()
+               if name in ('exiftool-written.json', 'webp-written.json', 'tiff-written.json')}
     with tempfile.TemporaryDirectory() as work:
         perl, tool = exiftool(work)
         for name in EXIF_FIXTURES:
@@ -1985,6 +1987,54 @@ def webp_written():
                   'are not kept: each record has their SHA-256)',
         'licence': 'made for these tests',
         'producedBy': f'scripts/visual-references.py webp-written, ExifTool {EXIFTOOL_VERSION} on Perl: '
+                      '-j -n -G1 -a -struct -all --System:all --File:all',
+        'date': TODAY,
+    }
+    write_manifest(EXIF, entries)
+
+
+# The TIFF files the metadata writers write into: ExifTool's own (big-endian, IPTC and a colour profile in its first
+# directory), a two-page one, and one with Exif and GPS directories and a maker note, by directory under References.
+TIFF_WRITTEN = ['Exif/ExifTool.tif', 'Tiff/coffee-two-pages.tiff', 'Tiff/custom_dir_EXIF_GPS.tiff']
+
+
+def tiff_written():
+    """What ExifTool reads from the TIFF files Pragmatic.Imaging writes EXIF, XMP and IPTC into, removes the GPS of or
+    strips, with each file's SHA-256, and from their sources: every group (-all), every page. The files written are not
+    kept."""
+    import hashlib
+    import os
+    import subprocess
+    import tempfile
+    tests = ROOT / 'Pragmatic.Imaging' / 'tests' / 'Pragmatic.Imaging.Tests' / 'Pragmatic.Imaging.Tests.csproj'
+    directories = {'Exif': EXIF, 'Tiff': TIFF}
+    sources = {name: directories[name.split('/')[0]] / name.split('/')[1] for name in TIFF_WRITTEN}
+    with tempfile.TemporaryDirectory() as work:
+        perl, tool = exiftool(Path(work) / 'exiftool')
+        written = Path(work) / 'written'
+        subprocess.run(['dotnet', 'test', str(tests), '-f', 'net10.0',
+                        '--filter', 'FullyQualifiedName~TiffMetadataIsWrittenAsExifToolReadsItTests.ExifTool_read_these_very_bytes'],
+                       env={**os.environ, 'PRAGMATIC_TIFF_WRITTEN_TO': str(written)}, check=True)
+        outputs = sorted(p.relative_to(written).as_posix() for p in written.rglob('*') if p.is_file())
+        if not outputs:
+            raise SystemExit('the test wrote no file')
+        records = []
+        for name, path in {**sources, **{o: written / o for o in outputs}}.items():
+            record = exiftool_json(subprocess.run([perl, str(tool / 'exiftool'), '-j', '-n', '-G1', '-a', '-struct', '-all',
+                                                   '--System:all', '--File:all', str(path)],
+                                                  capture_output=True, check=True).stdout)[0]
+            record['SourceFile'] = name
+            if name in outputs:
+                record['Sha256'] = hashlib.sha256(path.read_bytes()).hexdigest()
+            records.append(record)
+    (EXIF / 'tiff-written.json').write_text(json.dumps(records, indent=1, ensure_ascii=False) + '\n', encoding='utf-8')
+    entries = read_manifest(EXIF)
+    entries['tiff-written.json'] = {
+        'origin': 'what ExifTool reads from TIFF fixtures here and in References/Tiff, and from them as Pragmatic.Imaging '
+                  'writes EXIF, XMP and IPTC into them, removes their GPS or strips them (the written files are not kept: '
+                  'each record has their SHA-256)',
+        'licence': 'made for these tests',
+        'producedBy': f'scripts/visual-references.py tiff-written, ExifTool {EXIFTOOL_VERSION} on Perl: '
                       '-j -n -G1 -a -struct -all --System:all --File:all',
         'date': TODAY,
     }
@@ -3118,7 +3168,7 @@ def svg_files():
 COMMANDS = {'photographs': photographs, 'metrics': metric_fixtures, 'webp': webp_files, 'bmp': bmp_files, 'gif': gif_files,
             'ccitt': ccitt_files, 'icc': icc_files, 'exif': exif_files, 'exif-written': exif_written, 'xmp': xmp_files,
             'xmp-written': xmp_written, 'iptc': iptc_files, 'iptc-written': iptc_written, 'webp-written': webp_written,
-            'operations': point_operations, 'analysis': analysis, 'placeholders': placeholders, 'smartcrop': smartcrop,
+            'tiff-written': tiff_written, 'operations': point_operations, 'analysis': analysis, 'placeholders': placeholders, 'smartcrop': smartcrop,
             'tiff': tiff_files, 'jpeg': jpeg_files, 'jpeg-kinds': jpeg_kinds, 'fonts': fonts, 'formats': format_files,
             'animations': animations, 'svg': svg_files}
 

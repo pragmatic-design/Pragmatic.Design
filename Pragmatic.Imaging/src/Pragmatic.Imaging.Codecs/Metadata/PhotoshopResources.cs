@@ -14,11 +14,12 @@ internal static class PhotoshopResources
     private const ushort IptcDigest = 0x0425;
 
     /// <summary>
-    ///     The resources with <paramref name="block" /> as the IPTC one, added at the end when there was none; an empty block
-    ///     removes it and its digest. Empty when no resource is left.
+    ///     The resources with <paramref name="block" /> as the IPTC one, added at the end when there was none unless
+    ///     <paramref name="addWhenMissing" /> is false (a TIFF, whose IPTC has a tag of its own); an empty block removes it
+    ///     and its digest. Empty when no resource is left.
     /// </summary>
     /// <exception cref="MetadataException">The resources do not parse to their end, so rewriting them would lose the rest.</exception>
-    public static byte[] WithIptc(ReadOnlySpan<byte> resources, ReadOnlySpan<byte> block)
+    public static byte[] WithIptc(ReadOnlySpan<byte> resources, ReadOnlySpan<byte> block, bool addWhenMissing = true)
     {
         var parsed = Parse(resources);
         var iptc = parsed.FindIndex(r => r.Id == Iptc);
@@ -31,7 +32,7 @@ internal static class PhotoshopResources
             var resource = new Resource("8BIM"u8.ToArray(), Iptc, [0, 0], block.ToArray());
             if (iptc >= 0)
                 parsed[iptc] = resource with { Signature = parsed[iptc].Signature, Name = parsed[iptc].Name };
-            else
+            else if (addWhenMissing)
                 parsed.Add(resource);
             var digest = parsed.FindIndex(r => r.Id == IptcDigest);
             if (digest >= 0)

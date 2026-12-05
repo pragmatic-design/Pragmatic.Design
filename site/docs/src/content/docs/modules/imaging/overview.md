@@ -46,10 +46,12 @@ Image processing for .NET: a managed engine for PNG, JPEG, WebP, BMP, GIF, TIFF,
   No shaping yet: no ligatures, right-to-left or complex scripts (#1005)
 - QR code generation: numeric, alphanumeric and byte segments in the fewest bits, error correction L, M, Q or H
 - EXIF orientation applied on load: a portrait phone photo comes out upright
-- Metadata stripping without re-encoding for JPEG and PNG, to a declared set (orientation, copyright, colour profile)
+- Metadata stripping without re-encoding for JPEG, PNG, WebP and TIFF, to a declared set (orientation, copyright,
+  colour profile)
 - EXIF and XMP reading from JPEG, PNG, WebP and TIFF, and IPTC from JPEG, PNG and TIFF, typed for the common tags,
   without decoding the pixels
-- EXIF, XMP and IPTC editing and GPS removal for JPEG and PNG, EXIF and XMP for WebP, the compressed image data untouched
+- EXIF, XMP and IPTC editing and GPS removal for JPEG, PNG and TIFF, EXIF and XMP for WebP, the compressed image data
+  untouched
 - Batch processing with bounded concurrency
 - Safety limits through `ImagingOptions`, checked from the header before any pixel is allocated
 
@@ -389,6 +391,16 @@ var clean = ImageMetadata.Strip(upload, KeptMetadata.Orientation | KeptMetadata.
 - **WebP:** the EXIF and XMP chunks go after the image, as the container specification orders them, and the extended
   header's flags say what the file carries. A bare VP8 or VP8L bitstream gains that header, its canvas read from the
   bitstream, only when it is given metadata. The image chunks (VP8, VP8L, ALPH, ANIM, ANMF) are copied byte for byte.
+- **TIFF:** the metadata is entries of the first directory, among those that locate the image, and the Exif, GPS and
+  interoperability directories they point to; so the directories are written again after the end of the file, and the
+  header points at the new first one, which keeps the link to the next page. The image's own entries (size, samples,
+  compression, strips or tiles, colour model) and their data are not moved, and neither are the pages after the first.
+  The bytes an old directory or a replaced value held are zeroed, unless something kept still points at them: after
+  `RemoveGps` no byte of the position survives. `ExifEditor` sees the first directory and, as IFD1, the second page;
+  an edit that changes either the image's entries or IFD1 is refused. XMP is tag 700 and IPTC tag 33723, kept in step
+  with Photoshop's resources (tag 34377) when they hold it. A strip keeps the image's entries, which are TIFF 6.0's: a
+  DNG's own tags (the colour filter pattern, the calibration) are metadata to it. A TIFF has no comments. A BigTIFF is
+  refused (`UnsupportedFormat`).
 - **Multi-picture files:** a phone's second image (a depth or gain map) is found through an index in an APP2 segment;
   when a segment after the index changes size, the index is corrected so it still points at its images.
 - **AFCP trailers:** an AFCP trailer after the image gives its records (IPTC among them) as offsets from the start of
@@ -406,14 +418,13 @@ var clean = ImageMetadata.Strip(upload, KeptMetadata.Orientation | KeptMetadata.
   by ExifTool in EXIF, `exif:` and the IPTC location structure, and by hand in an extended packet, removed. The same
   for IPTC: a name, keywords and a caption outside Windows-1252 set on every fixture and on two without IPTC, and a
   multi-picture file with its IPTC after the index. And for WebP: EXIF and XMP edited, added to bare, alpha and animated
-  files, GPS removed and the file stripped, every image chunk the source's and the image decoding to its pixels.
+  files, GPS removed and the file stripped, every image chunk the source's and the image decoding to its pixels. And for
+  TIFF: EXIF, XMP and IPTC edited on ExifTool's own TIFF, a two-page one and one with Exif and GPS directories, GPS
+  removed and each stripped, every tag of every page the source's and every page decoding to its pixels.
 - **Limits:** a block too large for a JPEG segment (65,527 bytes of TIFF, 65,504 of XMP packet) is refused with
-  `InvalidMetadata`; Photoshop resources run across as many APP13 segments as they need. A TIFF is not written yet
-  (`UnsupportedFormat`, #1068).
-- **Not kept right:** an AFCP trailer after the image holds offsets from the file's start, which a block of another
-  size moves (#1065).
+  `InvalidMetadata`; Photoshop resources run across as many APP13 segments as they need.
 
-Writing into a TIFF follows in #1068. An AVIF's EXIF and XMP are read from its `Exif` item and its
+An AVIF's EXIF and XMP are read from its `Exif` item and its
 `application/rdf+xml` item, as ExifTool reads them; an EXIF item stored in more than one extent is not read. A HEIC
 file, the same container around HEVC, is not read.
 

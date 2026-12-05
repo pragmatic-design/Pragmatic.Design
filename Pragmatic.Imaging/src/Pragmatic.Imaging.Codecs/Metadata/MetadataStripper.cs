@@ -31,6 +31,20 @@ public static class MetadataStripper
     public static byte[] StripWebp(ReadOnlySpan<byte> webp, KeptMetadata keep = StripExifKeeps) =>
         WebpRewriter.Write(webp, KeptExif(webp, keep), xmp: [], keep);
 
+    /// <summary>
+    ///     The TIFF with only what <paramref name="keep" /> names of its metadata, the entries of its image always kept and its
+    ///     pages after the first as they are. A TIFF holds no comments. Unlike the other containers, its metadata is its own
+    ///     first directory: one too hostile to read is refused, since the image could not be found without it.
+    /// </summary>
+    /// <exception cref="MetadataException">The file's directories are over the limits, or loop.</exception>
+    /// <exception cref="NotSupportedException">The file is a BigTIFF.</exception>
+    public static byte[] StripTiff(ReadOnlySpan<byte> tiff, KeptMetadata keep = StripExifKeeps)
+    {
+        if (TiffRewriter.IsBigTiff(tiff))
+            throw new NotSupportedException("Writing metadata is not supported for BigTIFF.");
+        return TiffMetadataWriter.Strip(tiff, keep);
+    }
+
     // The new EXIF block: the tags kept, or empty for none.
     private static byte[] KeptExif(ReadOnlySpan<byte> file, KeptMetadata keep)
     {

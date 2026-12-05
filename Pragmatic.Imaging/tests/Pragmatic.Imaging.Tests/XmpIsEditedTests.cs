@@ -218,13 +218,14 @@ public class XmpIsEditedTests
     }
 
     [Fact]
-    public void A_tiff_is_not_written()
+    public void A_tiff_is_written_in_its_own_tag_a_packet_too_large_for_a_jpeg_segment_included()
     {
         var tiff = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "References", "Exif", "ExifTool.tif"));
+        var large = new string('x', 70_000);
 
-        var exception = Assert.Throws<ImagingException>(() => ImageMetadata.EditXmp(tiff, _ => { }));
+        var written = ImageMetadata.EditXmp(tiff, xmp => xmp.SetText(XmpNamespaces.Basic, "Label", large));
 
-        exception.Reason.Should().Be(ImagingError.UnsupportedFormat);
+        ImageMetadata.Read(written).Xmp!.Label.Should().Be(large);
     }
 
     private static void AssertRefused(Func<byte[]> act, MetadataError reason)
