@@ -63,6 +63,24 @@ public sealed class TheStreamPathsDoNotCopyTheImageTests
     }
 
     /// <remarks>
+    ///     The array overload has to allocate the file it returns, and nothing that grows with it besides: it
+    ///     used to grow a <see cref="MemoryStream" /> by doubling and copy it out with <c>ToArray()</c>, three
+    ///     to four times the file in all.
+    /// </remarks>
+    [Fact]
+    public void EncodeToArray_AllocatesTheFileOnce()
+    {
+        using var pipeline = ImagePipeline.Load(Png);
+        var length = 0;
+
+        var allocated = Measure(() => length = pipeline.Encode(ImageFormat.Png).Length);
+
+        length.Should().BeGreaterThan(0);
+        allocated.Fewest.Should().BeLessThan(length + Bound,
+            $"the encoded image is {length} bytes and should be allocated once, at its size (samples: {allocated.Samples})");
+    }
+
+    /// <remarks>
     ///     Measured as a difference, not a total: the symbol is now built in managed code, and its
     ///     module matrices are a fixed cost of the text (3,528 bytes for this one), where the native
     ///     encoder's were invisible to this count. What the test is for is a copy of the output, and a
