@@ -1,3 +1,5 @@
+using System.Runtime.CompilerServices;
+
 namespace Pragmatic.Imaging.Comparison.Benchmarks.Libraries;
 
 /// <summary>The libraries compared, by the name the benchmark rows and the report use.</summary>
@@ -9,12 +11,26 @@ public static class ImagingLibraries
 {
     public static readonly string[] Names = ["Pragmatic.Imaging", "SkiaSharp", "Magick.NET", "NetVips"];
 
+    // Each library is constructed in a method of its own, kept out of this one: compiling a `new` of every class here
+    // loaded the assemblies their fields name, so the memory measure of one library held all four (#1048).
     public static IImagingLibrary Create(string name) => name switch
     {
-        "Pragmatic.Imaging" => new PragmaticLibrary(),
-        "SkiaSharp" => new SkiaSharpLibrary(),
-        "Magick.NET" => new MagickLibrary(),
-        "NetVips" => new NetVipsLibrary(),
+        "Pragmatic.Imaging" => Pragmatic(),
+        "SkiaSharp" => Skia(),
+        "Magick.NET" => Magick(),
+        "NetVips" => Vips(),
         _ => throw new ArgumentOutOfRangeException(nameof(name), name, "Not a library this comparison knows."),
     };
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static IImagingLibrary Pragmatic() => new PragmaticLibrary();
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static IImagingLibrary Skia() => new SkiaSharpLibrary();
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static IImagingLibrary Magick() => new MagickLibrary();
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static IImagingLibrary Vips() => new NetVipsLibrary();
 }

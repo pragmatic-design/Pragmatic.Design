@@ -10,15 +10,11 @@ namespace Pragmatic.Imaging.Comparison.Benchmarks.Libraries;
 /// </summary>
 public sealed class MagickLibrary : IImagingLibrary
 {
-    private readonly MagickImage _photo;
-    private readonly MagickImage _small;
+    // Built on first use, as in every library here: a memory measure of the other stages holds no raw photo.
+    private MagickImage? _photo;
+    private MagickImage? _small;
 
-    public MagickLibrary()
-    {
-        ResourceLimits.Thread = 1;
-        _photo = new MagickImage(Fixtures.Rgba4Mp, new PixelReadSettings((uint)Fixtures.JpegWidth, (uint)Fixtures.JpegHeight, StorageType.Char, PixelMapping.RGBA));
-        _small = new MagickImage(Fixtures.RgbaSmall, new PixelReadSettings((uint)Fixtures.SmallWidth, (uint)Fixtures.SmallHeight, StorageType.Char, PixelMapping.RGBA));
-    }
+    public MagickLibrary() => ResourceLimits.Thread = 1;
 
     public string Name => "Magick.NET";
 
@@ -55,6 +51,7 @@ public sealed class MagickLibrary : IImagingLibrary
 
     public int ThumbnailFromRgba()
     {
+        _photo ??= new MagickImage(Fixtures.Rgba4Mp, new PixelReadSettings((uint)Fixtures.JpegWidth, (uint)Fixtures.JpegHeight, StorageType.Char, PixelMapping.RGBA));
         using var thumbnail = (MagickImage)_photo.Clone();
         Resize(thumbnail);
         return (int)thumbnail.Width;
@@ -62,6 +59,7 @@ public sealed class MagickLibrary : IImagingLibrary
 
     public byte[] EncodeSmallJpeg()
     {
+        _small ??= new MagickImage(Fixtures.RgbaSmall, new PixelReadSettings((uint)Fixtures.SmallWidth, (uint)Fixtures.SmallHeight, StorageType.Char, PixelMapping.RGBA));
         using var image = (MagickImage)_small.Clone();
         image.Quality = Fixtures.JpegQuality;
         return image.ToByteArray(MagickFormat.Jpeg);
@@ -69,8 +67,8 @@ public sealed class MagickLibrary : IImagingLibrary
 
     public void Dispose()
     {
-        _photo.Dispose();
-        _small.Dispose();
+        _photo?.Dispose();
+        _small?.Dispose();
     }
 
     private static MagickImage Thumbnail(byte[] jpeg)

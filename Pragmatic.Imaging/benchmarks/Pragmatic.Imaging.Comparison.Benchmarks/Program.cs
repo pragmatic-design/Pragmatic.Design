@@ -1,6 +1,24 @@
+using System.Globalization;
 using BenchmarkDotNet.Running;
 using Pragmatic.Imaging.Comparison.Benchmarks;
 using Pragmatic.Imaging.Comparison.Benchmarks.Drawing;
+using Pragmatic.Imaging.Comparison.Benchmarks.Memory;
+
+// `memory report.md [N …]` measures each library's resident memory and throughput under N concurrent operations, one
+// process per library, stage and N (LibraryMemory), and writes the tables to the file; without numbers, N = 1, 4 and 16.
+// `memory-one` is that child. Both come before the verification below, which loads every library: the parent runs it
+// itself, and a child must hold one library only.
+if (args is ["memory", var memoryReport, .. var counts])
+{
+    LibraryMemory.RunAll(memoryReport, counts.Length == 0 ? [1, 4, 16] : [.. counts.Select(c => int.Parse(c, CultureInfo.InvariantCulture))]);
+    return;
+}
+
+if (args is ["memory-one", var library, var stage, var concurrency, var operations, var input])
+{
+    LibraryMemory.RunOne(library, stage, int.Parse(concurrency, CultureInfo.InvariantCulture), int.Parse(operations, CultureInfo.InvariantCulture), input);
+    return;
+}
 
 // `verify [report.md]` runs every library's every stage once and checks its output, without timing anything: it throws,
 // and exits non-zero, when one is wrong. It prints the sizes and quality, and the drawing scenes' agreement with

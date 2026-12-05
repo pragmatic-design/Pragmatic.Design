@@ -64,6 +64,15 @@ jobs:
           --project Pragmatic.Imaging/benchmarks/Pragmatic.Imaging.Comparison.Benchmarks/Pragmatic.Imaging.Comparison.Benchmarks.csproj
           -- verify results/quality.md
 
+      # Resident memory and throughput with 1, 4 and 16 operations at once, each library, stage and N in a process of its
+      # own (#1048): BenchmarkDotNet's allocation column counts managed memory only, and three of the four libraries keep
+      # theirs in native code.
+      - name: Peak memory under concurrency
+        run: >
+          dotnet run -c Release
+          --project Pragmatic.Imaging/benchmarks/Pragmatic.Imaging.Comparison.Benchmarks/Pragmatic.Imaging.Comparison.Benchmarks.csproj
+          -- memory results/memory.md
+
       - name: Time every library
         run: >
           dotnet run -c Release
@@ -75,6 +84,9 @@ jobs:
           {
             echo "## Sizes and quality"
             cat results/quality.md
+            echo
+            echo "## Peak memory under concurrency"
+            cat results/memory.md
             echo
             for report in results/bdn/results/*-report-github.md; do cat "$report"; echo; done
           } >> "$GITHUB_STEP_SUMMARY"

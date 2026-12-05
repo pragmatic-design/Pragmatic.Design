@@ -6,8 +6,9 @@ namespace Pragmatic.Imaging.Comparison.Benchmarks.Libraries;
 ///     on one thread, as Pragmatic.Imaging does, and with no cache that could answer a repeated call without doing it.
 /// </summary>
 /// <remarks>
-///     The raw-pixel stages start from an image the library already holds, built once from the fixture's RGBA: what is
-///     timed is the resize or the encode, not the import.
+///     The raw-pixel stages start from an image the library already holds, built once from the fixture's RGBA on the
+///     first call (which BenchmarkDotNet's warm-up takes): what is timed is the resize or the encode, not the import. A
+///     library that never runs those stages never builds it, so the memory measure of the others holds no raw photo.
 /// </remarks>
 public interface IImagingLibrary : IDisposable
 {
