@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using System.Runtime.Intrinsics;
 using Pragmatic.Imaging.Codecs.Transforms;
 
 namespace Pragmatic.Imaging.Codecs.Color;
@@ -90,19 +91,23 @@ public static class SrgbConversion
         var input = InputTables(curves, 256);
         var output = Output8.Value;
         var adjustment = IccIntentAdjustment.For(profile, intent, blackPointCompensation);
+        // The sink keeps its tables for as long as the decode feeds it rows, and is not told when that ends: they are its own, not the pool's.
+        var tables = new Vector128<float>[SrgbMatrixTransform8.TableLength];
+        SrgbMatrixTransform8 transform;
         if (adjustment.IsIdentity)
         {
-            var m = Single(Matrix3.Multiply(SrgbSpace.FromXyz, ToDouble(shaper.ToXyz())));
-            if (!IsIdentity(input, m, default(NoShift), output))
-                sink = new SrgbMatrixRowSink<NoShift>(input, m, default, output, next);
-            return true;
+            transform = SrgbMatrixTransform8.Create(tables, input, Single(Matrix3.Multiply(SrgbSpace.FromXyz, ToDouble(shaper.ToXyz()))),
+                default(NoShift), output);
+        }
+        else
+        {
+            var (toSrgb, offset) = adjustment.ThenToSrgb();
+            transform = SrgbMatrixTransform8.Create(tables, input, Single(Matrix3.Multiply(toSrgb, ToDouble(shaper.ToXyz()))),
+                new Shift((float)offset[0], (float)offset[1], (float)offset[2]), output);
         }
 
-        var (toSrgb, offset) = adjustment.ThenToSrgb();
-        var shifted = Single(Matrix3.Multiply(toSrgb, ToDouble(shaper.ToXyz())));
-        var shift = new Shift((float)offset[0], (float)offset[1], (float)offset[2]);
-        if (!IsIdentity(input, shifted, shift, output))
-            sink = new SrgbMatrixRowSink<Shift>(input, shifted, shift, output, next);
+        if (!IsIdentity(transform))
+            sink = new SrgbMatrixRowSink(transform, next);
         return true;
     }
 
@@ -114,13 +119,20 @@ public static class SrgbConversion
         {
             case 8:
             {
-                var input = InputTables(curves, 256);
-                var output = Output8.Value;
-                if (IsIdentity(input, m, shift, output))
-                    return false;
-                for (var y = 0; y < image.Height; y++)
-                    Convert8(image.Row(y), channels, input, m, shift, output);
-                return true;
+                var tables = SrgbMatrixTransform8.RentTables();
+                try
+                {
+                    var transform = SrgbMatrixTransform8.Create(tables, InputTables(curves, 256), m, shift, Output8.Value);
+                    if (IsIdentity(transform))
+                        return false;
+                    for (var y = 0; y < image.Height; y++)
+                        transform.Apply(image.Row(y), channels);
+                    return true;
+                }
+                finally
+                {
+                    SrgbMatrixTransform8.Return(tables);
+                }
             }
             case 16:
             {
@@ -165,21 +177,6 @@ public static class SrgbConversion
 
     private static int Index(float linear) => (int)(Math.Clamp(linear, 0f, 1f) * (OutputSteps - 1) + 0.5f);
 
-    internal static void Convert8<TShift>(Span<byte> row, int channels, float[][] input, float[] m, TShift shift, byte[] output)
-        where TShift : struct, IPcsShift
-    {
-        var (red, green, blue) = (input[0], input[1], input[2]);
-        for (var i = 0; i + 2 < row.Length; i += channels)
-        {
-            var r = red[row[i]];
-            var g = green[row[i + 1]];
-            var b = blue[row[i + 2]];
-            row[i] = output[Index(shift.Red(m[0] * r + m[1] * g + m[2] * b))];
-            row[i + 1] = output[Index(shift.Green(m[3] * r + m[4] * g + m[5] * b))];
-            row[i + 2] = output[Index(shift.Blue(m[6] * r + m[7] * g + m[8] * b))];
-        }
-    }
-
     private static void Convert16<TShift>(Span<ushort> row, int channels, float[][] input, float[] m, TShift shift, ushort[] output)
         where TShift : struct, IPcsShift
     {
@@ -210,8 +207,7 @@ public static class SrgbConversion
     }
 
     // Whether the 8-bit conversion gives back every colour of a 9-level cube and every level of each channel's ramp.
-    private static bool IsIdentity<TShift>(float[][] input, float[] m, TShift shift, byte[] output)
-        where TShift : struct, IPcsShift
+    private static bool IsIdentity(SrgbMatrixTransform8 transform)
     {
         var pixel = new byte[3];
         byte[] levels = [0, 32, 64, 96, 128, 160, 192, 224, 255];
@@ -240,7 +236,7 @@ public static class SrgbConversion
             pixel[0] = r;
             pixel[1] = g;
             pixel[2] = b;
-            Convert8(pixel, 3, input, m, shift, output);
+            transform.Apply(pixel, 3);
             return pixel[0] == r && pixel[1] == g && pixel[2] == b;
         }
     }
