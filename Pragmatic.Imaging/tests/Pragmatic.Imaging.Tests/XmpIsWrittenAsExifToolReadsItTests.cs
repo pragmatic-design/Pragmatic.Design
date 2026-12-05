@@ -121,7 +121,8 @@ public class XmpIsWrittenAsExifToolReadsItTests
         var withExif = Kind(name) == "nogps";
         var written = Write(name);
 
-        Without(written, withExif).Should().Equal(Without(SourceBytes(name), withExif));
+        Without(AfcpRecords.Unpointed(written), withExif).Should().Equal(Without(AfcpRecords.Unpointed(SourceBytes(name)), withExif));
+        AfcpRecords.Read(written).Should().Equal(AfcpRecords.Read(SourceBytes(name)));
         Packets(written).Should().Be(1, "the packet written replaces the one there was");
     }
 

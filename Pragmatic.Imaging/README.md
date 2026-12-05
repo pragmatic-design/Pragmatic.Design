@@ -385,6 +385,8 @@ var clean = ImageMetadata.Strip(upload, KeptMetadata.Orientation | KeptMetadata.
   bitstream, only when it is given metadata. The image chunks (VP8, VP8L, ALPH, ANIM, ANMF) are copied byte for byte.
 - **Multi-picture files:** a phone's second image (a depth or gain map) is found through an index in an APP2 segment;
   when a segment after the index changes size, the index is corrected so it still points at its images.
+- **AFCP trailers:** an AFCP trailer after the image gives its records (IPTC among them) as offsets from the start of
+  the file; when the file grows or shrinks, they are corrected so it still points at them, as ExifTool reads it.
 - **Removing GPS:** the EXIF GPS directory goes, and every XMP property or structure field named `GPS…`, at any depth
   (`exif:GPSLatitude`, the IPTC Extension's location fields), a JPEG's extended packet included, which is then written
   again under the GUID its new bytes give. Every other tag stays. An XMP packet, or extension, that is not XML is
