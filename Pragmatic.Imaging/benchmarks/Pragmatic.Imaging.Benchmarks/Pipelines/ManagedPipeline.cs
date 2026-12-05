@@ -102,8 +102,6 @@ public static class ManagedPipeline
     public static byte[] DecodeEncodePng(byte[] encoded, System.IO.Compression.CompressionLevel level = System.IO.Compression.CompressionLevel.Optimal)
     {
         using var image = PngDecoder.Decode(encoded);
-        using var output = new MemoryStream();
-        PngEncoder.Write(image, output, level);
-        return output.ToArray();
+        return PngEncoder.Encode(image, level);
     }
 }

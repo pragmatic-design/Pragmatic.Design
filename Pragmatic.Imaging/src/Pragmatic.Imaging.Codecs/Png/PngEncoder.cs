@@ -21,6 +21,18 @@ public static partial class PngEncoder
 
     internal static ReadOnlySpan<byte> Signature => [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
 
+    /// <summary>The PNG file of <paramref name="image" />, in an array of exactly its size, allocated once.</summary>
+    /// <param name="image">The pixels, read as the colours <paramref name="profile" /> describes, or as sRGB without one.</param>
+    /// <param name="level">The deflate level of the image data.</param>
+    /// <param name="profile">A profile to embed in an <c>iCCP</c> chunk, or null for none.</param>
+    /// <exception cref="ArgumentException"><paramref name="profile" /> is not of the pixels' colour space: RGB on a colour image, grey on a grey one.</exception>
+    public static byte[] Encode(PixelBuffer image, CompressionLevel level = CompressionLevel.Optimal, IccProfile? profile = null)
+    {
+        using var output = new PooledOutputStream();
+        Write(image, output, level, profile);
+        return output.ToArray();
+    }
+
     /// <param name="image">The pixels, read as the colours <paramref name="profile" /> describes, or as sRGB without one.</param>
     /// <param name="output">Where the file is written.</param>
     /// <param name="level">The deflate level of the image data.</param>

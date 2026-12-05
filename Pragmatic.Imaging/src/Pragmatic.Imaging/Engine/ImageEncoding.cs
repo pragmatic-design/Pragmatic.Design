@@ -166,7 +166,12 @@ internal static class ImageEncoding
             return Encode(srgb ?? image, format, quality);
         }
 
-        // The WebP encoder knows its size once it has written: one array, without a stream growing.
+        // The WebP and PNG encoders know their size once they have written: one array, without a stream growing.
+        if (format == ImageFormat.Png && kept?.Profile is { } profile)
+            // A profile the encoder cannot carry (the wrong colour space) is refused like an image too large.
+            return Sized(() => PngEncoder.Encode(image, PngCompression, profile));
+        if (format == ImageFormat.Png)
+            return PngEncoder.Encode(image, PngCompression);
         if (format == ImageFormat.WebP)
             return WebPEncoder.EncodeLossless(image);
         if (format == ImageFormat.Bmp)
