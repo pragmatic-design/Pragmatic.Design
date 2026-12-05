@@ -12,8 +12,9 @@ public sealed class SkiaSharpLibrary : IImagingLibrary
 {
     private static readonly SKSamplingOptions Cubic = new(SKCubicResampler.Mitchell);
 
-    private readonly SKBitmap _photo = Bitmap(Fixtures.Rgba4Mp, Fixtures.JpegWidth, Fixtures.JpegHeight);
-    private readonly SKBitmap _small = Bitmap(Fixtures.RgbaSmall, Fixtures.SmallWidth, Fixtures.SmallHeight);
+    // Built on first use, as in every library here: a memory measure of the other stages holds no raw photo.
+    private SKBitmap? _photo;
+    private SKBitmap? _small;
 
     public string Name => "SkiaSharp";
 
@@ -49,20 +50,22 @@ public sealed class SkiaSharpLibrary : IImagingLibrary
 
     public int ThumbnailFromRgba()
     {
+        _photo ??= Bitmap(Fixtures.Rgba4Mp, Fixtures.JpegWidth, Fixtures.JpegHeight);
         using var thumbnail = _photo.Resize(new SKImageInfo(Fixtures.SmallWidth, Fixtures.SmallHeight, SKColorType.Rgba8888, SKAlphaType.Opaque), Cubic);
         return thumbnail.Width;
     }
 
     public byte[] EncodeSmallJpeg()
     {
+        _small ??= Bitmap(Fixtures.RgbaSmall, Fixtures.SmallWidth, Fixtures.SmallHeight);
         using var data = _small.Encode(SKEncodedImageFormat.Jpeg, Fixtures.JpegQuality);
         return data.ToArray();
     }
 
     public void Dispose()
     {
-        _photo.Dispose();
-        _small.Dispose();
+        _photo?.Dispose();
+        _small?.Dispose();
     }
 
     private static SKBitmap Thumbnail(byte[] jpeg)

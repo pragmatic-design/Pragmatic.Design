@@ -12,8 +12,9 @@ namespace Pragmatic.Imaging.Comparison.Benchmarks.Libraries;
 /// </summary>
 public sealed class NetVipsLibrary : IImagingLibrary
 {
-    private readonly VipsImage _photo;
-    private readonly VipsImage _small;
+    // Built on first use, as in every library here: a memory measure of the other stages holds no raw photo.
+    private VipsImage? _photo;
+    private VipsImage? _small;
 
     public NetVipsLibrary()
     {
@@ -21,8 +22,6 @@ public sealed class NetVipsLibrary : IImagingLibrary
         Cache.Max = 0;
         Cache.MaxFiles = 0;
         Cache.MaxMem = 0;
-        _photo = Load(Fixtures.Rgba4Mp, Fixtures.JpegWidth, Fixtures.JpegHeight);
-        _small = Load(Fixtures.RgbaSmall, Fixtures.SmallWidth, Fixtures.SmallHeight);
     }
 
     public string Name => "NetVips";
@@ -59,17 +58,19 @@ public sealed class NetVipsLibrary : IImagingLibrary
 
     public int ThumbnailFromRgba()
     {
+        _photo ??= Load(Fixtures.Rgba4Mp, Fixtures.JpegWidth, Fixtures.JpegHeight);
         using var thumbnail = _photo.ThumbnailImage(Fixtures.ThumbnailWidth, height: Fixtures.ThumbnailHeight);
         using var pixels = thumbnail.CopyMemory();
         return pixels.Width;
     }
 
-    public byte[] EncodeSmallJpeg() => _small.JpegsaveBuffer(q: Fixtures.JpegQuality);
+    public byte[] EncodeSmallJpeg() =>
+        (_small ??= Load(Fixtures.RgbaSmall, Fixtures.SmallWidth, Fixtures.SmallHeight)).JpegsaveBuffer(q: Fixtures.JpegQuality);
 
     public void Dispose()
     {
-        _photo.Dispose();
-        _small.Dispose();
+        _photo?.Dispose();
+        _small?.Dispose();
     }
 
     // The raw pixels as an image held in memory, computed once here, not in a timed stage.

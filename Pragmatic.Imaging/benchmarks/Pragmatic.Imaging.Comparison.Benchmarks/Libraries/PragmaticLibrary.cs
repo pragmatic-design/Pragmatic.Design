@@ -11,8 +11,10 @@ namespace Pragmatic.Imaging.Comparison.Benchmarks.Libraries;
 /// </summary>
 public sealed class PragmaticLibrary : IImagingLibrary
 {
-    private readonly PixelBuffer _photo = Buffer(Fixtures.Rgba4Mp, Fixtures.JpegWidth, Fixtures.JpegHeight);
-    private readonly PixelBuffer _small = Buffer(Fixtures.RgbaSmall, Fixtures.SmallWidth, Fixtures.SmallHeight);
+    // Built on first use, not with the library: Fixtures' inputs are encoded with SkiaSharp, and a memory measure of the
+    // other stages must not load it.
+    private PixelBuffer? _photo;
+    private PixelBuffer? _small;
 
     public string Name => "Pragmatic.Imaging";
 
@@ -28,14 +30,16 @@ public sealed class PragmaticLibrary : IImagingLibrary
     public byte[] PngRoundTrip(byte[] png, bool fastest) =>
         ManagedPipeline.DecodeEncodePng(png, fastest ? CompressionLevel.Fastest : CompressionLevel.Optimal);
 
-    public int ThumbnailFromRgba() => ManagedPipeline.ThumbnailFromRgba(_photo);
+    public int ThumbnailFromRgba() =>
+        ManagedPipeline.ThumbnailFromRgba(_photo ??= Buffer(Fixtures.Rgba4Mp, Fixtures.JpegWidth, Fixtures.JpegHeight));
 
-    public byte[] EncodeSmallJpeg() => ManagedPipeline.EncodeJpeg(_small);
+    public byte[] EncodeSmallJpeg() =>
+        ManagedPipeline.EncodeJpeg(_small ??= Buffer(Fixtures.RgbaSmall, Fixtures.SmallWidth, Fixtures.SmallHeight));
 
     public void Dispose()
     {
-        _photo.Dispose();
-        _small.Dispose();
+        _photo?.Dispose();
+        _small?.Dispose();
     }
 
     private static PixelBuffer Buffer(byte[] rgba, int width, int height)
