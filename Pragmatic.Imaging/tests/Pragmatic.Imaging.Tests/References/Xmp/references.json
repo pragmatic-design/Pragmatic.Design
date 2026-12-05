@@ -131,7 +131,7 @@
       "origin": "what ExifTool reads from the JPEG and PNG files here and two without XMP, and from them as Pragmatic.Imaging writes them: XMP edited or added, the GPS removed, and a JPEG whose extended packet carries a position (the written files are not kept: each record has their SHA-256)",
       "licence": "made for these tests",
       "producedBy": "scripts/visual-references.py xmp-written, ExifTool 13.64 on Perl: -j -n -G1 -a -struct -all --System:all --File:all",
-      "date": "2026-11-30"
+      "date": "2026-12-05"
     },
     "exiftool.json": {
       "origin": "what ExifTool reads from each file here",

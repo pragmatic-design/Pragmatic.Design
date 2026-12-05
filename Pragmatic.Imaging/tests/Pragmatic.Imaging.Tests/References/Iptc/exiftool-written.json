@@ -1833,7 +1833,6 @@
   "FotoStation:CropBottom": 86.25,
   "FotoStation:CropRotation": 0,
   "IPTC2:ApplicationRecordVersion": 2,
-  "ExifTool:Warning": "[minor] Adjusted AFCP offsets by 52",
   "IPTC3:ApplicationRecordVersion": 2,
   "IPTC3:Category": "p",
   "IPTC3:DateCreated": "2005:12:23",
@@ -1866,7 +1865,7 @@
   "Composite:FOV": 46.9874405413329,
   "Composite:FocalLength35efl": 41.4096159117909,
   "Composite:HyperfocalDistance": 2.36262055596498,
-  "Sha256": "b8151f2753be4e6301fa73c4c9a1f231678c01d122fed8140174f55c1aa9f22f"
+  "Sha256": "346e778b558e46911f95c5cbdad3be6d79d18247b01f672f6b782c141af69c71"
  },
  {
   "SourceFile": "edited/GPS.jpg",

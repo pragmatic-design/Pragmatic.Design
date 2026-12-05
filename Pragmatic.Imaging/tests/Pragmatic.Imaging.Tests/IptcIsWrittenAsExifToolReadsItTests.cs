@@ -21,8 +21,8 @@ namespace Pragmatic.Imaging.Tests;
 ///             other; Photoshop's IPTC digest is the new block's;
 ///         </item>
 ///         <item>
-///             everything but the Photoshop resources, or the PNG profile, is the source's byte for byte, and a
-///             multi-picture index still points at its images.
+///             everything but the Photoshop resources, or the PNG profile, is the source's byte for byte, a
+///             multi-picture index still points at its images, and an AFCP trailer at its records.
 ///         </item>
 ///     </list>
 /// </summary>
@@ -78,9 +78,11 @@ public class IptcIsWrittenAsExifToolReadsItTests
         var changed = Changed(kind, source);
 
         var problems = new List<string>();
+        // No warning the source did not raise. A source's own warning, as the stale IPTC digest several carry, may go: the
+        // digest written is checked below.
         foreach (var (tag, value) in written.Where(t => t.Key.StartsWith("ExifTool:Warning", StringComparison.Ordinal)))
         {
-            if (!source.ContainsValue(value) && !(Trailers.TryGetValue(Source(name), out var declared) && Json(declared) == value))
+            if (!source.ContainsValue(value))
                 problems.Add($"ExifTool warns: {value}");
         }
 
@@ -129,7 +131,8 @@ public class IptcIsWrittenAsExifToolReadsItTests
             return;
         var written = Write(name);
 
-        Without(written).Should().Equal(Without(SourceBytes(name)));
+        Without(AfcpRecords.Unpointed(written)).Should().Equal(Without(AfcpRecords.Unpointed(SourceBytes(name))));
+        AfcpRecords.Read(written).Should().Equal(AfcpRecords.Read(SourceBytes(name)));
         if (name.EndsWith(Mpf, StringComparison.Ordinal))
         {
             MetadataAfterTheIndex.Images(written).Select(Convert.ToHexString)
@@ -142,14 +145,6 @@ public class IptcIsWrittenAsExifToolReadsItTests
         ? ["IPTC:City"]
         : ["IPTC:ObjectName", "IPTC:Keywords", "IPTC:Caption-Abstract", "IPTC:CodedCharacterSet", "IPTC:EnvelopeRecordVersion",
            .. source.ContainsKey("IPTC:ApplicationRecordVersion") ? Array.Empty<string>() : ["IPTC:ApplicationRecordVersion"]];
-
-    // Warnings a written file may raise that its source did not, by source, each with the issue that removes it:
-    // ExifTool.jpg's AFCP trailer holds offsets from the file's start, which a block of another size moves (#1065).
-    // A source's own warning, as the stale IPTC digest several carry, may go: the digest written is checked below.
-    private static readonly Dictionary<string, string> Trailers = new()
-    {
-        ["Iptc/ExifTool.jpg"] = "[minor] Adjusted AFCP offsets by 52",
-    };
 
     // A value as Tags gives one: its JSON, normalised.
     private static string Json(object value) => JsonNode.Parse(JsonSerializer.Serialize(value))!.ToJsonString();

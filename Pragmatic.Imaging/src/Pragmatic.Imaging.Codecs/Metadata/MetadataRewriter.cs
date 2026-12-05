@@ -61,6 +61,7 @@ internal static class MetadataRewriter
         output.Write(jpeg[copied..]);
         var rewritten = output.ToArray();
         MultiPictureIndex.Follow(jpeg, rewritten);
+        AfcpTrailer.Follow(jpeg, rewritten);
         return rewritten;
     }
 

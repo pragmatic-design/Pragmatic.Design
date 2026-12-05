@@ -65,7 +65,7 @@
       "origin": "what ExifTool reads from the JPEG and PNG files here and two without IPTC, and from them as Pragmatic.Imaging writes them: IPTC edited or added, and a multi-picture file whose IPTC lies after its index (the written files are not kept: each record has their SHA-256)",
       "licence": "made for these tests",
       "producedBy": "scripts/visual-references.py iptc-written, ExifTool 13.64 on Perl: -j -n -G1 -a -struct -all --System:all --File:all",
-      "date": "2026-11-30"
+      "date": "2026-12-05"
     },
     "exiftool.json": {
       "origin": "what ExifTool reads from each file here",
