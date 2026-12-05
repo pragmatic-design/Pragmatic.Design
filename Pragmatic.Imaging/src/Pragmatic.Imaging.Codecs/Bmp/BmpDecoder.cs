@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using System.Runtime.InteropServices;
+using System.Runtime.Intrinsics;
 
 namespace Pragmatic.Imaging.Codecs.Bmp;
 
@@ -121,6 +122,12 @@ public static class BmpDecoder
     private static void Bitfields(ReadOnlySpan<byte> source, Span<byte> target, int width, in BmpHeader header)
     {
         var wide = header.BitCount == 32;
+        if (wide && BitConverter.IsLittleEndian && WholeBytes(header))
+        {
+            ByteBitfields(source, target, width, header);
+            return;
+        }
+
         for (var x = 0; x < width; x++)
         {
             uint pixel = wide ? BinaryPrimitives.ReadUInt32LittleEndian(source[(x * 4)..]) : BinaryPrimitives.ReadUInt16LittleEndian(source[(x * 2)..]);
@@ -128,6 +135,60 @@ public static class BmpDecoder
             target[x * 4 + 1] = header.Green.Read(pixel);
             target[x * 4 + 2] = header.Blue.Read(pixel);
             target[x * 4 + 3] = header.Alpha.IsPresent ? header.Alpha.Read(pixel) : (byte)0xFF;
+        }
+    }
+
+    /// <summary>
+    ///     Whether every channel is a whole byte of the pixel (BGRA, BGRX, XBGR and the like), which is what
+    ///     almost every 32-bit bitfield file declares.
+    /// </summary>
+    private static bool WholeBytes(in BmpHeader header) =>
+        IsByte(header.Red) && IsByte(header.Green) && IsByte(header.Blue) && (!header.Alpha.IsPresent || IsByte(header.Alpha));
+
+    private static bool IsByte(BmpBitfield channel) => channel.Length == 8 && channel.Shift % 8 == 0;
+
+    /// <summary>
+    ///     The 32-bit bitfields whose channels are whole bytes: a byte shuffle, four pixels at a time, since an
+    ///     8-bit channel reads as itself. The general path took each channel apart per pixel, which made the
+    ///     commonest 32-bit layout the slowest one. Without an alpha mask the fourth byte is set, not read.
+    /// </summary>
+    private static void ByteBitfields(ReadOnlySpan<byte> source, Span<byte> target, int width, in BmpHeader header)
+    {
+        var red = header.Red.Shift / 8;
+        var green = header.Green.Shift / 8;
+        var blue = header.Blue.Shift / 8;
+        var alpha = header.Alpha.IsPresent ? header.Alpha.Shift / 8 : 0;
+        var opaque = header.Alpha.IsPresent ? 0u : 0xFF000000u;
+        var length = width * 4;
+        var x = 0;
+        if (Vector128.IsHardwareAccelerated && length >= Vector128<byte>.Count)
+        {
+            Span<byte> order = stackalloc byte[Vector128<byte>.Count];
+            for (var p = 0; p < order.Length; p += 4)
+            {
+                order[p] = (byte)(p + red);
+                order[p + 1] = (byte)(p + green);
+                order[p + 2] = (byte)(p + blue);
+                order[p + 3] = (byte)(p + alpha);
+            }
+
+            var indices = Vector128.Create<byte>(order);
+            var set = Vector128.Create(opaque).AsByte();
+            ref var from = ref MemoryMarshal.GetReference(source);
+            ref var to = ref MemoryMarshal.GetReference(target);
+            for (; x <= length - Vector128<byte>.Count; x += Vector128<byte>.Count)
+            {
+                var pixels = Vector128.LoadUnsafe(ref from, (nuint)x);
+                (Vector128.ShuffleNative(pixels, indices) | set).StoreUnsafe(ref to, (nuint)x);
+            }
+        }
+
+        for (; x < length; x += 4)
+        {
+            target[x] = source[x + red];
+            target[x + 1] = source[x + green];
+            target[x + 2] = source[x + blue];
+            target[x + 3] = header.Alpha.IsPresent ? source[x + alpha] : (byte)0xFF;
         }
     }
 }
