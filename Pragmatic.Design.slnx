@@ -267,6 +267,7 @@
     <File Path="Pragmatic.Imaging/CHANGELOG.md" />
     <File Path="Pragmatic.Imaging/docs/common-mistakes.md" />
     <File Path="Pragmatic.Imaging/docs/concepts.md" />
+    <File Path="Pragmatic.Imaging/docs/feature-matrix.md" />
     <File Path="Pragmatic.Imaging/docs/getting-started.md" />
     <File Path="Pragmatic.Imaging/docs/native-deployment.md" />
     <File Path="Pragmatic.Imaging/docs/operations.md" />
@@ -937,6 +938,7 @@
     <Project Path="Pragmatic.Identity/tests/Pragmatic.Identity.Persistence.Tests/Pragmatic.Identity.Persistence.Tests.csproj" />
     <Project Path="Pragmatic.Identity/tests/Pragmatic.Identity.Tests/Pragmatic.Identity.Tests.csproj" />
     <Project Path="Pragmatic.Imaging/tests/Pragmatic.Imaging.Codecs.Tests/Pragmatic.Imaging.Codecs.Tests.csproj" />
+    <Project Path="Pragmatic.Imaging/tests/Pragmatic.Imaging.Features.Tests/Pragmatic.Imaging.Features.Tests.csproj" />
     <Project Path="Pragmatic.Imaging/tests/Pragmatic.Imaging.Tests/Pragmatic.Imaging.Tests.csproj" />
     <Project Path="Pragmatic.Incidents/tests/Pragmatic.Incidents.Tests/Pragmatic.Incidents.Tests.csproj" />
     <Project Path="Pragmatic.Internationalization/tests/Pragmatic.Internationalization.Tests/Pragmatic.Internationalization.Tests.csproj" />

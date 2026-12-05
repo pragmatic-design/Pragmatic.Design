@@ -3,7 +3,7 @@ title: "Operations Reference"
 description: "Complete catalogue of transformations and filters on `ImagePipeline`, plus the static helpers. Pipeline transforms modify the image in place and return `this` f"
 editUrl: https://github.com/pragmatic-design/Pragmatic.Design/edit/main/Pragmatic.Imaging/docs/operations.md
 sidebar:
-  order: 4
+  order: 5
 ---
 Complete catalogue of transformations and filters on `ImagePipeline`, plus the static helpers. Pipeline transforms modify the image in place and return `this` for chaining.
 

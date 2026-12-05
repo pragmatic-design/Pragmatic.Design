@@ -3,7 +3,7 @@ title: "Native Deployment"
 description: "`Pragmatic.Imaging` ships with a Rust-compiled native library, loaded under the name"
 editUrl: https://github.com/pragmatic-design/Pragmatic.Design/edit/main/Pragmatic.Imaging/docs/native-deployment.md
 sidebar:
-  order: 3
+  order: 4
 ---
 `Pragmatic.Imaging` ships with a Rust-compiled native library, loaded under the name
 `Pragmatic.Imaging.Native`: the file is `Pragmatic.Imaging.Native.dll` on Windows and
