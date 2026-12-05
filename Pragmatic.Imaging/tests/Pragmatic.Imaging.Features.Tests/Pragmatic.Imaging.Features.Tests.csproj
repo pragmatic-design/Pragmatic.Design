@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The imaging feature matrix (#1049): one test per cell, for Pragmatic.Imaging and for the libraries the comparison
+       benchmarks measure. scripts/imaging-feature-matrix.mjs writes Pragmatic.Imaging/docs/feature-matrix.md from the
+       [Feature] attributes here, and the gate fails when the page differs; the gate also runs this suite, so a cell is
+       marked only while its test passes. -->
+  <PropertyGroup>
+    <ExcludeSharedTesting>true</ExcludeSharedTesting>
+    <NoWarn>$(NoWarn);CA2007</NoWarn>
+    <!-- SSIM and the RGBA image type the oracles compare with (shared/VisualTesting). -->
+    <IncludeVisualTesting>true</IncludeVisualTesting>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Pragmatic.Imaging\Pragmatic.Imaging.csproj" />
+  </ItemGroup>
+
+  <!-- The libraries compared, test-only as in the comparison benchmarks: scripts/comparison-libraries.mjs fails the gate
+       if a shipped package depends on one. -->
+  <ItemGroup>
+    <PackageReference Include="Magick.NET-Q8-AnyCPU" />
+    <PackageReference Include="NetVips" />
+    <PackageReference Include="NetVips.Native.linux-x64" />
+    <PackageReference Include="NetVips.Native.win-x64" />
+    <PackageReference Include="SkiaSharp" />
+    <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" />
+  </ItemGroup>
+
+</Project>

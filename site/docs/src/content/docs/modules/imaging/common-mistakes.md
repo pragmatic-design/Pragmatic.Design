@@ -3,7 +3,7 @@ title: "Common Mistakes"
 description: "Patterns that look reasonable but fight the module's design."
 editUrl: https://github.com/pragmatic-design/Pragmatic.Design/edit/main/Pragmatic.Imaging/docs/common-mistakes.md
 sidebar:
-  order: 5
+  order: 6
 ---
 Patterns that look reasonable but fight the module's design.
 

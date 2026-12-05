@@ -3,7 +3,7 @@ title: "Troubleshooting"
 description: "Runtime errors and their fixes."
 editUrl: https://github.com/pragmatic-design/Pragmatic.Design/edit/main/Pragmatic.Imaging/docs/troubleshooting.md
 sidebar:
-  order: 6
+  order: 7
 ---
 Runtime errors and their fixes.
 

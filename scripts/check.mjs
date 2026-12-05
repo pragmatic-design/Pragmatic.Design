@@ -88,6 +88,7 @@ import { parseHermeticShard } from './hermetic-shards.mjs';
 import { ENGINE_PROJECTS_DIR, engineProjectProblems } from './engine-projects.mjs';
 import { ENGINE_SUITES, SUITE_DIR, engineSuiteProblems, suiteCount, suiteFilter } from './engine-suites.mjs';
 import { COVERAGE_PAGE, expectedPage as expectedCoveragePage } from './engine-coverage.mjs';
+import { MATRIX_PAGE, expectedPage as expectedImagingMatrix } from './imaging-feature-matrix.mjs';
 import { bundledILLinkVersion, ilLinkVersion, lockFileProblems, solutionProjects } from './lock-files.mjs';
 import { csharp15FormsInGenerated } from './csharp15-forms.mjs';
 import { distinctWarningsPerProject } from './lib/build-warnings.mjs';
@@ -2052,6 +2053,34 @@ function engineCoveragePageInSync() {
 }
 
 /**
+ * The imaging feature matrix (imaging-feature-matrix.mjs) is what the tests of Pragmatic.Imaging.Features.Tests declare: a cell
+ * added, removed or turned without the page, or the page edited by hand, fails here (#1049). The tests themselves run with the
+ * hermetic suites of this tier, so a cell on the page is a test that passed in the same gate.
+ */
+function imagingFeatureMatrixInSync() {
+  process.stdout.write('  imaging feature matrix: the page matches the tests … ');
+  let expected;
+  try {
+    expected = expectedImagingMatrix('.');
+  } catch (error) {
+    console.log(bad('FAIL'));
+    for (const line of String(error.message).split('\n')) console.log(`    ${line}`);
+    return false;
+  }
+
+  const actual = existsSync(MATRIX_PAGE) ? readFileSync(MATRIX_PAGE, 'utf-8').replaceAll('\r\n', '\n') : null;
+  if (actual === expected) {
+    console.log(ok('ok'));
+    return true;
+  }
+
+  console.log(bad('FAIL'));
+  console.log(`    ${MATRIX_PAGE} differs from what the tests say`);
+  console.log(dim('    node scripts/imaging-feature-matrix.mjs: writes it'));
+  return false;
+}
+
+/**
  * Every project CI restores has a NuGet lock file, and every CI restore is locked to it (lock-files.mjs).
  */
 function everyRestoreIsLocked() {
@@ -2886,6 +2915,8 @@ function sourceChecks() {
     && nodeTestCases('scripts/engine-suites.test.mjs', 'the engine-suites check refuses an exclusion not listed')
     && engineCoveragePageInSync()
     && nodeTestCases('scripts/engine-coverage.test.mjs', 'the engine coverage page names every exclusion and reads its counts')
+    && imagingFeatureMatrixInSync()
+    && nodeTestCases('scripts/imaging-feature-matrix.test.mjs', 'the feature matrix reads every cell and refuses a skipped or doubled one')
     && everyRestoreIsLocked()
     && nodeTestCases('scripts/lock-files.test.mjs', 'the lock-file check refuses a restore pinned by nothing')
     && skillCoverageRatchet() && silentDropsRatchet() && hostProvidedContractsRatchet()
