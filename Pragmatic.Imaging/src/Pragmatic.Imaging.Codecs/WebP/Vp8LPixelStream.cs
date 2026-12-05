@@ -1,4 +1,6 @@
 // Follows libwebp (BSD-3-Clause, Copyright (c) 2010 Google Inc.): see THIRD-PARTY-NOTICES.md.
+using System.Runtime.CompilerServices;
+
 namespace Pragmatic.Imaging.Codecs.WebP;
 
 /// <summary>
@@ -38,6 +40,7 @@ internal readonly ref struct Vp8LPixelStream
         cache.Clear();
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     public void Decode(Span<uint> pixels, int width, int height)
     {
         var reader = _reader;

@@ -1,4 +1,6 @@
 // Follows libwebp (BSD-3-Clause, Copyright (c) 2010 Google Inc.): see THIRD-PARTY-NOTICES.md.
+using System.Runtime.CompilerServices;
+
 namespace Pragmatic.Imaging.Codecs.WebP;
 
 /// <summary>
@@ -107,6 +109,7 @@ internal static class Vp8Residuals
     ///     One block's tokens from position <paramref name="n" /> on; returns the position after the last
     ///     non-zero coefficient (libwebp's <c>GetCoeffs</c>).
     /// </summary>
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private static int ReadBlock(Vp8BoolDecoder reader, byte[] probabilities, int type, int context, int dc, int ac, int n,
         Span<short> output)
     {
@@ -144,6 +147,7 @@ internal static class Vp8Residuals
         return 16;
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private static int LargeValue(Vp8BoolDecoder reader, byte[] probabilities, int p)
     {
         if (reader.ReadBit(probabilities[p + 3]) == 0)

@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 
 namespace Pragmatic.Imaging.Codecs.Png;
@@ -15,6 +16,7 @@ internal static class Crc32
     /// <summary>The register before any byte: all ones.</summary>
     public const uint Initial = 0xFFFFFFFF;
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     public static uint Append(uint register, ReadOnlySpan<byte> data)
     {
         var t0 = Tables[0];

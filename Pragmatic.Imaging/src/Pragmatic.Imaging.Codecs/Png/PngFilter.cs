@@ -1,4 +1,5 @@
 using System.Numerics;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 
 namespace Pragmatic.Imaging.Codecs.Png;
@@ -19,6 +20,7 @@ internal static class PngFilter
     public const byte Paeth = 4;
 
     /// <summary>Turns <paramref name="row" /> from filtered to raw, in place. <paramref name="prior" /> is the raw row above, zeros for the first.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     public static void Unfilter(byte type, Span<byte> row, ReadOnlySpan<byte> prior, int step)
     {
         var vectorPixels = PngUnfilterSimd.IsSupported && step is 3 or 4 && row.Length % step == 0;

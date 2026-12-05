@@ -1,4 +1,5 @@
 using System.Buffers;
+using System.Runtime.CompilerServices;
 
 namespace Pragmatic.Imaging.Codecs.WebP;
 
@@ -63,6 +64,7 @@ internal sealed class Vp8LDecoder
             Run(data, stream.Length, width, height, argb);
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private static unsafe void Run(byte* data, int length, int width, int height, Span<uint> argb)
     {
         var decoder = _idle ?? new Vp8LDecoder();
@@ -99,6 +101,7 @@ internal sealed class Vp8LDecoder
         return array.AsSpan(0, length);
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private void DecodeImage(int width, int height, Span<uint> output)
     {
         var transforms = _transforms;
@@ -167,6 +170,7 @@ internal sealed class Vp8LDecoder
     }
 
     /// <summary>One entropy-coded image into <paramref name="output" />: the main one, or a sub-image.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private void DecodeStream(int width, int height, bool isMainImage, Span<uint> output)
     {
         var cacheBits = 0;

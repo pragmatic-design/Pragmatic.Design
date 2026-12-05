@@ -16,6 +16,20 @@ if (args is ["memory-concurrent-one", var engine, var stage, var concurrency])
     return;
 }
 
+// `memory-sequential [N]` measures how far the working set rises over N decodes from a cold start, JIT included, each codec and engine
+// in a child process (`memory-sequential-one`), with dynamic PGO and tiered compilation on and off; without a number, N = 100.
+if (args is ["memory-sequential", .. var decodes])
+{
+    SequentialMemory.RunAll(decodes.Length == 0 ? 100 : int.Parse(decodes[0], CultureInfo.InvariantCulture));
+    return;
+}
+
+if (args is ["memory-sequential-one", var codec, var codecEngine, var path, var count, var runtime])
+{
+    SequentialMemory.RunOne(codec, codecEngine, path, int.Parse(count, CultureInfo.InvariantCulture), runtime);
+    return;
+}
+
 // `verify` checks that every engine computes what the benchmark names say, without timing anything: it
 // throws, and exits non-zero, when one does not.
 if (args is ["verify"])

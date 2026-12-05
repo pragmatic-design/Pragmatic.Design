@@ -1,4 +1,5 @@
 using System.Buffers;
+using System.Runtime.CompilerServices;
 
 namespace Pragmatic.Imaging.Codecs.Jpeg;
 
@@ -36,6 +37,7 @@ internal readonly struct JpegRowConverter : IDisposable
         _blend = pool.Rent(widest);
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     public void Convert(int row, Span<byte> rgba)
     {
         var width = _frame.OutputWidth;

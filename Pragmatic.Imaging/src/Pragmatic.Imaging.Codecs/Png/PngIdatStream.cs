@@ -1,3 +1,5 @@
+using System.Runtime.CompilerServices;
+
 namespace Pragmatic.Imaging.Codecs.Png;
 
 /// <summary>
@@ -17,6 +19,7 @@ internal sealed class PngIdatStream : Stream
         _segments = idatChunks;
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     public override int Read(Span<byte> buffer)
     {
         var total = 0;
@@ -41,6 +44,7 @@ internal sealed class PngIdatStream : Stream
         return total;
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     public override int Read(byte[] buffer, int offset, int count) => Read(buffer.AsSpan(offset, count));
 
     public override bool CanRead => true;

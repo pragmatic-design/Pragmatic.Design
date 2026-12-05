@@ -1,4 +1,5 @@
 using System.Buffers;
+using System.Runtime.CompilerServices;
 
 namespace Pragmatic.Imaging.Codecs.WebP;
 
@@ -64,6 +65,7 @@ internal sealed class Vp8Reconstructor : IDisposable
         (_topV, _nextTopV) = (_nextTopV, _topV);
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     public void Reconstruct(int mbX, int mbY, Vp8MacroblockModes modes, ReadOnlySpan<short> coefficients, int nonZero)
     {
         Vp8Borders.PrepareLuma(_y, _topY, mbX, mbY, _frame.MacroblocksWide);

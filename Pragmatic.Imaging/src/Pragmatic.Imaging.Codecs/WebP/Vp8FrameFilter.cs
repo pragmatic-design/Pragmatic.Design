@@ -1,4 +1,6 @@
 // Follows libwebp (BSD-3-Clause, Copyright (c) 2010 Google Inc.): see THIRD-PARTY-NOTICES.md.
+using System.Runtime.CompilerServices;
+
 namespace Pragmatic.Imaging.Codecs.WebP;
 
 /// <summary>
@@ -8,6 +10,7 @@ namespace Pragmatic.Imaging.Codecs.WebP;
 /// </summary>
 internal static class Vp8FrameFilter
 {
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     public static void Apply(Vp8Frame frame, Vp8FilterStrength[] strengths, bool simple)
     {
         for (var mbY = 0; mbY < frame.MacroblocksHigh; mbY++)
@@ -47,6 +50,7 @@ internal static class Vp8FrameFilter
         }
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private static void Normal(Vp8Frame frame, int mbX, int mbY, Vp8FilterStrength f)
     {
         var stride = frame.YStride;

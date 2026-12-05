@@ -1,5 +1,6 @@
 // Follows libwebp (BSD-3-Clause, Copyright (c) 2010 Google Inc.): see THIRD-PARTY-NOTICES.md.
 using System.Buffers;
+using System.Runtime.CompilerServices;
 
 namespace Pragmatic.Imaging.Codecs.WebP;
 
@@ -37,6 +38,7 @@ internal static unsafe class Vp8Decoder
     ///     Decodes the frame into <paramref name="workspace" />'s, which it returns with its planes rented: the
     ///     caller disposes it, or gives the workspace back, which does.
     /// </summary>
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     public static Vp8Frame Decode(ReadOnlySpan<byte> chunk, Vp8DecoderWorkspace workspace)
     {
         var (width, height) = ReadHeader(chunk);
@@ -87,6 +89,7 @@ internal static unsafe class Vp8Decoder
         partitions[count - 1].Reset(data + start, left);
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private static void Decode(Vp8Frame frame, Vp8FrameHeader header, Vp8BoolDecoder modesReader, Vp8DecoderWorkspace workspace)
     {
         var wide = frame.MacroblocksWide;
@@ -111,6 +114,7 @@ internal static unsafe class Vp8Decoder
         }
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private static void DecodeMacroblocks(Vp8Frame frame, Vp8FrameHeader header, Vp8BoolDecoder modesReader, Vp8DecoderWorkspace workspace,
         Vp8FilterStrength[]? strengths, Vp8FilterStrength[]? filters)
     {

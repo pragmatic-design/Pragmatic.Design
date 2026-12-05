@@ -1,5 +1,6 @@
 using System.Buffers;
 using System.IO.Compression;
+using System.Runtime.CompilerServices;
 
 namespace Pragmatic.Imaging.Codecs.Png;
 
@@ -26,6 +27,7 @@ public static partial class PngDecoder
     }
 
     /// <summary>Decodes the whole image. The caller owns the buffer.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     public static PixelBuffer Decode(ReadOnlyMemory<byte> encoded)
     {
         var (header, palette, idat) = ReadChunks(encoded.Span);
@@ -87,6 +89,7 @@ public static partial class PngDecoder
     ///     buffer round in the runtime's stream, so a staging buffer holds many filtered rows and each
     ///     row is unfiltered in place inside it, against the previous row, which is still there.
     /// </summary>
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private static void DecodeRows(Stream inflater, in PngHeader header, PngPalette palette, PixelBuffer image)
     {
         var rowBytes = header.ScanlineBytes(header.Width);
@@ -133,6 +136,7 @@ public static partial class PngDecoder
     }
 
     /// <summary>Fills <paramref name="buffer" /> from the inflater until at least <paramref name="minimum" /> bytes are in, or the data ends.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private static int ReadAtLeast(Stream inflater, Span<byte> buffer, int minimum)
     {
         var total = 0;

@@ -1,3 +1,5 @@
+using System.Runtime.CompilerServices;
+
 namespace Pragmatic.Imaging.Codecs.Png;
 
 /// <summary>
@@ -6,6 +8,7 @@ namespace Pragmatic.Imaging.Codecs.Png;
 /// </summary>
 internal static class PngScanlineConverter
 {
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     public static void Convert(in PngHeader header, PngPalette palette, ReadOnlySpan<byte> scanline, Span<byte> rgba, int pixels)
     {
         switch (header.ColorType)
@@ -47,6 +50,7 @@ internal static class PngScanlineConverter
         }
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private static void ConvertRgb(int bitDepth, PngPalette palette, ReadOnlySpan<byte> scanline, Span<byte> rgba, int pixels)
     {
         var hasKey = palette.TransparentRed >= 0;

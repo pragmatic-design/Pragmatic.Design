@@ -52,6 +52,7 @@ internal static class JpegIdctAvx2
     ///     column of frequencies, the first pass is the horizontal transform, and after the one transpose
     ///     the second pass hands out rows of samples as they are: one transpose instead of two.
     /// </summary>
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     public static unsafe void TransformTransposed(ReadOnlySpan<short> block, Span<byte> output, int outputStride)
     {
         fixed (short* coefficients = block)

@@ -1,4 +1,5 @@
 using System.Buffers;
+using System.Runtime.CompilerServices;
 using Pragmatic.Imaging.Codecs.Transforms;
 
 namespace Pragmatic.Imaging.Codecs.Jpeg;
@@ -11,6 +12,7 @@ namespace Pragmatic.Imaging.Codecs.Jpeg;
 /// </summary>
 internal static class JpegColorConverter
 {
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     public static void ToRgba(JpegFrame frame, PixelBuffer output)
     {
         var converter = new JpegRowConverter(frame);
@@ -127,6 +129,7 @@ internal static class JpegColorConverter
     }
 
     /// <summary>One chroma component's samples along output row <paramref name="row" />, at full width.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     internal static void UpsampledRow(JpegComponent c, JpegFrame frame, int row, Span<byte> output, byte[] blend)
     {
         var hScale = frame.MaxHorizontalFactor / c.HorizontalFactor;

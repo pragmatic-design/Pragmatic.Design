@@ -1,4 +1,6 @@
 // Follows libwebp (BSD-3-Clause, Copyright (c) 2010 Google Inc.): see THIRD-PARTY-NOTICES.md.
+using System.Runtime.CompilerServices;
+
 namespace Pragmatic.Imaging.Codecs.WebP;
 
 /// <summary>
@@ -8,6 +10,7 @@ namespace Pragmatic.Imaging.Codecs.WebP;
 /// </summary>
 internal static class Vp8YuvConverter
 {
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     public static void ToRgba(Vp8Frame frame, Span<byte> rgba)
     {
         var width = frame.Width;
@@ -28,6 +31,7 @@ internal static class Vp8YuvConverter
     ///     libwebp's <c>UpsampleRgbaLinePair</c>: the luma row <paramref name="top" /> sits nearer chroma row
     ///     <paramref name="topUv" />, the row <paramref name="bottom" /> (or none, -1) nearer <paramref name="uv" />.
     /// </summary>
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private static void Row(Vp8Frame frame, int top, int bottom, int topUv, int uv, Span<byte> rgba, int stride)
     {
         var width = frame.Width;

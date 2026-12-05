@@ -20,6 +20,7 @@ internal static class Vp8Prediction
     ///     A 16 x 16 or 8 x 8 block predicted whole, each row built in a register and stored in one move.
     ///     <paramref name="hasTop" /> and <paramref name="hasLeft" /> matter only for DC.
     /// </summary>
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     public static void Block(byte[] buffer, int dst, int size, int mode, bool hasTop, bool hasLeft)
     {
         // The row above is read 16 wide whatever the size: the work buffers keep the pixels above and to the
@@ -112,6 +113,7 @@ internal static class Vp8Prediction
     ///     and written whole: the transform reads it back a row at a time, and four byte stores would keep that
     ///     read waiting for all of them to land.
     /// </summary>
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     public static void Subblock(byte[] b, int dst, int mode)
     {
         const int s = Stride;
