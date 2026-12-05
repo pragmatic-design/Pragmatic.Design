@@ -154,19 +154,19 @@ public sealed class TheBenchmarkedOperationsAllocateWhatTheyDidTests : IDisposab
     [NativeRequiredFact]
     public void EncodeWebPLosslessNative_OneCall_AllocatesTheEncodedImage() => Expect(1498816, () => _webp.EncodeWebPLossless_Native());
 
-    // The file (19,224 B in a Release build): the encoder keeps its working state on the thread, and takes
+    // The file (19,248 B in a Release build): the encoder keeps its working state on the thread, and takes
     // the planes, tokens and partitions from the pool. In this Debug build each read of the quantizer step
     // tables (a ReadOnlySpan<short>) allocates 72 B more, twelve reads an encode, where optimized code
     // allocates nothing for them.
     [Fact]
-    public void EncodeWebPLossyManaged_OneCall_AllocatesWhatItDid() => Expect(20088, () => _webp.EncodeWebPLossy_Managed());
+    public void EncodeWebPLossyManaged_OneCall_AllocatesWhatItDid() => Expect(20112, () => _webp.EncodeWebPLossy_Managed());
 
     [Fact]
     public void EncodeWebPLossyLibWebP_OneCall_AllocatesTheEncodedImage() => Expect(19504, () => _webp.EncodeWebPLossy_LibWebP());
 
     // The same on the photograph and the thumbnail-sized photo: the file, and the 864 B of this Debug build.
     [Fact]
-    public void EncodeWebPLossyPhotoManaged_OneCall_AllocatesWhatItDid() => Expect(32192, () => _webp.EncodeWebPLossyPhoto_Managed());
+    public void EncodeWebPLossyPhotoManaged_OneCall_AllocatesWhatItDid() => Expect(32176, () => _webp.EncodeWebPLossyPhoto_Managed());
 
     [Fact]
     public void EncodeWebPLossyPhotoLibWebP_OneCall_AllocatesTheEncodedImage() => Expect(31632, () => _webp.EncodeWebPLossyPhoto_LibWebP());

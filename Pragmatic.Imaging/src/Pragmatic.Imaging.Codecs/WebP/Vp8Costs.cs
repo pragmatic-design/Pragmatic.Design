@@ -22,7 +22,31 @@ internal sealed class Vp8Costs : IDisposable
     private const int Levels = MaxVariableLevel + 1;
     private const int Positions = Vp8Tables.NumTypes * 16 * Vp8Tables.NumContexts;
 
-    private static readonly ushort[] Entropy = BuildEntropy();
+    // libwebp's VP8EntropyCost (src/dsp/cost.c): the cost of a zero at each probability, a one read from the other
+    // end. Not the rounded logarithm, which differs from it by a few units at most probabilities: the same table
+    // makes the mode decisions, and so the files, comparable with libwebp's; on the reference photographs at
+    // qualities 50, 75 and 90 it writes no larger files at the same SSIM. An array, not a span over the literal:
+    // first, since the tables below are built from it; and a span read allocates in a Debug build.
+    private static readonly ushort[] Entropy =
+    [
+        1792, 1792, 1792, 1536, 1536, 1408, 1366, 1280, 1280, 1216, 1178, 1152, 1110, 1076, 1061, 1024,
+        1024, 992, 968, 951, 939, 911, 896, 878, 871, 854, 838, 820, 811, 794, 786, 768,
+        768, 752, 740, 732, 720, 709, 704, 690, 683, 672, 666, 655, 647, 640, 631, 622,
+        615, 607, 598, 592, 586, 576, 572, 564, 559, 555, 547, 541, 534, 528, 522, 512,
+        512, 504, 500, 494, 488, 483, 477, 473, 467, 461, 458, 452, 448, 443, 438, 434,
+        427, 424, 419, 415, 410, 406, 403, 399, 394, 390, 384, 384, 377, 374, 370, 366,
+        362, 359, 355, 351, 347, 342, 342, 336, 333, 330, 326, 323, 320, 316, 312, 308,
+        305, 302, 299, 296, 293, 288, 287, 283, 280, 277, 274, 272, 268, 266, 262, 256,
+        256, 256, 251, 248, 245, 242, 240, 237, 234, 232, 228, 226, 223, 221, 218, 216,
+        214, 211, 208, 205, 203, 201, 198, 196, 192, 191, 188, 187, 183, 181, 179, 176,
+        175, 171, 171, 168, 165, 163, 160, 159, 156, 154, 152, 150, 148, 146, 144, 142,
+        139, 138, 135, 133, 131, 128, 128, 125, 123, 121, 119, 117, 115, 113, 111, 110,
+        107, 105, 103, 102, 100, 98, 96, 94, 92, 91, 89, 86, 86, 83, 82, 80,
+        77, 76, 74, 73, 71, 69, 67, 66, 64, 63, 61, 59, 57, 55, 54, 52,
+        51, 49, 47, 46, 44, 43, 41, 40, 38, 36, 35, 33, 32, 30, 29, 27,
+        25, 24, 22, 21, 19, 18, 16, 15, 13, 12, 10, 9, 7, 6, 4, 3,
+    ];
+
     private static readonly ushort[] FixedLevelCosts = BuildFixedLevelCosts();
     private static readonly int[] ExcessFixedCosts = BuildExcessFixedCosts();
     private static readonly int[] SubblockModeCosts = BuildSubblockModeCosts();
@@ -54,7 +78,7 @@ internal sealed class Vp8Costs : IDisposable
     }
 
     /// <summary>The cost of coding <paramref name="bit" /> at <paramref name="probability" /> (of a zero, out of 256).</summary>
-    public static int Bit(int bit, int probability) => Entropy[bit != 0 ? 256 - probability : probability];
+    public static int Bit(int bit, int probability) => Entropy[bit != 0 ? 255 - probability : probability];
 
     /// <summary>The cost of a 16 x 16 luma mode, the bit that says it is one included.</summary>
     public static int Luma16Mode(int mode) => Bit(1, 145) + mode switch
@@ -259,15 +283,6 @@ internal sealed class Vp8Costs : IDisposable
         if (level < 3 + (8 << 3))
             return cost + Bit(1, p[8]) + Bit(0, p[10]);
         return cost + Bit(1, p[8]) + Bit(1, p[10]);
-    }
-
-    private static ushort[] BuildEntropy()
-    {
-        var table = new ushort[257];
-        for (var k = 1; k <= 256; k++)
-            table[k] = (ushort)Math.Round(-Math.Log2(k / 256.0) * 256);
-        table[0] = table[1];
-        return table;
     }
 
     /// <summary>The bits of a level coded at fixed probabilities: its sign, and the extra bits of its token.</summary>
