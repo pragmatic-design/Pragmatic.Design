@@ -104,9 +104,21 @@ public static class SequentialMemory
     {
         var decode = Pick(codec, engine);
         var encoded = File.ReadAllBytes(path);
-        GC.Collect(2, GCCollectionMode.Forced, blocking: true, compacting: true);
-
         using var process = Process.GetCurrentProcess();
+
+        // The instrument is jitted before the floor. On Linux a sample reads /proc through code the runtime tiers up after enough
+        // calls, so left cold it compiles during the measure, and more of it the longer the decodes take: the slower engine was
+        // charged for the sampler's JIT.
+        var warm = Stopwatch.StartNew();
+        while (warm.ElapsedMilliseconds < 2000)
+        {
+            process.Refresh();
+            _ = process.WorkingSet64;
+            _ = GC.GetTotalMemory(forceFullCollection: false);
+            Thread.Sleep(1);
+        }
+
+        GC.Collect(2, GCCollectionMode.Forced, blocking: true, compacting: true);
         process.Refresh();
         var floor = process.WorkingSet64;
         var floorHeap = GC.GetTotalMemory(forceFullCollection: false);
