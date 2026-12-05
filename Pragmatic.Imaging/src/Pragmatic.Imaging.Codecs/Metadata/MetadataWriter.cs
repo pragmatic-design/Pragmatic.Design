@@ -1,35 +1,42 @@
 namespace Pragmatic.Imaging.Codecs.Metadata;
 
 /// <summary>
-///     Changes the EXIF or the XMP of a JPEG, PNG or WebP, and the IPTC of a JPEG or PNG, without decoding it: the file is
-///     copied with the block replaced, so a JPEG's entropy-coded data and every other segment or chunk come out byte for
-///     byte.
+///     Changes the EXIF or the XMP of a JPEG, PNG, WebP or TIFF, and the IPTC of a JPEG, PNG or TIFF, without decoding it:
+///     the file is copied with the block replaced, so a JPEG's entropy-coded data and every other segment or chunk come out
+///     byte for byte. A TIFF's metadata is entries of its own directories, which are written again, never its image
+///     (<see cref="TiffRewriter" />).
 /// </summary>
 public static class MetadataWriter
 {
     /// <summary>
     ///     The file with <paramref name="tiff" /> as its EXIF block (the TIFF structure, as <see cref="ExifEditor.ToBlock" />
-    ///     writes it), where the old one was; an empty block removes it.
+    ///     writes it), where the old one was; an empty block removes it. A TIFF takes the block's entries as its own, and
+    ///     keeps its image's, its XMP, IPTC and colour profile unless the block names them.
     /// </summary>
-    /// <exception cref="NotSupportedException">The file is not a JPEG, PNG or WebP.</exception>
+    /// <exception cref="NotSupportedException">The file is not a JPEG, PNG, WebP or TIFF, or is a BigTIFF.</exception>
     /// <exception cref="MetadataException">The block is larger than a JPEG segment holds.</exception>
+    /// <exception cref="ArgumentException">For a TIFF, the block changes an entry of the image, or holds an IFD1.</exception>
     public static byte[] ReplaceExif(ReadOnlySpan<byte> file, ReadOnlySpan<byte> tiff) => Writable(file, "Writing EXIF") switch
     {
         Container.Jpeg => MetadataRewriter.Jpeg(file, tiff, strip: null),
         Container.Png => MetadataRewriter.Png(file, tiff, strip: null),
+        Container.Tiff => TiffMetadataWriter.ReplaceExif(file, tiff, limits: null),
         _ => WebpRewriter.Write(file, exif: tiff.ToArray(), xmp: null),
     };
 
     /// <summary>
     ///     The file with its EXIF as <paramref name="edit" /> leaves it: the editor holds every tag the file carries, or none
-    ///     when it carries no EXIF. An editor left without tags or thumbnail removes the block.
+    ///     when it carries no EXIF. An editor left without tags or thumbnail removes the block. A TIFF's editor holds its
+    ///     first directory and, as IFD1, its second page: an edit may change neither the entries of the image nor IFD1.
     /// </summary>
-    /// <exception cref="NotSupportedException">The file is not a JPEG, PNG or WebP.</exception>
+    /// <exception cref="NotSupportedException">The file is not a JPEG, PNG, WebP or TIFF, or is a BigTIFF.</exception>
     /// <exception cref="MetadataException">The block read is over <paramref name="limits" /> or loops, or the one written is too large.</exception>
+    /// <exception cref="ArgumentException">For a TIFF, the edit changes an entry of the image, or IFD1.</exception>
     public static byte[] EditExif(ReadOnlySpan<byte> file, Action<ExifEditor> edit, MetadataLimits? limits = null)
     {
         ArgumentNullException.ThrowIfNull(edit);
-        Writable(file, "Writing EXIF");
+        if (Writable(file, "Writing EXIF") == Container.Tiff)
+            return TiffMetadataWriter.EditExif(file, edit, limits);
         var exif = ExifReader.FromImage(file, limits);
         var editor = exif is null ? new ExifEditor() : new ExifEditor(exif);
         edit(editor);
@@ -42,7 +49,7 @@ public static class MetadataWriter
     ///     (<see cref="XmpEditor.RemoveGps" />), a JPEG's extended packet included. Everything else is kept, and a file with
     ///     no position comes back unchanged.
     /// </summary>
-    /// <exception cref="NotSupportedException">The file is not a JPEG, PNG or WebP.</exception>
+    /// <exception cref="NotSupportedException">The file is not a JPEG, PNG, WebP or TIFF, or is a BigTIFF.</exception>
     /// <exception cref="MetadataException">
     ///     The EXIF block is over <paramref name="limits" /> or loops; the XMP packet or its extension is hostile, or not
     ///     XML, so whether it holds a position cannot be told (a strip removes it whole).
@@ -65,12 +72,13 @@ public static class MetadataWriter
     ///     The file with <paramref name="packet" /> as its XMP, where the old packet was; an empty packet removes it. A JPEG's
     ///     extended packet goes with the one replaced.
     /// </summary>
-    /// <exception cref="NotSupportedException">The file is not a JPEG, PNG or WebP.</exception>
+    /// <exception cref="NotSupportedException">The file is not a JPEG, PNG, WebP or TIFF, or is a BigTIFF.</exception>
     /// <exception cref="MetadataException">The packet is larger than a JPEG segment holds.</exception>
     public static byte[] ReplaceXmp(ReadOnlySpan<byte> file, ReadOnlySpan<byte> packet) => Writable(file, "Writing XMP") switch
     {
         Container.Jpeg => XmpRewriter.Jpeg(file, packet, extended: []),
         Container.Png => XmpRewriter.Png(file, packet),
+        Container.Tiff => TiffMetadataWriter.ReplaceXmp(file, packet, limits: null),
         _ => WebpRewriter.Write(file, exif: null, xmp: packet.ToArray()),
     };
 
@@ -78,7 +86,7 @@ public static class MetadataWriter
     ///     The file with its XMP as <paramref name="edit" /> leaves it: the editor holds the packet the file carries, or a
     ///     new one when it carries none. A JPEG's extended packet is kept.
     /// </summary>
-    /// <exception cref="NotSupportedException">The file is not a JPEG, PNG or WebP.</exception>
+    /// <exception cref="NotSupportedException">The file is not a JPEG, PNG, WebP or TIFF, or is a BigTIFF.</exception>
     /// <exception cref="MetadataException">
     ///     The packet read is over <paramref name="limits" />, hostile, or not XML, which an edit would lose; or the one
     ///     written is too large for a JPEG segment.
@@ -95,22 +103,27 @@ public static class MetadataWriter
 
     /// <summary>
     ///     The file with <paramref name="block" /> as its IPTC-IIM (the datasets, as <see cref="IptcEditor.ToBlock" /> writes
-    ///     them); an empty block removes it. A JPEG's other Photoshop resources are kept.
+    ///     them); an empty block removes it. A JPEG's other Photoshop resources are kept; a TIFF's hold the new block only
+    ///     where they held the old one.
     /// </summary>
-    /// <exception cref="NotSupportedException">The file is neither a JPEG nor a PNG.</exception>
+    /// <exception cref="NotSupportedException">The file is not a JPEG, PNG or TIFF, or is a BigTIFF.</exception>
     /// <exception cref="MetadataException">The Photoshop resources around the block are damaged, or over <paramref name="limits" />.</exception>
     public static byte[] ReplaceIptc(ReadOnlySpan<byte> file, ReadOnlySpan<byte> block, MetadataLimits? limits = null)
     {
         limits ??= MetadataLimits.Default;
-        var jpeg = RequireJpegOrPng(file, "Writing IPTC");
-        return jpeg ? IptcRewriter.Jpeg(file, block, limits) : IptcRewriter.Png(file, block, limits);
+        return RequireIptcContainer(file, "Writing IPTC") switch
+        {
+            Container.Jpeg => IptcRewriter.Jpeg(file, block, limits),
+            Container.Png => IptcRewriter.Png(file, block, limits),
+            _ => TiffMetadataWriter.ReplaceIptc(file, block, limits),
+        };
     }
 
     /// <summary>
     ///     The file with its IPTC-IIM as <paramref name="edit" /> leaves it: the editor holds every dataset the file carries,
     ///     or none when it carries no block. An editor left without datasets removes the block.
     /// </summary>
-    /// <exception cref="NotSupportedException">The file is neither a JPEG nor a PNG.</exception>
+    /// <exception cref="NotSupportedException">The file is not a JPEG, PNG or TIFF, or is a BigTIFF.</exception>
     /// <exception cref="MetadataException">
     ///     The block read is over <paramref name="limits" />, or damaged, which an edit would lose; or the Photoshop resources
     ///     around it are.
@@ -119,7 +132,7 @@ public static class MetadataWriter
     {
         ArgumentNullException.ThrowIfNull(edit);
         limits ??= MetadataLimits.Default;
-        RequireJpegOrPng(file, "Writing IPTC");
+        RequireIptcContainer(file, "Writing IPTC");
         var iptc = IptcReader.FromImage(file, limits);
         if (iptc is { IsDamaged: true })
             throw new MetadataException("The IPTC block is damaged; an edit would lose what could not be read.", MetadataError.Malformed);
@@ -158,19 +171,19 @@ public static class MetadataWriter
         {
             Container.Jpeg => XmpRewriter.Jpeg(file, packet, extended),
             Container.Png => XmpRewriter.Png(file, packet),
+            Container.Tiff => TiffMetadataWriter.ReplaceXmp(file, packet, limits: null),
             _ => WebpRewriter.Write(file, exif: null, xmp: packet),
         };
     }
 
-    // Whether the file is a JPEG (else a PNG); any other format, WebP included, is refused: IPTC has no place in a WebP.
-    private static bool RequireJpegOrPng(ReadOnlySpan<byte> file, string what) => Writable(file, what) switch
+    // The container IPTC is written into: a JPEG, PNG or TIFF; a WebP is refused, IPTC having no place in it.
+    private static Container RequireIptcContainer(ReadOnlySpan<byte> file, string what) => Writable(file, what) switch
     {
-        Container.Jpeg => true,
-        Container.Png => false,
-        _ => throw new NotSupportedException($"{what} is supported for JPEG and PNG."),
+        Container.WebP => throw new NotSupportedException($"{what} is supported for JPEG, PNG and TIFF."),
+        var container => container,
     };
 
-    // The container EXIF and XMP are written into; any other format is refused.
+    // The container EXIF and XMP are written into; any other format is refused, and so is a BigTIFF.
     private static Container Writable(ReadOnlySpan<byte> file, string what)
     {
         if (file.Length >= 2 && file[0] == 0xFF && file[1] == 0xD8)
@@ -179,7 +192,11 @@ public static class MetadataWriter
             return Container.Png;
         if (file.Length >= 12 && file.StartsWith("RIFF"u8) && file.Slice(8, 4).SequenceEqual("WEBP"u8))
             return Container.WebP;
-        throw new NotSupportedException($"{what} is supported for JPEG, PNG and WebP.");
+        if (file.Length >= 8 && (file.StartsWith("II*\0"u8) || file.StartsWith("MM\0*"u8)))
+            return Container.Tiff;
+        if (TiffRewriter.IsBigTiff(file))
+            throw new NotSupportedException($"{what} is not supported for BigTIFF.");
+        throw new NotSupportedException($"{what} is supported for JPEG, PNG, WebP and TIFF.");
     }
 
     private enum Container
@@ -187,5 +204,6 @@ public static class MetadataWriter
         Jpeg,
         Png,
         WebP,
+        Tiff,
     }
 }

@@ -129,11 +129,11 @@ public class ExifIsEditedTests
     }
 
     [Fact]
-    public void A_format_other_than_jpeg_or_png_is_refused()
+    public void A_format_without_a_metadata_writer_is_refused()
     {
-        var tiff = File.ReadAllBytes(Path.Combine(Files, "ExifTool.tif"));
+        var gif = new byte[] { (byte)'G', (byte)'I', (byte)'F', (byte)'8', (byte)'9', (byte)'a', 1, 0, 1, 0, 0, 0, 0, (byte)';' };
 
-        var refused = Assert.Throws<ImagingException>(() => ImageMetadata.RemoveGps(tiff));
+        var refused = Assert.Throws<ImagingException>(() => ImageMetadata.RemoveGps(gif));
 
         refused.Reason.Should().Be(ImagingError.UnsupportedFormat);
     }

@@ -178,11 +178,11 @@ public class IptcIsEditedTests
     }
 
     [Fact]
-    public void A_tiff_is_not_written()
+    public void A_tiff_is_written_in_its_own_tag()
     {
-        var exception = Assert.Throws<ImagingException>(() => ImageMetadata.EditIptc(Fixture("ExifTool.tif"), _ => { }));
+        var tiff = ImageMetadata.EditIptc(Fixture("ExifTool.tif"), iptc => iptc.SetText(5, "Written into a TIFF"));
 
-        exception.Reason.Should().Be(ImagingError.UnsupportedFormat);
+        ImageMetadata.Read(tiff).Iptc!.ObjectName.Should().Be("Written into a TIFF");
     }
 
     private static string Describe(IptcDataSet d) => $"{d.Record}:{d.Number}={Convert.ToHexString(d.Value)}";

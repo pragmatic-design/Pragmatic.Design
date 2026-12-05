@@ -430,6 +430,7 @@ artifacts/visual-venv/Scripts/python -I scripts/visual-references.py xmp-written
 artifacts/visual-venv/Scripts/python -I scripts/visual-references.py iptc          # Pragmatic.Imaging.Tests/References/Iptc: ExifTool's IPTC test images, files it writes, and what it reads
 artifacts/visual-venv/Scripts/python -I scripts/visual-references.py iptc-written  # …/Iptc/exiftool-written.json: what ExifTool reads from the IPTC the module writes
 artifacts/visual-venv/Scripts/python -I scripts/visual-references.py webp-written  # …/Exif/webp-written.json: what ExifTool reads from the EXIF and XMP the module writes into WebP
+artifacts/visual-venv/Scripts/python -I scripts/visual-references.py tiff-written  # …/Exif/tiff-written.json: what ExifTool reads from the EXIF, XMP and IPTC the module writes into TIFF
 artifacts/visual-venv/Scripts/python -I scripts/visual-references.py operations    # Pragmatic.Imaging.Tests/References/Operations: tone by NumPy and SciPy, geometry by scikit-image and Pillow, filters by SciPy and scikit-image
 artifacts/visual-venv/Scripts/python -I scripts/visual-references.py analysis      # Pragmatic.Imaging.Tests/References/Analysis: histograms by NumPy, hashes by ImageHash (pip install ImageHash)
 artifacts/visual-venv/Scripts/python -I scripts/visual-references.py placeholders  # Pragmatic.Imaging.Tests/References/Placeholders: BlurHash and ThumbHash by their reference implementations (Node on the path; pip install blurhash)
