@@ -13,10 +13,13 @@ public class TheVectorSrgbConversionIsTheScalarFormulaTests
 {
     private const int Steps = 65536;
 
+    // Both strides a conversion is called with: RGBA rows, and the three-byte pixels of the sRGB test.
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void Every_colour_converts_to_the_bytes_of_the_scalar_formula(bool shifted)
+    [InlineData(false, 4)]
+    [InlineData(true, 4)]
+    [InlineData(false, 3)]
+    [InlineData(true, 3)]
+    public void Every_colour_converts_to_the_bytes_of_the_scalar_formula(bool shifted, int channels)
     {
         var input = Curves(seed: 7);
         float[] m = [1.39f, -0.38f, -0.01f, -0.09f, 1.10f, -0.01f, 0.02f, -0.11f, 1.09f];
@@ -26,7 +29,7 @@ public class TheVectorSrgbConversionIsTheScalarFormulaTests
             ? SrgbMatrixTransform8.Create(Tables(), input, m, new Shift(offset[0], offset[1], offset[2]), output)
             : SrgbMatrixTransform8.Create(Tables(), input, m, default(NoShift), output);
 
-        var row = new byte[256 * 256 * 4];
+        var row = new byte[256 * 256 * channels];
         var expected = new byte[3];
         var mismatches = 0;
         for (var r = 0; r < 256; r++)
@@ -35,22 +38,23 @@ public class TheVectorSrgbConversionIsTheScalarFormulaTests
             {
                 for (var b = 0; b < 256; b++)
                 {
-                    var i = (g * 256 + b) * 4;
+                    var i = (g * 256 + b) * channels;
                     row[i] = (byte)r;
                     row[i + 1] = (byte)g;
                     row[i + 2] = (byte)b;
-                    row[i + 3] = 0x5A;
+                    if (channels == 4)
+                        row[i + 3] = 0x5A;
                 }
             }
 
-            transform.Apply(row, 4);
+            transform.Apply(row, channels);
             for (var g = 0; g < 256; g++)
             {
                 for (var b = 0; b < 256; b++)
                 {
                     Scalar(r, g, b, input, m, offset, shifted, output, expected);
-                    var i = (g * 256 + b) * 4;
-                    if (row[i] != expected[0] || row[i + 1] != expected[1] || row[i + 2] != expected[2] || row[i + 3] != 0x5A)
+                    var i = (g * 256 + b) * channels;
+                    if (row[i] != expected[0] || row[i + 1] != expected[1] || row[i + 2] != expected[2] || (channels == 4 && row[i + 3] != 0x5A))
                         mismatches++;
                 }
             }
