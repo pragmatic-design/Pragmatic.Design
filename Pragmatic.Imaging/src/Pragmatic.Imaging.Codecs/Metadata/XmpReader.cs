@@ -35,9 +35,10 @@ public static class XmpReader
 
     /// <summary>
     ///     The XMP of an image file: a JPEG's APP1 packet with its extension, a PNG's <c>iTXt</c>, a WebP's <c>XMP </c> chunk,
-    ///     a TIFF's tag 700. Null when the file carries none.
+    ///     a TIFF's tag 700, an AVIF's <c>application/rdf+xml</c> item. Null when the file carries none.
     /// </summary>
     /// <exception cref="MetadataException">The packet is over <paramref name="limits" />, nests too deep, or is not XML.</exception>
+    /// <exception cref="ImageDecodeException">The file is an AVIF whose container is too damaged to find the item in.</exception>
     public static XmpData? FromImage(ReadOnlySpan<byte> file, MetadataLimits? limits = null)
     {
         limits ??= MetadataLimits.Default;

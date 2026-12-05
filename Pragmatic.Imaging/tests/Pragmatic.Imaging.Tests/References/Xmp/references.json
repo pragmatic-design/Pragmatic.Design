@@ -5,121 +5,127 @@
       "origin": "ExifTool 13.64, t/images/ExifTool.jpg, from https://github.com/exiftool/exiftool/archive/refs/tags/13.64.tar.gz",
       "licence": "the same terms as Perl itself, the Perl Artistic License or GPL, as ExifTool's README states: \"Copyright 2003-2026, Phil Harvey. This is free software; you can redistribute it and/or modify it under the same terms as Perl itself (either the Perl Artistic License or GPL).\"",
       "producedBy": "scripts/visual-references.py xmp: copied byte for byte, the tarball checked against SHA-256 6ed24bfbe1ce38d0e7800f8e4132f9bfce2a29f4256d924d0458f59fd64b513a",
-      "date": "2026-11-30"
+      "date": "2026-12-05"
     },
     "ExtendedXMP.jpg": {
       "origin": "ExifTool 13.64, t/images/ExtendedXMP.jpg, from https://github.com/exiftool/exiftool/archive/refs/tags/13.64.tar.gz",
       "licence": "the same terms as Perl itself, the Perl Artistic License or GPL, as ExifTool's README states: \"Copyright 2003-2026, Phil Harvey. This is free software; you can redistribute it and/or modify it under the same terms as Perl itself (either the Perl Artistic License or GPL).\"",
       "producedBy": "scripts/visual-references.py xmp: copied byte for byte, the tarball checked against SHA-256 6ed24bfbe1ce38d0e7800f8e4132f9bfce2a29f4256d924d0458f59fd64b513a",
-      "date": "2026-11-30"
+      "date": "2026-12-05"
     },
     "Google.jpg": {
       "origin": "ExifTool 13.64, t/images/Google.jpg, from https://github.com/exiftool/exiftool/archive/refs/tags/13.64.tar.gz",
       "licence": "the same terms as Perl itself, the Perl Artistic License or GPL, as ExifTool's README states: \"Copyright 2003-2026, Phil Harvey. This is free software; you can redistribute it and/or modify it under the same terms as Perl itself (either the Perl Artistic License or GPL).\"",
       "producedBy": "scripts/visual-references.py xmp: copied byte for byte, the tarball checked against SHA-256 6ed24bfbe1ce38d0e7800f8e4132f9bfce2a29f4256d924d0458f59fd64b513a",
-      "date": "2026-11-30"
+      "date": "2026-12-05"
     },
     "MWG.jpg": {
       "origin": "ExifTool 13.64, t/images/MWG.jpg, from https://github.com/exiftool/exiftool/archive/refs/tags/13.64.tar.gz",
       "licence": "the same terms as Perl itself, the Perl Artistic License or GPL, as ExifTool's README states: \"Copyright 2003-2026, Phil Harvey. This is free software; you can redistribute it and/or modify it under the same terms as Perl itself (either the Perl Artistic License or GPL).\"",
       "producedBy": "scripts/visual-references.py xmp: copied byte for byte, the tarball checked against SHA-256 6ed24bfbe1ce38d0e7800f8e4132f9bfce2a29f4256d924d0458f59fd64b513a",
-      "date": "2026-11-30"
+      "date": "2026-12-05"
     },
     "PLUS.xmp": {
       "origin": "ExifTool 13.64, t/images/PLUS.xmp, from https://github.com/exiftool/exiftool/archive/refs/tags/13.64.tar.gz",
       "licence": "the same terms as Perl itself, the Perl Artistic License or GPL, as ExifTool's README states: \"Copyright 2003-2026, Phil Harvey. This is free software; you can redistribute it and/or modify it under the same terms as Perl itself (either the Perl Artistic License or GPL).\"",
       "producedBy": "scripts/visual-references.py xmp: copied byte for byte, the tarball checked against SHA-256 6ed24bfbe1ce38d0e7800f8e4132f9bfce2a29f4256d924d0458f59fd64b513a",
-      "date": "2026-11-30"
+      "date": "2026-12-05"
     },
     "PNG.png": {
       "origin": "ExifTool 13.64, t/images/PNG.png, from https://github.com/exiftool/exiftool/archive/refs/tags/13.64.tar.gz",
       "licence": "the same terms as Perl itself, the Perl Artistic License or GPL, as ExifTool's README states: \"Copyright 2003-2026, Phil Harvey. This is free software; you can redistribute it and/or modify it under the same terms as Perl itself (either the Perl Artistic License or GPL).\"",
       "producedBy": "scripts/visual-references.py xmp: copied byte for byte, the tarball checked against SHA-256 6ed24bfbe1ce38d0e7800f8e4132f9bfce2a29f4256d924d0458f59fd64b513a",
-      "date": "2026-11-30"
+      "date": "2026-12-05"
     },
     "PhotoMechanic.jpg": {
       "origin": "ExifTool 13.64, t/images/PhotoMechanic.jpg, from https://github.com/exiftool/exiftool/archive/refs/tags/13.64.tar.gz",
       "licence": "the same terms as Perl itself, the Perl Artistic License or GPL, as ExifTool's README states: \"Copyright 2003-2026, Phil Harvey. This is free software; you can redistribute it and/or modify it under the same terms as Perl itself (either the Perl Artistic License or GPL).\"",
       "producedBy": "scripts/visual-references.py xmp: copied byte for byte, the tarball checked against SHA-256 6ed24bfbe1ce38d0e7800f8e4132f9bfce2a29f4256d924d0458f59fd64b513a",
-      "date": "2026-11-30"
+      "date": "2026-12-05"
     },
     "RIFF.webp": {
       "origin": "ExifTool 13.64, t/images/RIFF.webp, from https://github.com/exiftool/exiftool/archive/refs/tags/13.64.tar.gz",
       "licence": "the same terms as Perl itself, the Perl Artistic License or GPL, as ExifTool's README states: \"Copyright 2003-2026, Phil Harvey. This is free software; you can redistribute it and/or modify it under the same terms as Perl itself (either the Perl Artistic License or GPL).\"",
       "producedBy": "scripts/visual-references.py xmp: copied byte for byte, the tarball checked against SHA-256 6ed24bfbe1ce38d0e7800f8e4132f9bfce2a29f4256d924d0458f59fd64b513a",
-      "date": "2026-11-30"
+      "date": "2026-12-05"
+    },
+    "XMP.avif": {
+      "origin": "XMP.jpg's pixels and XMP packet in an application/rdf+xml item, written by libavif 1.4.2",
+      "licence": "the same terms as Perl itself, the Perl Artistic License or GPL, as ExifTool's README states: \"Copyright 2003-2026, Phil Harvey. This is free software; you can redistribute it and/or modify it under the same terms as Perl itself (either the Perl Artistic License or GPL).\"",
+      "producedBy": "scripts/visual-references.py xmp, Pillow 13.0.0",
+      "date": "2026-12-05"
     },
     "XMP.jpg": {
       "origin": "ExifTool 13.64, t/images/XMP.jpg, from https://github.com/exiftool/exiftool/archive/refs/tags/13.64.tar.gz",
       "licence": "the same terms as Perl itself, the Perl Artistic License or GPL, as ExifTool's README states: \"Copyright 2003-2026, Phil Harvey. This is free software; you can redistribute it and/or modify it under the same terms as Perl itself (either the Perl Artistic License or GPL).\"",
       "producedBy": "scripts/visual-references.py xmp: copied byte for byte, the tarball checked against SHA-256 6ed24bfbe1ce38d0e7800f8e4132f9bfce2a29f4256d924d0458f59fd64b513a",
-      "date": "2026-11-30"
+      "date": "2026-12-05"
     },
     "XMP.xmp": {
       "origin": "ExifTool 13.64, t/images/XMP.xmp, from https://github.com/exiftool/exiftool/archive/refs/tags/13.64.tar.gz",
       "licence": "the same terms as Perl itself, the Perl Artistic License or GPL, as ExifTool's README states: \"Copyright 2003-2026, Phil Harvey. This is free software; you can redistribute it and/or modify it under the same terms as Perl itself (either the Perl Artistic License or GPL).\"",
       "producedBy": "scripts/visual-references.py xmp: copied byte for byte, the tarball checked against SHA-256 6ed24bfbe1ce38d0e7800f8e4132f9bfce2a29f4256d924d0458f59fd64b513a",
-      "date": "2026-11-30"
+      "date": "2026-12-05"
     },
     "XMP2.xmp": {
       "origin": "ExifTool 13.64, t/images/XMP2.xmp, from https://github.com/exiftool/exiftool/archive/refs/tags/13.64.tar.gz",
       "licence": "the same terms as Perl itself, the Perl Artistic License or GPL, as ExifTool's README states: \"Copyright 2003-2026, Phil Harvey. This is free software; you can redistribute it and/or modify it under the same terms as Perl itself (either the Perl Artistic License or GPL).\"",
       "producedBy": "scripts/visual-references.py xmp: copied byte for byte, the tarball checked against SHA-256 6ed24bfbe1ce38d0e7800f8e4132f9bfce2a29f4256d924d0458f59fd64b513a",
-      "date": "2026-11-30"
+      "date": "2026-12-05"
     },
     "XMP3.xmp": {
       "origin": "ExifTool 13.64, t/images/XMP3.xmp, from https://github.com/exiftool/exiftool/archive/refs/tags/13.64.tar.gz",
       "licence": "the same terms as Perl itself, the Perl Artistic License or GPL, as ExifTool's README states: \"Copyright 2003-2026, Phil Harvey. This is free software; you can redistribute it and/or modify it under the same terms as Perl itself (either the Perl Artistic License or GPL).\"",
       "producedBy": "scripts/visual-references.py xmp: copied byte for byte, the tarball checked against SHA-256 6ed24bfbe1ce38d0e7800f8e4132f9bfce2a29f4256d924d0458f59fd64b513a",
-      "date": "2026-11-30"
+      "date": "2026-12-05"
     },
     "XMP4.xmp": {
       "origin": "ExifTool 13.64, t/images/XMP4.xmp, from https://github.com/exiftool/exiftool/archive/refs/tags/13.64.tar.gz",
       "licence": "the same terms as Perl itself, the Perl Artistic License or GPL, as ExifTool's README states: \"Copyright 2003-2026, Phil Harvey. This is free software; you can redistribute it and/or modify it under the same terms as Perl itself (either the Perl Artistic License or GPL).\"",
       "producedBy": "scripts/visual-references.py xmp: copied byte for byte, the tarball checked against SHA-256 6ed24bfbe1ce38d0e7800f8e4132f9bfce2a29f4256d924d0458f59fd64b513a",
-      "date": "2026-11-30"
+      "date": "2026-12-05"
     },
     "XMP5.xmp": {
       "origin": "ExifTool 13.64, t/images/XMP5.xmp, from https://github.com/exiftool/exiftool/archive/refs/tags/13.64.tar.gz",
       "licence": "the same terms as Perl itself, the Perl Artistic License or GPL, as ExifTool's README states: \"Copyright 2003-2026, Phil Harvey. This is free software; you can redistribute it and/or modify it under the same terms as Perl itself (either the Perl Artistic License or GPL).\"",
       "producedBy": "scripts/visual-references.py xmp: copied byte for byte, the tarball checked against SHA-256 6ed24bfbe1ce38d0e7800f8e4132f9bfce2a29f4256d924d0458f59fd64b513a",
-      "date": "2026-11-30"
+      "date": "2026-12-05"
     },
     "XMP6.xmp": {
       "origin": "ExifTool 13.64, t/images/XMP6.xmp, from https://github.com/exiftool/exiftool/archive/refs/tags/13.64.tar.gz",
       "licence": "the same terms as Perl itself, the Perl Artistic License or GPL, as ExifTool's README states: \"Copyright 2003-2026, Phil Harvey. This is free software; you can redistribute it and/or modify it under the same terms as Perl itself (either the Perl Artistic License or GPL).\"",
       "producedBy": "scripts/visual-references.py xmp: copied byte for byte, the tarball checked against SHA-256 6ed24bfbe1ce38d0e7800f8e4132f9bfce2a29f4256d924d0458f59fd64b513a",
-      "date": "2026-11-30"
+      "date": "2026-12-05"
     },
     "XMP7.xmp": {
       "origin": "ExifTool 13.64, t/images/XMP7.xmp, from https://github.com/exiftool/exiftool/archive/refs/tags/13.64.tar.gz",
       "licence": "the same terms as Perl itself, the Perl Artistic License or GPL, as ExifTool's README states: \"Copyright 2003-2026, Phil Harvey. This is free software; you can redistribute it and/or modify it under the same terms as Perl itself (either the Perl Artistic License or GPL).\"",
       "producedBy": "scripts/visual-references.py xmp: copied byte for byte, the tarball checked against SHA-256 6ed24bfbe1ce38d0e7800f8e4132f9bfce2a29f4256d924d0458f59fd64b513a",
-      "date": "2026-11-30"
+      "date": "2026-12-05"
     },
     "XMP8.xmp": {
       "origin": "ExifTool 13.64, t/images/XMP8.xmp, from https://github.com/exiftool/exiftool/archive/refs/tags/13.64.tar.gz",
       "licence": "the same terms as Perl itself, the Perl Artistic License or GPL, as ExifTool's README states: \"Copyright 2003-2026, Phil Harvey. This is free software; you can redistribute it and/or modify it under the same terms as Perl itself (either the Perl Artistic License or GPL).\"",
       "producedBy": "scripts/visual-references.py xmp: copied byte for byte, the tarball checked against SHA-256 6ed24bfbe1ce38d0e7800f8e4132f9bfce2a29f4256d924d0458f59fd64b513a",
-      "date": "2026-11-30"
+      "date": "2026-12-05"
     },
     "XMP9.xmp": {
       "origin": "ExifTool 13.64, t/images/XMP9.xmp, from https://github.com/exiftool/exiftool/archive/refs/tags/13.64.tar.gz",
       "licence": "the same terms as Perl itself, the Perl Artistic License or GPL, as ExifTool's README states: \"Copyright 2003-2026, Phil Harvey. This is free software; you can redistribute it and/or modify it under the same terms as Perl itself (either the Perl Artistic License or GPL).\"",
       "producedBy": "scripts/visual-references.py xmp: copied byte for byte, the tarball checked against SHA-256 6ed24bfbe1ce38d0e7800f8e4132f9bfce2a29f4256d924d0458f59fd64b513a",
-      "date": "2026-11-30"
+      "date": "2026-12-05"
     },
     "XmpGps.jpg": {
       "origin": "XMP.jpg with a position written by ExifTool 13.64",
       "licence": "the same terms as Perl itself, the Perl Artistic License or GPL, as ExifTool's README states: \"Copyright 2003-2026, Phil Harvey. This is free software; you can redistribute it and/or modify it under the same terms as Perl itself (either the Perl Artistic License or GPL).\"",
       "producedBy": "scripts/visual-references.py xmp, ExifTool 13.64 on Perl: -EXIF:GPSLatitude=45.4642 -EXIF:GPSLatitudeRef=N -EXIF:GPSLongitude=9.19 -EXIF:GPSLongitudeRef=E -XMP-exif:GPSLatitude=45.4642 -XMP-exif:GPSLongitude=9.19 -XMP-exif:GPSAltitude=122 -XMP-iptcExt:LocationCreatedCity=Milano -XMP-iptcExt:LocationCreatedGPSLatitude=45.4642 -XMP-iptcExt:LocationCreatedGPSLongitude=9.19",
-      "date": "2026-11-30"
+      "date": "2026-12-05"
     },
     "XmpGps.png": {
       "origin": "PNG.png with a position written by ExifTool 13.64",
       "licence": "the same terms as Perl itself, the Perl Artistic License or GPL, as ExifTool's README states: \"Copyright 2003-2026, Phil Harvey. This is free software; you can redistribute it and/or modify it under the same terms as Perl itself (either the Perl Artistic License or GPL).\"",
       "producedBy": "scripts/visual-references.py xmp, ExifTool 13.64 on Perl: -EXIF:GPSLatitude=45.4642 -EXIF:GPSLatitudeRef=N -EXIF:GPSLongitude=9.19 -EXIF:GPSLongitudeRef=E -XMP-exif:GPSLatitude=45.4642 -XMP-exif:GPSLongitude=9.19 -XMP-exif:GPSAltitude=122 -XMP-iptcExt:LocationCreatedCity=Milano -XMP-iptcExt:LocationCreatedGPSLatitude=45.4642 -XMP-iptcExt:LocationCreatedGPSLongitude=9.19; [minor] Text/EXIF chunk(s) found after PNG IDAT (fixed)",
-      "date": "2026-11-30"
+      "date": "2026-12-05"
     },
     "exiftool-written.json": {
       "origin": "what ExifTool reads from the JPEG and PNG files here and two without XMP, and from them as Pragmatic.Imaging writes them: XMP edited or added, the GPS removed, and a JPEG whose extended packet carries a position (the written files are not kept: each record has their SHA-256)",
@@ -131,7 +137,7 @@
       "origin": "what ExifTool reads from each file here",
       "licence": "made for these tests",
       "producedBy": "scripts/visual-references.py xmp, ExifTool 13.64 on Perl: -j -n -G1 -struct -XMP:all, and -j -b -XMP for the packet (\"Packet\", base64)",
-      "date": "2026-11-30"
+      "date": "2026-12-05"
     }
   }
 }

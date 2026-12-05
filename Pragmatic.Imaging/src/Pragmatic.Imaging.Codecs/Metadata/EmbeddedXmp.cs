@@ -1,11 +1,12 @@
 using System.Buffers.Binary;
+using Pragmatic.Imaging.Codecs.Avif;
 
 namespace Pragmatic.Imaging.Codecs.Metadata;
 
 /// <summary>
 ///     Where a container keeps its XMP packet: a JPEG's APP1 segment that starts with the XMP namespace, and the extended
 ///     packet's APP1 segments; a PNG's <c>iTXt</c> chunk with the keyword <c>XML:com.adobe.xmp</c>, compressed or not; a
-///     WebP's <c>XMP </c> chunk; a TIFF's tag 700 in IFD0.
+///     WebP's <c>XMP </c> chunk; a TIFF's tag 700 in IFD0; an AVIF's <c>mime</c> item of type <c>application/rdf+xml</c>.
 /// </summary>
 internal static class EmbeddedXmp
 {
@@ -30,6 +31,8 @@ internal static class EmbeddedXmp
             return (WebP(file), []);
         if (file.Length >= 8 && (file.StartsWith("II*\0"u8) || file.StartsWith("MM\0*"u8)))
             return (ExifReader.FromImage(file, limits)?.Find(ExifIfd.Image, TiffXmpTag)?.Value.ToArray(), []);
+        if (AvifContainer.IsAvif(file))
+            return (AvifContainer.MetadataItem(file, "mime", "application/rdf+xml")?.Data(file).ToArray(), []);
         return (null, []);
     }
 

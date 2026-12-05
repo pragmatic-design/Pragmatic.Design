@@ -1,3 +1,4 @@
+using Pragmatic.Imaging.Codecs.Avif;
 using Pragmatic.Imaging.Codecs.Bmp;
 using Pragmatic.Imaging.Codecs.Gif;
 using Pragmatic.Imaging.Codecs.Ico;
@@ -11,7 +12,8 @@ using Pragmatic.Imaging.Codecs.WebP;
 namespace Pragmatic.Imaging.Engine;
 
 /// <summary>
-///     Which format encoded bytes are, from their signature: the formats the managed core reads. Anything else is
+///     Which format encoded bytes are, from their signature: the formats the managed core reads, AVIF's container
+///     among them, whose pixels still go to the native library (<see cref="ImageDecoding" />). Anything else is
 ///     <see cref="ImageFormat.Unknown" /> here and goes to the native library, which names its own formats. Nothing past
 ///     the first bytes is read, and no extension is trusted. TGA has no signature: it is recognised last, by a header
 ///     whose every field holds a value the format defines.
@@ -42,6 +44,8 @@ internal static class FormatSniffer
             return ImageFormat.Ico;
         if (SvgDecoder.IsSvg(data))
             return ImageFormat.Svg;
+        if (AvifContainer.IsAvif(data))
+            return ImageFormat.Avif;
         if (TgaDecoder.IsTga(data))
             return ImageFormat.Tga;
         return ImageFormat.Unknown;

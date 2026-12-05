@@ -3218,5 +3218,188 @@
    "id": "GPS-GPSLongitude",
    "val": -1.91416666666667
   }
+ },
+ {
+  "SourceFile": "GPS.avif",
+  "IFD0:ImageDescription": {
+   "id": 270,
+   "val": "Communications"
+  },
+  "IFD0:Make": {
+   "id": 271,
+   "val": "FUJIFILM"
+  },
+  "IFD0:Model": {
+   "id": 272,
+   "val": "FinePixS1Pro"
+  },
+  "IFD0:XResolution": {
+   "id": 282,
+   "val": 300
+  },
+  "IFD0:YResolution": {
+   "id": 283,
+   "val": 300
+  },
+  "IFD0:ResolutionUnit": {
+   "id": 296,
+   "val": 2
+  },
+  "IFD0:Software": {
+   "id": 305,
+   "val": "Adobe Photoshop 7.0"
+  },
+  "IFD0:ModifyDate": {
+   "id": 306,
+   "val": "2002:07:19 13:28:10"
+  },
+  "IFD0:Artist": {
+   "id": 315,
+   "val": "Ian Britton"
+  },
+  "IFD0:YCbCrPositioning": {
+   "id": 531,
+   "val": 2
+  },
+  "IFD0:ReferenceBlackWhite": {
+   "id": 532,
+   "val": "0 255 128 255 128 255"
+  },
+  "IFD0:Copyright": {
+   "id": 33432,
+   "val": "ian Britton - FreeFoto.com"
+  },
+  "ExifIFD:FNumber": {
+   "id": 33437,
+   "val": 0.640234375
+  },
+  "ExifIFD:ExposureProgram": {
+   "id": 34850,
+   "val": 4
+  },
+  "ExifIFD:ISO": {
+   "id": 34855,
+   "val": 0
+  },
+  "ExifIFD:ExifVersion": {
+   "id": 36864,
+   "val": "0200"
+  },
+  "ExifIFD:DateTimeOriginal": {
+   "id": 36867,
+   "val": "2002:07:13 15:58:28"
+  },
+  "ExifIFD:CreateDate": {
+   "id": 36868,
+   "val": "2002:07:13 15:58:28"
+  },
+  "ExifIFD:ComponentsConfiguration": {
+   "id": 37121,
+   "val": "1 2 3 0"
+  },
+  "ExifIFD:ShutterSpeedValue": {
+   "id": 37377,
+   "val": "0.00138106793200498"
+  },
+  "ExifIFD:ApertureValue": {
+   "id": 37378,
+   "val": 16
+  },
+  "ExifIFD:BrightnessValue": {
+   "id": 37379,
+   "val": 0.26015625
+  },
+  "ExifIFD:ExposureCompensation": {
+   "id": 37380,
+   "val": -0.6500000006
+  },
+  "ExifIFD:MeteringMode": {
+   "id": 37383,
+   "val": 5
+  },
+  "ExifIFD:Flash": {
+   "id": 37385,
+   "val": 0
+  },
+  "ExifIFD:FocalLength": {
+   "id": 37386,
+   "val": 0
+  },
+  "ExifIFD:FlashpixVersion": {
+   "id": 40960,
+   "val": "0100"
+  },
+  "ExifIFD:ColorSpace": {
+   "id": 40961,
+   "val": 1
+  },
+  "ExifIFD:ExifImageWidth": {
+   "id": 40962,
+   "val": 2400
+  },
+  "ExifIFD:ExifImageHeight": {
+   "id": 40963,
+   "val": 1600
+  },
+  "ExifIFD:FocalPlaneXResolution": {
+   "id": 41486,
+   "val": 12.05078125
+  },
+  "ExifIFD:FocalPlaneYResolution": {
+   "id": 41487,
+   "val": 12.05078125
+  },
+  "ExifIFD:FocalPlaneResolutionUnit": {
+   "id": 41488,
+   "val": 2
+  },
+  "ExifIFD:SensingMethod": {
+   "id": 41495,
+   "val": 2
+  },
+  "ExifIFD:FileSource": {
+   "id": 41728,
+   "val": 0
+  },
+  "ExifIFD:SceneType": {
+   "id": 41729,
+   "val": 0
+  },
+  "GPS:GPSVersionID": {
+   "id": 0,
+   "val": "2 0 0 0"
+  },
+  "GPS:GPSLatitudeRef": {
+   "id": 1,
+   "val": "N"
+  },
+  "GPS:GPSLatitude": {
+   "id": 2,
+   "val": 54.9896666666667
+  },
+  "GPS:GPSLongitudeRef": {
+   "id": 3,
+   "val": "W"
+  },
+  "GPS:GPSLongitude": {
+   "id": 4,
+   "val": 1.91416666666667
+  },
+  "GPS:GPSTimeStamp": {
+   "id": 7,
+   "val": "14:58:24"
+  },
+  "GPS:GPSMapDatum": {
+   "id": 18,
+   "val": "WGS84"
+  },
+  "Composite:GPSLatitude": {
+   "id": "GPS-GPSLatitude",
+   "val": 54.9896666666667
+  },
+  "Composite:GPSLongitude": {
+   "id": "GPS-GPSLongitude",
+   "val": -1.91416666666667
+  }
  }
 ]

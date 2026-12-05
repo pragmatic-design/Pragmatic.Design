@@ -4,8 +4,8 @@ using Pragmatic.Imaging.Codecs.Metadata;
 namespace Pragmatic.Imaging;
 
 /// <summary>
-/// What an image file says about itself, read without decoding its pixels: its EXIF and XMP, from a JPEG, PNG, WebP or
-/// TIFF, and its IPTC-IIM, from a JPEG, PNG or TIFF. A JPEG's, PNG's or WebP's EXIF and XMP, and a JPEG's or PNG's IPTC,
+/// What an image file says about itself, read without decoding its pixels: its EXIF and XMP, from a JPEG, PNG, WebP,
+/// TIFF or AVIF, and its IPTC-IIM, from a JPEG, PNG or TIFF. A JPEG's, PNG's or WebP's EXIF and XMP, and a JPEG's or PNG's IPTC,
 /// can be edited, its position removed, and its metadata stripped to a declared set, all without re-encoding.
 /// </summary>
 /// <example>

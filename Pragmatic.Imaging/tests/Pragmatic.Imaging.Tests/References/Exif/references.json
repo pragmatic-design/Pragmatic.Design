@@ -5,97 +5,103 @@
       "origin": "ExifTool 13.64, t/images/Apple.jpg, from https://github.com/exiftool/exiftool/archive/refs/tags/13.64.tar.gz",
       "licence": "the same terms as Perl itself, the Perl Artistic License or GPL, as ExifTool's README states: \"Copyright 2003-2026, Phil Harvey. This is free software; you can redistribute it and/or modify it under the same terms as Perl itself (either the Perl Artistic License or GPL).\"",
       "producedBy": "scripts/visual-references.py exif: copied byte for byte, the tarball checked against SHA-256 6ed24bfbe1ce38d0e7800f8e4132f9bfce2a29f4256d924d0458f59fd64b513a",
-      "date": "2026-11-30"
+      "date": "2026-12-05"
     },
     "Canon.jpg": {
       "origin": "ExifTool 13.64, t/images/Canon.jpg, from https://github.com/exiftool/exiftool/archive/refs/tags/13.64.tar.gz",
       "licence": "the same terms as Perl itself, the Perl Artistic License or GPL, as ExifTool's README states: \"Copyright 2003-2026, Phil Harvey. This is free software; you can redistribute it and/or modify it under the same terms as Perl itself (either the Perl Artistic License or GPL).\"",
       "producedBy": "scripts/visual-references.py exif: copied byte for byte, the tarball checked against SHA-256 6ed24bfbe1ce38d0e7800f8e4132f9bfce2a29f4256d924d0458f59fd64b513a",
-      "date": "2026-11-30"
+      "date": "2026-12-05"
     },
     "ExifTool.tif": {
       "origin": "ExifTool 13.64, t/images/ExifTool.tif, from https://github.com/exiftool/exiftool/archive/refs/tags/13.64.tar.gz",
       "licence": "the same terms as Perl itself, the Perl Artistic License or GPL, as ExifTool's README states: \"Copyright 2003-2026, Phil Harvey. This is free software; you can redistribute it and/or modify it under the same terms as Perl itself (either the Perl Artistic License or GPL).\"",
       "producedBy": "scripts/visual-references.py exif: copied byte for byte, the tarball checked against SHA-256 6ed24bfbe1ce38d0e7800f8e4132f9bfce2a29f4256d924d0458f59fd64b513a",
-      "date": "2026-11-30"
+      "date": "2026-12-05"
     },
     "FujiFilm.jpg": {
       "origin": "ExifTool 13.64, t/images/FujiFilm.jpg, from https://github.com/exiftool/exiftool/archive/refs/tags/13.64.tar.gz",
       "licence": "the same terms as Perl itself, the Perl Artistic License or GPL, as ExifTool's README states: \"Copyright 2003-2026, Phil Harvey. This is free software; you can redistribute it and/or modify it under the same terms as Perl itself (either the Perl Artistic License or GPL).\"",
       "producedBy": "scripts/visual-references.py exif: copied byte for byte, the tarball checked against SHA-256 6ed24bfbe1ce38d0e7800f8e4132f9bfce2a29f4256d924d0458f59fd64b513a",
-      "date": "2026-11-30"
+      "date": "2026-12-05"
+    },
+    "GPS.avif": {
+      "origin": "GPS.jpg's pixels and EXIF block in an Exif item, written by libavif 1.4.2",
+      "licence": "the same terms as Perl itself, the Perl Artistic License or GPL, as ExifTool's README states: \"Copyright 2003-2026, Phil Harvey. This is free software; you can redistribute it and/or modify it under the same terms as Perl itself (either the Perl Artistic License or GPL).\"",
+      "producedBy": "scripts/visual-references.py exif, Pillow 13.0.0",
+      "date": "2026-12-05"
     },
     "GPS.jpg": {
       "origin": "ExifTool 13.64, t/images/GPS.jpg, from https://github.com/exiftool/exiftool/archive/refs/tags/13.64.tar.gz",
       "licence": "the same terms as Perl itself, the Perl Artistic License or GPL, as ExifTool's README states: \"Copyright 2003-2026, Phil Harvey. This is free software; you can redistribute it and/or modify it under the same terms as Perl itself (either the Perl Artistic License or GPL).\"",
       "producedBy": "scripts/visual-references.py exif: copied byte for byte, the tarball checked against SHA-256 6ed24bfbe1ce38d0e7800f8e4132f9bfce2a29f4256d924d0458f59fd64b513a",
-      "date": "2026-11-30"
+      "date": "2026-12-05"
     },
     "GPS.png": {
       "origin": "GPS.jpg's pixels and EXIF block in an eXIf chunk",
       "licence": "the same terms as Perl itself, the Perl Artistic License or GPL, as ExifTool's README states: \"Copyright 2003-2026, Phil Harvey. This is free software; you can redistribute it and/or modify it under the same terms as Perl itself (either the Perl Artistic License or GPL).\"",
       "producedBy": "scripts/visual-references.py exif, Pillow 13.0.0",
-      "date": "2026-11-30"
+      "date": "2026-12-05"
     },
     "GPS.webp": {
       "origin": "GPS.jpg's pixels and EXIF block in an EXIF chunk, lossless",
       "licence": "the same terms as Perl itself, the Perl Artistic License or GPL, as ExifTool's README states: \"Copyright 2003-2026, Phil Harvey. This is free software; you can redistribute it and/or modify it under the same terms as Perl itself (either the Perl Artistic License or GPL).\"",
       "producedBy": "scripts/visual-references.py exif, Pillow 13.0.0",
-      "date": "2026-11-30"
+      "date": "2026-12-05"
     },
     "GoPro.jpg": {
       "origin": "ExifTool 13.64, t/images/GoPro.jpg, from https://github.com/exiftool/exiftool/archive/refs/tags/13.64.tar.gz",
       "licence": "the same terms as Perl itself, the Perl Artistic License or GPL, as ExifTool's README states: \"Copyright 2003-2026, Phil Harvey. This is free software; you can redistribute it and/or modify it under the same terms as Perl itself (either the Perl Artistic License or GPL).\"",
       "producedBy": "scripts/visual-references.py exif: copied byte for byte, the tarball checked against SHA-256 6ed24bfbe1ce38d0e7800f8e4132f9bfce2a29f4256d924d0458f59fd64b513a",
-      "date": "2026-11-30"
+      "date": "2026-12-05"
     },
     "Google.jpg": {
       "origin": "ExifTool 13.64, t/images/Google.jpg, from https://github.com/exiftool/exiftool/archive/refs/tags/13.64.tar.gz",
       "licence": "the same terms as Perl itself, the Perl Artistic License or GPL, as ExifTool's README states: \"Copyright 2003-2026, Phil Harvey. This is free software; you can redistribute it and/or modify it under the same terms as Perl itself (either the Perl Artistic License or GPL).\"",
       "producedBy": "scripts/visual-references.py exif: copied byte for byte, the tarball checked against SHA-256 6ed24bfbe1ce38d0e7800f8e4132f9bfce2a29f4256d924d0458f59fd64b513a",
-      "date": "2026-11-30"
+      "date": "2026-12-05"
     },
     "Kodak.jpg": {
       "origin": "ExifTool 13.64, t/images/Kodak.jpg, from https://github.com/exiftool/exiftool/archive/refs/tags/13.64.tar.gz",
       "licence": "the same terms as Perl itself, the Perl Artistic License or GPL, as ExifTool's README states: \"Copyright 2003-2026, Phil Harvey. This is free software; you can redistribute it and/or modify it under the same terms as Perl itself (either the Perl Artistic License or GPL).\"",
       "producedBy": "scripts/visual-references.py exif: copied byte for byte, the tarball checked against SHA-256 6ed24bfbe1ce38d0e7800f8e4132f9bfce2a29f4256d924d0458f59fd64b513a",
-      "date": "2026-11-30"
+      "date": "2026-12-05"
     },
     "Motorola.jpg": {
       "origin": "ExifTool 13.64, t/images/Motorola.jpg, from https://github.com/exiftool/exiftool/archive/refs/tags/13.64.tar.gz",
       "licence": "the same terms as Perl itself, the Perl Artistic License or GPL, as ExifTool's README states: \"Copyright 2003-2026, Phil Harvey. This is free software; you can redistribute it and/or modify it under the same terms as Perl itself (either the Perl Artistic License or GPL).\"",
       "producedBy": "scripts/visual-references.py exif: copied byte for byte, the tarball checked against SHA-256 6ed24bfbe1ce38d0e7800f8e4132f9bfce2a29f4256d924d0458f59fd64b513a",
-      "date": "2026-11-30"
+      "date": "2026-12-05"
     },
     "Nikon.jpg": {
       "origin": "ExifTool 13.64, t/images/Nikon.jpg, from https://github.com/exiftool/exiftool/archive/refs/tags/13.64.tar.gz",
       "licence": "the same terms as Perl itself, the Perl Artistic License or GPL, as ExifTool's README states: \"Copyright 2003-2026, Phil Harvey. This is free software; you can redistribute it and/or modify it under the same terms as Perl itself (either the Perl Artistic License or GPL).\"",
       "producedBy": "scripts/visual-references.py exif: copied byte for byte, the tarball checked against SHA-256 6ed24bfbe1ce38d0e7800f8e4132f9bfce2a29f4256d924d0458f59fd64b513a",
-      "date": "2026-11-30"
+      "date": "2026-12-05"
     },
     "Olympus.jpg": {
       "origin": "ExifTool 13.64, t/images/Olympus.jpg, from https://github.com/exiftool/exiftool/archive/refs/tags/13.64.tar.gz",
       "licence": "the same terms as Perl itself, the Perl Artistic License or GPL, as ExifTool's README states: \"Copyright 2003-2026, Phil Harvey. This is free software; you can redistribute it and/or modify it under the same terms as Perl itself (either the Perl Artistic License or GPL).\"",
       "producedBy": "scripts/visual-references.py exif: copied byte for byte, the tarball checked against SHA-256 6ed24bfbe1ce38d0e7800f8e4132f9bfce2a29f4256d924d0458f59fd64b513a",
-      "date": "2026-11-30"
+      "date": "2026-12-05"
     },
     "Panasonic.jpg": {
       "origin": "ExifTool 13.64, t/images/Panasonic.jpg, from https://github.com/exiftool/exiftool/archive/refs/tags/13.64.tar.gz",
       "licence": "the same terms as Perl itself, the Perl Artistic License or GPL, as ExifTool's README states: \"Copyright 2003-2026, Phil Harvey. This is free software; you can redistribute it and/or modify it under the same terms as Perl itself (either the Perl Artistic License or GPL).\"",
       "producedBy": "scripts/visual-references.py exif: copied byte for byte, the tarball checked against SHA-256 6ed24bfbe1ce38d0e7800f8e4132f9bfce2a29f4256d924d0458f59fd64b513a",
-      "date": "2026-11-30"
+      "date": "2026-12-05"
     },
     "Pentax.jpg": {
       "origin": "ExifTool 13.64, t/images/Pentax.jpg, from https://github.com/exiftool/exiftool/archive/refs/tags/13.64.tar.gz",
       "licence": "the same terms as Perl itself, the Perl Artistic License or GPL, as ExifTool's README states: \"Copyright 2003-2026, Phil Harvey. This is free software; you can redistribute it and/or modify it under the same terms as Perl itself (either the Perl Artistic License or GPL).\"",
       "producedBy": "scripts/visual-references.py exif: copied byte for byte, the tarball checked against SHA-256 6ed24bfbe1ce38d0e7800f8e4132f9bfce2a29f4256d924d0458f59fd64b513a",
-      "date": "2026-11-30"
+      "date": "2026-12-05"
     },
     "Sony.jpg": {
       "origin": "ExifTool 13.64, t/images/Sony.jpg, from https://github.com/exiftool/exiftool/archive/refs/tags/13.64.tar.gz",
       "licence": "the same terms as Perl itself, the Perl Artistic License or GPL, as ExifTool's README states: \"Copyright 2003-2026, Phil Harvey. This is free software; you can redistribute it and/or modify it under the same terms as Perl itself (either the Perl Artistic License or GPL).\"",
       "producedBy": "scripts/visual-references.py exif: copied byte for byte, the tarball checked against SHA-256 6ed24bfbe1ce38d0e7800f8e4132f9bfce2a29f4256d924d0458f59fd64b513a",
-      "date": "2026-11-30"
+      "date": "2026-12-05"
     },
     "exiftool-written.json": {
       "origin": "what ExifTool reads from the JPEG and PNG fixtures here, and from those files as Pragmatic.Imaging writes them with an Artist set and with the GPS removed (the written files are not kept: each record has their SHA-256)",
@@ -107,7 +113,7 @@
       "origin": "what ExifTool reads from each file here",
       "licence": "made for these tests",
       "producedBy": "scripts/visual-references.py exif, ExifTool 13.64 on Perl: -j -n -G1 -D -u -a -EXIF:all and the composite GPS latitude, longitude and altitude",
-      "date": "2026-11-30"
+      "date": "2026-12-05"
     },
     "webp-written.json": {
       "origin": "what ExifTool reads from WebP fixtures here and in References/Xmp and the WebP decoder tests, and from them as Pragmatic.Imaging writes EXIF and XMP into them, removes their GPS or strips them (the written files are not kept: each record has their SHA-256)",

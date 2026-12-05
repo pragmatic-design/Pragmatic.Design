@@ -1,4 +1,5 @@
 using Pragmatic.Imaging.Codecs;
+using Pragmatic.Imaging.Codecs.Avif;
 using Pragmatic.Imaging.Codecs.Bmp;
 using Pragmatic.Imaging.Codecs.Color;
 using Pragmatic.Imaging.Codecs.Gif;
@@ -17,7 +18,7 @@ namespace Pragmatic.Imaging.Engine;
 
 /// <summary>
 ///     Reads a file with the engine that handles it: PNG, JPEG, WebP, BMP, GIF, TIFF, ICO, TGA, PNM and QOI with the managed core, AVIF
-///     with the native library. Every JPEG goes to the managed decoder: a lossless or hierarchical one, the only kinds
+///     with the native library, its size read from its container by the managed core. Every JPEG goes to the managed decoder: a lossless or hierarchical one, the only kinds
 ///     it refuses, the native library does not read either. A JPEG or PNG is returned the way it is
 ///     shown, its EXIF orientation applied whichever engine decoded it, and <see cref="Identify" /> reports that size,
 ///     so the limits are checked against the image that will exist. A WebP is returned as stored, its EXIF chunk not
@@ -48,6 +49,7 @@ internal static class ImageDecoding
                 ImageFormat.Pnm => PnmDecoder.Identify(data),
                 ImageFormat.Qoi => QoiDecoder.Identify(data),
                 ImageFormat.Svg => SvgDecoder.Identify(data),
+                ImageFormat.Avif => AvifContainer.Identify(data),
                 _ => JpegDecoder.Identify(data),
             };
         }

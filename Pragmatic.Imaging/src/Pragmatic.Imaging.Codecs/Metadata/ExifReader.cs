@@ -18,9 +18,10 @@ public static class ExifReader
 
     /// <summary>
     ///     The EXIF of an image file: a JPEG's APP1 <c>Exif</c> segment, a PNG's <c>eXIf</c> chunk, a WebP's <c>EXIF</c>
-    ///     chunk, or a TIFF's own directories. Null when the file carries none, or is none of these.
+    ///     chunk, an AVIF's <c>Exif</c> item, or a TIFF's own directories. Null when the file carries none, or is none of these.
     /// </summary>
     /// <exception cref="MetadataException">The block is over <paramref name="limits" />, or loops.</exception>
+    /// <exception cref="ImageDecodeException">The file is an AVIF whose container is too damaged to find the item in.</exception>
     public static ExifData? FromImage(ReadOnlySpan<byte> file, MetadataLimits? limits = null)
     {
         limits ??= MetadataLimits.Default;
