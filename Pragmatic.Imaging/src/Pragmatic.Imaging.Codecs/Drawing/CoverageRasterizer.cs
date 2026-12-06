@@ -9,7 +9,8 @@ namespace Pragmatic.Imaging.Codecs.Drawing;
 ///     area it leaves to its right there, and a running sum along the row turns those into how much of each pixel the
 ///     path covers, wound as many times as the sum says. This is the accumulation rasterizer of font-rs (Raph Levien,
 ///     2016), with an active list of lines so only the rows a path reaches are touched, and the fill rule applied to the
-///     sum. It is exact while a pixel holds no crossing of two lines; where one does, the winding is shared out by area.
+///     sum. That is exact while the winding inside each pixel stays within 0 and one sign of 1; a row where the path overlaps
+///     itself is drawn by the exact area the rule covers instead (<see cref="OverlapCoverage" />).
 /// </summary>
 internal static class CoverageRasterizer
 {
@@ -24,6 +25,11 @@ internal static class CoverageRasterizer
         var accumulation = ArrayPool<float>.Shared.Rent(width + 2);
         var coverage = ArrayPool<float>.Shared.Rent(width);
         var active = ArrayPool<int>.Shared.Rent(count);
+        // Only the rows where two parts of the path can share a pixel are searched for overlaps.
+        var runs = edges.RowsToSearch(out var everyRow);
+        var anyRow = everyRow || runs.Length > 0;
+        var run = 0;
+        var overlap = anyRow ? OverlapCoverage.Rent(count) : default;
         try
         {
             var lines = sorted.AsSpan(0, count);
@@ -46,11 +52,31 @@ internal static class CoverageRasterizer
 
                 var left = int.MaxValue;
                 var right = -1;
+                var union = false;
+                var search = everyRow;
+                if (!search && anyRow)
+                {
+                    while (run < runs.Length && runs[run + 1] <= y)
+                        run += 2;
+                    search = run < runs.Length && runs[run] <= y;
+                }
+
+                if (search)
+                {
+                    overlap.Collect(lines, active.AsSpan(0, live), y);
+                    union = overlap.Overlaps(y, rule);
+                }
+
+                if (union)
+                    overlap.DepositUnion(y, width, rule, accumulation, ref left, ref right);
+                else if (search)
+                    overlap.DepositCollected(width, accumulation, ref left, ref right);
                 var kept = 0;
                 for (var i = 0; i < live; i++)
                 {
                     ref readonly var line = ref lines[active[i]];
-                    Deposit(line, y, width, accumulation, ref left, ref right);
+                    if (!search)
+                        Deposit(line, y, width, accumulation, ref left, ref right);
                     if (line.Y1 > y + 1)
                         active[kept++] = active[i];
                 }
@@ -61,7 +87,7 @@ internal static class CoverageRasterizer
 
                 var last = Math.Min(right, width - 1);
                 if (last >= left)
-                    Accumulate(accumulation.AsSpan(left, last - left + 1), coverage.AsSpan(0, last - left + 1), rule);
+                    Accumulate(accumulation.AsSpan(left, last - left + 1), coverage.AsSpan(0, last - left + 1), union ? FillRule.NonZero : rule);
 
                 accumulation.AsSpan(left, right - left + 1).Clear();
                 if (last >= left)
@@ -74,6 +100,8 @@ internal static class CoverageRasterizer
             ArrayPool<float>.Shared.Return(accumulation);
             ArrayPool<float>.Shared.Return(coverage);
             ArrayPool<int>.Shared.Return(active);
+            if (anyRow)
+                overlap.Return();
         }
     }
 
@@ -214,9 +242,18 @@ internal static class CoverageRasterizer
         if (!(bottom > top))
             return;
 
-        var xa = Math.Clamp(line.X0 + (top - line.Y0) * line.Slope, 0f, width);
-        var xb = Math.Clamp(line.X0 + (bottom - line.Y0) * line.Slope, 0f, width);
-        var height = (bottom - top) * line.Winding;
+        Deposit(top, bottom, line.X0 + (top - line.Y0) * line.Slope, line.X0 + (bottom - line.Y0) * line.Slope, line.Winding, width,
+            accumulation, ref left, ref right);
+    }
+
+    // The part of a line from top to bottom of one row, at xTop and xBottom there: what Deposit above spreads, for a part
+    // already cut to the row.
+    internal static void Deposit(float top, float bottom, float xTop, float xBottom, float winding, int width, float[] accumulation,
+        ref int left, ref int right)
+    {
+        var xa = Math.Clamp(xTop, 0f, width);
+        var xb = Math.Clamp(xBottom, 0f, width);
+        var height = (bottom - top) * winding;
         var (x0, x1) = xa < xb ? (xa, xb) : (xb, xa);
         var x0Floor = MathF.Floor(x0);
         var first = (int)x0Floor;

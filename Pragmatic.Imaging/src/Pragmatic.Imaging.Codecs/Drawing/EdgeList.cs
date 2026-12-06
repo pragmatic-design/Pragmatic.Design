@@ -28,6 +28,7 @@ internal sealed class EdgeList : ILineSink, IDisposable
     private float _right;
     private float _bottom;
     private EdgeLine[] _lines = [];
+    private ContourSurvey _survey;
 
     private EdgeList()
     {
@@ -57,11 +58,21 @@ internal sealed class EdgeList : ILineSink, IDisposable
         list._right = Math.Min(window.Right, width);
         list._bottom = Math.Min(window.Bottom, height);
         list._lines = ArrayPool<EdgeLine>.Shared.Rent(64);
+        list._survey.Reset();
         return list;
     }
 
+    /// <summary>
+    ///     The rows where two parts of the path can share a pixel, as <see cref="ContourSurvey" /> judges them: runs from a
+    ///     first row to the row after the last, in order; or every row.
+    /// </summary>
+    public ReadOnlySpan<int> RowsToSearch(out bool everyRow) => _survey.RowsToSearch(out everyRow);
+
+    public void DeclareSimple() => _survey.DeclareSimple();
+
     public void Add(Vector2 from, Vector2 to)
     {
+        _survey.Add(from, to);
         if (from.Y == to.Y)
             return;
         var winding = 1f;

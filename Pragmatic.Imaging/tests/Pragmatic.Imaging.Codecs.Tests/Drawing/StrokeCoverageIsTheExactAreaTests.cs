@@ -67,6 +67,41 @@ public class StrokeCoverageIsTheExactAreaTests
             (x, y) => ExactArea.InPixel(outer, x, y) - ExactArea.InPixel(inner, x, y));
     }
 
+    [Theory]
+    [InlineData(LineJoin.Miter)]
+    [InlineData(LineJoin.Bevel)]
+    public void A_short_segment_between_two_inner_turns_on_one_side_covers_the_union_of_its_bands(LineJoin join)
+    {
+        // A U turned by 0.3 radians: out 26, across 4.6, back 26, two right angles to the left, 7 wide. Each inner corner
+        // stands 3.5 back along the short segment, within it, so the stroker keeps both, and the inner edge runs back from
+        // the first to the second: the band overlaps itself there. The bands meet across the U, which leaves no gap: the
+        // union is the U's outer outline, the two outer corners mitered or cut by the bevel.
+        const double half = 3.5;
+        const double across = 4.6;
+        var (cos, sin) = (Math.Cos(0.3), Math.Sin(0.3));
+        (double X, double Y) Corner(double u, double v) => (16.3 + u * cos - v * sin, 12.8 + u * sin + v * cos);
+        (double U, double V)[] points = [(0, 0), (26, 0), (26, across), (0, across)];
+        var path = new VectorPath();
+        for (var i = 0; i < points.Length; i++)
+        {
+            var (x, y) = Corner(points[i].U, points[i].V);
+            if (i == 0)
+                path.MoveTo((float)x, (float)y);
+            else
+                path.LineTo((float)x, (float)y);
+        }
+
+        (double X, double Y)[] union = join == LineJoin.Miter
+            ? [Corner(0, -half), Corner(26 + half, -half), Corner(26 + half, across + half), Corner(0, across + half)]
+            :
+            [
+                Corner(0, -half), Corner(26, -half), Corner(26 + half, 0), Corner(26 + half, across), Corner(26, across + half),
+                Corner(0, across + half),
+            ];
+
+        AssertExact(64, 48, path, new StrokeStyle((float)(half * 2)) { Join = join }, (x, y) => ExactArea.InPixel(union, x, y));
+    }
+
     private static void AssertExact(int width, int height, VectorPath path, StrokeStyle style, Func<int, int, double> expected)
     {
         using var image = new PixelBuffer(width, height, PixelFormat.RgbaFloat);

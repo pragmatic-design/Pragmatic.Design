@@ -39,6 +39,8 @@ internal static class Stroker
             else
             {
                 Open(points, style, half, tolerance, left, right);
+                if (left.Count >= 3 && Vouched(points, style, half))
+                    sink.DeclareSimple();
                 Emit(sink, left, reversed: false);
             }
         }
@@ -184,6 +186,82 @@ internal static class Stroker
             var (sin, cos) = MathF.SinCos(angle * k / steps);
             edge.Add(centre + new Vector2(from.X * cos - from.Y * sin, from.X * sin + from.Y * cos) * radius);
         }
+    }
+
+    // Past this many segments an open polyline is not vouched for: every pair of them is measured.
+    private const int MostVouched = 64;
+
+    // What Vouched leaves of a length, and of the distance two bands keep, for the rounding of the points Join works out:
+    // a corner Join keeps on the edge only just is not vouched for.
+    private const float Margin = 1e-3f;
+
+    // Whether the band of an open polyline is a simple outline, so its rows need no search for overlaps (#1098). It is when
+    // every inner corner is the crossing of the two edges, within both segments, and two segments that do not meet are
+    // further apart than their bands reach: half the width, or the miter's or a square cap's corner, on each.
+    // The second also keeps the inner edge from running back along a short segment, where the corners at its two ends, on
+    // the same side, take more than its length (Join keeps both, each within it): then the inner edges of the segments
+    // either side pass through one point, and those two segments are within a width of each other.
+    private static bool Vouched(ReadOnlySpan<Vector2> points, StrokeStyle style, float half)
+    {
+        var segments = points.Length - 1;
+        if (segments < 1 || segments > MostVouched)
+            return false;
+
+        for (var i = 1; i < points.Length - 1; i++)
+        {
+            var (before, after) = (points[i] - points[i - 1], points[i + 1] - points[i]);
+            var (lengthBefore, lengthAfter) = (before.Length(), after.Length());
+            if (!(lengthBefore > 0) || !(lengthAfter > 0))
+                return false;
+            var (d0, d1) = (before / lengthBefore, after / lengthAfter);
+            var cross = d0.X * d1.Y - d0.Y * d1.X;
+            var dot = Vector2.Dot(d0, d1);
+            if (MathF.Abs(cross) < Parallel)
+            {
+                if (dot < 0)
+                    return false;
+                continue;
+            }
+
+            var denominator = 1 + dot;
+            if (!(denominator > Parallel))
+                return false;
+            // The corner is (n0 + n1) · half / (1 + dot) from the point, which stands half · |cross| / (1 + dot) along each.
+            var retreat = half * MathF.Abs(cross) / denominator;
+            if (retreat > (1 - Margin) * lengthBefore || retreat > (1 - Margin) * lengthAfter)
+                return false;
+        }
+
+        var reach = half * MathF.Max(style.Join == LineJoin.Miter ? style.MiterLimit : 1, style.Cap == LineCap.Square ? MathF.Sqrt(2) : 1);
+        var apart = 2 * (1 + Margin) * reach;
+        for (var i = 0; i < segments; i++)
+        {
+            for (var j = i + 2; j < segments; j++)
+            {
+                if (Distance(points[i], points[i + 1], points[j], points[j + 1]) <= apart)
+                    return false;
+            }
+        }
+
+        return true;
+    }
+
+    // The distance between two segments: 0 when they cross, else the least of each end's distance to the other.
+    private static float Distance(Vector2 a, Vector2 b, Vector2 c, Vector2 d)
+    {
+        if (Side(a, b, c) * Side(a, b, d) < 0 && Side(c, d, a) * Side(c, d, b) < 0)
+            return 0;
+        return MathF.Min(MathF.Min(ToSegment(a, c, d), ToSegment(b, c, d)), MathF.Min(ToSegment(c, a, b), ToSegment(d, a, b)));
+    }
+
+    // Which side of the line through p and q the point r is on, by the sign.
+    private static float Side(Vector2 p, Vector2 q, Vector2 r) => (q.X - p.X) * (r.Y - p.Y) - (q.Y - p.Y) * (r.X - p.X);
+
+    private static float ToSegment(Vector2 p, Vector2 a, Vector2 b)
+    {
+        var ab = b - a;
+        var t = Math.Clamp(Vector2.Dot(p - a, ab) / ab.LengthSquared(), 0f, 1f);
+        return Vector2.Distance(p, a + ab * t);
     }
 
     private static void Emit<TSink>(TSink sink, List<Vector2> outline, bool reversed) where TSink : ILineSink
