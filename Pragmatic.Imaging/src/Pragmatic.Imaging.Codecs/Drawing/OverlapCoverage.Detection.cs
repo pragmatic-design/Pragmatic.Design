@@ -116,12 +116,15 @@ internal partial struct OverlapCoverage
     }
 
     // Whether the lines of a group overlap, starting from the winding to their left; and the winding the group adds, or NaN
-    // when it adds different amounts at different heights.
+    // when it adds different amounts at different heights. Two lines that cross inside a slab overlap; otherwise each slab is
+    // a run of spans, one winding each, and the group overlaps where two spans that can share a pixel, in one slab or in two,
+    // have windings the accumulation cannot tell apart (Clash).
     private bool Analyse(ReadOnlySpan<int> members, int y, float entry, out float net)
     {
         net = float.NaN;
         var constant = true;
         var overlaps = false;
+        _spanCount = 0;
         var stops = Stops(members, y, false);
         for (var s = 0; s + 1 < stops.Length; s++)
         {
@@ -134,20 +137,20 @@ internal partial struct OverlapCoverage
             var count = Ordered(members, 0.5f * (top + bottom));
             var winding = entry;
             var (aboveX, belowX) = (float.NegativeInfinity, float.NegativeInfinity);
-            var (lastSign, lastEnd) = MathF.Abs(entry) == 1 && count > 0 ? (entry, _keys[0]) : (0f, float.NegativeInfinity);
+            var from = int.MinValue;
             for (var i = 0; i < count; i++)
             {
                 ref readonly var segment = ref _segments[_order[i]];
                 var (xTop, xBottom) = (segment.At(top), segment.At(bottom));
                 overlaps |= xTop < aboveX - Slack || xBottom < belowX - Slack;
                 (aboveX, belowX) = (xTop, xBottom);
+                if (i == 0 || _keys[i] - _keys[i - 1] > Slack)
+                    AddSpan(winding, from, (int)MathF.Ceiling(MathF.Max(xTop, xBottom)) - 1);
                 winding += segment.Winding;
-                if (i + 1 == count || !(_keys[i + 1] - _keys[i] > Slack) || winding == 0)
-                    continue;
-                overlaps |= MathF.Abs(winding) >= 2 || (winding == -lastSign && _keys[i] - lastEnd < 1);
-                (lastSign, lastEnd) = (winding, _keys[i + 1]);
+                from = (int)MathF.Floor(MathF.Min(xTop, xBottom));
             }
 
+            AddSpan(winding, from, int.MaxValue);
             var added = winding - entry;
             if (float.IsNaN(net))
                 net = added;
@@ -157,7 +160,46 @@ internal partial struct OverlapCoverage
 
         if (!constant || float.IsNaN(net))
             net = float.NaN;
-        return overlaps;
+        return overlaps || Clash();
+    }
+
+    // A span of one winding in a slab, over the pixel columns from first to last that it can reach.
+    private void AddSpan(float winding, int first, int last)
+    {
+        if (_spanCount == _spanWindings.Length)
+        {
+            Array.Resize(ref _spanWindings, 2 * _spanCount);
+            Array.Resize(ref _spanFirsts, 2 * _spanCount);
+            Array.Resize(ref _spanLasts, 2 * _spanCount);
+        }
+
+        (_spanWindings[_spanCount], _spanFirsts[_spanCount], _spanLasts[_spanCount]) = (winding, first, last);
+        _spanCount++;
+    }
+
+    // Whether two spans that can share a pixel have windings whose sum the rule turns into the wrong area. The accumulation
+    // winds the sum of a pixel's areas, |s| capped at 1 under non-zero and folded about the odd numbers under even-odd. That
+    // is the area the rule covers while no winding in the pixel is of the other sign, and no winding of 2 or more lies beside
+    // a 0, under non-zero; under even-odd while all the pixel's windings are within 1 of one another. Both are conditions
+    // on pairs of windings.
+    private readonly bool Clash()
+    {
+        for (var a = 0; a < _spanCount; a++)
+        {
+            var wa = _spanWindings[a];
+            for (var b = a + 1; b < _spanCount; b++)
+            {
+                var wb = _spanWindings[b];
+                if (wa == wb || _spanFirsts[a] > _spanLasts[b] || _spanFirsts[b] > _spanLasts[a])
+                    continue;
+                if (_rule == FillRule.NonZero
+                        ? wa * wb < 0 || (wa == 0 && MathF.Abs(wb) >= 2) || (wb == 0 && MathF.Abs(wa) >= 2)
+                        : MathF.Abs(wa - wb) >= 2)
+                    return true;
+            }
+        }
+
+        return false;
     }
 
     // Two lines of opposite windings, the shape between them: they overlap only where they cross, which turns it inside out.

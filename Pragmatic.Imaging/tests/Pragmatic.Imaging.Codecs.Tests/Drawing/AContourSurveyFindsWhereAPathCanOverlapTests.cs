@@ -57,17 +57,10 @@ public class AContourSurveyFindsWhereAPathCanOverlapTests
 
     private static bool Survey(IEnumerable<(Vector2 From, Vector2 To)> lines)
     {
-        var survey = ContourSurvey.Rent();
-        try
-        {
-            foreach (var (from, to) in lines)
-                survey.Add(from, to);
-            return survey.MayOverlap();
-        }
-        finally
-        {
-            survey.Return();
-        }
+        var survey = new ContourSurvey();
+        foreach (var (from, to) in lines)
+            survey.Add(from, to);
+        return survey.MayOverlap();
     }
 
     private static (Vector2, Vector2)[] Polygon(Vector2 centre, float radius, int sides) =>

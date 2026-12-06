@@ -66,6 +66,33 @@ public class OverlapCoverageIsTheExactAreaTests
         AssertCoverage(image, (x, y) => ExactArea.InPixel(star, x, y));
     }
 
+    [Theory]
+    [InlineData(FillRule.NonZero, 10.65)]
+    [InlineData(FillRule.EvenOdd, 10.65)]
+    [InlineData(FillRule.NonZero, 24.5)]
+    [InlineData(FillRule.EvenOdd, 24.5)]
+    public void Two_rectangles_wound_the_same_way_cover_each_pixel_by_the_area_the_rule_gives_them(FillRule rule, double left)
+    {
+        // At 10.65 the second rectangle's left side is within a pixel of the first's, so one pixel holds windings 0, 1 and 2;
+        // at 24.5 the band wound twice is wide, and no pixel holds a 0 beside a 2.
+        (double Left, double Top, double Right, double Bottom) first = (10.3, 8.2, 40.6, 30.7);
+        (double Left, double Top, double Right, double Bottom) second = (left, 12.4, 50.1, 35.3);
+        var path = new VectorPath();
+        foreach (var (l, t, r, b) in new[] { first, second })
+            path.MoveTo((float)l, (float)t).LineTo((float)r, (float)t).LineTo((float)r, (float)b).LineTo((float)l, (float)b).Close();
+
+        using var image = Transparent(56, 40);
+        ImageDrawing.Fill(image, path, Rgba.White, rule);
+
+        var both = (Math.Max(first.Left, second.Left), Math.Max(first.Top, second.Top), Math.Min(first.Right, second.Right),
+            Math.Min(first.Bottom, second.Bottom));
+        var twice = rule == FillRule.NonZero ? 1 : 2;
+        AssertCoverage(image, (x, y) => InPixel(first, x, y) + InPixel(second, x, y) - twice * InPixel(both, x, y));
+    }
+
+    private static double InPixel((double Left, double Top, double Right, double Bottom) box, int x, int y) =>
+        Math.Max(0, Math.Min(box.Right, x + 1) - Math.Max(box.Left, x)) * Math.Max(0, Math.Min(box.Bottom, y + 1) - Math.Max(box.Top, y));
+
     private static PixelBuffer Transparent(int width, int height)
     {
         var image = new PixelBuffer(width, height, PixelFormat.RgbaFloat);

@@ -54,7 +54,7 @@ internal static class CoverageRasterizer
                 if (search)
                 {
                     overlap.Collect(lines, active.AsSpan(0, live), y);
-                    union = overlap.Overlaps(y);
+                    union = overlap.Overlaps(y, rule);
                 }
 
                 if (union)

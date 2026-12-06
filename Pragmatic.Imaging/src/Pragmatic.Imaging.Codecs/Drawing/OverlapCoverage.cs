@@ -1,5 +1,3 @@
-using System.Buffers;
-
 namespace Pragmatic.Imaging.Codecs.Drawing;
 
 /// <summary>
@@ -12,8 +10,10 @@ namespace Pragmatic.Imaging.Codecs.Drawing;
 ///     <para>
 ///         A row's lines are put in groups that no pixel shares: lines further apart than a pixel cannot overlap within
 ///         one. A group is cut into horizontal slabs at every end of a line in it, the lines of each slab put in order
-///         along it, and the row overlaps where two lines cross inside a slab, where the winding between two of them
-///         reaches 2, or where a winding of +1 and one of −1 come within a pixel of each other. The winding a group starts
+///         along it, and the row overlaps where two lines cross inside a slab, or where two windings the accumulation
+///         cannot tell apart come within a pixel of each other: under non-zero, two of opposite sign, or 0 and one of 2
+///         or more; under even-odd, two that differ by 2 or more. A wide band wound twice is not an overlap by itself:
+///         inside it the accumulation is already exact. The winding a group starts
 ///         from is what the groups to its left add up to; when a group adds a different amount at different heights of
 ///         the row, where a line of it starts or ends, the row is taken as one group instead.
 ///     </para>
@@ -46,36 +46,52 @@ internal partial struct OverlapCoverage
     private float[] _stops;
     private int[] _order;
     private float[] _keys;
+    private float[] _spanWindings;
+    private int[] _spanFirsts;
+    private int[] _spanLasts;
     private int _count;
     private int _groupCount;
+    private int _spanCount;
     private bool _grouped;
+    private FillRule _rule;
 
-    public static OverlapCoverage Rent(int lines) =>
-        new()
-        {
-            _segments = ArrayPool<RowSegment>.Shared.Rent(lines),
-            _lefts = ArrayPool<float>.Shared.Rent(lines),
-            _rights = ArrayPool<float>.Shared.Rent(lines),
-            _members = ArrayPool<int>.Shared.Rent(lines),
-            _groups = ArrayPool<int>.Shared.Rent(lines + 1),
-            _entries = ArrayPool<float>.Shared.Rent(lines),
-            _order = ArrayPool<int>.Shared.Rent(lines),
-            _keys = ArrayPool<float>.Shared.Rent(lines),
-            _stops = ArrayPool<float>.Shared.Rent(2 * lines + 2),
-        };
+    // The arrays of the last fill on this thread, kept for the next: a fill takes a dozen of them, several of one length, and
+    // taking them from the shared pool on every fill lets another thread drawing at the same time take one first.
+    [ThreadStatic]
+    private static OverlapCoverage t_spare;
 
+    [ThreadStatic]
+    private static bool t_kept;
+
+    /// <summary>The arrays for a fill of <paramref name="lines" /> lines: those this thread kept, grown where too short.</summary>
+    public static OverlapCoverage Rent(int lines)
+    {
+        var scratch = t_kept ? t_spare : default;
+        (t_spare, t_kept) = (default, false);
+        scratch._segments = AtLeast(scratch._segments, lines);
+        scratch._lefts = AtLeast(scratch._lefts, lines);
+        scratch._rights = AtLeast(scratch._rights, lines);
+        scratch._members = AtLeast(scratch._members, lines);
+        scratch._groups = AtLeast(scratch._groups, lines + 1);
+        scratch._entries = AtLeast(scratch._entries, lines);
+        scratch._order = AtLeast(scratch._order, lines);
+        scratch._keys = AtLeast(scratch._keys, lines);
+        scratch._stops = AtLeast(scratch._stops, 2 * lines + 2);
+        scratch._spanWindings = AtLeast(scratch._spanWindings, 16);
+        scratch._spanFirsts = AtLeast(scratch._spanFirsts, 16);
+        scratch._spanLasts = AtLeast(scratch._spanLasts, 16);
+        return scratch;
+    }
+
+    /// <summary>Keeps the arrays for the next fill on this thread, unless a fill in progress there has kept its own.</summary>
     public readonly void Return()
     {
-        ArrayPool<RowSegment>.Shared.Return(_segments);
-        ArrayPool<float>.Shared.Return(_lefts);
-        ArrayPool<float>.Shared.Return(_rights);
-        ArrayPool<int>.Shared.Return(_members);
-        ArrayPool<int>.Shared.Return(_groups);
-        ArrayPool<float>.Shared.Return(_entries);
-        ArrayPool<int>.Shared.Return(_order);
-        ArrayPool<float>.Shared.Return(_keys);
-        ArrayPool<float>.Shared.Return(_stops);
+        if (t_kept)
+            return;
+        (t_spare, t_kept) = (this, true);
     }
+
+    private static T[] AtLeast<T>(T[]? array, int length) => array is not null && array.Length >= length ? array : new T[length];
 
     /// <summary>The parts of the <paramref name="active" /> lines within row <paramref name="y" />.</summary>
     public void Collect(ReadOnlySpan<EdgeLine> lines, ReadOnlySpan<int> active, int y)
@@ -96,9 +112,13 @@ internal partial struct OverlapCoverage
         }
     }
 
-    /// <summary>Whether the lines <see cref="Collect" /> took overlap somewhere in the row.</summary>
-    public bool Overlaps(int y)
+    /// <summary>
+    ///     Whether the lines <see cref="Collect" /> took overlap somewhere in the row, where the accumulation would wind a
+    ///     pixel by <paramref name="rule" /> to the wrong area.
+    /// </summary>
+    public bool Overlaps(int y, FillRule rule)
     {
+        _rule = rule;
         _grouped = false;
         if (_count < 2)
             return false;
@@ -129,8 +149,8 @@ internal partial struct OverlapCoverage
                 return Analyse(_members.AsSpan(0, _count), y, 0, out _);
             }
 
+            // The span between two groups is wider than a pixel: whatever its winding, each group weighs it against its own.
             winding += net;
-            overlaps |= i < _count && MathF.Abs(winding) >= 2;
             start = i;
             if (i < _count)
                 reach = _rights[_members[i]];
@@ -192,10 +212,7 @@ internal partial struct OverlapCoverage
         var n = members.Length;
         var capacity = 2 * n + 2 + (crossings ? n * (n - 1) / 2 : 0);
         if (_stops.Length < capacity)
-        {
-            ArrayPool<float>.Shared.Return(_stops);
-            _stops = ArrayPool<float>.Shared.Rent(capacity);
-        }
+            _stops = new float[Math.Max(capacity, 2 * _stops.Length)];
 
         var count = 0;
         _stops[count++] = y;

@@ -58,7 +58,7 @@ internal sealed class EdgeList : ILineSink, IDisposable
         list._right = Math.Min(window.Right, width);
         list._bottom = Math.Min(window.Bottom, height);
         list._lines = ArrayPool<EdgeLine>.Shared.Rent(64);
-        list._survey = ContourSurvey.Rent();
+        list._survey.Reset();
         return list;
     }
 
@@ -121,8 +121,6 @@ internal sealed class EdgeList : ILineSink, IDisposable
     {
         ArrayPool<EdgeLine>.Shared.Return(_lines);
         _lines = [];
-        _survey.Return();
-        _survey = default;
         Count = 0;
         Bottom = 0;
         t_spare = this;

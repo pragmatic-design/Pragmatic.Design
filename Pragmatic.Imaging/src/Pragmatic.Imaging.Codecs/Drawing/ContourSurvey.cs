@@ -1,4 +1,3 @@
-using System.Buffers;
 using System.Numerics;
 
 namespace Pragmatic.Imaging.Codecs.Drawing;
@@ -22,7 +21,7 @@ internal struct ContourSurvey
     // Past this many contours the pairs of bounds are not compared, and the search decides: the comparison goes as the square.
     private const int ManyContours = 256;
 
-    private float[] _boxes;
+    private float[]? _boxes;
     private int _contours;
     private bool _mayOverlap;
 
@@ -38,9 +37,8 @@ internal struct ContourSurvey
     private Vector2 _min;
     private Vector2 _max;
 
-    public static ContourSurvey Rent() => new() { _boxes = ArrayPool<float>.Shared.Rent(16) };
-
-    public readonly void Return() => ArrayPool<float>.Shared.Return(_boxes);
+    /// <summary>Forgets the lines added so far, keeping the array of bounds for the next path.</summary>
+    public void Reset() => this = new ContourSurvey { _boxes = _boxes };
 
     public void Add(Vector2 from, Vector2 to)
     {
@@ -71,11 +69,12 @@ internal struct ContourSurvey
         if (_mayOverlap || _contours > ManyContours)
             return true;
 
+        ReadOnlySpan<float> boxes = _boxes;
         for (var i = 0; i < _contours; i++)
         {
             for (var j = i + 1; j < _contours; j++)
             {
-                if (Near(i, j))
+                if (Near(boxes, i, j))
                     return true;
             }
         }
@@ -101,13 +100,9 @@ internal struct ContourSurvey
         if (_mayOverlap)
             return;
 
+        _boxes ??= new float[16];
         if (4 * (_contours + 1) > _boxes.Length)
-        {
-            var larger = ArrayPool<float>.Shared.Rent(_boxes.Length * 2);
-            _boxes.AsSpan(0, 4 * _contours).CopyTo(larger);
-            ArrayPool<float>.Shared.Return(_boxes);
-            _boxes = larger;
-        }
+            Array.Resize(ref _boxes, _boxes.Length * 2);
 
         (_boxes[4 * _contours], _boxes[4 * _contours + 1], _boxes[4 * _contours + 2], _boxes[4 * _contours + 3]) =
             (_min.X, _min.Y, _max.X, _max.Y);
@@ -145,10 +140,10 @@ internal struct ContourSurvey
     }
 
     // Whether two contours' bounds come within a pixel of each other.
-    private readonly bool Near(int a, int b)
+    private static bool Near(ReadOnlySpan<float> boxes, int a, int b)
     {
         var (i, j) = (4 * a, 4 * b);
-        return _boxes[i] <= _boxes[j + 2] + 1 && _boxes[j] <= _boxes[i + 2] + 1 && _boxes[i + 1] <= _boxes[j + 3] + 1 &&
-               _boxes[j + 1] <= _boxes[i + 3] + 1;
+        return boxes[i] <= boxes[j + 2] + 1 && boxes[j] <= boxes[i + 2] + 1 && boxes[i + 1] <= boxes[j + 3] + 1 &&
+               boxes[j + 1] <= boxes[i + 3] + 1;
     }
 }
