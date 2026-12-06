@@ -57,5 +57,12 @@ public static partial class ImageDrawing
     private readonly struct TransformingSink(EdgeList inner, Matrix3x2 transform) : ILineSink
     {
         public void Add(Vector2 from, Vector2 to) => inner.Add(Vector2.Transform(from, transform), Vector2.Transform(to, transform));
+
+        // A transform that flattens nothing keeps a simple contour simple; one that flattens the plane can lay it on itself.
+        public void DeclareSimple()
+        {
+            if (transform.GetDeterminant() != 0)
+                inner.DeclareSimple();
+        }
     }
 }
