@@ -75,11 +75,40 @@ internal sealed class JpegFrame
     public JpegComponent[] Components { get; }
 
     /// <summary>
-    ///     Whether a four-component frame holds YCCK, as its Adobe marker (APP14) says with transform 2: Y, Cb and Cr of C, M and Y,
-    ///     taken as the inverse of what a CMYK frame stores, and K as a CMYK frame stores it. Otherwise the four are CMYK, inverted as
-    ///     Adobe writes them: 255 is no ink.
+    ///     Whether a four-component frame holds YCCK, as its Adobe marker (APP14) says with transform 2, and libjpeg assumes for any
+    ///     transform but 0: Y, Cb and Cr of C, M and Y, taken as the inverse of what a CMYK frame stores, and K as a CMYK frame
+    ///     stores it. Otherwise the four are CMYK, inverted as Adobe writes them: 255 is no ink.
     /// </summary>
-    public bool Ycck { get; set; }
+    public bool Ycck => _colourSpace == YcckSpace;
+
+    /// <summary>
+    ///     Whether a three-component frame holds R, G and B as they are, not YCbCr: what its markers say by libjpeg's rule
+    ///     (<see cref="SettleColourSpace" />).
+    /// </summary>
+    public bool Rgb => _colourSpace == RgbSpace;
+
+    private const byte YcckSpace = 1;
+    private const byte RgbSpace = 2;
+
+    // One byte for both, not two bools: a fifth byte after the frame's ints and flags grows every frame by 8 bytes, which the
+    // allocation ratchet counts on each decode.
+    private byte _colourSpace;
+
+    /// <summary>
+    ///     The colour space of three or four components, as libjpeg's <c>default_decompress_parms</c> settles it, since T.81 leaves
+    ///     it to the markers. Three: a JFIF marker means YCbCr; else an Adobe marker means RGB for transform 0 and YCbCr for any
+    ///     other; else components named R, G and B are RGB, and any others YCbCr. Four: an Adobe marker means CMYK for transform 0
+    ///     and YCCK for any other; without one, CMYK.
+    /// </summary>
+    /// <param name="jfif">Whether the file has a JFIF APP0 marker.</param>
+    /// <param name="adobeTransform">The Adobe APP14 marker's transform, or -1 when there is none.</param>
+    public void SettleColourSpace(bool jfif, int adobeTransform)
+    {
+        var ycck = Components.Length == 4 && adobeTransform > 0;
+        var rgb = Components.Length == 3 && !jfif && (adobeTransform == 0
+                                                      || adobeTransform < 0 && Components[0].Id == 'R' && Components[1].Id == 'G' && Components[2].Id == 'B');
+        _colourSpace = ycck ? YcckSpace : rgb ? RgbSpace : (byte)0;
+    }
 
     public int MaxHorizontalFactor { get; }
 

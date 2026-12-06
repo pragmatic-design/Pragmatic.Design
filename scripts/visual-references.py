@@ -2440,7 +2440,8 @@ JPEG_KINDS_IMAGE = 'alpine:3.22'
 def jpeg_kinds():
     """JPEG files of the kinds Pillow does not write, from libjpeg-turbo's own tools in a container (Docker on the path):
     arithmetic coding, sequential, progressive and with restart intervals; 12-bit samples, sequential and progressive; CMYK
-    and YCCK. With each 12-bit file, djpeg's decode of it, a 16-bit PPM of 12-bit values: the reference the managed decoder is
+    and YCCK; three components stored as RGB (an Adobe marker with transform 0, components named R, G and B). With each
+    12-bit file, djpeg's decode of it, a 16-bit PPM of 12-bit values: the reference the managed decoder is
     held to, where Skia reads it at 8 bits or not at all. The other kinds are held to Skia's decode at test time. The crop is
     the one `jpeg` uses, so its files stay as they are."""
     import subprocess
@@ -2461,6 +2462,7 @@ def jpeg_kinds():
             'chelsea-420-arithmetic-restart.jpg': '-quality 90 -sample 2x2 -arithmetic -restart 5B crop.ppm',
             'chelsea-420-12bit.jpg': '-quality 90 -sample 2x2 -precision 12 crop16.ppm',
             'chelsea-420-12bit-progressive.jpg': '-quality 90 -sample 2x2 -precision 12 -progressive crop16.ppm',
+            'chelsea-rgb.jpg': '-quality 90 -rgb crop.ppm',
         }
         twelve = [file for file in cjpeg if '12bit' in file]
         script = ['set -e', 'apk add -q libjpeg-turbo-utils libjpeg-turbo-dev gcc musl-dev >/dev/null', 'cd /work',

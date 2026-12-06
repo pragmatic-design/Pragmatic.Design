@@ -21,6 +21,7 @@ public sealed class EveryJpegKindLoadsManagedTests
     [InlineData("chelsea-420-arithmetic.jpg")]
     [InlineData("chelsea-420-arithmetic-progressive.jpg")]
     [InlineData("chelsea-420-arithmetic-restart.jpg")]
+    [InlineData("chelsea-rgb.jpg")]
     public void The_load_is_the_managed_decode(string file)
     {
         var bytes = File.ReadAllBytes(Path.Combine(Directory, file));

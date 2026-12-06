@@ -217,6 +217,18 @@ internal static class JpegColorConverter
         }
     }
 
+    /// <summary>R, G and B as a frame the markers say is RGB stores them, opaque.</summary>
+    internal static void RgbToRgba(ReadOnlySpan<byte> r, ReadOnlySpan<byte> g, ReadOnlySpan<byte> b, Span<byte> rgba)
+    {
+        for (int x = 0, o = 0; x < r.Length; x++, o += 4)
+        {
+            rgba[o] = r[x];
+            rgba[o + 1] = g[x];
+            rgba[o + 2] = b[x];
+            rgba[o + 3] = 255;
+        }
+    }
+
     /// <summary>
     ///     Adobe CMYK, uncalibrated: each sample is the inverse of its ink (255 none), and a colour is the light its ink and the
     ///     black both leave, R = C × K / 255, rounded as Skia does. No profile is applied here: a CMYK profile in the file is a

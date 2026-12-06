@@ -53,7 +53,10 @@ internal readonly struct JpegRowConverter : IDisposable
         JpegColorConverter.UpsampledRow(_frame.Components[2], _frame, row, _crRow.AsSpan(0, width), _blend);
         if (_frame.Components.Length == 3)
         {
-            JpegColorConverter.YCbCrToRgba(luma, _cbRow, _crRow, rgba);
+            if (_frame.Rgb)
+                JpegColorConverter.RgbToRgba(luma, _cbRow.AsSpan(0, width), _crRow.AsSpan(0, width), rgba);
+            else
+                JpegColorConverter.YCbCrToRgba(luma, _cbRow, _crRow, rgba);
             return;
         }
 

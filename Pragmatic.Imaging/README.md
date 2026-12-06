@@ -53,7 +53,7 @@ Image processing for .NET: a managed engine for PNG, JPEG, WebP, BMP, GIF, TIFF,
 
 | | Managed (`Pragmatic.Imaging.Codecs`) | Native library |
 |---|---|---|
-| PNG, JPEG: header, decode, encode (a JPEG decoded baseline, extended or progressive, Huffman or arithmetic-coded, 8 or 12-bit rounded to 8, grey, YCbCr, CMYK or YCCK; a lossless or hierarchical one is refused, and the native library does not read it either) | yes | |
+| PNG, JPEG: header, decode, encode (a JPEG decoded baseline, extended or progressive, Huffman or arithmetic-coded, 8 or 12-bit rounded to 8, grey, YCbCr, RGB, CMYK or YCCK, the colour space read from the markers as libjpeg reads it; a lossless or hierarchical one is refused, and the native library does not read it either) | yes | |
 | WebP: header, decode (lossless, lossy, alpha, an animation's first frame) | yes | |
 | WebP: encode, lossless, and lossy with `EncodeWebP` | yes | |
 | BMP: header, decode (1 to 8-bit palettes, RLE8, RLE4, 16, 24 and 32-bit, bitfields), encode (32-bit with alpha) | yes | |

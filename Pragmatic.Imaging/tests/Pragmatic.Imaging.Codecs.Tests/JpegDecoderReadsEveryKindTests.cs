@@ -7,7 +7,7 @@ namespace Pragmatic.Imaging.Codecs.Tests;
 
 /// <summary>
 ///     The kinds of JPEG frame beyond Huffman-coded 8-bit greyscale and YCbCr (#1008): four components, CMYK and YCCK; arithmetic
-///     coding; 12-bit samples. Each file is libjpeg-turbo's (<c>scripts/visual-references.py jpeg-kinds</c>), and each decode is
+///     coding; 12-bit samples; three components stored as RGB (#1093). Each file is libjpeg-turbo's (<c>scripts/visual-references.py jpeg-kinds</c>), and each decode is
 ///     held to an independent one: Skia's where it reads the file, libjpeg-turbo's own <c>djpeg</c> output where Skia does not
 ///     read the samples as they are. The floor is a PSNR, as in <see cref="JpegDecoderTests" />: two decoders differ by their
 ///     IDCT rounding and chroma upsampling, and a wrong block, channel or row costs far more than the floor allows. Each kind's
@@ -23,6 +23,28 @@ public class JpegDecoderReadsEveryKindTests
     [InlineData("chelsea-cmyk.jpg")]
     [InlineData("chelsea-ycck.jpg")]
     public void A_four_component_jpeg_decodes_to_the_colours_skia_reads(string file) => AgreesWithSkia(file, 60);
+
+    // Three components stored as RGB (#1093). T.81 leaves the colour space to the markers, and every decoder follows libjpeg's
+    // rule (default_decompress_parms): a JFIF marker means YCbCr; else an Adobe marker's transform, 0 RGB and 1 YCbCr; else
+    // components named R, G and B are RGB. cjpeg -rgb writes the Adobe marker and the names; the other files are it with a
+    // marker taken away or put in, each held to what Skia, which is libjpeg-turbo, makes of it. 66.8 dB for the RGB file with and
+    // without its marker, 62.3 for it read as YCbCr under a JFIF marker (2026-12-06); RGB samples taken for YCbCr gave 11.2.
+    [Fact]
+    public void A_jpeg_the_adobe_marker_says_is_rgb_decodes_to_the_colours_skia_reads() => AgreesWithSkia(Read("chelsea-rgb.jpg"), 62);
+
+    [Fact]
+    public void Without_a_marker_components_named_r_g_b_are_rgb() =>
+        AgreesWithSkia(WithoutSegment(Read("chelsea-rgb.jpg"), 0xEE), 62);
+
+    [Fact]
+    public void A_jfif_marker_makes_three_components_ycbcr_whatever_the_adobe_one_says() =>
+        AgreesWithSkia(WithJfif(Read("chelsea-rgb.jpg")), 58);
+
+    // A four-component file whose Adobe transform is neither 0 nor 2 is YCCK to libjpeg, which warns and assumes it: 64.3 dB, as
+    // the YCCK file itself (2026-12-06); read as CMYK, 12.5.
+    [Fact]
+    public void An_adobe_transform_other_than_0_or_2_makes_four_components_ycck() =>
+        AgreesWithSkia(WithAdobeTransform(Read("chelsea-ycck.jpg"), 1), 60);
 
     // Arithmetic coding changes how the coefficients are coded, not what they are: the three files decode to the same pixels,
     // 54.2 dB from Skia's (2026-12-02), the IDCT and the chroma upsampling the difference, as for a Huffman file.
@@ -76,7 +98,7 @@ public class JpegDecoderReadsEveryKindTests
         string[] files =
         [
             "chelsea-cmyk.jpg", "chelsea-ycck.jpg", "chelsea-420-arithmetic.jpg", "chelsea-420-arithmetic-progressive.jpg",
-            "chelsea-420-12bit.jpg", "chelsea-420-12bit-progressive.jpg",
+            "chelsea-420-12bit.jpg", "chelsea-420-12bit-progressive.jpg", "chelsea-rgb.jpg",
         ];
         foreach (var file in files)
         {
@@ -87,9 +109,11 @@ public class JpegDecoderReadsEveryKindTests
         return data;
     }
 
-    private static void AgreesWithSkia(string file, double floor)
+    private static void AgreesWithSkia(string file, double floor) => AgreesWithSkia(Read(file), floor, file);
+
+    private static void AgreesWithSkia(byte[] bytes, double floor, string? file = null)
     {
-        var bytes = File.ReadAllBytes(Path.Combine(Directory, file));
+        file ??= "the file";
         Assert.True(JpegDecoder.CanDecode(bytes), $"{file}: CanDecode says no.");
         var (expected, width, height) = SkiaOracle.DecodeRgba(bytes);
 
@@ -98,6 +122,51 @@ public class JpegDecoderReadsEveryKindTests
         Assert.Equal((width, height), (decoded.Width, decoded.Height));
         var psnr = Psnr(decoded.Pixels, expected);
         Assert.True(psnr > floor, $"{file}: PSNR against Skia's decode is {psnr:F1} dB.");
+    }
+
+    private static byte[] Read(string file) => File.ReadAllBytes(Path.Combine(Directory, file));
+
+    // The segments before the first scan, each as its marker and its bytes, marker and length included.
+    private static List<(byte Marker, byte[] Bytes)> Segments(byte[] jpeg, out int scan)
+    {
+        var segments = new List<(byte, byte[])>();
+        var at = 2;
+        while (jpeg[at + 1] != 0xDA)
+        {
+            var length = (jpeg[at + 2] << 8) | jpeg[at + 3];
+            segments.Add((jpeg[at + 1], jpeg[at..(at + 2 + length)]));
+            at += 2 + length;
+        }
+
+        scan = at;
+        return segments;
+    }
+
+    private static byte[] Join(byte[] jpeg, IEnumerable<byte[]> segments, int scan) =>
+        [.. jpeg[..2], .. segments.SelectMany(s => s), .. jpeg[scan..]];
+
+    private static byte[] WithoutSegment(byte[] jpeg, byte marker)
+    {
+        var segments = Segments(jpeg, out var scan);
+        Assert.Contains(segments, s => s.Marker == marker);
+        return Join(jpeg, segments.Where(s => s.Marker != marker).Select(s => s.Bytes), scan);
+    }
+
+    // A JFIF APP0 first, as a JFIF file has it: version 1.01, no units, 1:1, no thumbnail.
+    private static byte[] WithJfif(byte[] jpeg)
+    {
+        var segments = Segments(jpeg, out var scan);
+        byte[] jfif = [0xFF, 0xE0, 0, 16, (byte)'J', (byte)'F', (byte)'I', (byte)'F', 0, 1, 1, 0, 0, 1, 0, 1, 0, 0];
+        return Join(jpeg, segments.Select(s => s.Bytes).Prepend(jfif), scan);
+    }
+
+    private static byte[] WithAdobeTransform(byte[] jpeg, byte transform)
+    {
+        var segments = Segments(jpeg, out var scan);
+        var adobe = segments.Single(s => s.Marker == 0xEE).Bytes;
+        Assert.Equal("Adobe", Encoding.ASCII.GetString(adobe, 4, 5));
+        adobe[4 + 11] = transform;
+        return Join(jpeg, segments.Select(s => s.Bytes), scan);
     }
 
     // A binary PPM of maxval 4095, big-endian 16-bit samples, as RGBA rounded to 8 bits.
