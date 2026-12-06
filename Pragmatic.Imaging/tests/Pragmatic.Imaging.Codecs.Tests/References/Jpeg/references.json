@@ -5,43 +5,43 @@
       "origin": "scikit-image 0.26.0, skimage.data.chelsea",
       "licence": "CC0: \"No copyright restrictions. CC0 by the photographer (Stefan van der Walt).\"",
       "producedBy": "scripts/visual-references.py jpeg-kinds, libjpeg-turbo version 3.1.0 (build 20250106) in the Docker image alpine:3.22: djpeg -pnm chelsea-420-12bit-progressive.jpg: libjpeg-turbo's decode of it, 12-bit samples in a 16-bit PPM (maxval 4095)",
-      "date": "2026-12-02"
+      "date": "2026-12-06"
     },
     "chelsea-420-12bit-progressive.jpg": {
       "origin": "scikit-image 0.26.0, skimage.data.chelsea",
       "licence": "CC0: \"No copyright restrictions. CC0 by the photographer (Stefan van der Walt).\"",
       "producedBy": "scripts/visual-references.py jpeg-kinds, libjpeg-turbo version 3.1.0 (build 20250106) in the Docker image alpine:3.22: a 203 x 151 crop of skimage.data.chelsea, its 16-bit PPM (each sample times 257) written by cjpeg -quality 90 -sample 2x2 -precision 12 -progressive",
-      "date": "2026-12-02"
+      "date": "2026-12-06"
     },
     "chelsea-420-12bit.djpeg.ppm": {
       "origin": "scikit-image 0.26.0, skimage.data.chelsea",
       "licence": "CC0: \"No copyright restrictions. CC0 by the photographer (Stefan van der Walt).\"",
       "producedBy": "scripts/visual-references.py jpeg-kinds, libjpeg-turbo version 3.1.0 (build 20250106) in the Docker image alpine:3.22: djpeg -pnm chelsea-420-12bit.jpg: libjpeg-turbo's decode of it, 12-bit samples in a 16-bit PPM (maxval 4095)",
-      "date": "2026-12-02"
+      "date": "2026-12-06"
     },
     "chelsea-420-12bit.jpg": {
       "origin": "scikit-image 0.26.0, skimage.data.chelsea",
       "licence": "CC0: \"No copyright restrictions. CC0 by the photographer (Stefan van der Walt).\"",
       "producedBy": "scripts/visual-references.py jpeg-kinds, libjpeg-turbo version 3.1.0 (build 20250106) in the Docker image alpine:3.22: a 203 x 151 crop of skimage.data.chelsea, its 16-bit PPM (each sample times 257) written by cjpeg -quality 90 -sample 2x2 -precision 12",
-      "date": "2026-12-02"
+      "date": "2026-12-06"
     },
     "chelsea-420-arithmetic-progressive.jpg": {
       "origin": "scikit-image 0.26.0, skimage.data.chelsea",
       "licence": "CC0: \"No copyright restrictions. CC0 by the photographer (Stefan van der Walt).\"",
       "producedBy": "scripts/visual-references.py jpeg-kinds, libjpeg-turbo version 3.1.0 (build 20250106) in the Docker image alpine:3.22: a 203 x 151 crop of skimage.data.chelsea, its PPM written by cjpeg -quality 90 -sample 2x2 -arithmetic -progressive",
-      "date": "2026-12-02"
+      "date": "2026-12-06"
     },
     "chelsea-420-arithmetic-restart.jpg": {
       "origin": "scikit-image 0.26.0, skimage.data.chelsea",
       "licence": "CC0: \"No copyright restrictions. CC0 by the photographer (Stefan van der Walt).\"",
       "producedBy": "scripts/visual-references.py jpeg-kinds, libjpeg-turbo version 3.1.0 (build 20250106) in the Docker image alpine:3.22: a 203 x 151 crop of skimage.data.chelsea, its PPM written by cjpeg -quality 90 -sample 2x2 -arithmetic -restart 5B",
-      "date": "2026-12-02"
+      "date": "2026-12-06"
     },
     "chelsea-420-arithmetic.jpg": {
       "origin": "scikit-image 0.26.0, skimage.data.chelsea",
       "licence": "CC0: \"No copyright restrictions. CC0 by the photographer (Stefan van der Walt).\"",
       "producedBy": "scripts/visual-references.py jpeg-kinds, libjpeg-turbo version 3.1.0 (build 20250106) in the Docker image alpine:3.22: a 203 x 151 crop of skimage.data.chelsea, its PPM written by cjpeg -quality 90 -sample 2x2 -arithmetic",
-      "date": "2026-12-02"
+      "date": "2026-12-06"
     },
     "chelsea-420-progressive.jpg": {
       "origin": "scikit-image 0.26.0, skimage.data.chelsea",
@@ -83,7 +83,7 @@
       "origin": "scikit-image 0.26.0, skimage.data.chelsea",
       "licence": "CC0: \"No copyright restrictions. CC0 by the photographer (Stefan van der Walt).\"",
       "producedBy": "scripts/visual-references.py jpeg-kinds, libjpeg-turbo version 3.1.0 (build 20250106) in the Docker image alpine:3.22: a 203 x 151 crop of skimage.data.chelsea, separated into CMYK (K = 1 - max(R, G, B), C = (1 - R - K) / (1 - K)), stored inverted as Adobe files are, and written by tj3Compress8 from TJPF_CMYK with TJPARAM_COLORSPACE=TJCS_CMYK, quality 90, 4:4:4 (scripts/visual-references.py, TURBOJPEG_CMYK)",
-      "date": "2026-12-02"
+      "date": "2026-12-06"
     },
     "chelsea-grey-restart.jpg": {
       "origin": "scikit-image 0.26.0, skimage.data.chelsea",
@@ -97,11 +97,17 @@
       "producedBy": "scripts/visual-references.py jpeg, Pillow 13.0.0 on libjpeg-turbo 3.2.0, NumPy 2.5.5: a 203 x 151 crop of skimage.data.chelsea, in Pillow's luma (mode L), saved with quality=90",
       "date": "2026-12-01"
     },
+    "chelsea-rgb.jpg": {
+      "origin": "scikit-image 0.26.0, skimage.data.chelsea",
+      "licence": "CC0: \"No copyright restrictions. CC0 by the photographer (Stefan van der Walt).\"",
+      "producedBy": "scripts/visual-references.py jpeg-kinds, libjpeg-turbo version 3.1.0 (build 20250106) in the Docker image alpine:3.22: a 203 x 151 crop of skimage.data.chelsea, its PPM written by cjpeg -quality 90 -rgb",
+      "date": "2026-12-06"
+    },
     "chelsea-ycck.jpg": {
       "origin": "scikit-image 0.26.0, skimage.data.chelsea",
       "licence": "CC0: \"No copyright restrictions. CC0 by the photographer (Stefan van der Walt).\"",
       "producedBy": "scripts/visual-references.py jpeg-kinds, libjpeg-turbo version 3.1.0 (build 20250106) in the Docker image alpine:3.22: a 203 x 151 crop of skimage.data.chelsea, separated into CMYK (K = 1 - max(R, G, B), C = (1 - R - K) / (1 - K)), stored inverted as Adobe files are, and written by tj3Compress8 from TJPF_CMYK with TJPARAM_COLORSPACE=TJCS_YCCK, quality 90, 4:4:4 (scripts/visual-references.py, TURBOJPEG_CMYK)",
-      "date": "2026-12-02"
+      "date": "2026-12-06"
     }
   }
 }

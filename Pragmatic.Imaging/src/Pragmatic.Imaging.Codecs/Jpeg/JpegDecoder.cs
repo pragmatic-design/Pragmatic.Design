@@ -196,6 +196,7 @@ public static partial class JpegDecoder
         JpegFrame? frame = null;
         var restartInterval = 0;
         var adobeTransform = -1;
+        var jfif = false;
         // Only an arithmetic-coded file has any: a Huffman decode allocates nothing for it.
         JpegArithmeticConditioning? conditioning = null;
         {
@@ -218,7 +219,12 @@ public static partial class JpegDecoder
                         if (frame is not null)
                             throw new ImageDecodeException("JPEG has more than one frame header.");
                         frame = JpegFrame.Parse(marker, segment, scale);
-                        frame.Ycck = frame.Components.Length == 4 && adobeTransform == 2;
+                        frame.SettleColourSpace(jfif, adobeTransform);
+                        break;
+                    case JpegMarker.App0:
+                        // "JFIF" and a zero, then the version, units, densities and thumbnail size: 14 bytes, as libjpeg checks.
+                        jfif |= segment.Length >= 14 && segment[..5].SequenceEqual("JFIF\0"u8);
+                        frame?.SettleColourSpace(jfif, adobeTransform);
                         break;
                     case JpegMarker.Dac:
                         (conditioning ??= new JpegArithmeticConditioning()).Read(segment);
@@ -227,8 +233,7 @@ public static partial class JpegDecoder
                         // "Adobe", version, two flag words, then the transform: 0 none (RGB or CMYK), 1 YCbCr, 2 YCCK.
                         if (segment.Length >= 12 && segment[..5].SequenceEqual("Adobe"u8))
                             adobeTransform = segment[11];
-                        if (frame is not null)
-                            frame.Ycck = frame.Components.Length == 4 && adobeTransform == 2;
+                        frame?.SettleColourSpace(jfif, adobeTransform);
                         break;
                     case >= 0xC3 and <= 0xCF and not JpegMarker.Dht:
                         throw new ImageDecodeException($"JPEG frame type 0x{marker:X2} (lossless or hierarchical) is not supported.");
