@@ -28,6 +28,7 @@ internal sealed class EdgeList : ILineSink, IDisposable
     private float _right;
     private float _bottom;
     private EdgeLine[] _lines = [];
+    private ContourSurvey _survey;
 
     private EdgeList()
     {
@@ -57,11 +58,16 @@ internal sealed class EdgeList : ILineSink, IDisposable
         list._right = Math.Min(window.Right, width);
         list._bottom = Math.Min(window.Bottom, height);
         list._lines = ArrayPool<EdgeLine>.Shared.Rent(64);
+        list._survey = ContourSurvey.Rent();
         return list;
     }
 
+    /// <summary>Whether two parts of the path can share a pixel, as <see cref="ContourSurvey" /> judges it.</summary>
+    public bool MayOverlap() => _survey.MayOverlap();
+
     public void Add(Vector2 from, Vector2 to)
     {
+        _survey.Add(from, to);
         if (from.Y == to.Y)
             return;
         var winding = 1f;
@@ -115,6 +121,8 @@ internal sealed class EdgeList : ILineSink, IDisposable
     {
         ArrayPool<EdgeLine>.Shared.Return(_lines);
         _lines = [];
+        _survey.Return();
+        _survey = default;
         Count = 0;
         Bottom = 0;
         t_spare = this;

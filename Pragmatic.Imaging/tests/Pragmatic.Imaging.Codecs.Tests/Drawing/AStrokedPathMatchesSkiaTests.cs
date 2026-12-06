@@ -21,10 +21,10 @@ namespace Pragmatic.Imaging.Codecs.Tests.Drawing;
 ///         steps as for fills (the largest measured is 29).
 ///     </para>
 ///     <para>
-///         Where a stroke overlaps itself, the area is counted twice in the pixels along the overlap's edges, which Skia's
-///         samples do not: 111 steps on the line that comes back along itself and 40 on the star, against 21 to 38 for
-///         the solid scenes that do not overlap. Dashes along a curve differ by up to 163 steps where a dash ends: the two
-///         measure its length along different lines.
+///         Where a stroke overlaps itself, its rows are drawn by the exact area of the union (#1098), and the two scenes
+///         that overlap are held to the largest difference of the solid scenes that do not, 38 steps: summing the
+///         overlapping areas had put them at 111 on the line that comes back along itself and 40 on the star. Dashes along
+///         a curve differ by up to 163 steps where a dash ends: the two measure its length along different lines.
 ///     </para>
 /// </remarks>
 public class AStrokedPathMatchesSkiaTests
@@ -34,6 +34,9 @@ public class AStrokedPathMatchesSkiaTests
     private const double Mean = 0.25;
     private const float FineTolerance = 0.001f;
     private const int CurveWorst = 36;
+
+    // The largest difference from Skia of the solid scenes that do not overlap themselves: Skia's sampling, not this code.
+    private const int SolidWorst = 38;
 
     public static TheoryData<string> Scenes() => new(SceneNames);
 
@@ -59,6 +62,22 @@ public class AStrokedPathMatchesSkiaTests
             new VisualThresholds { MinSsimLuma = MinSsim }, $"stroke {scene}");
         MeanDifference(actual, expected).Should().BeLessThanOrEqualTo(Mean, scene);
         actual.Should().NotEqual(White().Pixels.ToArray(), "the stroke drew something");
+    }
+
+    [Theory]
+    [InlineData("reversal")]
+    [InlineData("star-closed")]
+    public void A_stroke_that_overlaps_itself_is_as_close_to_skia_as_one_that_does_not(string scene)
+    {
+        using var image = White();
+        using var path = Build(scene, out var style);
+        using var skiaPath = path.Skia(FillRule.NonZero);
+        var expected = Skia(image, skiaPath, Colour, style);
+
+        ImageDrawing.Stroke(image, path.Ours, Colour, style);
+
+        VisualComparison.AssertSimilar(new RgbaImage(Size, Size, image.Pixels.ToArray()), new RgbaImage(Size, Size, expected),
+            new VisualThresholds { MinSsimLuma = MinSsim, MaxAbsolute = SolidWorst }, $"stroke {scene}");
     }
 
     [Theory]

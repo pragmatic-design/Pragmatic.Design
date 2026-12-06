@@ -9,7 +9,8 @@ namespace Pragmatic.Imaging.Codecs.Drawing;
 ///     area it leaves to its right there, and a running sum along the row turns those into how much of each pixel the
 ///     path covers, wound as many times as the sum says. This is the accumulation rasterizer of font-rs (Raph Levien,
 ///     2016), with an active list of lines so only the rows a path reaches are touched, and the fill rule applied to the
-///     sum. It is exact while a pixel holds no crossing of two lines; where one does, the winding is shared out by area.
+///     sum. That is exact while the winding inside each pixel stays within 0 and one sign of 1; a row where the path overlaps
+///     itself is drawn by the exact area the rule covers instead (<see cref="OverlapCoverage" />).
 /// </summary>
 internal static class CoverageRasterizer
 {
@@ -24,6 +25,9 @@ internal static class CoverageRasterizer
         var accumulation = ArrayPool<float>.Shared.Rent(width + 2);
         var coverage = ArrayPool<float>.Shared.Rent(width);
         var active = ArrayPool<int>.Shared.Rent(count);
+        // A path whose parts cannot share a pixel is drawn without looking for overlaps row by row.
+        var search = edges.MayOverlap();
+        var overlap = search ? OverlapCoverage.Rent(count) : default;
         try
         {
             var lines = sorted.AsSpan(0, count);
@@ -46,11 +50,21 @@ internal static class CoverageRasterizer
 
                 var left = int.MaxValue;
                 var right = -1;
+                var union = false;
+                if (search)
+                {
+                    overlap.Collect(lines, active.AsSpan(0, live), y);
+                    union = overlap.Overlaps(y);
+                }
+
+                if (union)
+                    overlap.DepositUnion(y, width, rule, accumulation, ref left, ref right);
                 var kept = 0;
                 for (var i = 0; i < live; i++)
                 {
                     ref readonly var line = ref lines[active[i]];
-                    Deposit(line, y, width, accumulation, ref left, ref right);
+                    if (!union)
+                        Deposit(line, y, width, accumulation, ref left, ref right);
                     if (line.Y1 > y + 1)
                         active[kept++] = active[i];
                 }
@@ -61,7 +75,7 @@ internal static class CoverageRasterizer
 
                 var last = Math.Min(right, width - 1);
                 if (last >= left)
-                    Accumulate(accumulation.AsSpan(left, last - left + 1), coverage.AsSpan(0, last - left + 1), rule);
+                    Accumulate(accumulation.AsSpan(left, last - left + 1), coverage.AsSpan(0, last - left + 1), union ? FillRule.NonZero : rule);
 
                 accumulation.AsSpan(left, right - left + 1).Clear();
                 if (last >= left)
@@ -74,6 +88,8 @@ internal static class CoverageRasterizer
             ArrayPool<float>.Shared.Return(accumulation);
             ArrayPool<float>.Shared.Return(coverage);
             ArrayPool<int>.Shared.Return(active);
+            if (search)
+                overlap.Return();
         }
     }
 
@@ -207,7 +223,7 @@ internal static class CoverageRasterizer
     // it passes through by the area left to the right of it in each, and what is left of the height to the pixel after.
     // The accumulation holds width + 2 cells: a line on the right edge puts what is left of its height in cell width, and
     // its first cell's neighbour may be one further.
-    private static void Deposit(in EdgeLine line, int y, int width, float[] accumulation, ref int left, ref int right)
+    internal static void Deposit(in EdgeLine line, int y, int width, float[] accumulation, ref int left, ref int right)
     {
         var top = MathF.Max(y, line.Y0);
         var bottom = MathF.Min(y + 1, line.Y1);
