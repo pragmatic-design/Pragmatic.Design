@@ -12,7 +12,9 @@ namespace Pragmatic.Imaging.Codecs.Color;
 ///         </item>
 ///         <item>
 ///             the source's black point is the perceptual reference black for a version 4 LUT profile in the perceptual or
-///             saturation intent, and otherwise the device's black through the profile with the intent, made neutral.
+///             saturation intent; for a printer's CMYK profile in the relative intent, the black of a perceptual round trip
+///             through its <c>B2A0</c> and back, which stops at its ink limit; and otherwise the device's black through the
+///             profile with the intent.
 ///         </item>
 ///     </list>
 /// </summary>
@@ -59,19 +61,43 @@ internal static class IccIntentAdjustment
                 : (PerceptualBlackX, PerceptualBlackY, PerceptualBlackZ);
         }
 
-        // A printer's CMYK profile in the relative intent: LittleCMS takes the black a perceptual round trip gives, Lab 0
-        // through the profile's B2A0 and back (BlackPointUsingPerceptualBlack). Without a B2A0 there is no round trip, and the
-        // black is zero.
+        // A printer's CMYK profile in the relative intent: the black a perceptual round trip gives, which discounts the
+        // profile's ink limit.
         if (intent == IccRenderingIntent.RelativeColorimetric && profile.DeviceClass == "prtr" && profile.ColorSpace == "CMYK")
-        {
-            if (!profile.HasTag("B2A0"))
-                return (0, 0, 0);
-            // TODO(#1095): the engine reads no B2A0, so it takes the device's black instead, the darkest the
-            // perceptual table gives. LittleCMS's round trip stops at the profile's ink limit and is a little lighter.
-            return DarkerColorant(profile, IccRenderingIntent.Perceptual);
-        }
+            return PerceptualBlack(profile);
 
         return DarkerColorant(profile, intent);
+    }
+
+    // BlackPointUsingPerceptualBlack: Lab 0 through the profile's B2A0 to inks, the inks back through its relative table
+    // (A2B1, or A2B0), L* kept at most 50 and a* and b* made zero. LittleCMS runs it as a floating-point transform, whose
+    // 16-bit stages work on words. Zero when the profile has no A2B0, which LittleCMS asks for (cmsIsIntentSupported with the
+    // perceptual intent, as input), or no B2A0, without which the round trip cannot be built.
+    //
+    // The transform links a Lab profile to this one in the perceptual intent, and LittleCMS forces black-point compensation
+    // on a version 4 profile in that intent (_cmsLinkProfiles): the Lab profile's black, zero, goes to this one's perceptual
+    // black, ICC's reference black. So a version 4 profile's B2A0 is asked for that black, L* 3.1, not for Lab 0.
+    private static (double X, double Y, double Z) PerceptualBlack(IccProfile profile)
+    {
+        if (!profile.HasTableOf(IccRenderingIntent.Perceptual) || profile.PerceptualPcsToDevice() is not { } toDevice)
+            return (0, 0, 0);
+        Span<float> inks = stackalloc float[4];
+        if (profile.MajorVersion >= 4)
+        {
+            var (fx, fy, fz) = (F(PerceptualBlackX / D50X), F(PerceptualBlackY / D50Y), F(PerceptualBlackZ / D50Z));
+            toDevice.Evaluate(116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz), inks);
+        }
+        else
+        {
+            toDevice.Evaluate(0, 0, 0, inks);
+        }
+
+        Span<double> xyz = stackalloc double[3];
+        profile.DeviceToPcs!.Evaluate(inks[0], inks[1], inks[2], inks[3], xyz, onWords: true);
+
+        var l = Math.Min(116 * F(xyz[1] / D50Y) - 16, 50);
+        var luminance = Inverse((l + 16) / 116);
+        return (D50X * luminance, D50Y * luminance, D50Z * luminance);
     }
 
     // BlackPointAsDarkerColorant: the device's black (RGB 0, 0, 0, grey 0, or CMYK all four inks at their most) through the

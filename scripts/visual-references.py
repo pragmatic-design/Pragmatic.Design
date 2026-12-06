@@ -1247,6 +1247,100 @@ def icc_cmyk_mab_lab():
     return data + b_curves + clut + para * 4
 
 
+# The printer's separation, Lab to ink amounts, for a B2A0 (#1095): a rough inverse of the model above, not an exact one,
+# since LittleCMS only reads it. Grey component replacement takes K as 1 - max(R, G, B) of the colour's linear RGB, C, M and Y
+# what remains, coverage back to amount through the dot gain, and the total of the four amounts is kept to the ink limit by
+# lowering C, M and Y. So Lab 0 separates to all the black and a third of 160% each of C, M and Y, not to all four inks: the
+# black point LittleCMS finds with black-point compensation is that ink-limited black, lighter than the device's.
+ICC_B2A_GRID = 17
+ICC_B2A_INK_LIMIT = 2.6
+
+
+def icc_lab_xyz(lab):
+    fy = (lab[:, 0] + 16) / 116
+    f = np.stack([fy + lab[:, 1] / 500, fy, fy - lab[:, 2] / 200], axis=1)
+    return ICC_D50 * np.where(f > 6 / 29, f ** 3, 3 * (6 / 29) ** 2 * (f - 4 / 29))
+
+
+def icc_cmyk_separation(lab):
+    """Ink amounts, rows of C, M, Y and K, 0 to 1, of Lab (D50) rows."""
+    rgb = np.clip(icc_lut_xyz_inverse(icc_lab_xyz(lab)), 0, 1)
+    k = 1 - rgb.max(axis=1, keepdims=True)
+    cmy = np.where(k < 1, (1 - rgb - k) / np.where(k < 1, 1 - k, 1), 1)
+    amounts = np.concatenate([cmy, k], axis=1) ** (1 / ICC_CMYK_GAIN)
+    over = amounts.sum(axis=1, keepdims=True) - ICC_B2A_INK_LIMIT
+    cmy_total = amounts[:, :3].sum(axis=1, keepdims=True)
+    scale = np.where(over > 0, (cmy_total - over) / np.where(cmy_total > 0, cmy_total, 1), 1)
+    amounts[:, :3] *= scale
+    return amounts
+
+
+def icc_lut_xyz_inverse(xyz):
+    """Linear RGB of XYZ (D50) rows, the inverse of icc_lut_xyz."""
+    return xyz @ np.linalg.inv(ICC_LUT_COLORANTS).T
+
+
+def icc_b2a_lab_grid(legacy16):
+    """Lab at the B2A CLUT's nodes, L, a and b, L varying slowest: the table's input encoding read back, version 2's 16-bit
+    Lab for a lut16Type of a Lab connection space, version 4's otherwise."""
+    levels = np.linspace(0, 1, ICC_B2A_GRID)
+    nodes = np.array([(l, a, b) for l in levels for a in levels for b in levels])
+    if legacy16:
+        return np.stack([nodes[:, 0] * 65535 / 65280 * 100, nodes[:, 1] * 65535 / 256 - 128, nodes[:, 2] * 65535 / 256 - 128], axis=1)
+    return np.stack([nodes[:, 0] * 100, nodes[:, 1] * 255 - 128, nodes[:, 2] * 255 - 128], axis=1)
+
+
+def icc_cmyk_b2a_mft2():
+    """lut16Type of three inputs and four outputs: identity matrix, two-entry identity input curves, the separation of the
+    CLUT's nodes as coverage, then 256-entry output curves taking coverage to amount through the dot gain."""
+    import struct
+    coverage = icc_cmyk_separation(icc_b2a_lab_grid(legacy16=True)) ** ICC_CMYK_GAIN
+    data = b'mft2' + b'\0' * 4 + bytes([3, 4, ICC_B2A_GRID, 0])
+    data += b''.join(struct.pack('>i', 65536 if i % 4 == 0 else 0) for i in range(9))
+    data += struct.pack('>HH', 2, 256)
+    data += struct.pack('>HH', 0, 65535) * 3
+    data += np.clip(np.round(coverage * 65535), 0, 65535).astype('>u2').tobytes()
+    data += np.round((np.linspace(0, 1, 256) ** (1 / ICC_CMYK_GAIN)) * 65535).astype('>u2').tobytes() * 4
+    return data
+
+
+def icc_cmyk_b2a_mft1():
+    """lut8Type of three inputs and four outputs: identity matrix and input curves, the separation as amounts, 8-bit,
+    identity output curves; the Lab of its input is version 4's, as for every lut8Type."""
+    import struct
+    amounts = icc_cmyk_separation(icc_b2a_lab_grid(legacy16=False))
+    identity = np.arange(256, dtype=np.uint8).tobytes()
+    data = b'mft1' + b'\0' * 4 + bytes([3, 4, ICC_B2A_GRID, 0])
+    data += b''.join(struct.pack('>i', 65536 if i % 4 == 0 else 0) for i in range(9))
+    data += identity * 3
+    data += np.clip(np.round(amounts * 255), 0, 255).astype(np.uint8).tobytes()
+    data += identity * 4
+    return data
+
+
+def icc_cmyk_mba_lab():
+    """lutBtoAType of three inputs and four outputs, every stage there: identity B curves, an identity matrix with no
+    offsets, identity M curves, a 16-bit CLUT of the separation as coverage, and A curves a 'para' taking coverage to amount
+    through the dot gain."""
+    import struct
+    coverage = icc_cmyk_separation(icc_b2a_lab_grid(legacy16=False)) ** ICC_CMYK_GAIN
+    identity = b'curv' + b'\0' * 4 + struct.pack('>I', 0)
+    para = b'para' + b'\0' * 4 + struct.pack('>H', 0) + b'\0' * 2 + struct.pack('>i', round(65536 / ICC_CMYK_GAIN))
+    matrix = b''.join(struct.pack('>i', 65536 if i in (0, 4, 8) else 0) for i in range(12))
+    header = 32
+    b_at = header
+    matrix_at = b_at + len(identity) * 3
+    m_at = matrix_at + len(matrix)
+    clut_at = m_at + len(identity) * 3
+    clut = bytes([ICC_B2A_GRID] * 3 + [0] * 13) + bytes([2, 0, 0, 0])
+    clut += np.clip(np.round(coverage * 65535), 0, 65535).astype('>u2').tobytes()
+    while len(clut) % 4:
+        clut += b'\0'
+    data = b'mBA ' + b'\0' * 4 + bytes([3, 4, 0, 0]) + struct.pack('>IIIII', b_at, matrix_at, m_at, clut_at, clut_at + len(clut))
+    assert len(data) == header
+    return data + identity * 3 + matrix + identity * 3 + clut + para * 4
+
+
 def icc_with_profile(jpeg, profile):
     """A JPEG's bytes with `profile` in APP2 segments right after its SOI, as ICC.1 Annex B.4 splits a profile."""
     import struct
@@ -1267,16 +1361,31 @@ def icc_cmyk_files(entries, lcms, srgb):
     # The version 2 profile has a relative table too, the same: with black-point compensation LittleCMS then finds no black only
     # because a printer's CMYK profile takes its black from a B2A0, which neither has, not because the intent has no table.
     mft2 = icc_cmyk_mft2_lab()
+    # With a B2A0, LittleCMS takes the black point of the relative intent with black-point compensation from a perceptual
+    # round trip, Lab 0 through the B2A0 and back (#1095): one profile for each type a B2A can be.
+    b2a = {
+        'mft2': (icc_cmyk_b2a_mft2(), 'a lut16Type B2A0, version 2\'s 16-bit Lab in'),
+        'mft1': (icc_cmyk_b2a_mft1(), 'a lut8Type B2A0'),
+        'mBA': (icc_cmyk_mba_lab(), 'a lutBtoAType B2A0 with every stage'),
+    }
     profiles = {
         'Cmyk-mft2-Lab-v2.icc': icc_profile(2, b'prtr', b'Lab ', [(b'A2B0', mft2), (b'A2B1', mft2)], space=b'CMYK'),
         'Cmyk-mAB-Lab-v4.icc': icc_profile(4, b'prtr', b'Lab ', [(b'A2B0', icc_cmyk_mab_lab())], space=b'CMYK'),
+        'Cmyk-mft2-Lab-v2-B2A-mft2.icc': icc_profile(2, b'prtr', b'Lab ', [(b'A2B0', mft2), (b'A2B1', mft2), (b'B2A0', b2a['mft2'][0])],
+                                                     space=b'CMYK'),
+        'Cmyk-mft2-Lab-v2-B2A-mft1.icc': icc_profile(2, b'prtr', b'Lab ', [(b'A2B0', mft2), (b'A2B1', mft2), (b'B2A0', b2a['mft1'][0])],
+                                                     space=b'CMYK'),
+        'Cmyk-mAB-Lab-v4-B2A-mBA.icc': icc_profile(4, b'prtr', b'Lab ', [(b'A2B0', icc_cmyk_mab_lab()), (b'B2A0', b2a['mBA'][0])],
+                                                   space=b'CMYK'),
     }
     for name, profile in profiles.items():
         (ICC / name).write_bytes(profile)
+        separation = (f', and {b2a[name.split("-")[-1][:-4]][1]} the separation of Lab on a {ICC_B2A_GRID}-point grid with grey '
+                      f'component replacement and a total ink limit of {ICC_B2A_INK_LIMIT:.0%}') if '-B2A-' in name else ', no B2A tag'
         entries[name] = {
             'origin': f'made here: a printer modelled by a dot gain of {ICC_CMYK_GAIN} and four inks filtering the paper, sampled into '
-                      f'{"an A2B0 and the same A2B1" if "mft2" in name else "an A2B0"} ({name.split("-")[1]}, {name.split("-")[2]} '
-                      f'connection space, a {ICC_CMYK_GRID}-point grid on each ink), no B2A tag',
+                      f'{"an A2B0 and the same A2B1" if "mft2" in name.split("-")[1] else "an A2B0"} ({name.split("-")[1]}, '
+                      f'{name.split("-")[2]} connection space, a {ICC_CMYK_GRID}-point grid on each ink){separation}',
             'licence': 'made for these tests',
             'producedBy': 'scripts/visual-references.py icc: icc_profile, the bytes written by hand to ICC.1', 'date': TODAY,
         }

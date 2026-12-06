@@ -13,11 +13,29 @@
       "producedBy": "scripts/visual-references.py icc: copied byte for byte, SHA-256 1e35b53d118eba6835a7bac06137ea87cd5ad6eee97b20a88b29ab6356b00e43",
       "date": "2026-11-29"
     },
+    "Cmyk-mAB-Lab-v4-B2A-mBA.icc": {
+      "origin": "made here: a printer modelled by a dot gain of 0.8 and four inks filtering the paper, sampled into an A2B0 (mAB, Lab connection space, a 9-point grid on each ink), and a lutBtoAType B2A0 with every stage the separation of Lab on a 17-point grid with grey component replacement and a total ink limit of 260%",
+      "licence": "made for these tests",
+      "producedBy": "scripts/visual-references.py icc: icc_profile, the bytes written by hand to ICC.1",
+      "date": "2026-12-06"
+    },
     "Cmyk-mAB-Lab-v4.icc": {
       "origin": "made here: a printer modelled by a dot gain of 0.8 and four inks filtering the paper, sampled into an A2B0 (mAB, Lab connection space, a 9-point grid on each ink), no B2A tag",
       "licence": "made for these tests",
       "producedBy": "scripts/visual-references.py icc: icc_profile, the bytes written by hand to ICC.1",
       "date": "2026-12-02"
+    },
+    "Cmyk-mft2-Lab-v2-B2A-mft1.icc": {
+      "origin": "made here: a printer modelled by a dot gain of 0.8 and four inks filtering the paper, sampled into an A2B0 and the same A2B1 (mft2, Lab connection space, a 9-point grid on each ink), and a lut8Type B2A0 the separation of Lab on a 17-point grid with grey component replacement and a total ink limit of 260%",
+      "licence": "made for these tests",
+      "producedBy": "scripts/visual-references.py icc: icc_profile, the bytes written by hand to ICC.1",
+      "date": "2026-12-06"
+    },
+    "Cmyk-mft2-Lab-v2-B2A-mft2.icc": {
+      "origin": "made here: a printer modelled by a dot gain of 0.8 and four inks filtering the paper, sampled into an A2B0 and the same A2B1 (mft2, Lab connection space, a 9-point grid on each ink), and a lut16Type B2A0, version 2's 16-bit Lab in the separation of Lab on a 17-point grid with grey component replacement and a total ink limit of 260%",
+      "licence": "made for these tests",
+      "producedBy": "scripts/visual-references.py icc: icc_profile, the bytes written by hand to ICC.1",
+      "date": "2026-12-06"
     },
     "Cmyk-mft2-Lab-v2.icc": {
       "origin": "made here: a printer modelled by a dot gain of 0.8 and four inks filtering the paper, sampled into an A2B0 and the same A2B1 (mft2, Lab connection space, a 9-point grid on each ink), no B2A tag",
@@ -121,6 +139,18 @@
       "producedBy": "scripts/visual-references.py icc, Pillow 13.0.0: the pixels of chart.png, the profile in iCCP",
       "date": "2026-11-29"
     },
+    "chart-Cmyk-mAB-Lab-v4-B2A-mBA-jpeg-srgb.png": {
+      "origin": "chart-Cmyk-mAB-Lab-v4-B2A-mBA.jpg as Pillow decodes it, converted to sRGB",
+      "licence": "made for these tests",
+      "producedBy": "scripts/visual-references.py icc, LittleCMS 2.19 through Pillow 13.0.0: Cmyk-mAB-Lab-v4-B2A-mBA.icc to LittleCMS's built-in sRGB, intent relative, FORCE_CLUT",
+      "date": "2026-12-06"
+    },
+    "chart-Cmyk-mAB-Lab-v4-B2A-mBA.jpg": {
+      "origin": "made here: 256 CMYK colours, one 8 x 8 patch each (every combination of 0, 85, 170, 255 in each ink), tagged with Cmyk-mAB-Lab-v4-B2A-mBA.icc",
+      "licence": "made for these tests",
+      "producedBy": "scripts/visual-references.py icc, Pillow 13.0.0 (libjpeg 8.0): quality 100, the inks stored inverted under an Adobe marker as Pillow writes CMYK, the profile in APP2",
+      "date": "2026-12-06"
+    },
     "chart-Cmyk-mAB-Lab-v4-jpeg-srgb.png": {
       "origin": "chart-Cmyk-mAB-Lab-v4.jpg as Pillow decodes it, converted to sRGB",
       "licence": "made for these tests",
@@ -132,6 +162,30 @@
       "licence": "made for these tests",
       "producedBy": "scripts/visual-references.py icc, Pillow 13.0.0 (libjpeg 8.0): quality 100, the inks stored inverted under an Adobe marker as Pillow writes CMYK, the profile in APP2",
       "date": "2026-12-02"
+    },
+    "chart-Cmyk-mft2-Lab-v2-B2A-mft1-jpeg-srgb.png": {
+      "origin": "chart-Cmyk-mft2-Lab-v2-B2A-mft1.jpg as Pillow decodes it, converted to sRGB",
+      "licence": "made for these tests",
+      "producedBy": "scripts/visual-references.py icc, LittleCMS 2.19 through Pillow 13.0.0: Cmyk-mft2-Lab-v2-B2A-mft1.icc to LittleCMS's built-in sRGB, intent relative, FORCE_CLUT",
+      "date": "2026-12-06"
+    },
+    "chart-Cmyk-mft2-Lab-v2-B2A-mft1.jpg": {
+      "origin": "made here: 256 CMYK colours, one 8 x 8 patch each (every combination of 0, 85, 170, 255 in each ink), tagged with Cmyk-mft2-Lab-v2-B2A-mft1.icc",
+      "licence": "made for these tests",
+      "producedBy": "scripts/visual-references.py icc, Pillow 13.0.0 (libjpeg 8.0): quality 100, the inks stored inverted under an Adobe marker as Pillow writes CMYK, the profile in APP2",
+      "date": "2026-12-06"
+    },
+    "chart-Cmyk-mft2-Lab-v2-B2A-mft2-jpeg-srgb.png": {
+      "origin": "chart-Cmyk-mft2-Lab-v2-B2A-mft2.jpg as Pillow decodes it, converted to sRGB",
+      "licence": "made for these tests",
+      "producedBy": "scripts/visual-references.py icc, LittleCMS 2.19 through Pillow 13.0.0: Cmyk-mft2-Lab-v2-B2A-mft2.icc to LittleCMS's built-in sRGB, intent relative, FORCE_CLUT",
+      "date": "2026-12-06"
+    },
+    "chart-Cmyk-mft2-Lab-v2-B2A-mft2.jpg": {
+      "origin": "made here: 256 CMYK colours, one 8 x 8 patch each (every combination of 0, 85, 170, 255 in each ink), tagged with Cmyk-mft2-Lab-v2-B2A-mft2.icc",
+      "licence": "made for these tests",
+      "producedBy": "scripts/visual-references.py icc, Pillow 13.0.0 (libjpeg 8.0): quality 100, the inks stored inverted under an Adobe marker as Pillow writes CMYK, the profile in APP2",
+      "date": "2026-12-06"
     },
     "chart-Cmyk-mft2-Lab-v2-jpeg-srgb.png": {
       "origin": "chart-Cmyk-mft2-Lab-v2.jpg as Pillow decodes it, converted to sRGB",
@@ -361,6 +415,18 @@
       "producedBy": "scripts/visual-references.py icc, LittleCMS 2.19 through Pillow 13.0.0: AdobeCompat-v2.icc to LittleCMS's built-in sRGB, intent saturation",
       "date": "2026-11-29"
     },
+    "intent-Cmyk-mAB-Lab-v4-B2A-mBA-perceptual.png": {
+      "origin": "chart-Cmyk-mAB-Lab-v4-B2A-mBA.jpg as Pillow decodes it, converted to sRGB",
+      "licence": "made for these tests",
+      "producedBy": "scripts/visual-references.py icc, LittleCMS 2.19 through Pillow 13.0.0: Cmyk-mAB-Lab-v4-B2A-mBA.icc to LittleCMS's built-in sRGB, intent perceptual, FORCE_CLUT",
+      "date": "2026-12-06"
+    },
+    "intent-Cmyk-mAB-Lab-v4-B2A-mBA-relative-bpc.png": {
+      "origin": "chart-Cmyk-mAB-Lab-v4-B2A-mBA.jpg as Pillow decodes it, converted to sRGB",
+      "licence": "made for these tests",
+      "producedBy": "scripts/visual-references.py icc, LittleCMS 2.19 through Pillow 13.0.0: Cmyk-mAB-Lab-v4-B2A-mBA.icc to LittleCMS's built-in sRGB, intent relative, black-point compensation, FORCE_CLUT",
+      "date": "2026-12-06"
+    },
     "intent-Cmyk-mAB-Lab-v4-perceptual.png": {
       "origin": "chart-Cmyk-mAB-Lab-v4.jpg as Pillow decodes it, converted to sRGB",
       "licence": "made for these tests",
@@ -372,6 +438,30 @@
       "licence": "made for these tests",
       "producedBy": "scripts/visual-references.py icc, LittleCMS 2.19 through Pillow 13.0.0: Cmyk-mAB-Lab-v4.icc to LittleCMS's built-in sRGB, intent relative, black-point compensation, FORCE_CLUT",
       "date": "2026-12-02"
+    },
+    "intent-Cmyk-mft2-Lab-v2-B2A-mft1-perceptual.png": {
+      "origin": "chart-Cmyk-mft2-Lab-v2-B2A-mft1.jpg as Pillow decodes it, converted to sRGB",
+      "licence": "made for these tests",
+      "producedBy": "scripts/visual-references.py icc, LittleCMS 2.19 through Pillow 13.0.0: Cmyk-mft2-Lab-v2-B2A-mft1.icc to LittleCMS's built-in sRGB, intent perceptual, FORCE_CLUT",
+      "date": "2026-12-06"
+    },
+    "intent-Cmyk-mft2-Lab-v2-B2A-mft1-relative-bpc.png": {
+      "origin": "chart-Cmyk-mft2-Lab-v2-B2A-mft1.jpg as Pillow decodes it, converted to sRGB",
+      "licence": "made for these tests",
+      "producedBy": "scripts/visual-references.py icc, LittleCMS 2.19 through Pillow 13.0.0: Cmyk-mft2-Lab-v2-B2A-mft1.icc to LittleCMS's built-in sRGB, intent relative, black-point compensation, FORCE_CLUT",
+      "date": "2026-12-06"
+    },
+    "intent-Cmyk-mft2-Lab-v2-B2A-mft2-perceptual.png": {
+      "origin": "chart-Cmyk-mft2-Lab-v2-B2A-mft2.jpg as Pillow decodes it, converted to sRGB",
+      "licence": "made for these tests",
+      "producedBy": "scripts/visual-references.py icc, LittleCMS 2.19 through Pillow 13.0.0: Cmyk-mft2-Lab-v2-B2A-mft2.icc to LittleCMS's built-in sRGB, intent perceptual, FORCE_CLUT",
+      "date": "2026-12-06"
+    },
+    "intent-Cmyk-mft2-Lab-v2-B2A-mft2-relative-bpc.png": {
+      "origin": "chart-Cmyk-mft2-Lab-v2-B2A-mft2.jpg as Pillow decodes it, converted to sRGB",
+      "licence": "made for these tests",
+      "producedBy": "scripts/visual-references.py icc, LittleCMS 2.19 through Pillow 13.0.0: Cmyk-mft2-Lab-v2-B2A-mft2.icc to LittleCMS's built-in sRGB, intent relative, black-point compensation, FORCE_CLUT",
+      "date": "2026-12-06"
     },
     "intent-Cmyk-mft2-Lab-v2-perceptual.png": {
       "origin": "chart-Cmyk-mft2-Lab-v2.jpg as Pillow decodes it, converted to sRGB",

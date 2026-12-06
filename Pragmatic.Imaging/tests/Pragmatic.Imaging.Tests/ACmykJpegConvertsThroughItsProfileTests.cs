@@ -27,6 +27,13 @@ public class ACmykJpegConvertsThroughItsProfileTests
     [InlineData("Cmyk-mAB-Lab-v4", "perceptual")] // version 4: ICC's perceptual black
     [InlineData("Cmyk-mft2-Lab-v2", "relative-bpc")] // a printer profile with no B2A0 has no black point to compensate
     [InlineData("Cmyk-mAB-Lab-v4", "relative-bpc")]
+    // With a B2A0 (#1095), the black point is black through it and back: the ink-limited black, lighter than all four inks.
+    // Lab 0 for version 2; ICC's perceptual black for version 4, where LittleCMS's round trip compensates on the way in.
+    [InlineData("Cmyk-mft2-Lab-v2-B2A-mft2", "relative-bpc")] // lut16Type B2A0, version 2's 16-bit Lab in
+    [InlineData("Cmyk-mft2-Lab-v2-B2A-mft1", "relative-bpc")] // lut8Type B2A0
+    [InlineData("Cmyk-mAB-Lab-v4-B2A-mBA", "relative-bpc")] // lutBtoAType B2A0: B curves, matrix, M curves, CLUT, A curves
+    [InlineData("Cmyk-mft2-Lab-v2-B2A-mft2", "perceptual")] // the perceptual intent's black is the device's still
+    [InlineData("Cmyk-mAB-Lab-v4-B2A-mBA", "perceptual")]
     public void A_cmyk_jpeg_loads_as_littlecms_converts_it_with_the_intent(string profile, string variant)
     {
         var options = new ImagingOptions

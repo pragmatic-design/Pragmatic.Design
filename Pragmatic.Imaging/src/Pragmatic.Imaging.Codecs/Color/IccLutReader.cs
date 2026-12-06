@@ -4,7 +4,8 @@ namespace Pragmatic.Imaging.Codecs.Color;
 
 /// <summary>
 ///     Reads an <c>A2B</c> tag of three inputs (RGB) or four (CMYK) and three outputs: a <c>lut8Type</c> (<c>mft1</c>), a
-///     <c>lut16Type</c> (<c>mft2</c>) or a <c>lutAtoBType</c> (<c>mAB </c>), as ICC.1 lays them out.
+///     <c>lut16Type</c> (<c>mft2</c>) or a <c>lutAtoBType</c> (<c>mAB </c>), as ICC.1 lays them out; and a <c>B2A</c> tag,
+///     the other way, from the connection space to the device (<see cref="ReadPcsToDevice" />).
 /// </summary>
 internal static class IccLutReader
 {
@@ -25,6 +26,84 @@ internal static class IccLutReader
         if (bytes.StartsWith("mAB "u8))
             return LutAtoB(bytes, inputs, labConnection ? IccLutEncoding.Lab : IccLutEncoding.Xyz);
         throw new ImageDecodeException($"An ICC lookup table of type '{System.Text.Encoding.ASCII.GetString(bytes[..4])}' is not mft1, mft2 or mAB.");
+    }
+
+    /// <summary>
+    ///     Reads a <c>B2A</c> tag of three inputs (the connection space) and <paramref name="channels" /> outputs: a
+    ///     <c>lut8Type</c>, a <c>lut16Type</c> or a <c>lutBtoAType</c> (<c>mBA </c>), with the stages LittleCMS builds from
+    ///     each (<c>Type_LUT8_Read</c>, <c>Type_LUT16_Read</c>, <c>Type_LUTB2A_Read</c>).
+    /// </summary>
+    /// <param name="bytes">The tag's bytes.</param>
+    /// <param name="labConnection">Whether the profile's connection space is Lab; XYZ otherwise.</param>
+    /// <param name="channels">The device's channels, which the table must give.</param>
+    /// <exception cref="ImageDecodeException">Not one of the three types, not three in and that many out, or cut short.</exception>
+    public static IccPcsToDevice ReadPcsToDevice(ReadOnlySpan<byte> bytes, bool labConnection, int channels)
+    {
+        if (bytes.Length < 12)
+            throw new ImageDecodeException("An ICC lookup table tag is shorter than its header.");
+        if (bytes[8] != 3 || bytes[9] != channels)
+            throw new ImageDecodeException($"An ICC B2A table of {bytes[8]} inputs and {bytes[9]} outputs is not one of three and {channels}.");
+        // LittleCMS reads a lookup table of a Lab connection space trilinearly as output (ChangeInterpolationToTrilinear).
+        if (bytes.StartsWith("mft2"u8))
+            return LegacyPcsToDevice(bytes, channels, labConnection ? IccLutEncoding.LabLegacy16 : IccLutEncoding.Xyz, labConnection, 2);
+        if (bytes.StartsWith("mft1"u8))
+            return LegacyPcsToDevice(bytes, channels, labConnection ? IccLutEncoding.Lab : IccLutEncoding.Xyz, labConnection, 1);
+        if (bytes.StartsWith("mBA "u8))
+            return LutBtoA(bytes, channels, labConnection ? IccLutEncoding.Lab : IccLutEncoding.Xyz, labConnection);
+        throw new ImageDecodeException($"An ICC B2A table of type '{System.Text.Encoding.ASCII.GetString(bytes[..4])}' is not mft1, mft2 or mBA.");
+    }
+
+    // lut8Type and lut16Type of three inputs: the matrix, applied when it is not the identity as LittleCMS applies it to any
+    // three-input table, then input curves, the table and output curves, as Lut16 and Lut8 below lay them out.
+    private static IccPcsToDevice LegacyPcsToDevice(ReadOnlySpan<byte> bytes, int channels, IccLutEncoding encoding, bool trilinear, int size)
+    {
+        if (bytes.Length < 52)
+            throw new ImageDecodeException("An ICC lut8Type or lut16Type is shorter than its header.");
+        var matrix = new float[12];
+        var identity = true;
+        for (var i = 0; i < 9; i++)
+        {
+            matrix[i] = BinaryPrimitives.ReadInt32BigEndian(bytes[(12 + i * 4)..]) / 65536f;
+            identity &= matrix[i] == (i % 4 == 0 ? 1f : 0f);
+        }
+
+        int points = bytes[10];
+        int inputEntries = size == 2 ? BinaryPrimitives.ReadUInt16BigEndian(bytes[48..]) : 256;
+        int outputEntries = size == 2 ? BinaryPrimitives.ReadUInt16BigEndian(bytes[50..]) : 256;
+        if (inputEntries < 2 || outputEntries < 2)
+            throw new ImageDecodeException("An ICC lut16Type curve has fewer than two entries.");
+        var tableValues = GridValues(points, 3) / 3 * channels;
+        var at = size == 2 ? 52 : 48;
+        if (bytes.Length < at + (3L * inputEntries + tableValues + (long)channels * outputEntries) * size)
+            throw new ImageDecodeException("An ICC lut8Type or lut16Type is shorter than its curves and table.");
+
+        var input = Curves(bytes, ref at, 3, inputEntries, size);
+        var table = new IccLutTable(Grid(points, 3), Samples(bytes, ref at, (int)tableValues, size), channels);
+        var output = Curves(bytes, ref at, channels, outputEntries, size);
+        return new IccPcsToDevice(null, identity ? null : matrix, input, table, output, encoding, trilinear);
+    }
+
+    // lutBtoAType: the offsets of lutAtoBType, the stages in the other order, B curves first, A curves last. A stage whose
+    // offset is zero is absent, as LittleCMS skips it; with other than three outputs the table must be there, being what
+    // takes three to them.
+    private static IccPcsToDevice LutBtoA(ReadOnlySpan<byte> bytes, int channels, IccLutEncoding encoding, bool trilinear)
+    {
+        if (bytes.Length < 32)
+            throw new ImageDecodeException("An ICC lutBtoAType is shorter than its header.");
+        var offsetB = Offset(bytes, 12);
+        var offsetMatrix = Offset(bytes, 16);
+        var offsetM = Offset(bytes, 20);
+        var offsetClut = Offset(bytes, 24);
+        var offsetA = Offset(bytes, 28);
+        if (channels != 3 && offsetClut == 0)
+            throw new ImageDecodeException($"An ICC lutBtoAType of {channels} outputs has no table to take three to them.");
+
+        var b = offsetB == 0 ? null : CurveSet(bytes, offsetB, 3);
+        var matrix = offsetMatrix == 0 ? null : Matrix(bytes, offsetMatrix);
+        var m = offsetM == 0 ? null : CurveSet(bytes, offsetM, 3);
+        var table = offsetClut == 0 ? null : Clut(bytes, offsetClut, 3, channels);
+        var a = offsetA == 0 ? Enumerable.Repeat(IccCurve.Identity, channels).ToArray() : CurveSet(bytes, offsetA, channels);
+        return new IccPcsToDevice(b, matrix, m, table, a, encoding, trilinear);
     }
 
     // lut16Type: the header, a 3 x 3 matrix (for XYZ input only), the entries of each input and output curve, then the
@@ -85,7 +164,7 @@ internal static class IccLutReader
         var m = offsetM == 0 ? null : CurveSet(bytes, offsetM, 3);
         var a = offsetA == 0 ? null : CurveSet(bytes, offsetA, inputs);
         var matrix = offsetMatrix == 0 ? null : Matrix(bytes, offsetMatrix);
-        var table = offsetClut == 0 ? null : Clut(bytes, offsetClut, inputs);
+        var table = offsetClut == 0 ? null : Clut(bytes, offsetClut, inputs, 3);
         return new IccLut(inputs, a, table, m, matrix, b, encoding);
     }
 
@@ -138,8 +217,9 @@ internal static class IccLutReader
         return matrix;
     }
 
-    // The grid points of each of the 16 possible inputs (`inputs` used), the precision in bytes, three pad bytes, the values.
-    private static IccLutTable Clut(ReadOnlySpan<byte> bytes, int at, int inputs)
+    // The grid points of each of the 16 possible inputs (`inputs` used), the precision in bytes, three pad bytes, the values,
+    // `outputs` for every point.
+    private static IccLutTable Clut(ReadOnlySpan<byte> bytes, int at, int inputs, int outputs)
     {
         if (bytes.Length < at + 20)
             throw new ImageDecodeException("An ICC lutAtoBType's table runs past its end.");
@@ -149,13 +229,13 @@ internal static class IccLutReader
         int precision = bytes[at + 16];
         if (precision is not (1 or 2))
             throw new ImageDecodeException($"An ICC lutAtoBType's table has a precision of {precision} bytes; ICC defines 1 and 2.");
-        var count = 3L;
+        long count = outputs;
         foreach (var p in points)
             count *= p;
         if (bytes.Length < at + 20 + count * precision)
             throw new ImageDecodeException("An ICC lutAtoBType's table is shorter than its grid.");
         var position = at + 20;
-        return new IccLutTable(points, Samples(bytes, ref position, (int)count, precision));
+        return new IccLutTable(points, Samples(bytes, ref position, (int)count, precision), outputs);
     }
 
     // `count` sampled curves of `entries` each.
