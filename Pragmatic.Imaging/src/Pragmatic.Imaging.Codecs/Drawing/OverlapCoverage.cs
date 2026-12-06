@@ -15,7 +15,10 @@ namespace Pragmatic.Imaging.Codecs.Drawing;
 ///         or more; under even-odd, two that differ by 2 or more. A wide band wound twice is not an overlap by itself:
 ///         inside it the accumulation is already exact. The winding a group starts
 ///         from is what the groups to its left add up to; when a group adds a different amount at different heights of
-///         the row, where a line of it starts or ends, the row is taken as one group instead.
+///         the row, where a line of it starts or ends, it is taken together with the group after it. A row whose lines
+///         all cross it, in the same order at its top and its bottom, with windings of 0 and one other value, is clean at a
+///         glance (<see cref="Untangled" />). Rows <see cref="ContourSurvey" /> finds no two parts of the path in are not
+///         searched at all.
 ///     </para>
 ///     <para>
 ///         A row that overlaps is cut again at every crossing, so that in each slab no two lines cross. There the area the
@@ -49,6 +52,18 @@ internal partial struct OverlapCoverage
     private float[] _spanWindings;
     private int[] _spanFirsts;
     private int[] _spanLasts;
+    private int[] _spanOrder;
+    private int[] _spanKeys;
+
+    // The order by left of the last row searched, as indices of lines, and what Collect needs to start from it: for each
+    // line, its segment in this row and the row it was last seen in, for each segment its line.
+    private int[] _previous;
+    private int[] _slots;
+    private int[] _seen;
+    private int[] _lineOf;
+    private int _previousCount;
+    private int _stamp;
+    private int _fresh;
     private int _count;
     private int _groupCount;
     private int _spanCount;
@@ -80,6 +95,16 @@ internal partial struct OverlapCoverage
         scratch._spanWindings = AtLeast(scratch._spanWindings, 16);
         scratch._spanFirsts = AtLeast(scratch._spanFirsts, 16);
         scratch._spanLasts = AtLeast(scratch._spanLasts, 16);
+        // The span arrays grow together: each is as long as the others.
+        scratch._spanOrder = AtLeast(scratch._spanOrder, scratch._spanWindings.Length);
+        scratch._spanKeys = AtLeast(scratch._spanKeys, scratch._spanWindings.Length);
+        scratch._previous = AtLeast(scratch._previous, lines);
+        scratch._slots = AtLeast(scratch._slots, lines);
+        scratch._seen = AtLeast(scratch._seen, lines);
+        scratch._lineOf = AtLeast(scratch._lineOf, lines);
+        // A stamp left by the last fill would say its lines are in this one's rows.
+        scratch._seen.AsSpan(0, lines).Clear();
+        (scratch._stamp, scratch._previousCount) = (0, 0);
         return scratch;
     }
 
@@ -93,10 +118,15 @@ internal partial struct OverlapCoverage
 
     private static T[] AtLeast<T>(T[]? array, int length) => array is not null && array.Length >= length ? array : new T[length];
 
-    /// <summary>The parts of the <paramref name="active" /> lines within row <paramref name="y" />.</summary>
+    /// <summary>
+    ///     The parts of the <paramref name="active" /> lines within row <paramref name="y" />, kept in the order of
+    ///     <paramref name="active" /> for <see cref="DepositCollected" />, and put in the order the last row searched had them
+    ///     in by left, for <see cref="Overlaps" /> to sort from: from one row to the next few lines change places.
+    /// </summary>
     public void Collect(ReadOnlySpan<EdgeLine> lines, ReadOnlySpan<int> active, int y)
     {
         _count = 0;
+        var stamp = ++_stamp;
         foreach (var index in active)
         {
             ref readonly var line = ref lines[index];
@@ -104,11 +134,42 @@ internal partial struct OverlapCoverage
             var bottom = MathF.Min(y + 1, line.Y1);
             if (!(bottom > top))
                 continue;
-            var segment = new RowSegment(top, bottom, line.X0 + (top - line.Y0) * line.Slope, line.Slope, line.Winding);
-            var (a, b) = (segment.X, segment.At(bottom));
+            var (a, b) = (line.X0 + (top - line.Y0) * line.Slope, line.X0 + (bottom - line.Y0) * line.Slope);
             (_lefts[_count], _rights[_count]) = a < b ? (a, b) : (b, a);
-            _members[_count] = _count;
-            _segments[_count++] = segment;
+            (_slots[index], _seen[index], _lineOf[_count]) = (_count, stamp, index);
+            _segments[_count++] = new RowSegment(top, bottom, a, b, line.Slope, line.Winding);
+        }
+
+        // The lines of the last row still here, in its order, marked as placed; then the lines new to this one.
+        var placed = 0;
+        for (var k = 0; k < _previousCount; k++)
+        {
+            var index = _previous[k];
+            if (_seen[index] != stamp)
+                continue;
+            _members[placed++] = _slots[index];
+            _seen[index] = -stamp;
+        }
+
+        _fresh = _count - placed;
+        for (var i = 0; i < _count && placed < _count; i++)
+        {
+            if (_seen[_lineOf[i]] == stamp)
+                _members[placed++] = i;
+        }
+    }
+
+    /// <summary>
+    ///     Adds to <paramref name="accumulation" /> every part <see cref="Collect" /> took, as the rasterizer would from the
+    ///     lines: the same numbers in the same order. For a row <see cref="Overlaps" /> found clean.
+    /// </summary>
+    public readonly void DepositCollected(int width, float[] accumulation, ref int left, ref int right)
+    {
+        for (var i = 0; i < _count; i++)
+        {
+            ref readonly var segment = ref _segments[i];
+            CoverageRasterizer.Deposit(segment.Top, segment.Bottom, segment.X, segment.XBottom, segment.Winding, width, accumulation,
+                ref left, ref right);
         }
     }
 
@@ -116,7 +177,10 @@ internal partial struct OverlapCoverage
     ///     Whether the lines <see cref="Collect" /> took overlap somewhere in the row, where the accumulation would wind a
     ///     pixel by <paramref name="rule" /> to the wrong area.
     /// </summary>
-    public bool Overlaps(int y, FillRule rule)
+    /// <remarks>
+    ///     <paramref name="shortcut" /> false leaves out <see cref="Untangled" />, for a test to hold it against the search.
+    /// </remarks>
+    public bool Overlaps(int y, FillRule rule, bool shortcut = true)
     {
         _rule = rule;
         _grouped = false;
@@ -126,6 +190,9 @@ internal partial struct OverlapCoverage
             return Cross(_segments[0], _segments[1]);
 
         SortByLeft();
+        if (shortcut && Untangled(y))
+            return false;
+
         _groupCount = 0;
         var overlaps = false;
         var winding = 0f;
@@ -139,15 +206,20 @@ internal partial struct OverlapCoverage
                 continue;
             }
 
+            var found = Group(_members.AsSpan(start, i - start), y, winding, out var net);
+            if (float.IsNaN(net) && i < _count)
+            {
+                // The group adds different windings at different heights, where a line of it starts or ends: the next group
+                // starts from no one winding. It is taken in with this one, which then is searched again as one.
+                reach = MathF.Max(reach, _rights[_members[i]]);
+                continue;
+            }
+
             _groups[_groupCount] = start;
             _entries[_groupCount++] = winding;
-            overlaps |= Group(_members.AsSpan(start, i - start), y, winding, out var net);
+            overlaps |= found;
             if (float.IsNaN(net))
-            {
-                if (i == _count)
-                    break;
-                return Analyse(_members.AsSpan(0, _count), y, 0, out _);
-            }
+                break;
 
             // The span between two groups is wider than a pixel: whatever its winding, each group weighs it against its own.
             winding += net;
@@ -162,136 +234,32 @@ internal partial struct OverlapCoverage
     }
 
     /// <summary>
-    ///     Adds to <paramref name="accumulation" /> the exact area <paramref name="rule" /> covers in row <paramref name="y" />:
-    ///     a sum of 0 to 1 a pixel, to be wound by the non-zero rule. Call it after <see cref="Overlaps" /> said true.
+    ///     Whether the row is clean at a glance, once <see cref="Overlaps" /> has put its lines in order by left: every line
+    ///     crosses the whole row, they are in the same order at its top and at its bottom, so none crosses another, and the
+    ///     winding from the left takes only 0 and one other value, which no fill rule can wind wrong.
     /// </summary>
-    public void DepositUnion(int y, int width, FillRule rule, float[] accumulation, ref int left, ref int right)
+    /// <remarks>
+    ///     The order is checked on the side array the search sorts, never on the rasterizer's own lines: a clean row is drawn
+    ///     from them in the order they came, so a scene with no overlap stays the same, byte for byte.
+    /// </remarks>
+    public readonly bool Untangled(int y)
     {
-        if (!_grouped)
+        var (top, bottom, winding, other) = (float.NegativeInfinity, float.NegativeInfinity, 0f, 0f);
+        for (var i = 0; i < _count; i++)
         {
-            Union(_members.AsSpan(0, _count), y, 0, width, rule, accumulation, ref left, ref right);
-            return;
-        }
-
-        for (var g = 0; g < _groupCount; g++)
-            Union(_members.AsSpan(_groups[g], _groups[g + 1] - _groups[g]), y, _entries[g], width, rule, accumulation, ref left, ref right);
-    }
-
-    private void Union(ReadOnlySpan<int> members, int y, float entry, int width, FillRule rule, float[] accumulation, ref int left,
-        ref int right)
-    {
-        var stops = Stops(members, y, true);
-        for (var s = 0; s + 1 < stops.Length; s++)
-        {
-            var (top, bottom) = (stops[s], stops[s + 1]);
-            if (!(bottom > top))
+            ref readonly var segment = ref _segments[_members[i]];
+            if (!Spans(segment, y) || segment.X < top || segment.XBottom < bottom)
+                return false;
+            (top, bottom) = (segment.X, segment.XBottom);
+            winding += segment.Winding;
+            if (winding == 0)
                 continue;
-
-            var count = Ordered(members, 0.5f * (top + bottom));
-            var winding = entry;
-            var covered = Covers(winding, rule);
-            for (var i = 0; i < count; i++)
-            {
-                ref readonly var segment = ref _segments[_order[i]];
-                winding += segment.Winding;
-                var covers = Covers(winding, rule);
-                if (covers == covered)
-                    continue;
-                covered = covers;
-                var edge = new EdgeLine(segment.At(top), top, segment.At(bottom), bottom, segment.Slope, covers ? 1f : -1f);
-                CoverageRasterizer.Deposit(edge, y, width, accumulation, ref left, ref right);
-            }
-        }
-    }
-
-    private static bool Covers(float winding, FillRule rule) => rule == FillRule.NonZero ? winding != 0 : ((int)winding & 1) != 0;
-
-    // The row's top and bottom, each end of a line inside it and, with crossings, each place two lines cross, in order.
-    private Span<float> Stops(ReadOnlySpan<int> members, int y, bool crossings)
-    {
-        var n = members.Length;
-        var capacity = 2 * n + 2 + (crossings ? n * (n - 1) / 2 : 0);
-        if (_stops.Length < capacity)
-            _stops = new float[Math.Max(capacity, 2 * _stops.Length)];
-
-        var count = 0;
-        _stops[count++] = y;
-        _stops[count++] = y + 1;
-        for (var i = 0; i < n; i++)
-        {
-            ref readonly var segment = ref _segments[members[i]];
-            if (segment.Top > y)
-                _stops[count++] = segment.Top;
-            if (segment.Bottom < y + 1)
-                _stops[count++] = segment.Bottom;
-            if (!crossings)
-                continue;
-
-            for (var j = 0; j < i; j++)
-            {
-                ref readonly var other = ref _segments[members[j]];
-                var from = MathF.Max(segment.Top, other.Top);
-                var to = MathF.Min(segment.Bottom, other.Bottom);
-                if (!(to > from))
-                    continue;
-                var before = segment.At(from) - other.At(from);
-                var after = segment.At(to) - other.At(to);
-                if ((before < 0 && after > 0) || (before > 0 && after < 0))
-                    _stops[count++] = from + (to - from) * (before / (before - after));
-            }
+            if (other == 0)
+                other = winding;
+            else if (winding != other)
+                return false;
         }
 
-        var stops = _stops.AsSpan(0, count);
-        if (count > Few)
-        {
-            stops.Sort();
-            return stops;
-        }
-
-        for (var i = 1; i < count; i++)
-        {
-            var value = stops[i];
-            var j = i - 1;
-            for (; j >= 0 && stops[j] > value; j--)
-                stops[j + 1] = stops[j];
-            stops[j + 1] = value;
-        }
-
-        return stops;
-    }
-
-    // The lines of a group that pass height y, in order along it: their indices in _order, where each crosses y in _keys.
-    private int Ordered(ReadOnlySpan<int> members, float y)
-    {
-        var count = 0;
-        foreach (var member in members)
-        {
-            ref readonly var segment = ref _segments[member];
-            if (!(segment.Top < y && segment.Bottom > y))
-                continue;
-            _keys[count] = segment.At(y);
-            _order[count++] = member;
-        }
-
-        if (count > Few)
-        {
-            _keys.AsSpan(0, count).Sort(_order.AsSpan(0, count));
-            return count;
-        }
-
-        for (var i = 1; i < count; i++)
-        {
-            var (key, index) = (_keys[i], _order[i]);
-            var j = i - 1;
-            for (; j >= 0 && _keys[j] > key; j--)
-            {
-                _keys[j + 1] = _keys[j];
-                _order[j + 1] = _order[j];
-            }
-
-            (_keys[j + 1], _order[j + 1]) = (key, index);
-        }
-
-        return count;
+        return true;
     }
 }

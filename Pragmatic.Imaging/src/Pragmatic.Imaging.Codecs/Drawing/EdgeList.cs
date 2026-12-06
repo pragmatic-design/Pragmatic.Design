@@ -62,8 +62,13 @@ internal sealed class EdgeList : ILineSink, IDisposable
         return list;
     }
 
-    /// <summary>Whether two parts of the path can share a pixel, as <see cref="ContourSurvey" /> judges it.</summary>
-    public bool MayOverlap() => _survey.MayOverlap();
+    /// <summary>
+    ///     The rows where two parts of the path can share a pixel, as <see cref="ContourSurvey" /> judges them: runs from a
+    ///     first row to the row after the last, in order; or every row.
+    /// </summary>
+    public ReadOnlySpan<int> RowsToSearch(out bool everyRow) => _survey.RowsToSearch(out everyRow);
+
+    public void DeclareSimple() => _survey.DeclareSimple();
 
     public void Add(Vector2 from, Vector2 to)
     {

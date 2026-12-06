@@ -25,9 +25,11 @@ internal static class CoverageRasterizer
         var accumulation = ArrayPool<float>.Shared.Rent(width + 2);
         var coverage = ArrayPool<float>.Shared.Rent(width);
         var active = ArrayPool<int>.Shared.Rent(count);
-        // A path whose parts cannot share a pixel is drawn without looking for overlaps row by row.
-        var search = edges.MayOverlap();
-        var overlap = search ? OverlapCoverage.Rent(count) : default;
+        // Only the rows where two parts of the path can share a pixel are searched for overlaps.
+        var runs = edges.RowsToSearch(out var everyRow);
+        var anyRow = everyRow || runs.Length > 0;
+        var run = 0;
+        var overlap = anyRow ? OverlapCoverage.Rent(count) : default;
         try
         {
             var lines = sorted.AsSpan(0, count);
@@ -51,6 +53,14 @@ internal static class CoverageRasterizer
                 var left = int.MaxValue;
                 var right = -1;
                 var union = false;
+                var search = everyRow;
+                if (!search && anyRow)
+                {
+                    while (run < runs.Length && runs[run + 1] <= y)
+                        run += 2;
+                    search = run < runs.Length && runs[run] <= y;
+                }
+
                 if (search)
                 {
                     overlap.Collect(lines, active.AsSpan(0, live), y);
@@ -59,11 +69,13 @@ internal static class CoverageRasterizer
 
                 if (union)
                     overlap.DepositUnion(y, width, rule, accumulation, ref left, ref right);
+                else if (search)
+                    overlap.DepositCollected(width, accumulation, ref left, ref right);
                 var kept = 0;
                 for (var i = 0; i < live; i++)
                 {
                     ref readonly var line = ref lines[active[i]];
-                    if (!union)
+                    if (!search)
                         Deposit(line, y, width, accumulation, ref left, ref right);
                     if (line.Y1 > y + 1)
                         active[kept++] = active[i];
@@ -88,7 +100,7 @@ internal static class CoverageRasterizer
             ArrayPool<float>.Shared.Return(accumulation);
             ArrayPool<float>.Shared.Return(coverage);
             ArrayPool<int>.Shared.Return(active);
-            if (search)
+            if (anyRow)
                 overlap.Return();
         }
     }
@@ -223,16 +235,25 @@ internal static class CoverageRasterizer
     // it passes through by the area left to the right of it in each, and what is left of the height to the pixel after.
     // The accumulation holds width + 2 cells: a line on the right edge puts what is left of its height in cell width, and
     // its first cell's neighbour may be one further.
-    internal static void Deposit(in EdgeLine line, int y, int width, float[] accumulation, ref int left, ref int right)
+    private static void Deposit(in EdgeLine line, int y, int width, float[] accumulation, ref int left, ref int right)
     {
         var top = MathF.Max(y, line.Y0);
         var bottom = MathF.Min(y + 1, line.Y1);
         if (!(bottom > top))
             return;
 
-        var xa = Math.Clamp(line.X0 + (top - line.Y0) * line.Slope, 0f, width);
-        var xb = Math.Clamp(line.X0 + (bottom - line.Y0) * line.Slope, 0f, width);
-        var height = (bottom - top) * line.Winding;
+        Deposit(top, bottom, line.X0 + (top - line.Y0) * line.Slope, line.X0 + (bottom - line.Y0) * line.Slope, line.Winding, width,
+            accumulation, ref left, ref right);
+    }
+
+    // The part of a line from top to bottom of one row, at xTop and xBottom there: what Deposit above spreads, for a part
+    // already cut to the row.
+    internal static void Deposit(float top, float bottom, float xTop, float xBottom, float winding, int width, float[] accumulation,
+        ref int left, ref int right)
+    {
+        var xa = Math.Clamp(xTop, 0f, width);
+        var xb = Math.Clamp(xBottom, 0f, width);
+        var height = (bottom - top) * winding;
         var (x0, x1) = xa < xb ? (xa, xb) : (xb, xa);
         var x0Floor = MathF.Floor(x0);
         var first = (int)x0Floor;
