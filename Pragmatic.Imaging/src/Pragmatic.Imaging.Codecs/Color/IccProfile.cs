@@ -77,11 +77,18 @@ public sealed class IccProfile
             : null;
     }
 
+    /// <summary>
+    ///     The perceptual connection-space-to-device table of a CMYK profile, its <c>B2A0</c> tag, read from <see cref="Data" />
+    ///     when asked for; null when the profile is not CMYK or has no such tag.
+    /// </summary>
+    /// <exception cref="ImageDecodeException">The tag is not a table of three inputs and four outputs, or is malformed.</exception>
+    internal IccPcsToDevice? PerceptualPcsToDevice() =>
+        ColorSpace == "CMYK" && Tags(Data).TryGetValue("B2A0", out var tag)
+            ? IccLutReader.ReadPcsToDevice(Data.AsSpan(tag.Offset, tag.Size), ConnectionSpace == "Lab ", 4)
+            : null;
+
     /// <summary>Whether the profile has the table of <paramref name="intent" /> itself, not by falling back to <c>A2B0</c>.</summary>
     internal bool HasTableOf(IccRenderingIntent intent) => Tags(Data).ContainsKey(IntentTags[(int)intent]);
-
-    /// <summary>Whether the profile has a tag of this signature, four characters.</summary>
-    internal bool HasTag(string signature) => Tags(Data).ContainsKey(signature);
 
     /// <summary>
     ///     The media white, as LittleCMS reads it: the <c>wtpt</c> tag, but D50 when the profile has none and when it is a

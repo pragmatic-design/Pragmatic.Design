@@ -271,8 +271,8 @@ They behave as LittleCMS 2.19's toward its sRGB:
 - **Absolute** keeps the source medium's white: a scan of yellowed paper stays yellowed. A version 2 display profile's
   white is D50, so there it is the relative intent.
 - **Black-point compensation**, off by default, maps the profile's black to sRGB's with the relative intent. A printer's
-  CMYK profile without a `B2A0` table has no black point for it, in LittleCMS as here; one with a `B2A0` is compensated
-  with the device's black, a little darker than the black LittleCMS finds through that table (#1095).
+  CMYK profile takes its black from a round trip, as LittleCMS does: black through its `B2A0` table to inks and back, so
+  the black is the one its ink limit allows, not all four inks. Without a `B2A0` it has no black point to compensate.
 
 For a matrix profile, what most photographs carry, perceptual and saturation are the relative intent.
 
