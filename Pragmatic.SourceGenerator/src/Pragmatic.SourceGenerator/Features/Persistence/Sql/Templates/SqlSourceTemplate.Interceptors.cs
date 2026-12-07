@@ -23,6 +23,19 @@ internal sealed partial class SqlSourceTemplate
         AppendLine();
     }
 
+    /// <summary>The projections of the Selects written on an IQueryable of an entity: one map per call site and result type, handed to the runtime path by the interceptor.</summary>
+    private void RenderSeenProjections(EquatableArray<SeenProjectionModel> seen)
+    {
+        foreach (var projection in seen)
+        {
+            AppendLine($"    file static class {projection.TypeName}<TElement>");
+            AppendLine("    {");
+            AppendLine($"        internal static readonly {Sql}.Planning.SqlProjectionMap<{projection.EntityType}, TElement> Map = new({Strings(projection.Columns)}, {Strings(projection.Joins)}, static (r, d) => {projection.Construct});");
+            AppendLine("    }");
+            AppendLine();
+        }
+    }
+
     private void RenderInterceptors(EquatableArray<InterceptorModel> interceptors)
     {
         AppendLine("    file static class Interceptors");

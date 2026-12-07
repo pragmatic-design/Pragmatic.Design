@@ -229,6 +229,28 @@ On Oracle, `JSON_VALUE` and `JSON_QUERY` take a literal path, so a chain with a 
 Oracle statement. `PRAG3012` says so at the call site, and the chain throws `NotSupportedException` when it runs
 there. EF Core's side is #1135.
 
+### A Select on a queryable handed over from another layer
+
+A chain typed `IQueryable<T>` is translated at runtime from its expression tree. Its `Select` into a type the
+generator did not register used to be refused ("needs it declared"). That covered an anonymous type, and a DTO
+without `[MapFrom<T>]`. Now the generator also reads `Queryable.Select(o => new { … })` written on any
+`IQueryable` of an entity, even one another layer handed over. It translates the lambda as it translates a
+compiled chain's, and registers the columns, the joins and the row reader for **that lambda**. The runtime path
+finds them when the lambda reaches it, so the statement and the rows are the compiled chain's. That includes:
+
+- a navigation two hops away (`l.Order.Customer.Name`), each join with its target's rules;
+- a computed or conditional member;
+- a collection's `Count`.
+
+What it does not register stays refused, with the same message:
+
+- a lambda built at runtime (`Expression.Lambda`);
+- a selector held in a variable;
+- a projection that reads a captured value, or a function of one dialect.
+
+A projection the compiled chain cannot translate either (`Sum` over a collection, a nested collection) is `PRAG3002`
+where it is written.
+
 ## The modules' tables
 
 A module that keeps tables of its own (an outbox, the audit trail, the subject registry) has a package for the

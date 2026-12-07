@@ -58,6 +58,9 @@ internal static partial class DynamicPlanner
             return (translator.Column(body), scalar, null);
         }
 
+        // The lambda the generator saw where the Select is written (an anonymous type, a DTO without [MapFrom]): its own columns and reader.
+        if (SqlProjectionMap.For(lambda) is { } seen && seen.Source == map.Type && seen.Result == typeof(TResult))
+            return Registered<TResult>(seen, map, dialect, values, kinds, joins, capture);
         return Declared<TResult>(map, dialect, values, kinds, joins, capture);
     }
 
@@ -66,6 +69,12 @@ internal static partial class DynamicPlanner
     {
         var declared = SqlProjectionMap.For(map.Type, typeof(TResult))
             ?? throw new NotSupportedException($"A runtime projection into {typeof(TResult).Name} needs it declared: mark the DTO [MapFrom<{map.Type.Name}>] so the generator registers its columns and reader.");
+        return Registered<TResult>(declared, map, dialect, values, kinds, joins, capture);
+    }
+
+    /// <summary>A registered projection's joins added to the statement's, each with its target's rules, then its columns and reader.</summary>
+    private static (string Columns, Func<DbDataReader, SqlDialect, TResult> Read, SqlProjectionMap? Declared) Registered<TResult>(SqlProjectionMap declared, SqlEntityMap map, SqlDialect dialect, List<object?> values, List<SqlParamKind> kinds, List<string> joins, SqlCapture capture)
+    {
         foreach (var join in declared.Joins)
         {
             if (joins.Exists(j => j == join || j.StartsWith(join + " AND ", StringComparison.Ordinal)))

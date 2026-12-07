@@ -72,6 +72,15 @@ public class JsonKeyTests(TestDatabases databases)
     }
 
     [Fact]
+    public void Two_runtime_selects_of_constant_keys_are_two_shapes()
+    {
+        // A constant key is a literal path in the statement: the plan cached by the tree's shape must not answer for another key.
+        IQueryable<RawDocument> documents = Session(SqlDialect.PostgreSql).Query<RawDocument>();
+        Assert.EndsWith("SELECT CAST(t.\"Spec\" ->> 'Pages' AS integer) FROM \"Documents\" t", documents.Select(r => r.Spec.RootElement.GetProperty("Pages").GetInt32()).ToSql(), StringComparison.Ordinal);
+        Assert.EndsWith("SELECT CAST(t.\"Spec\" ->> 'Count' AS integer) FROM \"Documents\" t", documents.Select(r => r.Spec.RootElement.GetProperty("Count").GetInt32()).ToSql(), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Oracle_refuses_a_key_known_only_at_runtime()
     {
         var key = "Title";

@@ -1,5 +1,7 @@
 using System.Collections.Concurrent;
 using System.Data.Common;
+using System.Linq.Expressions;
+using System.Runtime.CompilerServices;
 
 namespace Pragmatic.Persistence.Sql.Planning;
 
@@ -13,6 +15,11 @@ public abstract class SqlProjectionMap
 {
     private static readonly ConcurrentDictionary<(Type Source, Type Result), SqlProjectionMap> s_byPair = new();
 
+    // Weak: a lambda is built at every call of the method that writes it, and its entry goes with it.
+    private static readonly ConditionalWeakTable<LambdaExpression, SqlProjectionMap> s_bySelector = new();
+
+    private static int s_ids;
+
     protected SqlProjectionMap(Type source, Type result, string[] columns, string[] joins, Func<DbDataReader, SqlDialect, object?> readBoxed)
     {
         Source = source;
@@ -21,6 +28,9 @@ public abstract class SqlProjectionMap
         Joins = joins;
         ReadBoxed = readBoxed;
     }
+
+    /// <summary>The map's identity in a runtime chain's shape key: a lambda the generator saw is shaped by the projection registered for it, not by its tree.</summary>
+    internal int Id { get; } = Interlocked.Increment(ref s_ids);
 
     /// <summary>The reader, boxed: the runtime path knows the result type only as a <see cref="Type" />.</summary>
     public Func<DbDataReader, SqlDialect, object?> ReadBoxed { get; }
@@ -38,6 +48,20 @@ public abstract class SqlProjectionMap
     public SqlProjectedCollection[] Collections { get; init; } = [];
 
     public static SqlProjectionMap? For(Type source, Type result) => s_byPair.TryGetValue((source, result), out var map) ? map : null;
+
+    /// <summary>The projection the generator saw for this very lambda, recorded by <see cref="Seen{TSelector}" />; null for a lambda nobody saw (built at runtime).</summary>
+    public static SqlProjectionMap? For(LambdaExpression selector) => s_bySelector.TryGetValue(selector, out var map) ? map : null;
+
+    /// <summary>
+    ///     Records <paramref name="map" /> for <paramref name="selector" /> and returns the selector: the interceptor of a <c>Select</c> written on an
+    ///     <c>IQueryable&lt;T&gt;</c> of an entity passes its lambda through here, so the runtime path finds the columns and the reader the generator
+    ///     wrote for it when the same lambda object reaches the tree. Keyed by the object, not by the result type: two lambdas into one DTO are two projections.
+    /// </summary>
+    public static TSelector Seen<TSelector>(TSelector selector, SqlProjectionMap map) where TSelector : LambdaExpression
+    {
+        s_bySelector.AddOrUpdate(selector, map);
+        return selector;
+    }
 
     protected static void Add(SqlProjectionMap map) => s_byPair[(map.Source, map.Result)] = map;
 }
