@@ -27,8 +27,15 @@ public sealed class SqlShape
     /// <summary>True to compare strings case-insensitively (<c>LOWER</c> on both sides), as DevExtreme's <c>StringToLower</c> does.</summary>
     public bool CaseInsensitive { get; init; } = true;
 
+    /// <summary>
+    ///     The kind of the values of a key in a JSON member, by field (<c>Spec.pages</c> → <see cref="SqlParamKind.Int32" />): the cast its comparisons and
+    ///     its sort go through. A key not listed compares as the filter's value does (a number as a decimal, true/false as a boolean, else text) and
+    ///     sorts as text. Null for none.
+    /// </summary>
+    public IReadOnlyDictionary<string, SqlParamKind>? JsonKinds { get; init; }
+
     /// <summary>The shape from DevExtreme's load options: the filter and the sort as their JSON (null or empty for none), the page, the selected members, the count.</summary>
-    public static SqlShape FromDevExtreme(string? filterJson, string? sortJson, int skip = 0, int? take = null, IReadOnlyList<string>? select = null, bool requireTotalCount = false, bool caseInsensitive = true)
+    public static SqlShape FromDevExtreme(string? filterJson, string? sortJson, int skip = 0, int? take = null, IReadOnlyList<string>? select = null, bool requireTotalCount = false, bool caseInsensitive = true, IReadOnlyDictionary<string, SqlParamKind>? jsonKinds = null)
         => new()
         {
             Filter = string.IsNullOrWhiteSpace(filterJson) ? null : SqlShapeFilter.Parse(System.Text.Json.JsonDocument.Parse(filterJson!).RootElement),
@@ -38,5 +45,6 @@ public sealed class SqlShape
             Select = select,
             RequireTotalCount = requireTotalCount,
             CaseInsensitive = caseInsensitive,
+            JsonKinds = jsonKinds,
         };
 }

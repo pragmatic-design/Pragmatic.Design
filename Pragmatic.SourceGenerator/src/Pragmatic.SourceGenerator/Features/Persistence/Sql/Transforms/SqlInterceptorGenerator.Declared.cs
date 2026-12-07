@@ -72,7 +72,7 @@ internal static partial class SqlInterceptorGenerator
             var columns = new List<string>();
             var assignments = new List<string>();
             var collections = new List<ProjectedCollection>();
-            var named = new List<(string Name, string Kind)>(); // the members by name, in the columns' order, for a shaped read
+            var named = new List<(string Name, string Kind, bool IsJson)>(); // the members by name, in the columns' order, for a shaped read
             string? keyProperty = null;
             var computedMember = false; // a [Projectable] member reads several columns: the members are no longer one column each
             var keyProperties = new string?[entity.Keys.Count]; // a composite key's DTO properties, by key column
@@ -103,7 +103,7 @@ internal static partial class SqlInterceptorGenerator
                 {
                     columns.Add(aggregate);
                     assignments.Add($"{property.Name} = {aggregateReader!.Replace("{r}", "r").Replace("{i}", (columns.Count - 1).ToString()).Replace("{d}", "d")}");
-                    named.Add((property.Name, LambdaTranslator.KindOf(property.Type)));
+                    named.Add((property.Name, LambdaTranslator.KindOf(property.Type), false)); // an aggregate is a value, never a JSON column
                     continue;
                 }
 
@@ -182,7 +182,7 @@ internal static partial class SqlInterceptorGenerator
                     keyProperties[keyAt] = property.Name; // a composite key: the loader groups on the tuple of these
                 columns.Add(column);
                 assignments.Add($"{property.Name} = {reader.Replace("{r}", "r").Replace("{i}", (columns.Count - 1).ToString()).Replace("{d}", "d")}");
-                named.Add((property.Name, LambdaTranslator.KindOf(source?.Store ?? property.Type)));
+                named.Add((property.Name, LambdaTranslator.KindOf(source?.Store ?? property.Type), LambdaTranslator.IsJsonColumn(source)));
                 // The value is not the column's: a later Where or OrderBy on it cannot be written over the column, as with a computed member.
                 if (converted is not null)
                     computedMember = true;

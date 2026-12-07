@@ -234,6 +234,9 @@ internal sealed partial class LambdaTranslator
                 return test is null || whenTrue is null || whenFalse is null ? null : $"CASE WHEN {test} THEN {whenTrue} ELSE {whenFalse} END";
             }
 
+            case ElementAccessExpressionSyntax access when JsonDictionaryItem(access, path, out var matched) is var item && matched:
+                return item; // a dictionary column's value at a key
+
             default:
                 if (IsCapturedValue(syntax))
                     return Parameter(path, syntax);

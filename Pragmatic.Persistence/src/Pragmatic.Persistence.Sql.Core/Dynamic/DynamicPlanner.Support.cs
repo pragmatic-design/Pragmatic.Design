@@ -51,6 +51,13 @@ internal static partial class DynamicPlanner
             return (text, (r, d) => (TResult)column.Read(r, 0, d)!, null);
         }
 
+        if (body is not (MemberExpression or NewExpression or MemberInitExpression) && ScalarReader<TResult>() is { } scalar)
+        {
+            // A computed scalar (a JSON key's value): rendered by the translator, read as the generator reads a member of its type.
+            var translator = new ExpressionTranslator(map, lambda.Parameters[0], dialect, values, kinds, joins, capture);
+            return (translator.Column(body), scalar, null);
+        }
+
         return Declared<TResult>(map, dialect, values, kinds, joins, capture);
     }
 

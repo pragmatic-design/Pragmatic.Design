@@ -210,6 +210,30 @@ The documents engine writes a `decimal` as a `Decimal128` and reads it back exac
 
 On Azure Cosmos DB a number is JSON, and it is read with `GetDecimal()`.
 
+### A key known only at runtime in a JSON column
+
+The Sql engine reads a key of a JSON column that the code knows only at runtime (a custom field's id), in a chain
+the generator compiles and in one built at runtime:
+
+- `x.Doc.RootElement.GetProperty(key)…` on a `[Convert<SqlJsonDocument>]` column, chained, ending in `GetString`,
+  `GetInt32`, `GetInt64`, `GetDecimal`, `GetDouble`, `GetBoolean`, `GetDateTime`, `GetDateTimeOffset` or `GetGuid`.
+  The getter decides the cast, so a comparison and an ordering are typed.
+- `x.Labels[key]` and `x.Labels.ContainsKey(key)` on a `Dictionary<string, T>` column mapped by
+  `[Convert<SqlJson<…>>]`. `TryGetValue` cannot be written in an expression tree (an `out` argument).
+- A grid: `ShapeAsync` accepts a field `Doc.key` on a member it exposes as a JSON column. Its kind is the one
+  `SqlShape.JsonKinds` declares for the field. Without a declaration a filter compares as its value (a number as a
+  decimal, `true`/`false` as a boolean, otherwise text), and a sort is by text.
+
+The key is a parameter, compared by equality and never written into the statement. A constant key that is a plain
+name (letters, digits, underscores) is the literal path a typed member uses.
+
+**A key the row does not hold is NULL.** It compares false, `== null` finds it, and a projection of it into a
+non-nullable type throws. In memory, `GetProperty` throws instead.
+
+On Oracle, `JSON_VALUE` and `JSON_QUERY` take a literal path, so a chain with a key known only at runtime has no
+Oracle statement. `PRAG3012` says so at the call site, and the chain throws `NotSupportedException` when it runs
+there. EF Core's side is #1135.
+
 ## The modules' tables
 
 A module that keeps tables of its own (an outbox, the audit trail, the subject registry) has a package for the

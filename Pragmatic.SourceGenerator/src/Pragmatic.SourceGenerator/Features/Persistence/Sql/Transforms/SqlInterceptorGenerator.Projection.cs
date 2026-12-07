@@ -34,7 +34,7 @@ internal static partial class SqlInterceptorGenerator
         public List<string> Columns { get; }
 
         /// <summary>The member each column feeds, with the kind of its values, in the columns' order: what a shaped read exposes to the client. Null when the projection has no named members (a single value, a join's row shape).</summary>
-        public List<(string Name, string Kind)>? Members { get; set; }
+        public List<(string Name, string Kind, bool IsJson)>? Members { get; set; }
 
         /// <summary>The dialect pieces the columns refer to as <c>{dN}</c> (a grouped projection's STRING_AGG): the plan absorbs them.</summary>
         public List<DialectPiece> Pieces { get; set; } = [];
@@ -70,7 +70,7 @@ internal static partial class SqlInterceptorGenerator
             var body = Body(lambda);
             var columns = new List<string>();
             var readers = new List<string>();
-            List<(string Name, string Kind)>? named = null; // the members by name, for a shaped read
+            List<(string Name, string Kind, bool IsJson)>? named = null; // the members by name, for a shaped read
             string construct;
             switch (body)
             {
@@ -111,7 +111,7 @@ internal static partial class SqlInterceptorGenerator
 
                         assignments.Add($"{target.Identifier.ValueText} = {readers[readers.Count - 1]}");
                         if (columns.Count == before + 1)
-                            (named ??= []).Add((target.Identifier.ValueText, LambdaTranslator.KindOf(memberSymbol?.Type)));
+                            (named ??= []).Add((target.Identifier.ValueText, LambdaTranslator.KindOf(memberSymbol?.Type), LambdaTranslator.IsJsonColumn(translator.LastColumn)));
                         else
                             named = NoNames; // a member of several columns (an owned type): the shape could not name them one by one
                     }
@@ -142,7 +142,7 @@ internal static partial class SqlInterceptorGenerator
 
                         members.Add($"{memberName} = {readers[readers.Count - 1]}");
                         if (columns.Count == before + 1)
-                            (named ??= []).Add((memberName, LambdaTranslator.KindOf(type)));
+                            (named ??= []).Add((memberName, LambdaTranslator.KindOf(type), LambdaTranslator.IsJsonColumn(translator.LastColumn)));
                         else
                             named = NoNames;
                     }
@@ -162,7 +162,7 @@ internal static partial class SqlInterceptorGenerator
         }
 
         /// <summary>A marker: the projection has members the shape cannot name one by one (one of them spans several columns).</summary>
-        private static readonly List<(string Name, string Kind)> NoNames = [];
+        private static readonly List<(string Name, string Kind, bool IsJson)> NoNames = [];
 
         /// <summary>The row itself read back by a command (<c>returning: o => o</c>): the entity's columns, read by the entity's reader (an empty construct says so).</summary>
         public static Projection WholeRow(EntityModel entity)

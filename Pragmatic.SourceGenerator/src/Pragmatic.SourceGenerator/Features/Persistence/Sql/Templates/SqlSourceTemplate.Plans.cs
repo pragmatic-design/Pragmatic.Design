@@ -58,7 +58,7 @@ internal sealed partial class SqlSourceTemplate
         AppendLine($"            {Reader(plan.Reader)},");
         RenderLoader(plan.Load);
         // The origin: the tag of the plan's metrics, the comment on its statements. Before's rows are turned back once read; ShapeAsync names the members the client may ask for.
-        var shape = plan.HasShapeColumns ? $", shapeColumns: new {Sql}.Shapes.SqlShapeColumn[] {{ " + Join(plan.ShapeColumns.Select(c => $"new(\"{c.Name}\", {Sql}.Planning.SqlParamKind.{c.Kind})")) + " }" : "";
+        var shape = plan.HasShapeColumns ? $", shapeColumns: new {Sql}.Shapes.SqlShapeColumn[] {{ " + Join(plan.ShapeColumns.Select(c => $"new(\"{c.Name}\", {Sql}.Planning.SqlParamKind.{c.Kind}{(c.IsJson ? ", IsJson: true" : "")})")) + " }" : "";
         AppendLine($"            {Literal(plan.Tag)}{(plan.Reversed ? ", reversed: true" : "")}{shape},");
         // No MySQL statement (RETURNING, a table-valued function) or Oracle one (RETURNING rows): the plan says so when asked.
         AppendLine($"            mySql: {LiteralOrNull(plan.MySql)},");

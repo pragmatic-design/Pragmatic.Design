@@ -97,7 +97,7 @@ internal sealed partial class PlanBuilder
         }
 
         var columns = new List<string>();
-        foreach (var (member, _) in projection.Members)
+        foreach (var (member, _, _) in projection.Members)
         {
             var column = target.Column(member);
             if (column is null)

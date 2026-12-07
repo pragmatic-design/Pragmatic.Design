@@ -17,6 +17,8 @@ internal sealed partial class LambdaTranslator
             return Catalog(invocation, method, path); // before the capture test: Sql.Now() reads no parameter and is still SQL
         if (method.GetAttributes().Any(a => a.AttributeClass?.Name == "SqlFunctionAttribute"))
             return Application(invocation, method, path);
+        if (TryJsonKey(invocation, method, path, out var jsonKey))
+            return jsonKey; // a key known only at runtime into a JSON column
         if (method.Name == "Any" && method.ContainingType.ToDisplayString() == "System.Linq.Enumerable" && invocation.Expression is MemberAccessExpressionSyntax { Expression: MemberAccessExpressionSyntax jsonObjects } && invocation.ArgumentList.Arguments.Count == 1
             && invocation.ArgumentList.Arguments[0].Expression is SimpleLambdaExpressionSyntax anyLambda && IsJsonArray(jsonObjects))
             return JsonArrayAny(invocation, jsonObjects, anyLambda, path); // an element of a JSON array of objects meeting a condition

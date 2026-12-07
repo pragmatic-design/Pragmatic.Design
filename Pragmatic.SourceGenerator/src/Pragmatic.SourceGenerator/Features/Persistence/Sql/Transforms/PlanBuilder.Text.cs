@@ -1,4 +1,5 @@
 using Pragmatic.Persistence.Sql;
+using Pragmatic.Persistence.Sql.Schema;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -21,7 +22,9 @@ internal sealed partial class PlanBuilder
     public TranslatedPlanModel ToPlan(string className, bool fileScoped = true, string? origin = null, string? site = null)
     {
         // The statements, then the filter families of Pragmatic's entities numbered in them (null: the plan reads none).
-        var texts = new[] { Sql(SqlDialect.Sqlite), Sql(SqlDialect.PostgreSql), Sql(SqlDialect.SqlServer), _returning is not null || _rawFrom is not null ? null : Sql(SqlDialect.MySql), _returning is not null ? null : Sql(SqlDialect.Oracle) };
+        // A statement with a piece the dialect has no rendering for (a JSON key on Oracle) has no text there: the plan throws on that dialect.
+        var oracle = _returning is not null ? null : Sql(SqlDialect.Oracle);
+        var texts = new[] { Sql(SqlDialect.Sqlite), Sql(SqlDialect.PostgreSql), Sql(SqlDialect.SqlServer), _returning is not null || _rawFrom is not null ? null : Sql(SqlDialect.MySql), oracle is not null && SqlCatalog.HasNoRendering(oracle) ? null : oracle };
         var filters = NumberFamilies(texts);
         return new TranslatedPlanModel(
             className,
@@ -42,7 +45,7 @@ internal sealed partial class PlanBuilder
             (site ?? className).Replace("*/", "* /") + " " + className,
             Reversed,
             ShapeColumns is not null,
-            (ShapeColumns ?? []).Select(c => new ShapeColumnModel(c.Name, c.Kind)).ToEquatableArray(),
+            (ShapeColumns ?? []).Select(c => new ShapeColumnModel(c.Name, c.Kind, c.IsJson)).ToEquatableArray(),
             filters,
             _predicateSlots.ToEquatableArray(),
             Registered: !IsAnonymous);

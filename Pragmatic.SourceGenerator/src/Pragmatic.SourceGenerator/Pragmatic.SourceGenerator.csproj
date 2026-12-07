@@ -48,6 +48,7 @@
     <Compile Include="..\..\..\Pragmatic.Persistence\src\Pragmatic.Persistence.Sql.Core\SqlDialects.cs" Link="Shared\Sql\SqlDialects.cs" />
     <Compile Include="..\..\..\Pragmatic.Persistence\src\Pragmatic.Persistence.Sql.Core\Schema\SqlCatalog.cs" Link="Shared\Sql\Schema\SqlCatalog.cs" />
     <Compile Include="..\..\..\Pragmatic.Persistence\src\Pragmatic.Persistence.Sql.Core\Schema\SqlCatalog.Json.cs" Link="Shared\Sql\Schema\SqlCatalog.Json.cs" />
+    <Compile Include="..\..\..\Pragmatic.Persistence\src\Pragmatic.Persistence.Sql.Core\Schema\SqlCatalog.JsonKeys.cs" Link="Shared\Sql\Schema\SqlCatalog.JsonKeys.cs" />
     <Compile Include="..\..\..\Pragmatic.Persistence\src\Pragmatic.Persistence.Sql.Core\Schema\SqlCatalog.FullText.cs" Link="Shared\Sql\Schema\SqlCatalog.FullText.cs" />
   </ItemGroup>
 
