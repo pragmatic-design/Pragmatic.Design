@@ -65,6 +65,10 @@ internal sealed partial class ShapeReader
                 Invocation(call);
                 return;
 
+            case InvocationExpression invocation when InvokedLambda.Inline(invocation) is { } inlined:
+                Visit(inlined, asPredicate); // the translator reads the same body: the same shape as the lambda written in place
+                return;
+
             case ConditionalExpression conditional:
                 Append("?(");
                 Visit(conditional.Test, true);
@@ -87,6 +91,13 @@ internal sealed partial class ShapeReader
     private void Invocation(MethodCallExpression call)
     {
         var method = call.Method;
+        if (method.DeclaringType == typeof(Queryable))
+        {
+            // A subquery over another root: its source is a queryable read off the tree, whose own steps the key cannot see. Translated every call.
+            _supported = false;
+            return;
+        }
+
         if (SqlFunctions.TryGet(method, out _, out _))
         {
             // An application function: its name and its arguments shape the key.

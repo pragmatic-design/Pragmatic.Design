@@ -70,6 +70,17 @@ public class SeenProjectionTests(TestDatabases databases)
     }
 
     [Fact]
+    public void A_select_inside_an_expression_tree_stays_system_linqs()
+    {
+        // A node of a tree, not a call: intercepting it would put the generated method where every provider reading the tree expects Queryable.Select.
+        var orders = Across<Order>(Session(SqlDialect.PostgreSql).Query<Order>());
+        Expression<Func<Customer, bool>> predicate = c => orders.Select(o => o.CustomerId).Contains(c.Id);
+        var contains = (MethodCallExpression)predicate.Body;
+        var select = (MethodCallExpression)contains.Arguments[0];
+        Assert.Equal(typeof(Queryable), select.Method.DeclaringType);
+    }
+
+    [Fact]
     public void Two_seen_lambdas_into_one_type_are_two_shapes()
     {
         // The runtime path caches a plan by the tree's shape: two Selects into the same DTO read different columns, so they must not share one.

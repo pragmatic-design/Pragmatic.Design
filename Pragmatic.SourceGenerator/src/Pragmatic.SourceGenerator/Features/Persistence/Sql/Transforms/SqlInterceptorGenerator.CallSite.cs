@@ -88,9 +88,26 @@ internal static partial class SqlInterceptorGenerator
                 return null;
             var before = new List<Step>();
             var entity = Walk(receiver, ctx.SemanticModel, ct, before, 0);
-            if (entity is null && container == "System.Linq.Queryable" && name == "Select" && element is INamedTypeSymbol handedOver && EntityModel.IsEntity(handedOver))
+            if (entity is null && container == "System.Linq.Queryable" && name == "Select" && element is INamedTypeSymbol handedOver && EntityModel.IsEntity(handedOver)
+                && !InsideExpressionTree(invocation, ctx.SemanticModel, ct))
                 return new CallSite(invocation, ctx.SemanticModel, method, handedOver, element, [], foreign: true) { Rooted = false }; // a queryable handed over by another layer: its Select is still seen here
             return entity is null ? null : new CallSite(invocation, ctx.SemanticModel, method, entity, element, before, foreign: !ours);
+        }
+
+        /// <summary>
+        ///     True when the invocation is a node of an expression tree (inside a lambda converted to <c>Expression&lt;…&gt;</c>): intercepting it would
+        ///     put the interceptor's method in the tree in place of System.Linq's, which no provider reading the tree knows.
+        /// </summary>
+        internal static bool InsideExpressionTree(InvocationExpressionSyntax invocation, SemanticModel model, System.Threading.CancellationToken ct)
+        {
+            foreach (var lambda in invocation.Ancestors().OfType<LambdaExpressionSyntax>())
+            {
+                if (model.GetTypeInfo(lambda, ct).ConvertedType is INamedTypeSymbol { Name: "Expression", Arity: 1 } converted
+                    && converted.ContainingNamespace.ToDisplayString() == "System.Linq.Expressions")
+                    return true;
+            }
+
+            return false;
         }
 
         /// <summary>True when the invocation sits inside a lambda that is an argument of a SqlQuery operator or terminal: a subquery of that chain.</summary>

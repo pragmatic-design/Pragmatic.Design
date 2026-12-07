@@ -104,8 +104,14 @@ internal sealed partial class ExpressionTranslator
                 return column;
             }
 
+            case MemberExpression member when _outer is not null && RootParameter(member) is { } root && root != _parameter && _outer.OwnerOf(root) is { } owner:
+                return owner.Translate(member, asPredicate); // inside a subquery, a member of an enclosing row: that statement's column (the correlation)
+
             case MethodCallExpression call:
                 return Invocation(call);
+
+            case InvocationExpression invocation when InvokedLambda.Inline(invocation) is { } inlined:
+                return Translate(inlined, asPredicate); // a lambda invoked in the tree: its body, as if written in place
 
             case ConditionalExpression conditional:
                 if (asPredicate)
@@ -186,6 +192,8 @@ internal sealed partial class ExpressionTranslator
 
         if (JsonKey(call) is { } jsonKey)
             return jsonKey; // a key known only at runtime into a JSON column
+        if (IsRootSubquery(call))
+            return RootSubquery(call); // a chain over another root: a subquery of the statement, never run on its own in .NET
         if (method.DeclaringType != typeof(Sql) && !DependsOnParameter(call))
             return Parameter(_capture(call, SqlCaptureKind.Value, "", "", _convertedColumn?.ToStore), _convertedColumn?.Kind); // a method on captured values: computed in .NET, sent as a value
         if (method.DeclaringType == typeof(Enumerable) && method.Name is "Any" or "All" or "Count" && call.Arguments.Count >= 1 && DependsOnParameter(call.Arguments[0]))
@@ -280,8 +288,8 @@ internal sealed partial class ExpressionTranslator
         return root == _parameter;
     }
 
-    /// <summary>True when the lambda parameter appears anywhere below: the node is not a captured value.</summary>
-    private bool DependsOnParameter(Expression node) => new ParameterFinder(_parameter).Found(node);
+    /// <summary>True when the lambda parameter, or an enclosing statement's inside a subquery, appears anywhere below: the node is not a captured value.</summary>
+    private bool DependsOnParameter(Expression node) => new ParameterFinder(this).Found(node);
 
     private string Parameter(object? value, SqlParamKind? kind = null)
     {
@@ -295,10 +303,10 @@ internal sealed partial class ExpressionTranslator
 
     private sealed class ParameterFinder : ExpressionVisitor
     {
-        private readonly ParameterExpression _parameter;
+        private readonly ExpressionTranslator _translator;
         private bool _found;
 
-        public ParameterFinder(ParameterExpression parameter) => _parameter = parameter;
+        public ParameterFinder(ExpressionTranslator translator) => _translator = translator;
 
         public bool Found(Expression node)
         {
@@ -308,7 +316,7 @@ internal sealed partial class ExpressionTranslator
 
         protected override Expression VisitParameter(ParameterExpression node)
         {
-            if (node == _parameter)
+            if (_translator.OwnerOf(node) is not null)
                 _found = true;
             return node;
         }
