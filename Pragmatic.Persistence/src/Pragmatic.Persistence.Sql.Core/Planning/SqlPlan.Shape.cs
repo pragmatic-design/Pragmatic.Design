@@ -39,10 +39,10 @@ public sealed partial class SqlPlan<T>
         var from = new StringBuilder(" FROM (").Append(Sql(dialect)).Append(") s");
         var where = new StringBuilder();
         if (shape.Filter is not null)
-            where.Append(" WHERE ").Append(Filter(shape.Filter, columns, shape.CaseInsensitive, dialect, kinds, values));
+            where.Append(" WHERE ").Append(Filter(shape.Filter, columns, shape.JsonKinds, shape.CaseInsensitive, dialect, kinds, values));
         sql.Append(from).Append(where);
         if (shape.Sort.Count > 0)
-            sql.Append(" ORDER BY ").Append(string.Join(", ", shape.Sort.Select(s => "s." + SqlDialects.Quote(dialect, Column(columns, s.Field).Name) + (s.Descending ? " DESC" : ""))));
+            sql.Append(" ORDER BY ").Append(string.Join(", ", shape.Sort.Select(s => FieldOf(columns, s.Field, shape.JsonKinds, null, sorting: true, dialect, kinds, values).Sql + (s.Descending ? " DESC" : ""))));
         else if ((shape.Skip > 0 || shape.Take is not null) && dialect == SqlDialect.SqlServer)
             sql.Append(" ORDER BY (SELECT NULL)");
         string? skipParameter = null, takeParameter = null;
@@ -117,26 +117,25 @@ public sealed partial class SqlPlan<T>
     }
 
     /// <summary>The filter as SQL over the derived table <c>s</c>, its values as parameters converted to the columns' kinds.</summary>
-    private static string Filter(SqlShapeFilter filter, SqlShapeColumn[] columns, bool caseInsensitive, SqlDialect dialect, List<SqlParamKind> kinds, List<object?> values)
+    private static string Filter(SqlShapeFilter filter, SqlShapeColumn[] columns, IReadOnlyDictionary<string, SqlParamKind>? jsonKinds, bool caseInsensitive, SqlDialect dialect, List<SqlParamKind> kinds, List<object?> values)
     {
         switch (filter)
         {
             case SqlShapeFilter.And and:
-                return "(" + string.Join(" AND ", and.Terms.Select(t => Filter(t, columns, caseInsensitive, dialect, kinds, values))) + ")";
+                return "(" + string.Join(" AND ", and.Terms.Select(t => Filter(t, columns, jsonKinds, caseInsensitive, dialect, kinds, values))) + ")";
             case SqlShapeFilter.Or or:
-                return "(" + string.Join(" OR ", or.Terms.Select(t => Filter(t, columns, caseInsensitive, dialect, kinds, values))) + ")";
+                return "(" + string.Join(" OR ", or.Terms.Select(t => Filter(t, columns, jsonKinds, caseInsensitive, dialect, kinds, values))) + ")";
             case SqlShapeFilter.Not not:
-                return "NOT " + Filter(not.Inner, columns, caseInsensitive, dialect, kinds, values);
+                return "NOT " + Filter(not.Inner, columns, jsonKinds, caseInsensitive, dialect, kinds, values);
             case SqlShapeFilter.Comparison comparison:
             {
-                var column = Column(columns, comparison.Field);
-                var name = "s." + SqlDialects.Quote(dialect, column.Name);
-                var isText = column.Kind == SqlParamKind.String;
+                var (name, kind) = FieldOf(columns, comparison.Field, jsonKinds, comparison.Value, sorting: false, dialect, kinds, values);
+                var isText = kind == SqlParamKind.String;
                 var lower = isText && caseInsensitive;
                 var left = lower ? $"LOWER({name})" : name;
                 if (comparison.Value is null && comparison.Operator is SqlShapeOperator.Equal or SqlShapeOperator.NotEqual)
                     return comparison.Operator == SqlShapeOperator.Equal ? $"{name} IS NULL" : $"{name} IS NOT NULL";
-                var value = SqlShapeFilter.Convert(comparison.Value, column.Kind, comparison.Field);
+                var value = SqlShapeFilter.Convert(comparison.Value, kind, comparison.Field);
                 switch (comparison.Operator)
                 {
                     case SqlShapeOperator.Contains or SqlShapeOperator.NotContains or SqlShapeOperator.StartsWith or SqlShapeOperator.EndsWith:
@@ -158,7 +157,7 @@ public sealed partial class SqlPlan<T>
 
                     default:
                     {
-                        var parameter = Add(kinds, values, column.Kind, value);
+                        var parameter = Add(kinds, values, kind, value);
                         var right = lower ? $"LOWER({parameter})" : parameter;
                         var op = comparison.Operator switch
                         {

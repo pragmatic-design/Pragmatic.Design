@@ -116,7 +116,7 @@ public sealed partial class SqlPlan<T> : ISqlPlan
         SqlDialect.Sqlite => _sqlite,
         SqlDialect.PostgreSql => HasLists ? ListPlaceholder.Replace(_postgreSql, "@p$1") : _postgreSql,
         SqlDialect.MySql => _mySql ?? throw new NotSupportedException($"Plan {Origin} has no MySQL statement: the chain uses a form MySQL has not (RETURNING/OUTPUT on a command, a table-valued function as the root); see the PRAG3012 note at the call site."),
-        SqlDialect.Oracle => _oracle ?? throw new NotSupportedException($"Plan {Origin} has no Oracle statement: the chain uses a form Oracle has not (RETURNING rows from a command: Oracle's RETURNING … INTO fills variables, not a result set); see the PRAG3012 note at the call site."),
+        SqlDialect.Oracle => _oracle ?? throw new NotSupportedException($"Plan {Origin} has no Oracle statement: the chain uses a form Oracle has not (RETURNING rows from a command: Oracle's RETURNING … INTO fills variables, not a result set; a JSON key known only at runtime: Oracle's JSON paths are literals); see the PRAG3012 note at the call site."),
         _ => _sqlServer,
     };
 

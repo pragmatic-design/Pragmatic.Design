@@ -11,7 +11,7 @@ namespace Pragmatic.SourceGenerator.Features.Persistence.Sql.Transforms;
 internal sealed partial class PlanBuilder
 {
     /// <summary>The members a ShapeAsync plan exposes, with the kind of each; null on the other plans.</summary>
-    public List<(string Name, string Kind)>? ShapeColumns { get; private set; }
+    public List<(string Name, string Kind, bool IsJson)>? ShapeColumns { get; private set; }
 
     private bool ShapeSelectList(Location where, List<Diagnostic> diagnostics)
     {
@@ -30,11 +30,11 @@ internal sealed partial class PlanBuilder
             return false;
         }
 
-        List<(string Name, string Kind)> members;
+        List<(string Name, string Kind, bool IsJson)> members;
         List<string> expressions;
         if (_projection is null)
         {
-            members = _entity.Columns.Where(c => !c.IsDiscriminator).Select(c => (c.Property.Replace(".", ""), LambdaTranslator.KindOf(c.Store))).ToList();
+            members = _entity.Columns.Where(c => !c.IsDiscriminator).Select(c => (c.Property.Replace(".", ""), LambdaTranslator.KindOf(c.Store), LambdaTranslator.IsJsonColumn(c))).ToList();
             expressions = _entity.Columns.Where(c => !c.IsDiscriminator).Select(c => c.Select("t")).ToList();
             if (expressions.Count != _entity.Columns.Count)
             {

@@ -184,6 +184,8 @@ internal sealed partial class ExpressionTranslator
             return render(_dialect, rendered);
         }
 
+        if (JsonKey(call) is { } jsonKey)
+            return jsonKey; // a key known only at runtime into a JSON column
         if (method.DeclaringType != typeof(Sql) && !DependsOnParameter(call))
             return Parameter(_capture(call, SqlCaptureKind.Value, "", "", _convertedColumn?.ToStore), _convertedColumn?.Kind); // a method on captured values: computed in .NET, sent as a value
         if (method.DeclaringType == typeof(Enumerable) && method.Name is "Any" or "All" or "Count" && call.Arguments.Count >= 1 && DependsOnParameter(call.Arguments[0]))
