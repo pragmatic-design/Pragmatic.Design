@@ -84,9 +84,14 @@ internal sealed partial class ShapeReader
                     break;
                 case "Select":
                 {
-                    // A column read as a scalar is translated; any other body is the DTO's declared projection, whose text the tree does not shape.
+                    // A column read as a scalar is translated, and so is a computed scalar: their bodies are the shape. A lambda the generator saw is its
+                    // registered projection, one per call site: the map is the shape. Otherwise the DTO's [MapFrom] projection, whose text the tree does not shape.
                     var lambda = Lambda(step.Arguments[1]);
                     if (lambda.Body is MemberExpression member && lambda.Parameters[0] == Root(member) && _map.Column(member.Member.Name) is not null)
+                        Body(lambda, asPredicate: false);
+                    else if (SqlProjectionMap.For(lambda) is { } seen)
+                        Append("seen#").Append(seen.Id.ToString(CultureInfo.InvariantCulture));
+                    else if (lambda.Body is not (NewExpression or MemberInitExpression))
                         Body(lambda, asPredicate: false);
                     else
                         Append("dto");

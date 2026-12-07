@@ -59,21 +59,37 @@ internal sealed partial class ExpressionTranslator
     }
 
     /// <summary>
-    ///     A declared DTO's join (one hop from <paramref name="owner" />'s rows under <c>t</c>, the navigation's alias <c>j_Nav</c>) with its target's
-    ///     filter; the join as it is when it is not one of the owner's navigations.
+    ///     A declared or seen projection's join (from <paramref name="owner" />'s rows under <c>t</c>, aliased <c>j_Nav</c>, <c>j_Nav_Next</c> below)
+    ///     with its target's filter; the join as it is when no navigation of the owner leads to it.
     /// </summary>
     internal static string DeclaredJoin(SqlEntityMap owner, string join, SqlDialect dialect, List<object?> values, List<SqlParamKind> kinds, List<string> joins, SqlCapture? capture)
+        => DeclaredJoin(owner, "t", join, dialect, values, kinds, joins, capture, depth: 0) ?? join;
+
+    /// <summary>
+    ///     The join found among the navigations below <paramref name="parentAlias" />, a hop deeper each time (<c>j_Order</c>, then <c>j_Order_Customer</c>):
+    ///     a projection the generator saw on <c>l.Order.Customer.Name</c> joins twice, and the second target's rules belong on the second join.
+    /// </summary>
+    private static string? DeclaredJoin(SqlEntityMap owner, string parentAlias, string join, SqlDialect dialect, List<object?> values, List<SqlParamKind> kinds, List<string> joins, SqlCapture? capture, int depth)
     {
+        if (depth > 4)
+            return null;
         foreach (var navigation in owner.Navigations)
         {
             if (SqlEntityMap.For(navigation.Target) is not { } target)
                 continue;
-            var alias = AliasOf("t", navigation.Property);
-            if (navigation.Join(target, "t", alias) == join)
+            var alias = AliasOf(parentAlias, navigation.Property);
+            if (navigation.Join(target, parentAlias, alias) == join)
                 return join + JoinFilter(target, alias, dialect, values, kinds, joins, capture);
         }
 
-        return join;
+        foreach (var navigation in owner.Navigations)
+        {
+            if (SqlEntityMap.For(navigation.Target) is { } target
+                && DeclaredJoin(target, AliasOf(parentAlias, navigation.Property), join, dialect, values, kinds, joins, capture, depth + 1) is { } deeper)
+                return deeper;
+        }
+
+        return null;
     }
 
     private static string AliasOf(string parentAlias, string property) => parentAlias == "t" ? "j_" + property : parentAlias + "_" + property;

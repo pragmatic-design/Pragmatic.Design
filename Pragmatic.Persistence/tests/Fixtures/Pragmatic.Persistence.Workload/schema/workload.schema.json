@@ -437,6 +437,39 @@
       "foreignKeys": []
     },
     {
+      "name": "SeenRegions",
+      "schemaName": null,
+      "columns": [
+        { "name": "Id", "sqlType": "TEXT", "isNullable": false, "isPrimaryKey": true },
+        { "name": "Name", "sqlType": "TEXT", "isNullable": false, "isPrimaryKey": false },
+        { "name": "IsClosed", "sqlType": "INTEGER", "isNullable": false, "isPrimaryKey": false }
+      ],
+      "indexes": [],
+      "foreignKeys": []
+    },
+    {
+      "name": "SeenSites",
+      "schemaName": null,
+      "columns": [
+        { "name": "Id", "sqlType": "TEXT", "isNullable": false, "isPrimaryKey": true },
+        { "name": "Name", "sqlType": "TEXT", "isNullable": false, "isPrimaryKey": false },
+        { "name": "RegionId", "sqlType": "TEXT", "isNullable": false, "isPrimaryKey": false }
+      ],
+      "indexes": [],
+      "foreignKeys": []
+    },
+    {
+      "name": "SeenVisits",
+      "schemaName": null,
+      "columns": [
+        { "name": "Id", "sqlType": "TEXT", "isNullable": false, "isPrimaryKey": true },
+        { "name": "Note", "sqlType": "TEXT", "isNullable": false, "isPrimaryKey": false },
+        { "name": "SiteId", "sqlType": "TEXT", "isNullable": false, "isPrimaryKey": false }
+      ],
+      "indexes": [],
+      "foreignKeys": []
+    },
+    {
       "name": "PricesHistory",
       "schemaName": null,
       "columns": [

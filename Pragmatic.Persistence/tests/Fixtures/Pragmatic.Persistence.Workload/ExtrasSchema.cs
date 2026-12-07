@@ -6,7 +6,7 @@ namespace Pragmatic.Persistence.Workload;
 /// <summary>The tables of the entities in Extras.cs, in each dialect: dropped and created empty, after the workload's schema, by the tests and the native smoke.</summary>
 public static class ExtrasSchema
 {
-    public static IReadOnlyList<string> Tables { get; } = ["DossierNotes", "Halls", "Venues", "Dossiers", "OrderTagLabels", "Memberships", "CartLines", "Carts", "Prices", "Embeddings", "TypedRows", "Shipments", "Accounts", "Charges", "Categories", "Documents", "Reminders", "Assignments", "Tickets", "InvoiceLines", "Invoices", "CardPayments", "WirePayments", "ProjectLabels", "Projects", "Labels", "Gauges", "TagNotes", "SportsCars", "Cars", "Trucks", "Vehicles", "Bundles"];
+    public static IReadOnlyList<string> Tables { get; } = ["DossierNotes", "Halls", "Venues", "Dossiers", "OrderTagLabels", "Memberships", "CartLines", "Carts", "Prices", "Embeddings", "TypedRows", "Shipments", "Accounts", "Charges", "Categories", "Documents", "Reminders", "Assignments", "Tickets", "InvoiceLines", "Invoices", "CardPayments", "WirePayments", "ProjectLabels", "Projects", "Labels", "Gauges", "TagNotes", "SportsCars", "Cars", "Trucks", "Vehicles", "Bundles", "SeenVisits", "SeenSites", "SeenRegions"];
 
     /// <summary>The sequence the tests number tickets with (<c>session.NextValueAsync</c>); created by <see cref="SqlSequences.CreateSql" />, dropped first so each run starts over.</summary>
     public const string TicketNumbers = "ticket_numbers";
@@ -142,6 +142,10 @@ public static class ExtrasSchema
             $"CREATE TABLE {Q("CartLines")} ({Q("Id")} {guid} NOT NULL PRIMARY KEY, {Q("CartId")} {guid} NOT NULL, {Q("Quantity")} {integer} NOT NULL, {Q("Price")} {money} NOT NULL)",
             // A relation with a validity period and a soft delete: the tests' rules on the database's clock.
             $"CREATE TABLE {Q("Memberships")} ({Q("Id")} {guid} NOT NULL PRIMARY KEY, {Q("Member")} {text} NOT NULL, {Q("ValidFrom")} {stamp} NOT NULL, {Q("ValidTo")} {stamp} NULL, {Q("IsDeleted")} {flag} NOT NULL)",
+            // A visit two navigations from a region with a rule: the tests' seen projections read across both joins.
+            $"CREATE TABLE {Q("SeenRegions")} ({Q("Id")} {guid} NOT NULL PRIMARY KEY, {Q("Name")} {text} NOT NULL, {Q("IsClosed")} {flag} NOT NULL)",
+            $"CREATE TABLE {Q("SeenSites")} ({Q("Id")} {guid} NOT NULL PRIMARY KEY, {Q("Name")} {text} NOT NULL, {Q("RegionId")} {guid} NOT NULL)",
+            $"CREATE TABLE {Q("SeenVisits")} ({Q("Id")} {guid} NOT NULL PRIMARY KEY, {Q("Note")} {text} NOT NULL, {Q("SiteId")} {guid} NOT NULL)",
             $"CREATE TABLE {Q("CardPayments")} ({Q("Id")} {guid} NOT NULL PRIMARY KEY, {Q("OrderId")} {guid} NOT NULL, {Q("Amount")} {money} NOT NULL, {Q("PaidAt")} {stamp} NOT NULL, {Q("Last4")} {text} NOT NULL, {Q("Brand")} {text} NOT NULL)",
             $"CREATE TABLE {Q("WirePayments")} ({Q("Id")} {guid} NOT NULL PRIMARY KEY, {Q("OrderId")} {guid} NOT NULL, {Q("Amount")} {money} NOT NULL, {Q("PaidAt")} {stamp} NOT NULL, {Q("Iban")} {text} NOT NULL, {Q("Days")} {integer} NOT NULL)",
             $"CREATE TABLE {Q("Labels")} ({Q("Id")} {guid} NOT NULL PRIMARY KEY, {Q("Name")} {text} NOT NULL)",

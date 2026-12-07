@@ -220,6 +220,7 @@ internal static partial class SqlInterceptorGenerator
 
         // Interceptors and plans first: translating them discovers the entities of referenced assemblies (the workload's) and their navigations' targets.
         var interceptors = new List<InterceptorModel>();
+        var seenProjections = new List<SeenProjectionModel>(); // the Selects on an IQueryable of an entity, for the runtime path
         var plans = new List<PlanSectionModel>(); // the terminals', then the [Query] definitions', then the hierarchy walks'
         var index = 0;
         foreach (var call in calls.Where(c => c is not null).Select(c => c!).OrderBy(c => c.Invocation.SyntaxTree.FilePath, StringComparer.Ordinal).ThenBy(c => c.Invocation.SpanStart))
@@ -233,7 +234,10 @@ internal static partial class SqlInterceptorGenerator
 
             if (call.Foreign)
             {
-                diagnostics.Add(Diagnostic.Create(Diagnostics.ChainTypedAsQueryable, call.Invocation.GetLocation(), call.Method.Name, call.Method.ContainingType.ToDisplayString()));
+                if (call.Rooted)
+                    diagnostics.Add(Diagnostic.Create(Diagnostics.ChainTypedAsQueryable, call.Invocation.GetLocation(), call.Method.Name, call.Method.ContainingType.ToDisplayString()));
+                if (EmitSeenSelect(interceptors, seenProjections, call, Lookup, index))
+                    index++; // the runtime path reads this Select's projection from the generator's translation
                 continue;
             }
 
@@ -320,7 +324,7 @@ internal static partial class SqlInterceptorGenerator
 
             spc.ReportDiagnostic(census && Diagnostics.IsCensus(diagnostic) ? Diagnostics.AsCensus(diagnostic) : diagnostic);
         }
-        spc.AddSource(new SqlSourceTemplate(maps, scopeRules, plans.ToEquatableArray(), compiledPredicates.ToEquatableArray(), interceptors.ToEquatableArray(), hierarchies.ToEquatableArray()).RenderOutput());
+        spc.AddSource(new SqlSourceTemplate(maps, scopeRules, plans.ToEquatableArray(), compiledPredicates.ToEquatableArray(), interceptors.ToEquatableArray(), hierarchies.ToEquatableArray(), seenProjections.ToEquatableArray()).RenderOutput());
         if (declared.Count > 0)
             spc.AddSource(new SqlQueriesTemplate(usings.OrderBy(u => u, StringComparer.Ordinal), declared.ToEquatableArray()).RenderOutput());
     }
