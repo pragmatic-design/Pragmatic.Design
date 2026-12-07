@@ -256,6 +256,18 @@ What it does not register stays refused, with the same message:
 A projection the compiled chain cannot translate either (`Sum` over a collection, a nested collection) is `PRAG3002`
 where it is written.
 
+A chain over another root inside a runtime lambda is a subquery of the statement, as in a compiled chain. It works
+whether the other root is written there (`session.Query<Order>()`) or handed over as an `IQueryable` of an entity
+(`orders.Any(o => o.CustomerId == c.Id)`). The handed-over chain's own steps come first, then the ones written in the
+lambda. Inside it the engine reads `Where`, and a `Select` of one column for `Contains`. The chain ends in `Any`,
+`All`, `Count`, `Min`, `Max`, `Sum`, `Average` or `Contains`. Such a chain is translated on every call: the plan
+cache keys a chain by its tree, and the handed-over queryable's steps are not in the tree.
+
+A lambda invoked inside the tree (`Expression.Invoke(open, row)`, the usual way to combine predicates built at
+runtime) is read as its body, written in place.
+
+Join, group, select many and the set operations are still translated at compile time only (#1120).
+
 ## The modules' tables
 
 A module that keeps tables of its own (an outbox, the audit trail, the subject registry) has a package for the
