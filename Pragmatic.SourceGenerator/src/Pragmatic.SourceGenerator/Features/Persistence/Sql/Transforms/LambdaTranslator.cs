@@ -304,6 +304,8 @@ internal sealed partial class LambdaTranslator
         };
         if (op is null)
             return Fail(binary, $"operator {kind} is not translated");
+        if (op is "=" or "<>" or "<" or "<=" or ">" or ">=" && TryTextOrder(binary, op, path, out var ordered))
+            return ordered; // string.Compare(a, b) > 0: a > b
 
         var leftNull = Strip(binary.Left).IsKind(SyntaxKind.NullLiteralExpression);
         var rightNull = Strip(binary.Right).IsKind(SyntaxKind.NullLiteralExpression);

@@ -157,6 +157,8 @@ internal sealed partial class ExpressionTranslator
             ExpressionType.Divide => "/",
             _ => throw Unsupported(binary, $"operator {binary.NodeType} is not translated"),
         };
+        if (op is "=" or "<>" or "<" or "<=" or ">" or ">=" && TryTextOrder(binary, op, out var ordered))
+            return ordered!; // string.Compare(a, b) > 0: a > b
         var leftNull = IsNull(binary.Left);
         var rightNull = IsNull(binary.Right);
         if ((leftNull || rightNull) && binary.NodeType is ExpressionType.Equal or ExpressionType.NotEqual)
