@@ -236,7 +236,7 @@ internal static partial class SqlInterceptorGenerator
             {
                 if (call.Rooted)
                     diagnostics.Add(Diagnostic.Create(Diagnostics.ChainTypedAsQueryable, call.Invocation.GetLocation(), call.Method.Name, call.Method.ContainingType.ToDisplayString()));
-                if (EmitSeenSelect(interceptors, seenProjections, call, Lookup, index))
+                if (EmitSeenSelect(interceptors, seenProjections, call, Lookup, index) || EmitSeenJoin(interceptors, seenProjections, call, Lookup, index))
                     index++; // the runtime path reads this Select's projection from the generator's translation
                 continue;
             }

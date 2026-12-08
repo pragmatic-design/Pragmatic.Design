@@ -49,10 +49,11 @@ public class JoinTests(TestDatabases databases)
             .Distinct();
         Assert.Equal("SELECT DISTINCT t.\"Number\", j1.\"Number\", j1.\"Total\" FROM \"Orders\" t INNER JOIN \"Orders\" j1 ON j1.\"CustomerId\" = t.\"CustomerId\" AND j1.\"Status\" = t.\"Status\"", composite.ToSql());
 
-        // The runtime path does not join: it says so.
+        // The runtime path joins (RuntimeOperatorTests), but not an inner chain that needs a derived table: it says so.
+        IQueryable<OrderLine> lines = Session(SqlDialect.Sqlite).Query<OrderLine>();
         IQueryable<Order> orders = Session(SqlDialect.Sqlite).Query<Order>();
-        var error = Assert.Throws<NotSupportedException>(() => orders.Join(Session(SqlDialect.Sqlite).Query<Customer>(), o => o.CustomerId, c => c.Id, (o, c) => c.Name).ToSql());
-        Assert.Contains("'Join' is translated at compile time only", error.Message, StringComparison.Ordinal);
+        var error = Assert.Throws<NotSupportedException>(() => lines.Join(orders.Where(o => o.Customer!.Country == "IT"), l => l.OrderId, o => o.Id, (l, o) => new { l.Sku, o.Number }).ToSql());
+        Assert.Contains("filters the other row of a join through a navigation", error.Message, StringComparison.Ordinal);
     }
 
     [Theory]

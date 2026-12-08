@@ -79,6 +79,20 @@ internal sealed class GroupKey
         return IsTuple ? $"({string.Join(", ", items)})" : $"new {{ {string.Join(", ", items)} }}";
     }
 
+    /// <summary>
+    ///     A key known only by its type, for a Select on groups whose GroupBy the generator does not see (another layer's): each part's column is a
+    ///     token the runtime replaces with the column its GroupBy names: <c>{key}</c> for a scalar key, <c>{key:N}</c> for the Nth part of a composite
+    ///     one (by position: a tuple's names do not reach an expression tree).
+    /// </summary>
+    public static GroupKey Placeholder(ITypeSymbol keyType)
+    {
+        if (keyType is INamedTypeSymbol { IsTupleType: true } tuple)
+            return new GroupKey(tuple.TupleElements.Select((e, i) => new Part(e.Name, "{key:" + i + "}", e.Type)).ToList(), keyType, isTuple: true);
+        if (keyType.IsAnonymousType)
+            return new GroupKey(keyType.GetMembers().OfType<IPropertySymbol>().Select((p, i) => new Part(p.Name, "{key:" + i + "}", p.Type)).ToList(), keyType, isTuple: false);
+        return new GroupKey([new Part("", "{key}", keyType)], keyType, isTuple: false);
+    }
+
     /// <summary>Reads the GroupBy lambda; null with <paramref name="error" /> when a part is not a column of the entity (through its navigations) or the shape is another.</summary>
     public static GroupKey? TryRead(SemanticModel model, LambdaExpressionSyntax lambda, IMethodSymbol method, EntityModel entity, Func<INamedTypeSymbol, EntityModel?> entities, List<string> joins, out string? error)
     {

@@ -15,6 +15,13 @@ internal sealed partial class ExpressionTranslator
 {
     private ExpressionTranslator? _outer; // the enclosing statement's translator, inside a subquery: the rows a correlation reads
 
+    /// <summary>This translator over a join's other row, reading the members of <paramref name="outer" />'s row through it (a predicate over both rows).</summary>
+    public ExpressionTranslator ReadingAlso(ExpressionTranslator outer)
+    {
+        _outer = outer;
+        return this;
+    }
+
     /// <summary>The translator whose lambda declares <paramref name="parameter" />: this one, or one enclosing it.</summary>
     private ExpressionTranslator? OwnerOf(ParameterExpression parameter) => parameter == _parameter ? this : _outer?.OwnerOf(parameter);
 

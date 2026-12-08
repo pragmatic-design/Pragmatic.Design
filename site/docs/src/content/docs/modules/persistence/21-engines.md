@@ -266,7 +266,24 @@ cache keys a chain by its tree, and the handed-over queryable's steps are not in
 A lambda invoked inside the tree (`Expression.Invoke(open, row)`, the usual way to combine predicates built at
 runtime) is read as its body, written in place.
 
-Join, group, select many and the set operations are still translated at compile time only (#1120).
+Joins, groups, `SelectMany` and the set operations run on the runtime path too, rendered as the compiled chain
+renders them. The other chain may be written in place or handed over as an `IQueryable` of an entity.
+
+- `Join`, `LeftJoin` and `RightJoin` read the other chain's `Where` into the ON clause, with its entity's rules. A
+  key may be composite. After the join come `Where`, `OrderBy`/`ThenBy`, `Skip`, `Take` and `Distinct` over the
+  result's members.
+- `SelectMany` flattens a collection navigation (`c => c.Orders`), and a LEFT join with `.DefaultIfEmpty()`. A
+  `GroupJoin` flattened by the `SelectMany` right after it (`x => x.Group.DefaultIfEmpty()`) is the LEFT join.
+- `GroupBy` groups on a column or on an anonymous object or a tuple of them, through the row's navigations. A
+  `Where` on the groups is the HAVING. The groups are read through a `Select` of `g.Key` and the group's `Count`,
+  `Sum`, `Min`, `Max` and `Average`, as rows.
+- `Union`, `Concat`, `Intersect` and `Except` combine chains of one entity that filter with `Where`. Ordering,
+  paging and `Distinct` come after them, over the entity's columns.
+
+The result selector of a join and the `Select` on groups are read by the generator where they are written, as any
+runtime `Select` is. What the compiled chain makes a derived table stays refused here, with a message that says so:
+an inner chain filtered through a navigation, or one that orders or pages. A `FullJoin` is refused too: `Queryable`
+has none.
 
 ## The modules' tables
 

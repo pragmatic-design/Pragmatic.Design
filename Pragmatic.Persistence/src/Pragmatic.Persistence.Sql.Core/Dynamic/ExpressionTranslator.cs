@@ -67,6 +67,13 @@ internal sealed partial class ExpressionTranslator
         node = Strip(node);
         switch (node)
         {
+            case MemberExpression { Member.Name: "Key" } key when IsGroup(key.Expression):
+                return _groupKey!.Count == 1 && _groupKey[0].Name.Length == 0 ? _groupKey[0].Column : throw Unsupported(node, "a composite key is not one value: read one of its members (g.Key.Status)");
+            case MemberExpression { Expression: MemberExpression { Member.Name: "Key" } keyOf } part when IsGroup(keyOf.Expression):
+                return KeyPart(part);
+            case MethodCallExpression call when call.Method.DeclaringType == typeof(Enumerable) && call.Arguments.Count > 0 && IsGroup(call.Arguments[0]):
+                return GroupAggregate(call);
+
             case BinaryExpression { NodeType: ExpressionType.AndAlso or ExpressionType.OrElse } logical:
             {
                 var or = logical.NodeType == ExpressionType.OrElse;
