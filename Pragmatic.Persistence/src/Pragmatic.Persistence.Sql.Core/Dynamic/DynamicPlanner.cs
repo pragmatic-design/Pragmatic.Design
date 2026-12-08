@@ -35,6 +35,8 @@ internal static partial class DynamicPlanner
             ? $"No map is registered for {root.EntityType.Name}."
             : $"A hand-written statement on the runtime path reads an [Entity] ({root.EntityType.Name} is none): a [MapFrom] DTO as its rows needs the typed chain, where the generator reads the DTO.");
         var dialect = session.Dialect;
+        if (root.Raw is null && steps.Exists(s => IsSetOperation(s.Method.Name)))
+            return Sets<TResult>(session, map, steps, terminal, argument);
 
         // A hand-written root: its values are the first parameters, its text the FROM; the chain's shape is not cached (the values live in the root, not in the tree).
         var raw = root.Raw;
@@ -146,7 +148,9 @@ internal static partial class DynamicPlanner
                 case "Distinct":
                     distinct = true;
                     break;
-                case "Union" or "Concat" or "Except" or "Intersect" or "Join" or "LeftJoin" or "RightJoin" or "FullJoin":
+                case "Union" or "Concat" or "Except" or "Intersect":
+                    throw new NotSupportedException($"'{name}' over a hand-written statement is not translated: write the whole statement by hand.");
+                case "Join" or "LeftJoin" or "RightJoin" or "FullJoin":
                     throw new NotSupportedException($"'{name}' is translated at compile time only: write the chain on SqlQuery<T> (var), with the other chain in place.");
                 case "OfType":
                     throw new NotSupportedException("'OfType' is translated at compile time only: at runtime start the chain from Query<TDerived>() instead.");

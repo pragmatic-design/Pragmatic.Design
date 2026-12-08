@@ -69,6 +69,55 @@ public class RuntimeOperatorTests(TestDatabases databases)
 
     [Theory]
     [MemberData(nameof(Dialects))]
+    public void A_set_operation_renders_as_the_compiled_chain(SqlDialect dialect)
+    {
+        var s = Session(dialect);
+        Assert.Equal(
+            s.Query<Order>().Where(o => o.Status == OrderStatus.Open).Union(s.Query<Order>().Where(o => o.Total > 100m)).ToSql(),
+            Across(s.Query<Order>()).Where(o => o.Status == OrderStatus.Open).Union(Across(s.Query<Order>()).Where(o => o.Total > 100m)).ToSql());
+        Assert.Equal(
+            s.Query<Order>().Where(o => o.Status == OrderStatus.Open).Concat(s.Query<Order>().Where(o => o.Total > 100m)).OrderBy(o => o.Number).Skip(2).Take(5).ToSql(),
+            Across(s.Query<Order>()).Where(o => o.Status == OrderStatus.Open).Concat(Across(s.Query<Order>()).Where(o => o.Total > 100m)).OrderBy(o => o.Number).Skip(2).Take(5).ToSql());
+        Assert.Equal(
+            s.Query<Order>().Except(s.Query<Order>().Where(o => o.IsDeleted)).Take(3).ToSql(),
+            Across(s.Query<Order>()).Except(Across(s.Query<Order>()).Where(o => o.IsDeleted)).Take(3).ToSql());
+        // The other chain held in a variable another layer built, and a third member: the first two nested as one.
+        var large = Across(s.Query<Order>()).Where(o => o.Total > 100m);
+        Assert.Equal(
+            s.Query<Order>().Where(o => o.Status == OrderStatus.Open).Union(s.Query<Order>().Where(o => o.Total > 100m)).Intersect(s.Query<Order>().Where(o => !o.IsDeleted)).ToSql(),
+            Across(s.Query<Order>()).Where(o => o.Status == OrderStatus.Open).Union(large).Intersect(Across(s.Query<Order>()).Where(o => !o.IsDeleted)).ToSql());
+        Assert.Equal(
+            s.Query<Order>().Union(s.Query<Order>()).Distinct().OrderByDescending(o => o.Total).ToSql(),
+            Across(s.Query<Order>()).Union(Across(s.Query<Order>())).Distinct().OrderByDescending(o => o.Total).ToSql());
+    }
+
+    [Theory]
+    [MemberData(nameof(Dialects))]
+    public async Task A_set_operation_reads_what_the_seed_holds(SqlDialect dialect)
+    {
+        if (Skip(dialect))
+            return;
+        var seed = databases.Seed;
+        using var session = databases.Session(dialect);
+        var open = Across(session.Query<Order>()).Where(o => o.Status == OrderStatus.Open);
+        var large = Across(session.Query<Order>()).Where(o => o.Total > 100m);
+
+        var union = seed.Orders.Where(o => o.Status == OrderStatus.Open).Union(seed.Orders.Where(o => o.Total > 100m)).Select(o => o.Id).Order().ToList();
+        Assert.Equal(union, (await open.Union(large).ToListAsync()).Select(o => o.Id).Order());
+        Assert.Equal(union.Count, await open.Union(large).CountAsync());
+
+        var both = seed.Orders.Count(o => o.Status == OrderStatus.Open) + seed.Orders.Count(o => o.Total > 100m);
+        Assert.Equal(both, await open.Concat(large).CountAsync());
+
+        var page = seed.Orders.Where(o => o.Status == OrderStatus.Open).Except(seed.Orders.Where(o => o.Total > 100m)).OrderBy(o => o.Number).Skip(1).Take(3).Select(o => o.Id).ToList();
+        Assert.Equal(page, (await open.Except(large).OrderBy(o => o.Number).Skip(1).Take(3).ToListAsync()).Select(o => o.Id));
+
+        var intersect = seed.Orders.Where(o => o.Status == OrderStatus.Open).Intersect(seed.Orders.Where(o => o.Total > 100m)).Any();
+        Assert.Equal(intersect, await open.Intersect(large).AnyAsync());
+    }
+
+    [Theory]
+    [MemberData(nameof(Dialects))]
     public async Task Subqueries_and_invoked_predicates_read_what_the_seed_holds(SqlDialect dialect)
     {
         if (Skip(dialect))
