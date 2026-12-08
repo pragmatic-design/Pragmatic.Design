@@ -69,6 +69,74 @@ public class RuntimeOperatorTests(TestDatabases databases)
 
     [Theory]
     [MemberData(nameof(Dialects))]
+    public void A_join_renders_as_the_compiled_chain(SqlDialect dialect)
+    {
+        var s = Session(dialect);
+        Assert.Equal(
+            s.Query<Order>().Where(o => !o.IsDeleted).Join(s.Query<Customer>(), o => o.CustomerId, c => c.Id, (o, c) => new { o.Number, c.Name, c.Country }).ToSql(),
+            Across(s.Query<Order>()).Where(o => !o.IsDeleted).Join(Across(s.Query<Customer>()), o => o.CustomerId, c => c.Id, (o, c) => new { o.Number, c.Name, c.Country }).ToSql());
+        // The other chain's filter in the ON clause, a filter and an ordering on the result's members after the join.
+        var italian = Across(s.Query<Customer>()).Where(c => c.Country == "IT");
+        Assert.Equal(
+            s.Query<Order>().Join(s.Query<Customer>().Where(c => c.Country == "IT"), o => o.CustomerId, c => c.Id, (o, c) => new { o.Number, c.Name }).Where(x => x.Number != "").OrderBy(x => x.Name).ToSql(),
+            Across(s.Query<Order>()).Join(italian, o => o.CustomerId, c => c.Id, (o, c) => new { o.Number, c.Name }).Where(x => x.Number != "").OrderBy(x => x.Name).ToSql());
+        Assert.Equal(
+            s.Query<Customer>().LeftJoin(s.Query<Order>(), c => c.Id, o => o.CustomerId, (c, o) => new { c.Name, Number = o.Number }).ToSql(),
+            Across(s.Query<Customer>()).LeftJoin(Across(s.Query<Order>()), c => c.Id, o => o.CustomerId, (c, o) => new { c.Name, Number = o!.Number }).ToSql());
+        // RIGHT: this chain's filter moves into the ON clause, the other chain's stays in the WHERE.
+        Assert.Equal(
+            s.Query<Order>().Where(o => o.Total > 5m).RightJoin(s.Query<Customer>().Where(c => c.Country == "IT"), o => o.CustomerId, c => c.Id, (o, c) => new { Number = o.Number, c.Name }).ToSql(),
+            Across(s.Query<Order>()).Where(o => o.Total > 5m).RightJoin(italian, o => o.CustomerId, c => c.Id, (o, c) => new { Number = o!.Number, c.Name }).ToSql());
+        Assert.Equal(
+            s.Query<Order>().Join(s.Query<Customer>(), o => new { o.CustomerId, o.Number }, c => new { CustomerId = c.Id, Number = c.Name }, (o, c) => new { o.Total, c.Country }).ToSql(),
+            Across(s.Query<Order>()).Join(Across(s.Query<Customer>()), o => new { o.CustomerId, o.Number }, c => new { CustomerId = c.Id, Number = c.Name }, (o, c) => new { o.Total, c.Country }).ToSql());
+    }
+
+    [Theory]
+    [MemberData(nameof(Dialects))]
+    public void A_select_many_renders_as_the_compiled_chain(SqlDialect dialect)
+    {
+        var s = Session(dialect);
+        Assert.Equal(
+            s.Query<Customer>().SelectMany(c => c.Orders, (c, o) => new { c.Name, o.Number }).ToSql(),
+            Across(s.Query<Customer>()).SelectMany(c => c.Orders, (c, o) => new { c.Name, o.Number }).ToSql());
+        Assert.Equal(
+            s.Query<Customer>().SelectMany(c => c.Orders.DefaultIfEmpty(), (c, o) => new { c.Name, Number = o!.Number }).ToSql(),
+            Across(s.Query<Customer>()).SelectMany(c => c.Orders.DefaultIfEmpty(), (c, o) => new { c.Name, Number = o!.Number }).ToSql());
+    }
+
+    [Theory]
+    [MemberData(nameof(Dialects))]
+    public async Task A_join_reads_what_the_seed_holds(SqlDialect dialect)
+    {
+        if (Skip(dialect))
+            return;
+        var seed = databases.Seed;
+        using var session = databases.Session(dialect);
+        var orders = Across(session.Query<Order>());
+        var customers = Across(session.Query<Customer>());
+
+        var joined = seed.Orders.Where(o => o.Total > 50m).Join(seed.Customers, o => o.CustomerId, c => c.Id, (o, c) => (o.Number, c.Name)).OrderBy(x => x.Number).ToList();
+        var read = await orders.Where(o => o.Total > 50m).Join(customers, o => o.CustomerId, c => c.Id, (o, c) => new { o.Number, c.Name }).OrderBy(x => x.Number).ToListAsync();
+        Assert.Equal(joined, read.Select(x => (x.Number, x.Name)));
+
+        var someCountry = seed.Customers[0].Country;
+        var left = seed.Customers.Select(c => (c.Id, Orders: seed.Orders.Count(o => o.CustomerId == c.Id && o.Total > 100m))).Sum(x => Math.Max(x.Orders, 1));
+        Assert.Equal(left, await customers.LeftJoin(orders.Where(o => o.Total > 100m), c => c.Id, o => o.CustomerId, (c, o) => new { c.Id, Number = o!.Number }).CountAsync());
+        var unmatched = seed.Customers.Count(c => !seed.Orders.Any(o => o.CustomerId == c.Id && o.Total > 100m));
+        Assert.Equal(unmatched, (await customers.LeftJoin(orders.Where(o => o.Total > 100m), c => c.Id, o => o.CustomerId, (c, o) => new { c.Id, Number = o!.Number }).ToListAsync()).Count(x => x.Number is null));
+
+        var right = seed.Customers.Where(c => c.Country == someCountry).Sum(c => Math.Max(seed.Orders.Count(o => o.CustomerId == c.Id && o.Total > 5m), 1));
+        Assert.Equal(right, await orders.Where(o => o.Total > 5m).RightJoin(customers.Where(c => c.Country == someCountry), o => o.CustomerId, c => c.Id, (o, c) => new { Number = o!.Number, c.Name }).CountAsync());
+
+        var flattened = seed.Customers.SelectMany(c => seed.Orders.Where(o => o.CustomerId == c.Id), (c, o) => o.Id).Order().ToList();
+        Assert.Equal(flattened, (await customers.SelectMany(c => c.Orders, (c, o) => new { c.Name, o.Id }).ToListAsync()).Select(x => x.Id).Order());
+        var withEmpty = seed.Customers.Sum(c => Math.Max(seed.Orders.Count(o => o.CustomerId == c.Id), 1));
+        Assert.Equal(withEmpty, await customers.SelectMany(c => c.Orders.DefaultIfEmpty(), (c, o) => new { c.Name, Number = o!.Number }).CountAsync());
+    }
+
+    [Theory]
+    [MemberData(nameof(Dialects))]
     public void A_set_operation_renders_as_the_compiled_chain(SqlDialect dialect)
     {
         var s = Session(dialect);

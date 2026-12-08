@@ -41,7 +41,7 @@ internal static partial class SqlInterceptorGenerator
         if (location is null)
             return false;
 
-        var holder = $"SeenProjection_{index}";
+        var holder = SeenHolder(index);
         var construct = projection.IsAnonymous ? projection.Construct : $"(TElement)(object){projection.Construct}";
         seen.Add(new SeenProjectionModel(holder, entity.FullName, projection.Columns.ToEquatableArray(), translator.Joins.ToEquatableArray(), construct));
         // Generic in both, as Queryable.Select is: an anonymous result has no name to write.
@@ -52,6 +52,68 @@ internal static partial class SqlInterceptorGenerator
             "<TSource, TElement>",
             ["this global::System.Linq.IQueryable<TSource> source", "global::System.Linq.Expressions.Expression<global::System.Func<TSource, TElement>> selector"],
             $"global::System.Linq.Queryable.Select(source, global::Pragmatic.Persistence.Sql.Planning.SqlProjectionMap.Seen(selector, {holder}<TElement>.Map))"));
+        return true;
+    }
+
+    private static string SeenHolder(int index) => $"SeenProjection_{index}";
+
+    /// <summary>
+    ///     The result selector of a Join, LeftJoin or RightJoin written on an <c>IQueryable&lt;T&gt;</c> of an entity, or of a SelectMany over a
+    ///     collection navigation: read over the two rows as the compile-time join reads it (the outer under <c>t</c>, the inner under <c>j1</c>, the
+    ///     runtime path's alias for its one join), and handed to the runtime as a Select's is. A selector that reads a navigation of either row stays
+    ///     refused at runtime: its join would come before the ON clause it needs.
+    /// </summary>
+    private static bool EmitSeenJoin(List<InterceptorModel> interceptors, List<SeenProjectionModel> seen, CallSite call, Func<INamedTypeSymbol, EntityModel?> entities, int index)
+    {
+        var selectMany = call.Name == "SelectMany";
+        if (call.Name is not ("Join" or "LeftJoin" or "RightJoin") && !selectMany || call.Method.ContainingType.ToDisplayString() != "System.Linq.Queryable")
+            return false;
+        var arguments = call.Invocation.ArgumentList.Arguments;
+        var typeArguments = call.Method.TypeArguments;
+        if (selectMany ? typeArguments.Length != 3 || arguments.Count != 2 : typeArguments.Length != 4 || arguments.Count != 4)
+            return false;
+        if (arguments[arguments.Count - 1].Expression is not LambdaExpressionSyntax { ExpressionBody: not null } resultLambda
+            || !TryParameters(call.Model, resultLambda, out var outerParameter, out var innerParameter) || innerParameter is null)
+            return false;
+        if (!SymbolEqualityComparer.Default.Equals(typeArguments[0], call.Entity) || entities(call.Entity) is not { IsRawShape: false } outer
+            || typeArguments[1] is not INamedTypeSymbol innerType || entities(innerType) is not { IsRawShape: false } inner)
+            return false;
+
+        var innerOptional = call.Name == "LeftJoin";
+        var outerOptional = call.Name == "RightJoin";
+        var translator = new LambdaTranslator(call.Model, entities, new EntityRow(outer, "t", outerOptional), outerParameter) { InlineConstants = true };
+        translator.WithJoined(innerParameter, new EntityRow(inner, "j1", innerOptional), innerOptional);
+        var shape = translator.FromSelector(resultLambda, typeArguments[typeArguments.Length - 1]);
+        if (shape is null || CompositeRow.HasGroup(shape) || translator.Joins.Count > 0 || translator.JoinedJoins.Count > 0 || translator.DialectPieces.Count > 0)
+            return false;
+        var projection = Projection.FromShape(shape);
+        if (projection.Columns.Any(c => Placeholder.IsMatch(c) || c.Contains("{d")))
+            return false;
+        var location = call.Model.GetInterceptableLocation(call.Invocation);
+        if (location is null)
+            return false;
+
+        var holder = SeenHolder(index);
+        var construct = projection.IsAnonymous ? projection.Construct : $"(TElement)(object){projection.Construct}";
+        seen.Add(new SeenProjectionModel(holder, outer.FullName, projection.Columns.ToEquatableArray(), EquatableArray<string>.Empty, construct));
+        const string q = "global::System.Linq.Expressions.Expression<global::System.Func";
+        var map = $"global::Pragmatic.Persistence.Sql.Planning.SqlProjectionMap.Seen(result, {holder}<TElement>.Map)";
+        interceptors.Add(selectMany
+            ? new InterceptorModel(
+                location.GetInterceptsLocationAttributeSyntax(),
+                "global::System.Linq.IQueryable<TElement>",
+                $"SelectMany_{index}",
+                "<TSource, TCollection, TElement>",
+                ["this global::System.Linq.IQueryable<TSource> source", $"{q}<TSource, global::System.Collections.Generic.IEnumerable<TCollection>>> collection", $"{q}<TSource, TCollection, TElement>> result"],
+                $"global::System.Linq.Queryable.SelectMany(source, collection, {map})")
+            : new InterceptorModel(
+                location.GetInterceptsLocationAttributeSyntax(),
+                "global::System.Linq.IQueryable<TElement>",
+                $"{call.Name}_{index}",
+                "<TOuter, TInner, TKey, TElement>",
+                // The optional side is nullable in the selector, as System.Linq declares it.
+                ["this global::System.Linq.IQueryable<TOuter> outer", "global::System.Collections.Generic.IEnumerable<TInner> inner", $"{q}<TOuter, TKey>> outerKey", $"{q}<TInner, TKey>> innerKey", $"{q}<TOuter{(outerOptional ? "?" : "")}, TInner{(innerOptional ? "?" : "")}, TElement>> result"],
+                $"global::System.Linq.Queryable.{call.Name}(outer, inner, outerKey, innerKey, {map})"));
         return true;
     }
 }

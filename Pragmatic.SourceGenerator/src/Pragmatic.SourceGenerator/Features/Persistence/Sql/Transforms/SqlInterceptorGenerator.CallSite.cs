@@ -41,7 +41,7 @@ internal static partial class SqlInterceptorGenerator
         /// <summary>True when the method belongs to another provider (System.Linq, EF Core) although the chain is rooted in a SqlQuery: reported, never translated.</summary>
         public bool Foreign { get; }
 
-        /// <summary>False for a foreign Select whose receiver does not walk back to <c>Query&lt;T&gt;()</c> (a queryable handed over by another layer): seen for its projection, not reported.</summary>
+        /// <summary>False for a foreign Select, join or SelectMany whose receiver does not walk back to <c>Query&lt;T&gt;()</c> (a queryable handed over by another layer): seen for its projection, not reported.</summary>
         public bool Rooted { get; init; } = true;
 
         public string Name => Method.Name;
@@ -88,7 +88,7 @@ internal static partial class SqlInterceptorGenerator
                 return null;
             var before = new List<Step>();
             var entity = Walk(receiver, ctx.SemanticModel, ct, before, 0);
-            if (entity is null && container == "System.Linq.Queryable" && name == "Select" && element is INamedTypeSymbol handedOver && EntityModel.IsEntity(handedOver)
+            if (entity is null && container == "System.Linq.Queryable" && name is "Select" or "Join" or "LeftJoin" or "RightJoin" or "SelectMany" && element is INamedTypeSymbol handedOver && EntityModel.IsEntity(handedOver)
                 && !InsideExpressionTree(invocation, ctx.SemanticModel, ct))
                 return new CallSite(invocation, ctx.SemanticModel, method, handedOver, element, [], foreign: true) { Rooted = false }; // a queryable handed over by another layer: its Select is still seen here
             return entity is null ? null : new CallSite(invocation, ctx.SemanticModel, method, entity, element, before, foreign: !ours);

@@ -103,15 +103,36 @@ internal static partial class DynamicPlanner
         var projected = false;
         var distinct = false;
         SqlProjectionMap? declared = null; // the registered projection of a Select or Project into a [MapFrom] DTO
+        JoinedRow? joined = null; // after a join: the result selector's row, through which later lambdas read the two rows
+        var rulesApplied = false; // a RIGHT join takes the entity's rules into its ON clause where it stands
+
+        void ApplyRules()
+        {
+            // The entity's rules, every time: a runtime chain cannot opt out (WithoutFilters is an operator of the typed chain). The
+            // shape reader built the trees of this call; translating those same objects is what lets their leaves be found.
+            for (var i = 0; i < map.Rules.Length; i++)
+                predicates.Add(Predicate(i < shape.Rules.Count ? shape.Rules[i] : map.Rules[i](), map));
+            if (map.RowPredicate is { } rowPredicate)
+                predicates.Add(rowPredicate); // a derived type's rows and a [SoftDelete] entity's live ones, as the generator adds them to every plan
+            rulesApplied = true;
+        }
 
         string Predicate(LambdaExpression lambda, SqlEntityMap on)
         {
+            if (joined is not null)
+                return joined.Translate(lambda, predicate: true, dialect, values, kinds, joins, Capture, innerAliases);
             var translator = new ExpressionTranslator(on, lambda.Parameters[0], dialect, values, kinds, joins, Capture, innerAliases);
             return translator.Predicate(lambda.Body);
         }
 
         string Column(LambdaExpression lambda, out SqlColumn? column)
         {
+            if (joined is not null)
+            {
+                column = null;
+                return joined.Translate(lambda, predicate: false, dialect, values, kinds, joins, Capture, innerAliases);
+            }
+
             var translator = new ExpressionTranslator(map, lambda.Parameters[0], dialect, values, kinds, joins, Capture);
             var text = translator.Column(lambda.Body);
             column = translator.LastColumn;
@@ -141,7 +162,9 @@ internal static partial class DynamicPlanner
         foreach (var step in steps)
         {
             var name = step.Method.Name;
-            if (projected && name is not ("Skip" or "Take" or "Distinct"))
+            if (joined is not null && name is not ("Where" or "OrderBy" or "OrderByDescending" or "ThenBy" or "ThenByDescending" or "Skip" or "Take" or "Distinct" or "AsNoTracking"))
+                throw new NotSupportedException($"'{name}' after a join is not translated on the runtime path: after it come Where, OrderBy/ThenBy, Skip, Take and Distinct over the result's members.");
+            if (projected && joined is null && name is not ("Skip" or "Take" or "Distinct"))
                 throw new NotSupportedException($"'{name}' after a Select is not translated: put the filter and the ordering before the projection.");
             switch (name)
             {
@@ -150,7 +173,21 @@ internal static partial class DynamicPlanner
                     break;
                 case "Union" or "Concat" or "Except" or "Intersect":
                     throw new NotSupportedException($"'{name}' over a hand-written statement is not translated: write the whole statement by hand.");
-                case "Join" or "LeftJoin" or "RightJoin" or "FullJoin":
+                case "Join" or "LeftJoin" or "RightJoin" or "SelectMany":
+                {
+                    if (raw is not null || includes.Count > 0 || orderings.Count > 0 || skip is not null || take is not null || distinct || keyset is not null)
+                        throw new NotSupportedException($"'{name}' on the runtime path joins the entity's own rows: filter before it; order, page and Distinct after it.");
+                    if (name == "RightJoin")
+                        ApplyRules(); // this chain's rows may be missing: its rules go into the ON clause with its filters
+                    joined = Join(step, map, dialect, values, kinds, joins, predicates, Capture);
+                    var seen = joined.Seen;
+                    selectList = string.Join(", ", seen.Columns);
+                    reader = (r, d) => (TResult)seen.ReadBoxed(r, d)!;
+                    projected = true;
+                    break;
+                }
+
+                case "FullJoin":
                     throw new NotSupportedException($"'{name}' is translated at compile time only: write the chain on SqlQuery<T> (var), with the other chain in place.");
                 case "OfType":
                     throw new NotSupportedException("'OfType' is translated at compile time only: at runtime start the chain from Query<TDerived>() instead.");
@@ -231,12 +268,8 @@ internal static partial class DynamicPlanner
             }
         }
 
-        // The entity's rules, every time: a runtime chain cannot opt out (WithoutFilters is an operator of the typed chain). The
-        // shape reader built the trees of this call; translating those same objects is what lets their leaves be found.
-        for (var i = 0; i < map.Rules.Length; i++)
-            predicates.Add(Predicate(i < shape.Rules.Count ? shape.Rules[i] : map.Rules[i](), map));
-        if (map.RowPredicate is { } rowPredicate)
-            predicates.Add(rowPredicate); // a derived type's rows and a [SoftDelete] entity's live ones, as the generator adds them to every plan
+        if (!rulesApplied)
+            ApplyRules();
 
         var scalar = terminal is "CountAsync" or "AnyAsync" or "SumAsync" or "MinAsync" or "MaxAsync" or "AverageAsync";
         if (distinct && terminal is "SumAsync" or "MinAsync" or "MaxAsync" or "AverageAsync")
@@ -253,6 +286,8 @@ internal static partial class DynamicPlanner
         };
         if (terminal is "SumAsync" or "MinAsync" or "MaxAsync" or "AverageAsync")
         {
+            if (joined is not null)
+                throw new NotSupportedException($"{terminal} after a join is not translated on the runtime path: it reads one entity's column; count the joined rows, or aggregate in a [Query].");
             var column = Column(argument ?? throw new ArgumentNullException(nameof(argument)), out _);
             var function = terminal switch { "SumAsync" => "SUM", "MinAsync" => "MIN", "MaxAsync" => "MAX", _ => "AVG" };
             selectList = $"{function}({column})";
