@@ -42,6 +42,15 @@ public abstract class SqlProjectionMap
     /// <summary>The column fragments, in reader order (<c>t."Id"</c>, <c>j_Customer."Name"</c>); an aggregate over a collection is a correlated subquery.</summary>
     public string[] Columns { get; }
 
+    /// <summary>
+    ///     The column fragments per dialect, in the order of <see cref="SqlDialects.All" />, when one renders differently on each (a nested list is a
+    ///     native array on PostgreSQL, a JSON array elsewhere); null when <see cref="Columns" /> holds for every dialect.
+    /// </summary>
+    public string[][]? DialectColumns { get; init; }
+
+    /// <summary>The column fragments the statement for <paramref name="dialect" /> selects.</summary>
+    public string[] ColumnsFor(SqlDialect dialect) => DialectColumns?[(int)dialect] ?? Columns;
+
     public string[] Joins { get; }
 
     /// <summary>The DTO's collection members (<c>List&lt;TChildDto&gt;</c>): each a companion statement in the same command, loaded on the parent key the DTO reads.</summary>

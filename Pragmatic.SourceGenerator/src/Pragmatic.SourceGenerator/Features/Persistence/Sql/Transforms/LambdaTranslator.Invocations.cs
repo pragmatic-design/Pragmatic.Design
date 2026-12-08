@@ -30,6 +30,8 @@ internal sealed partial class LambdaTranslator
             return CollectionPredicate(invocation, method, path); // o.Lines.Any(l => …): a correlated subquery on the child's table
         if (IsCollectionAggregate(method) && _groupKey is null && !IsCapturedValue(invocation))
             return CollectionAggregate(invocation, method, path); // o.Lines.Sum(l => …): a correlated aggregate on the child's table
+        if (IsCollectionList(method) && _groupKey is null && !IsCapturedValue(invocation))
+            return CollectionList(invocation, method, path); // o.Lines.Select(l => l.Sku).ToList(): the values as an array column reads them
         if (method.ContainingType.OriginalDefinition.ToDisplayString() == "Pragmatic.Persistence.Sql.SqlQuery<T>" && method.Name is "Any" or "Count" or "Min" or "Max" or "Sum" or "Average" or "Contains")
             return Subquery(invocation, method, path); // a chain written here, ending in a scalar: a correlated subquery of the statement
         if (IsCapturedValue(invocation))

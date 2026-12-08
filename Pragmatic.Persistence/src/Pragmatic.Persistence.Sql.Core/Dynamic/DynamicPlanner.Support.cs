@@ -84,7 +84,7 @@ internal static partial class DynamicPlanner
             joins[at] = ExpressionTranslator.DeclaredJoin(map, join, dialect, values, kinds, joins, capture); // a flattened member's navigation: its target's rules in the join
         }
 
-        return (string.Join(", ", declared.Columns), (r, d) => (TResult)declared.ReadBoxed(r, d)!, declared);
+        return (string.Join(", ", declared.ColumnsFor(dialect)), (r, d) => (TResult)declared.ReadBoxed(r, d)!, declared);
     }
 
     private static Expression Root(MemberExpression member)

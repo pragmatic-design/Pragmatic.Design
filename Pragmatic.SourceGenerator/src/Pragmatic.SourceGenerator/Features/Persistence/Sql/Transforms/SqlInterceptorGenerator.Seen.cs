@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.RegularExpressions;
+using Pragmatic.Persistence.Sql;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -36,8 +38,12 @@ internal static partial class SqlInterceptorGenerator
             return false;
         var translator = new LambdaTranslator(call.Model, entities, entity, parameter) { InlineConstants = true };
         var projection = Projection.TryRead(call.Model, lambda, call.Method.TypeArguments[1], translator, null, call.Invocation.GetLocation());
-        // The runtime path binds no value of its own to a seen projection and renders no dialect piece: such a lambda stays refused there.
-        if (projection is null || projection.Pieces.Count > 0 || translator.DialectPieces.Count > 0 || projection.Columns.Any(c => Placeholder.IsMatch(c) || c.Contains("{d")))
+        // The runtime path binds no value of its own to a seen projection: such a lambda stays refused there. A dialect piece is resolved here,
+        // the columns written once per dialect.
+        if (projection is null || projection.Pieces.Count > 0 || projection.Columns.Any(c => Placeholder.IsMatch(c)))
+            return false;
+        var dialectColumns = SeenDialectColumns(projection.Columns, translator.DialectPieces);
+        if (dialectColumns is null)
             return false;
         var location = call.Model.GetInterceptableLocation(call.Invocation);
         if (location is null)
@@ -45,7 +51,7 @@ internal static partial class SqlInterceptorGenerator
 
         var holder = SeenHolder(index);
         var construct = projection.IsAnonymous ? projection.Construct : $"(TElement)(object){projection.Construct}";
-        seen.Add(new SeenProjectionModel(holder, entity.FullName, projection.Columns.ToEquatableArray(), translator.Joins.ToEquatableArray(), construct));
+        seen.Add(new SeenProjectionModel(holder, entity.FullName, projection.Columns.ToEquatableArray(), translator.Joins.ToEquatableArray(), construct) { DialectColumns = dialectColumns.ToEquatableArray() });
         // Generic in both, as Queryable.Select is: an anonymous result has no name to write.
         interceptors.Add(new InterceptorModel(
             location.GetInterceptsLocationAttributeSyntax(),
@@ -58,6 +64,31 @@ internal static partial class SqlInterceptorGenerator
     }
 
     private static string SeenHolder(int index) => $"SeenProjection_{index}";
+
+    private static readonly Regex SeenPiece = new(@"\{d(\d+)\}", RegexOptions.Compiled);
+
+    /// <summary>
+    ///     The columns once per dialect, each piece written as that dialect renders it; empty when no column holds a piece, null when a piece is not
+    ///     the translator's or binds a value (the runtime path binds none of a seen projection's own).
+    /// </summary>
+    private static List<string>? SeenDialectColumns(List<string> columns, List<DialectPiece> pieces)
+    {
+        if (!columns.Any(c => SeenPiece.IsMatch(c)))
+            return [];
+        var resolved = new List<string>(columns.Count * SqlDialects.All.Length);
+        foreach (var dialect in SqlDialects.All)
+        {
+            foreach (var column in columns)
+            {
+                var text = SeenPiece.Replace(column, m => int.Parse(m.Groups[1].Value) is var at && at < pieces.Count ? pieces[at].For(dialect) : m.Value);
+                if (SeenPiece.IsMatch(text) || Placeholder.IsMatch(text))
+                    return null;
+                resolved.Add(text);
+            }
+        }
+
+        return resolved;
+    }
 
     /// <summary>
     ///     The row a SelectMany reads when it flattens a GroupJoin written on an <c>IQueryable&lt;T&gt;</c> of an entity: the GroupJoin's selector over
