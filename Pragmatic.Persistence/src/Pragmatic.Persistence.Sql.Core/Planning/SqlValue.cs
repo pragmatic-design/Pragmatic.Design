@@ -198,6 +198,8 @@ public static class SqlValue
 
     public static double Double(DbDataReader reader, int ordinal) => reader.GetDouble(ordinal);
 
+    public static double? NullableDouble(DbDataReader reader, int ordinal) => reader.IsDBNull(ordinal) ? null : reader.GetDouble(ordinal);
+
     /// <summary>
     ///     Types a parameter once, so the command can be prepared: the database's type for the value, as the schema
     ///     the generator writes declares it (SQLite: guids as text, money as REAL, booleans and dates as text/integers).

@@ -28,6 +28,8 @@ internal sealed partial class LambdaTranslator
             return ArrayOverlaps(invocation, overlapped, path); // x.Tags.Any(t => list.Contains(t)) on an array column: an element in common with a list of the caller's
         if (method.Name is "Any" or "All" or "Count" && method.ContainingType.ToDisplayString() == "System.Linq.Enumerable" && _groupKey is null && !IsCapturedValue(invocation))
             return CollectionPredicate(invocation, method, path); // o.Lines.Any(l => …): a correlated subquery on the child's table
+        if (IsCollectionAggregate(method) && _groupKey is null && !IsCapturedValue(invocation))
+            return CollectionAggregate(invocation, method, path); // o.Lines.Sum(l => …): a correlated aggregate on the child's table
         if (method.ContainingType.OriginalDefinition.ToDisplayString() == "Pragmatic.Persistence.Sql.SqlQuery<T>" && method.Name is "Any" or "Count" or "Min" or "Max" or "Sum" or "Average" or "Contains")
             return Subquery(invocation, method, path); // a chain written here, ending in a scalar: a correlated subquery of the statement
         if (IsCapturedValue(invocation))
