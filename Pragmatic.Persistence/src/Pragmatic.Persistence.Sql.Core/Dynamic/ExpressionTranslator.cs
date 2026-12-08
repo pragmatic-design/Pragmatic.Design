@@ -206,7 +206,7 @@ internal sealed partial class ExpressionTranslator
         if (method.DeclaringType != typeof(Sql) && !DependsOnParameter(call))
             return Parameter(_capture(call, SqlCaptureKind.Value, "", "", _convertedColumn?.ToStore), _convertedColumn?.Kind); // a method on captured values: computed in .NET, sent as a value
         if (method.DeclaringType == typeof(Enumerable) && method.Name is "Any" or "All" or "Count" && call.Arguments.Count >= 1 && DependsOnParameter(call.Arguments[0]))
-            return ArrayColumnOverlaps(call) ?? JsonArrayAny(call) ?? CollectionPredicate(call); // x.Tags.Any(t => list.Contains(t)) on an array column; d.Spec.Chapters.Any(c => …) over a JSON array; o.Lines.Any(l => …): a correlated subquery on the child's table
+            return ArrayColumnOverlaps(call) ?? JsonArrayOverlaps(call) ?? JsonArrayAny(call) ?? CollectionPredicate(call); // x.Tags.Any(t => list.Contains(t)) on an array column; d.Spec.Chapters.Any(c => …) over a JSON array; o.Lines.Any(l => …): a correlated subquery on the child's table
         if (IsCollectionAggregate(call) && DependsOnParameter(call.Arguments[0]))
             return CollectionAggregate(call); // o.Lines.Sum(l => …): a correlated aggregate on the child's table
         if (method.DeclaringType == typeof(Sql))

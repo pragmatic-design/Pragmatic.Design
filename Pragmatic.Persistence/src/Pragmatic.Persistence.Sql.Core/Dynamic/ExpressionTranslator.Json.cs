@@ -16,6 +16,7 @@ internal sealed partial class ExpressionTranslator
     private static readonly SqlCatalog.Entry JsonArrayContainsEntry = SqlCatalog.Find("JsonArrayContains", 3)!;
     private static readonly SqlCatalog.Entry ArrayContainsEntry = SqlCatalog.Find("ArrayContains", 2)!;
     private static readonly SqlCatalog.Entry ArrayOverlapsEntry = SqlCatalog.Find("ArrayOverlaps", 2)!;
+    private static readonly SqlCatalog.Entry JsonArrayOverlapsEntry = SqlCatalog.Find("JsonArrayOverlaps", 3)!;
     private static readonly SqlCatalog.Entry ArrayLengthEntry = SqlCatalog.Find("ArrayLength", 1)!;
     private static readonly SqlCatalog.Entry JsonArrayAnyEntry = SqlCatalog.Find("JsonArrayAny", 3)!;
     private static readonly SqlCatalog.Entry JsonArrayCountEntry = SqlCatalog.Find("JsonArrayCount", 3)!;
@@ -98,6 +99,22 @@ internal sealed partial class ExpressionTranslator
             throw Unsupported(call, "an Any over an array column takes an element of a list of the caller's: x.Tags.Any(t => list.Contains(t))");
         LastColumn = null;
         return ArrayOverlapsEntry.Render(_dialect, [$"{_alias}.\"{column.Column}\"", Parameter(_capture(list, SqlCaptureKind.List, "", "", null), SqlParamKind.List)]);
+    }
+
+    /// <summary><c>d.Spec.Tags.Any(t => list.Contains(t))</c> on a JSON array of the root entity; null for any other Any (an array of objects tested element by element).</summary>
+    private string? JsonArrayOverlaps(MethodCallExpression call)
+    {
+        if (call.Method.Name != "Any" || call.Arguments.Count != 2 || Strip(call.Arguments[0]) is not MemberExpression array || Segments(array) is not { Count: > 1 } segments
+            || _map.Column(segments[0]) is not { IsJson: true } json || !IsCollectionType(array.Type))
+            return null;
+        if (Strip(call.Arguments[1]) is not LambdaExpression { Body: MethodCallExpression { Method.Name: "Contains" } contains } lambda)
+            return null;
+        var (list, item) = contains.Object is null ? (contains.Arguments[0], contains.Arguments[1]) : (contains.Object, contains.Arguments[0]);
+        if (Strip(item) != lambda.Parameters[0] || DependsOnParameter(list))
+            return null;
+        var path = JsonPath(MemberChain(array), 1, segments.Count, json);
+        LastColumn = null;
+        return JsonArrayOverlapsEntry.Render(_dialect, [$"{_alias}.\"{json.Column}\"", path, Parameter(_capture(list, SqlCaptureKind.List, "", "", null), SqlParamKind.List)]);
     }
 
     /// <summary><c>x.Tags.Length</c> or <c>.Count</c> on an array column: the number of its elements.</summary>
