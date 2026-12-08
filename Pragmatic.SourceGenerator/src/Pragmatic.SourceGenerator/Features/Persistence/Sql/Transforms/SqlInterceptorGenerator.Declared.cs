@@ -118,6 +118,8 @@ internal static partial class SqlInterceptorGenerator
                         column = (source = member).Select("t"); // an owned type's member: a column of this table
                     else if (parts.Length == 2)
                         column = Flattened(entity, entities, joins, parts[0], parts[1], out source);
+                    else
+                        column = FlattenedPath(entity, entities, joins, parts, out source);
                 }
                 else if (entity.Column(property.Name) is { } own)
                 {
@@ -171,7 +173,7 @@ internal static partial class SqlInterceptorGenerator
                 if (column is null || reader is null)
                 {
                     Report(property.Name, column is null
-                        ? $"no column of {entity.Type.Name} feeds it: name it after a column, after a navigation and its column (CustomerName), or give it [MapProperty(\"Customer.Name\")]"
+                        ? $"no column of {entity.Type.Name} feeds it: name it after a column, after a navigation and its column (CustomerName), or give it a path of navigations to a column, [MapProperty(\"Customer.Name\")] or [MapProperty(\"Order.Customer.Name\")]"
                         : $"type {property.Type.ToDisplayString()} is not read");
                     return null;
                 }
