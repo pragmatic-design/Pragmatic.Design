@@ -197,6 +197,14 @@ internal static partial class DynamicPlanner
                     break;
                 }
 
+                case "GroupJoin":
+                {
+                    var next = steps.IndexOf(step) + 1;
+                    if (next >= steps.Count || steps[next].Method.Name != "SelectMany")
+                        throw new NotSupportedException("A GroupJoin on the runtime path is flattened by the SelectMany right after it (x => x.Group.DefaultIfEmpty() for a LEFT join): a group is not a value the statement returns.");
+                    break; // the SelectMany reads it as its source
+                }
+
                 case "FullJoin":
                     throw new NotSupportedException($"'{name}' is translated at compile time only: write the chain on SqlQuery<T> (var), with the other chain in place.");
                 case "OfType":

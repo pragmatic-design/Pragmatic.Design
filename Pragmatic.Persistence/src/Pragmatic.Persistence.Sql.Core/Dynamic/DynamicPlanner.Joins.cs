@@ -15,8 +15,11 @@ internal static partial class DynamicPlanner
 {
     private const string JoinedAlias = "j1";
 
-    /// <summary>The joined row: the two rows the result selector reads, and the selector, through which a member of the result is read.</summary>
-    private sealed class JoinedRow(SqlEntityMap outer, SqlEntityMap inner, LambdaExpression result, SqlProjectionMap seen)
+    /// <summary>
+    ///     The joined row: the two rows (each the parameter that stands for it), and the result selector's body over them, through which a member of
+    ///     the result is read.
+    /// </summary>
+    private sealed class JoinedRow(SqlEntityMap outer, SqlEntityMap inner, ParameterExpression outerRow, ParameterExpression innerRow, Expression result, SqlProjectionMap seen)
     {
         public SqlProjectionMap Seen => seen;
 
@@ -24,20 +27,31 @@ internal static partial class DynamicPlanner
         public string Translate(LambdaExpression lambda, bool predicate, SqlDialect dialect, List<object?> values, List<SqlParamKind> kinds, List<string> joins, SqlCapture capture, HashSet<string>? innerAliases)
         {
             var body = new ResultMembers(lambda.Parameters[0], result).Visit(lambda.Body);
-            var outerRow = new ExpressionTranslator(outer, result.Parameters[0], dialect, values, kinds, joins, capture, innerAliases);
-            var innerRow = new ExpressionTranslator(inner, result.Parameters[1], dialect, values, kinds, joins, capture, innerAliases, JoinedAlias).ReadingAlso(outerRow);
-            return predicate ? innerRow.Predicate(body) : innerRow.Column(body);
+            var outerTranslator = new ExpressionTranslator(outer, outerRow, dialect, values, kinds, joins, capture, innerAliases);
+            var innerTranslator = new ExpressionTranslator(inner, innerRow, dialect, values, kinds, joins, capture, innerAliases, JoinedAlias).ReadingAlso(outerTranslator);
+            return predicate ? innerTranslator.Predicate(body) : innerTranslator.Column(body);
         }
     }
 
-    /// <summary>Replaces each member of the result read in a lambda (<c>x.Name</c>) with the expression the result selector gave it (<c>c.Name</c>).</summary>
-    private sealed class ResultMembers(ParameterExpression row, LambdaExpression result) : ExpressionVisitor
+    /// <summary>
+    ///     Replaces each member of the result read in a lambda (<c>x.Name</c>) with the expression the result selector gave it (<c>c.Name</c>). A
+    ///     <paramref name="forbidden" /> parameter (a GroupJoin's group) may not be reached that way.
+    /// </summary>
+    private sealed class ResultMembers(ParameterExpression row, Expression result, ParameterExpression? forbidden = null) : ExpressionVisitor
     {
         protected override Expression VisitMember(MemberExpression node)
         {
             if (node.Expression != row)
                 return base.VisitMember(node);
-            switch (result.Body)
+            var replaced = Member(node);
+            return forbidden is not null && replaced == forbidden
+                ? throw new NotSupportedException($"'{node}' is the GroupJoin's group: read it with the SelectMany that flattens it (x => x.Group.DefaultIfEmpty()).")
+                : replaced;
+        }
+
+        private Expression Member(MemberExpression node)
+        {
+            switch (result)
             {
                 case NewExpression { Members: { } members } created:
                     for (var i = 0; i < members.Count; i++)
@@ -72,6 +86,8 @@ internal static partial class DynamicPlanner
     {
         var name = step.Method.Name;
         var selectMany = name == "SelectMany";
+        if (selectMany && Strip(step.Arguments[0]) is MethodCallExpression { Method.Name: "GroupJoin" } groupJoin && groupJoin.Method.DeclaringType == typeof(Queryable))
+            return Flatten(groupJoin, step, map, dialect, values, kinds, joins, capture);
         if (step.Arguments.Count != (selectMany ? 3 : 5))
             throw new NotSupportedException(selectMany
                 ? "SelectMany on the runtime path takes the collection navigation and a result selector over both rows ((c, o) => new { c.Name, o.Number })."
@@ -87,34 +103,7 @@ internal static partial class DynamicPlanner
             (inner, join) = CollectionJoin(Lambda(step.Arguments[1]), map, dialect, values, kinds, joins, capture);
         else
         {
-            var (innerMap, innerSteps) = Chain(step.Arguments[1]);
-            inner = innerMap;
-            foreach (var innerStep in innerSteps)
-            {
-                switch (innerStep.Method.Name)
-                {
-                    case "Where":
-                    {
-                        var lambda = Lambda(innerStep.Arguments[1]);
-                        innerFilters.Add(Translator(inner, lambda, dialect, values, kinds, joins, capture).Predicate(lambda.Body));
-                        break;
-                    }
-
-                    case "AsNoTracking":
-                        break;
-                    default:
-                        throw new NotSupportedException($"The other chain of a join filters its rows (Where) and nothing else ('{innerStep.Method.Name}' found): project, order and page the joined result.");
-                }
-            }
-
-            foreach (var rule in inner.Rules)
-            {
-                var lambda = rule();
-                innerFilters.Add(Translator(inner, lambda, dialect, values, kinds, joins, capture).Predicate(lambda.Body));
-            }
-
-            if (inner.RowPredicate is { } rowPredicate)
-                innerFilters.Add(rowPredicate.Replace("t.\"", JoinedAlias + ".\""));
+            (inner, innerFilters) = InnerChain(step.Arguments[1], dialect, values, kinds, joins, capture);
             var keys = Keys(Lambda(step.Arguments[2]), Lambda(step.Arguments[3]), map, inner, dialect, values, kinds, joins, capture);
             var filters = innerFilters.Select(f => $"({f})").ToList();
             if (name == "RightJoin")
@@ -132,8 +121,78 @@ internal static partial class DynamicPlanner
         joins.Add(join);
         if (result.Parameters.Count != 2 || result.Parameters[1].Type != inner.Type)
             throw new NotSupportedException($"The result selector of a {name} reads the two rows ({map.Type.Name} and {inner.Type.Name}).");
-        return new JoinedRow(map, inner, result, seen);
+        return new JoinedRow(map, inner, result.Parameters[0], result.Parameters[1], result.Body, seen);
     }
+
+    /// <summary>
+    ///     A GroupJoin whose group a SelectMany flattens (<c>x =&gt; x.Group.DefaultIfEmpty()</c>: LEFT, or <c>x =&gt; x.Group</c>: INNER): the join of
+    ///     the GroupJoin's chain and keys, the result read over the GroupJoin's outer row (its member in the GroupJoin's selector, <c>x.c</c>) and the
+    ///     flattened row.
+    /// </summary>
+    private static JoinedRow Flatten(MethodCallExpression groupJoin, MethodCallExpression selectMany, SqlEntityMap map, SqlDialect dialect, List<object?> values, List<SqlParamKind> kinds, List<string> joins, SqlCapture capture)
+    {
+        if (groupJoin.Arguments.Count != 5 || selectMany.Arguments.Count != 3)
+            throw new NotSupportedException("A GroupJoin on the runtime path takes the other chain, the two keys and a selector keeping the row and the group ((c, g) => new { c, g }), then a SelectMany over the group with a result selector.");
+        var grouped = Lambda(groupJoin.Arguments[4]);
+        var collection = Lambda(selectMany.Arguments[1]);
+        var result = Lambda(selectMany.Arguments[2]);
+        if (SqlProjectionMap.For(result) is not { } seen || seen.Source != map.Type)
+            throw new NotSupportedException("The result selector of the SelectMany after a GroupJoin is read by the generator where it is written: write both in place, the GroupJoin on an IQueryable of an entity.");
+        var body = collection.Body;
+        var left = false;
+        if (body is MethodCallExpression { Method.Name: "DefaultIfEmpty", Arguments.Count: 1 } defaulted && defaulted.Method.DeclaringType == typeof(Enumerable))
+        {
+            left = true;
+            body = defaulted.Arguments[0];
+        }
+
+        // The group, as the GroupJoin's selector names it: the collection must be that member, nothing else.
+        if (body is not MemberExpression member || member.Expression != collection.Parameters[0] || new ResultMembers(collection.Parameters[0], grouped.Body).Visit(member) != grouped.Parameters[1])
+            throw new NotSupportedException("The SelectMany after a GroupJoin flattens the group the GroupJoin's selector keeps (x => x.Group, or x => x.Group.DefaultIfEmpty()).");
+
+        var (inner, innerFilters) = InnerChain(groupJoin.Arguments[1], dialect, values, kinds, joins, capture);
+        var keys = Keys(Lambda(groupJoin.Arguments[2]), Lambda(groupJoin.Arguments[3]), map, inner, dialect, values, kinds, joins, capture);
+        joins.Add($"{(left ? "LEFT" : "INNER")} JOIN \"{inner.Table}\" {JoinedAlias} ON {string.Join(" AND ", keys.Concat(innerFilters.Select(f => $"({f})")))}");
+        // The result over the GroupJoin's outer row: x.c becomes c, the group may not be read there.
+        var over = new ResultMembers(result.Parameters[0], grouped.Body, grouped.Parameters[1]).Visit(result.Body);
+        return new JoinedRow(map, inner, grouped.Parameters[0], result.Parameters[1], over, seen);
+    }
+
+    /// <summary>The other chain of a join: its entity, and its filters and its entity's rules (under the joined alias) for the ON clause.</summary>
+    private static (SqlEntityMap Inner, List<string> Filters) InnerChain(Expression other, SqlDialect dialect, List<object?> values, List<SqlParamKind> kinds, List<string> joins, SqlCapture capture)
+    {
+        var (inner, steps) = Chain(other);
+        var filters = new List<string>();
+        foreach (var step in steps)
+        {
+            switch (step.Method.Name)
+            {
+                case "Where":
+                {
+                    var lambda = Lambda(step.Arguments[1]);
+                    filters.Add(OnJoined(inner, lambda, dialect, values, kinds, capture));
+                    break;
+                }
+
+                case "AsNoTracking":
+                    break;
+                default:
+                    throw new NotSupportedException($"The other chain of a join filters its rows (Where) and nothing else ('{step.Method.Name}' found): project, order and page the joined result.");
+            }
+        }
+
+        foreach (var rule in inner.Rules)
+        {
+            var lambda = rule();
+            filters.Add(OnJoined(inner, lambda, dialect, values, kinds, capture));
+        }
+
+        if (inner.RowPredicate is { } rowPredicate)
+            filters.Add(rowPredicate.Replace("t.\"", JoinedAlias + ".\""));
+        return (inner, filters);
+    }
+
+    private static Expression Strip(Expression node) => node is UnaryExpression { NodeType: ExpressionType.Quote } quote ? quote.Operand : node;
 
     /// <summary>The join of a collection navigation (<c>c =&gt; c.Orders</c>, LEFT with <c>.DefaultIfEmpty()</c>) on the child's foreign key, its fixed predicate and rules in the ON clause.</summary>
     private static (SqlEntityMap Child, string Join) CollectionJoin(LambdaExpression lambda, SqlEntityMap map, SqlDialect dialect, List<object?> values, List<SqlParamKind> kinds, List<string> joins, SqlCapture capture)
@@ -157,7 +216,7 @@ internal static partial class DynamicPlanner
         foreach (var rule in child.Rules)
         {
             var ruleLambda = rule();
-            on += $" AND ({Translator(child, ruleLambda, dialect, values, kinds, joins, capture).Predicate(ruleLambda.Body)})";
+            on += $" AND ({OnJoined(child, ruleLambda, dialect, values, kinds, capture)})";
         }
 
         return (child, $"{(left ? "LEFT" : "INNER")} JOIN \"{child.Table}\" {JoinedAlias} ON {on}");
@@ -182,6 +241,16 @@ internal static partial class DynamicPlanner
         return keys;
     }
 
-    private static ExpressionTranslator Translator(SqlEntityMap inner, LambdaExpression lambda, SqlDialect dialect, List<object?> values, List<SqlParamKind> kinds, List<string> joins, SqlCapture capture)
-        => new(inner, lambda.Parameters[0], dialect, values, kinds, joins, capture, alias: JoinedAlias);
+    /// <summary>
+    ///     A predicate on the joined row, for the ON clause: on that row's own columns, since a navigation's join would come after the ON clause
+    ///     that reads it (the compiled chain makes such a chain a derived table).
+    /// </summary>
+    private static string OnJoined(SqlEntityMap inner, LambdaExpression lambda, SqlDialect dialect, List<object?> values, List<SqlParamKind> kinds, SqlCapture capture)
+    {
+        var own = new List<string>();
+        var text = new ExpressionTranslator(inner, lambda.Parameters[0], dialect, values, kinds, own, capture, alias: JoinedAlias).Predicate(lambda.Body);
+        return own.Count == 0
+            ? text
+            : throw new NotSupportedException($"'{lambda}' filters the other row of a join through a navigation: on the runtime path the other chain's filters read its entity's own columns (the compiled chain, written on SqlQuery<T>, makes such a chain a derived table).");
+    }
 }

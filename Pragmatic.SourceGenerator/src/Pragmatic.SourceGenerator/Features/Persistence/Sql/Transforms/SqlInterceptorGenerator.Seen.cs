@@ -60,6 +60,24 @@ internal static partial class SqlInterceptorGenerator
     private static string SeenHolder(int index) => $"SeenProjection_{index}";
 
     /// <summary>
+    ///     The row a SelectMany reads when it flattens a GroupJoin written on an <c>IQueryable&lt;T&gt;</c> of an entity: the GroupJoin's selector over
+    ///     the outer row under <c>t</c> and the group, without the group. Null when the SelectMany's source is no such GroupJoin.
+    /// </summary>
+    private static RowShape? FlattenedGroupJoin(CallSite call, Func<INamedTypeSymbol, EntityModel?> entities, EntityModel outer, EntityModel inner)
+    {
+        if (((MemberAccessExpressionSyntax)call.Invocation.Expression).Expression is not InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax, ArgumentList.Arguments.Count: 4 } source
+            || call.Model.GetSymbolInfo(source).Symbol is not IMethodSymbol { Name: "GroupJoin", TypeArguments.Length: 4 } groupJoin || groupJoin.ContainingType.ToDisplayString() != "System.Linq.Queryable"
+            || !SymbolEqualityComparer.Default.Equals(groupJoin.TypeArguments[0], outer.Type) || !SymbolEqualityComparer.Default.Equals(groupJoin.TypeArguments[1], inner.Type)
+            || source.ArgumentList.Arguments[3].Expression is not LambdaExpressionSyntax { ExpressionBody: not null } selector
+            || !TryParameters(call.Model, selector, out var row, out var groupParameter) || groupParameter is null)
+            return null;
+        var group = new GroupRow(new PendingJoin(inner, "j1", $"\"{inner.Table}\"", [], derived: false));
+        var translator = new LambdaTranslator(call.Model, entities, new EntityRow(outer, "t"), row) { InlineConstants = true };
+        translator.WithJoined(groupParameter, group, optional: false);
+        return translator.FromSelector(selector, groupJoin.TypeArguments[3]) is CompositeRow shape && CompositeRow.HasGroup(shape) && translator.Joins.Count == 0 ? shape.Without(group) : null;
+    }
+
+    /// <summary>
     ///     A Select on the groups of a GroupBy (<c>g =&gt; new { g.Key, Count = g.Count() }</c>): read as the compile-time chain reads a grouped
     ///     projection, with the key known only by its type (<see cref="GroupKey.Placeholder" />: the GroupBy may be another layer's), the
     ///     aggregates over the row under <c>t</c>. The runtime puts the key's columns in place of its tokens.
@@ -106,13 +124,24 @@ internal static partial class SqlInterceptorGenerator
         if (arguments[arguments.Count - 1].Expression is not LambdaExpressionSyntax { ExpressionBody: not null } resultLambda
             || !TryParameters(call.Model, resultLambda, out var outerParameter, out var innerParameter) || innerParameter is null)
             return false;
-        if (!SymbolEqualityComparer.Default.Equals(typeArguments[0], call.Entity) || entities(call.Entity) is not { IsRawShape: false } outer
-            || typeArguments[1] is not INamedTypeSymbol innerType || entities(innerType) is not { IsRawShape: false } inner)
+        if (entities(call.Entity) is not { IsRawShape: false } outer || typeArguments[1] is not INamedTypeSymbol innerType || entities(innerType) is not { IsRawShape: false } inner)
             return false;
 
         var innerOptional = call.Name == "LeftJoin";
         var outerOptional = call.Name == "RightJoin";
-        var translator = new LambdaTranslator(call.Model, entities, new EntityRow(outer, "t", outerOptional), outerParameter) { InlineConstants = true };
+        RowShape outerRow;
+        if (selectMany && FlattenedGroupJoin(call, entities, outer, inner) is { } flattened)
+        {
+            // The group a GroupJoin kept, flattened: its outer row is the GroupJoin's selector without the group; LEFT with DefaultIfEmpty().
+            outerRow = flattened;
+            innerOptional = arguments[0].Expression is LambdaExpressionSyntax { ExpressionBody: InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax { Name.Identifier.ValueText: "DefaultIfEmpty" } } };
+        }
+        else if (SymbolEqualityComparer.Default.Equals(typeArguments[0], call.Entity))
+            outerRow = new EntityRow(outer, "t", outerOptional);
+        else
+            return false;
+
+        var translator = new LambdaTranslator(call.Model, entities, outerRow, outerParameter) { InlineConstants = true };
         translator.WithJoined(innerParameter, new EntityRow(inner, "j1", innerOptional), innerOptional);
         var shape = translator.FromSelector(resultLambda, typeArguments[typeArguments.Length - 1]);
         if (shape is null || CompositeRow.HasGroup(shape) || translator.Joins.Count > 0 || translator.JoinedJoins.Count > 0 || translator.DialectPieces.Count > 0)

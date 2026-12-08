@@ -107,6 +107,22 @@ public class RuntimeOperatorTests(TestDatabases databases)
 
     [Theory]
     [MemberData(nameof(Dialects))]
+    public void A_group_join_flattened_renders_as_the_compiled_chain(SqlDialect dialect)
+    {
+        var s = Session(dialect);
+        // The GroupJoin with DefaultIfEmpty is the LEFT JOIN; the other chain's filter in the ON clause.
+        Assert.Equal(
+            s.Query<Customer>().GroupJoin(s.Query<Order>().Where(o => o.Total > 5m), c => c.Id, o => o.CustomerId, (c, os) => new { c, os }).SelectMany(x => x.os.DefaultIfEmpty(), (x, o) => new { x.c.Name, Number = o!.Number }).ToSql(),
+            Across(s.Query<Customer>()).GroupJoin(Across(s.Query<Order>()).Where(o => o.Total > 5m), c => c.Id, o => o.CustomerId, (c, os) => new { c, os })
+                .SelectMany(x => x.os.DefaultIfEmpty(), (x, o) => new { x.c.Name, Number = o!.Number }).ToSql());
+        Assert.Equal(
+            s.Query<Customer>().LeftJoin(s.Query<Order>(), c => c.Id, o => o.CustomerId, (c, o) => new { c.Name, Number = o.Number }).ToSql(),
+            Across(s.Query<Customer>()).GroupJoin(Across(s.Query<Order>()), c => c.Id, o => o.CustomerId, (c, os) => new { c, os })
+                .SelectMany(x => x.os.DefaultIfEmpty(), (x, o) => new { x.c.Name, Number = o!.Number }).ToSql());
+    }
+
+    [Theory]
+    [MemberData(nameof(Dialects))]
     public async Task A_join_reads_what_the_seed_holds(SqlDialect dialect)
     {
         if (Skip(dialect))
@@ -125,6 +141,11 @@ public class RuntimeOperatorTests(TestDatabases databases)
         Assert.Equal(left, await customers.LeftJoin(orders.Where(o => o.Total > 100m), c => c.Id, o => o.CustomerId, (c, o) => new { c.Id, Number = o!.Number }).CountAsync());
         var unmatched = seed.Customers.Count(c => !seed.Orders.Any(o => o.CustomerId == c.Id && o.Total > 100m));
         Assert.Equal(unmatched, (await customers.LeftJoin(orders.Where(o => o.Total > 100m), c => c.Id, o => o.CustomerId, (c, o) => new { c.Id, Number = o!.Number }).ToListAsync()).Count(x => x.Number is null));
+        // The same LEFT join written as a GroupJoin the SelectMany flattens with DefaultIfEmpty.
+        var grouped = await customers.GroupJoin(orders.Where(o => o.Total > 100m), c => c.Id, o => o.CustomerId, (c, os) => new { c, os })
+            .SelectMany(x => x.os.DefaultIfEmpty(), (x, o) => new { x.c.Id, Number = o!.Number }).ToListAsync();
+        Assert.Equal(left, grouped.Count);
+        Assert.Equal(unmatched, grouped.Count(x => x.Number is null));
 
         var right = seed.Customers.Where(c => c.Country == someCountry).Sum(c => Math.Max(seed.Orders.Count(o => o.CustomerId == c.Id && o.Total > 5m), 1));
         Assert.Equal(right, await orders.Where(o => o.Total > 5m).RightJoin(customers.Where(c => c.Country == someCountry), o => o.CustomerId, c => c.Id, (o, c) => new { Number = o!.Number, c.Name }).CountAsync());

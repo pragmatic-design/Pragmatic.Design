@@ -88,6 +88,10 @@ internal static partial class SqlInterceptorGenerator
                 return null;
             var before = new List<Step>();
             var entity = Walk(receiver, ctx.SemanticModel, ct, before, 0);
+            if (entity is null && container == "System.Linq.Queryable" && name == "SelectMany" && receiver is InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax } source
+                && ctx.SemanticModel.GetSymbolInfo(source, ct).Symbol is IMethodSymbol { Name: "GroupJoin", TypeArguments.Length: 4 } groupJoin && groupJoin.ContainingType.ToDisplayString() == "System.Linq.Queryable"
+                && groupJoin.TypeArguments[0] is INamedTypeSymbol joinedFrom && EntityModel.IsEntity(joinedFrom) && !InsideExpressionTree(invocation, ctx.SemanticModel, ct))
+                return new CallSite(invocation, ctx.SemanticModel, method, joinedFrom, element, [], foreign: true) { Rooted = false }; // the SelectMany that flattens another layer's GroupJoin: its result selector is seen here
             if (entity is null && container == "System.Linq.Queryable" && name == "Select" && element is INamedTypeSymbol { Name: "IGrouping", TypeArguments.Length: 2 } groups
                 && groups.TypeArguments[1] is INamedTypeSymbol grouped && EntityModel.IsEntity(grouped) && !InsideExpressionTree(invocation, ctx.SemanticModel, ct))
                 return new CallSite(invocation, ctx.SemanticModel, method, grouped, element, [], foreign: true) { Rooted = false }; // a Select on another layer's groups: its projection is still seen here
