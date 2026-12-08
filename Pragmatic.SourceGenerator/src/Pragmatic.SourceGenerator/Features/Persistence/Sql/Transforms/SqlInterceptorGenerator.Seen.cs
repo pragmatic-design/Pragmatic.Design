@@ -28,6 +28,8 @@ internal static partial class SqlInterceptorGenerator
             return false;
         if (call.Invocation.ArgumentList.Arguments.Count != 1 || call.Invocation.ArgumentList.Arguments[0].Expression is not LambdaExpressionSyntax { ExpressionBody: not null } lambda)
             return false; // a selector held in a variable: the lambda is not here to read
+        if (call.Method.TypeArguments[0] is INamedTypeSymbol { Name: "IGrouping", TypeArguments.Length: 2 } grouping)
+            return EmitSeenGroupSelect(interceptors, seen, call, entities, index, lambda, grouping);
         if (!SymbolEqualityComparer.Default.Equals(call.Method.TypeArguments[0], call.Entity) || entities(call.Entity) is not { IsRawShape: false } entity)
             return false;
         if (!TryParameter(call.Model, lambda, out var parameter))
@@ -56,6 +58,35 @@ internal static partial class SqlInterceptorGenerator
     }
 
     private static string SeenHolder(int index) => $"SeenProjection_{index}";
+
+    /// <summary>
+    ///     A Select on the groups of a GroupBy (<c>g =&gt; new { g.Key, Count = g.Count() }</c>): read as the compile-time chain reads a grouped
+    ///     projection, with the key known only by its type (<see cref="GroupKey.Placeholder" />: the GroupBy may be another layer's), the
+    ///     aggregates over the row under <c>t</c>. The runtime puts the key's columns in place of its tokens.
+    /// </summary>
+    private static bool EmitSeenGroupSelect(List<InterceptorModel> interceptors, List<SeenProjectionModel> seen, CallSite call, Func<INamedTypeSymbol, EntityModel?> entities, int index, LambdaExpressionSyntax lambda, INamedTypeSymbol grouping)
+    {
+        if (!SymbolEqualityComparer.Default.Equals(grouping.TypeArguments[1], call.Entity) || entities(call.Entity) is not { IsRawShape: false } entity)
+            return false;
+        var projection = Projection.TryGrouped(call.Model, lambda, call.Method, new EntityRow(entity, "t"), entities, GroupKey.Placeholder(grouping.TypeArguments[0]), null, call.Invocation.GetLocation());
+        if (projection is null || projection.Pieces.Count > 0 || projection.Columns.Any(c => Placeholder.IsMatch(c) || c.Contains("{d")))
+            return false;
+        var location = call.Model.GetInterceptableLocation(call.Invocation);
+        if (location is null)
+            return false;
+
+        var holder = SeenHolder(index);
+        var construct = projection.IsAnonymous ? projection.Construct : $"(TElement)(object){projection.Construct}";
+        seen.Add(new SeenProjectionModel(holder, entity.FullName, projection.Columns.ToEquatableArray(), EquatableArray<string>.Empty, construct));
+        interceptors.Add(new InterceptorModel(
+            location.GetInterceptsLocationAttributeSyntax(),
+            "global::System.Linq.IQueryable<TElement>",
+            $"Select_{index}",
+            "<TSource, TElement>",
+            ["this global::System.Linq.IQueryable<TSource> source", "global::System.Linq.Expressions.Expression<global::System.Func<TSource, TElement>> selector"],
+            $"global::System.Linq.Queryable.Select(source, global::Pragmatic.Persistence.Sql.Planning.SqlProjectionMap.Seen(selector, {holder}<TElement>.Map))"));
+        return true;
+    }
 
     /// <summary>
     ///     The result selector of a Join, LeftJoin or RightJoin written on an <c>IQueryable&lt;T&gt;</c> of an entity, or of a SelectMany over a

@@ -88,6 +88,9 @@ internal static partial class SqlInterceptorGenerator
                 return null;
             var before = new List<Step>();
             var entity = Walk(receiver, ctx.SemanticModel, ct, before, 0);
+            if (entity is null && container == "System.Linq.Queryable" && name == "Select" && element is INamedTypeSymbol { Name: "IGrouping", TypeArguments.Length: 2 } groups
+                && groups.TypeArguments[1] is INamedTypeSymbol grouped && EntityModel.IsEntity(grouped) && !InsideExpressionTree(invocation, ctx.SemanticModel, ct))
+                return new CallSite(invocation, ctx.SemanticModel, method, grouped, element, [], foreign: true) { Rooted = false }; // a Select on another layer's groups: its projection is still seen here
             if (entity is null && container == "System.Linq.Queryable" && name is "Select" or "Join" or "LeftJoin" or "RightJoin" or "SelectMany" && element is INamedTypeSymbol handedOver && EntityModel.IsEntity(handedOver)
                 && !InsideExpressionTree(invocation, ctx.SemanticModel, ct))
                 return new CallSite(invocation, ctx.SemanticModel, method, handedOver, element, [], foreign: true) { Rooted = false }; // a queryable handed over by another layer: its Select is still seen here

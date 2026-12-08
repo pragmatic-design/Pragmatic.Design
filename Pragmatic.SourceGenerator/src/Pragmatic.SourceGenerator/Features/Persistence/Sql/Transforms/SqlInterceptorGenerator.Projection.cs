@@ -176,7 +176,8 @@ internal static partial class SqlInterceptorGenerator
         public static Projection? TryGrouped(SemanticModel model, LambdaExpressionSyntax lambda, IMethodSymbol select, RowShape rowShape, Func<INamedTypeSymbol, EntityModel?> entities, GroupKey key, List<Diagnostic>? diagnostics, Location where)
         {
             void Report(string expression, string reason) => diagnostics?.Add(Diagnostic.Create(Diagnostics.UnsupportedExpression, where, expression, "grouped projection", reason));
-            var resultType = select.TypeArguments.Length == 1 ? select.TypeArguments[0] : null;
+            // SqlQuery<T>.Select<TResult>, or System.Linq's Select<TSource, TResult> on a queryable of groups: the result is the last type argument.
+            var resultType = select.TypeArguments.Length is 1 or 2 ? select.TypeArguments[select.TypeArguments.Length - 1] : null;
             if (resultType is null || !TryParameter(model, lambda, out var group))
                 return null;
             var body = Body(lambda);

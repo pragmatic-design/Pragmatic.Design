@@ -105,6 +105,8 @@ internal static partial class DynamicPlanner
         SqlProjectionMap? declared = null; // the registered projection of a Select or Project into a [MapFrom] DTO
         JoinedRow? joined = null; // after a join: the result selector's row, through which later lambdas read the two rows
         var rulesApplied = false; // a RIGHT join takes the entity's rules into its ON clause where it stands
+        IReadOnlyList<(string Name, string Column)>? groupKey = null; // after a GroupBy: the key's parts; lambdas over the groups read it and the aggregates
+        var having = new List<string>();
 
         void ApplyRules()
         {
@@ -119,21 +121,27 @@ internal static partial class DynamicPlanner
 
         string Predicate(LambdaExpression lambda, SqlEntityMap on)
         {
-            if (joined is not null)
+            // A lambda over the entity's row (a rule) stays on it; one over a join's result or over groups reads them.
+            var row = lambda.Parameters[0].Type;
+            if (joined is not null && row != on.Type)
                 return joined.Translate(lambda, predicate: true, dialect, values, kinds, joins, Capture, innerAliases);
             var translator = new ExpressionTranslator(on, lambda.Parameters[0], dialect, values, kinds, joins, Capture, innerAliases);
+            if (groupKey is not null && row != on.Type)
+                translator.OverGroups(groupKey);
             return translator.Predicate(lambda.Body);
         }
 
         string Column(LambdaExpression lambda, out SqlColumn? column)
         {
-            if (joined is not null)
+            if (joined is not null && lambda.Parameters[0].Type != map.Type)
             {
                 column = null;
                 return joined.Translate(lambda, predicate: false, dialect, values, kinds, joins, Capture, innerAliases);
             }
 
             var translator = new ExpressionTranslator(map, lambda.Parameters[0], dialect, values, kinds, joins, Capture);
+            if (groupKey is not null && lambda.Parameters[0].Type != map.Type)
+                translator.OverGroups(groupKey);
             var text = translator.Column(lambda.Body);
             column = translator.LastColumn;
             return text;
@@ -164,6 +172,8 @@ internal static partial class DynamicPlanner
             var name = step.Method.Name;
             if (joined is not null && name is not ("Where" or "OrderBy" or "OrderByDescending" or "ThenBy" or "ThenByDescending" or "Skip" or "Take" or "Distinct" or "AsNoTracking"))
                 throw new NotSupportedException($"'{name}' after a join is not translated on the runtime path: after it come Where, OrderBy/ThenBy, Skip, Take and Distinct over the result's members.");
+            if (groupKey is not null && !projected && name is not ("Where" or "OrderBy" or "OrderByDescending" or "ThenBy" or "ThenByDescending" or "Select" or "AsNoTracking"))
+                throw new NotSupportedException($"'{name}' after a GroupBy is not translated on the runtime path: after it come Where on the groups, OrderBy/ThenBy, then a Select of g.Key and aggregates.");
             if (projected && joined is null && name is not ("Skip" or "Take" or "Distinct"))
                 throw new NotSupportedException($"'{name}' after a Select is not translated: put the filter and the ordering before the projection.");
             switch (name)
@@ -194,7 +204,12 @@ internal static partial class DynamicPlanner
                 case "DistinctOn":
                     throw new NotSupportedException("'DistinctOn' is translated at compile time only: write the chain on SqlQuery<T> (var).");
                 case "Where":
-                    predicates.Add(Predicate(Lambda(step.Arguments[1]), map));
+                    (groupKey is null ? predicates : having).Add(Predicate(Lambda(step.Arguments[1]), map)); // on the groups: the HAVING
+                    break;
+                case "GroupBy":
+                    if (raw is not null || joined is not null || includes.Count > 0 || orderings.Count > 0 || skip is not null || take is not null || distinct || keyset is not null || groupKey is not null)
+                        throw new NotSupportedException("GroupBy on the runtime path groups the entity's own rows, once: filter before it; order the groups and project them with a Select after it.");
+                    groupKey = GroupKeyOf(step, map, dialect, values, kinds, joins, Capture);
                     break;
                 case "OrderBy":
                 case "OrderByDescending":
@@ -206,33 +221,8 @@ internal static partial class DynamicPlanner
                     break;
                 case "After":
                 case "Before":
-                {
-                    // The cursor's items, one parameter per ordering key, through the key column's converter; the predicate goes after the rules.
-                    // Before compares the other way and flips the ORDER BY: the rows nearest before the cursor come first, the plan turns them back.
-                    if (orderKeys.Count == 0)
-                        throw new NotSupportedException($"{name} continues an ordering: put OrderBy/ThenBy before it.");
-                    reversed = name == "Before";
-                    if (reversed)
-                    {
-                        for (var i = 0; i < orderings.Count; i++)
-                            orderings[i] = orderKeys[i].Sql + (orderKeys[i].Descending ? "" : " DESC");
-                    }
-
-                    var count = orderKeys.Count;
-                    var placeholders = new string[count];
-                    for (var i = 0; i < count; i++)
-                    {
-                        var index = i;
-                        var toStore = orderKeys[i].Column?.ToStore;
-                        var value = Capture(step.Arguments[1], SqlCaptureKind.Value, "", "", cursor => toStore is null ? SqlKeyset.Item(cursor, index, count) : toStore(SqlKeyset.Item(cursor, index, count)));
-                        values.Add(value);
-                        kinds.Add(orderKeys[i].Column?.Kind ?? SqlValue.KindOf(value));
-                        placeholders[i] = "{" + (values.Count - 1).ToString(CultureInfo.InvariantCulture) + "}";
-                    }
-
-                    keyset = SqlKeyset.Predicate(dialect, orderKeys.Select(k => k.Sql).ToList(), orderKeys.Select(k => k.Descending != reversed).ToList(), placeholders);
+                    keyset = Cursor(step, orderings, orderKeys, dialect, values, kinds, Capture, out reversed);
                     break;
-                }
                 case "Skip":
                     skip = Parameter(Capture(step.Arguments[1], SqlCaptureKind.Value, "", "", null));
                     break;
@@ -249,7 +239,10 @@ internal static partial class DynamicPlanner
                     if (includes.Count > 0)
                         throw new NotSupportedException("Include works on the entity, not with a projection: project the navigation's columns instead.");
                     var lambda = Lambda(step.Arguments[1]);
-                    (selectList, reader, declared) = Projection<TResult>(map, lambda, dialect, values, kinds, joins, Capture);
+                    if (groupKey is not null)
+                        (selectList, reader) = Grouped<TResult>(map, lambda, groupKey);
+                    else
+                        (selectList, reader, declared) = Projection<TResult>(map, lambda, dialect, values, kinds, joins, Capture);
                     projected = true;
                     break;
                 }
@@ -272,6 +265,8 @@ internal static partial class DynamicPlanner
             ApplyRules();
 
         var scalar = terminal is "CountAsync" or "AnyAsync" or "SumAsync" or "MinAsync" or "MaxAsync" or "AverageAsync";
+        if (groupKey is not null && (!projected || scalar))
+            throw new NotSupportedException("A GroupBy on the runtime path is read through a Select of g.Key and aggregates, as rows: count or test the groups in a [Query].");
         if (distinct && terminal is "SumAsync" or "MinAsync" or "MaxAsync" or "AverageAsync")
             throw new NotSupportedException("Distinct does not apply to the scalar aggregates (SUM, MIN, MAX, AVG read the rows).");
         if (argument is not null && terminal is "FirstOrDefaultAsync" or "CountAsync" or "AnyAsync")
@@ -354,6 +349,10 @@ internal static partial class DynamicPlanner
                 sql.Append(' ').Append(SqlNavigation.Inner(join, innerAliases));
             for (var i = 0; i < predicates.Count; i++)
                 sql.Append(i == 0 ? " WHERE (" : " AND (").Append(predicates[i]).Append(')');
+            if (groupKey is not null)
+                sql.Append(" GROUP BY ").Append(string.Join(", ", groupKey.Select(p => p.Column)));
+            for (var i = 0; i < having.Count; i++)
+                sql.Append(i == 0 ? " HAVING (" : " AND (").Append(having[i]).Append(')');
             if (terminal != "CountAsync" && terminal is not ("SumAsync" or "MinAsync" or "MaxAsync" or "AverageAsync"))
             {
                 if (orderings.Count > 0 && !scalar && (!keysOnly || skip is not null || limit is not null))

@@ -137,6 +137,42 @@ public class RuntimeOperatorTests(TestDatabases databases)
 
     [Theory]
     [MemberData(nameof(Dialects))]
+    public void A_group_renders_as_the_compiled_chain(SqlDialect dialect)
+    {
+        var s = Session(dialect);
+        Assert.Equal(
+            s.Query<Order>().GroupBy(o => o.Customer!.Country).Select(g => new { g.Key, Count = g.Count(), Sum = g.Sum(o => o.Total) }).ToSql(),
+            Across(s.Query<Order>()).GroupBy(o => o.Customer!.Country).Select(g => new { g.Key, Count = g.Count(), Sum = g.Sum(o => o.Total) }).ToSql());
+        // A Where on the groups is the HAVING; the groups ordered before the projection.
+        Assert.Equal(
+            s.Query<Order>().Where(o => !o.IsDeleted).GroupBy(o => o.Status).Where(g => g.Count() > 2).OrderBy(g => g.Key).Select(g => new { g.Key, Max = g.Max(o => o.Total) }).ToSql(),
+            Across(s.Query<Order>()).Where(o => !o.IsDeleted).GroupBy(o => o.Status).Where(g => g.Count() > 2).OrderBy(g => g.Key).Select(g => new { g.Key, Max = g.Max(o => o.Total) }).ToSql());
+        Assert.Equal(
+            s.Query<Order>().GroupBy(o => new { o.CustomerId, o.Status }).Select(g => new { g.Key.CustomerId, g.Key.Status, Large = g.Count(o => o.Total > 100m), Mean = g.Average(o => o.Total) }).ToSql(),
+            Across(s.Query<Order>()).GroupBy(o => new { o.CustomerId, o.Status }).Select(g => new { g.Key.CustomerId, g.Key.Status, Large = g.Count(o => o.Total > 100m), Mean = g.Average(o => o.Total) }).ToSql());
+    }
+
+    [Theory]
+    [MemberData(nameof(Dialects))]
+    public async Task A_group_reads_what_the_seed_holds(SqlDialect dialect)
+    {
+        if (Skip(dialect))
+            return;
+        var seed = databases.Seed;
+        using var session = databases.Session(dialect);
+        var orders = Across(session.Query<Order>());
+
+        var expected = seed.Orders.GroupBy(o => o.Status).Where(g => g.Count() > 2).OrderBy(g => g.Key).Select(g => (g.Key, g.Count(), g.Max(o => o.Total))).ToList();
+        var read = await orders.GroupBy(o => o.Status).Where(g => g.Count() > 2).OrderBy(g => g.Key).Select(g => new { g.Key, Count = g.Count(), Max = g.Max(o => o.Total) }).ToListAsync();
+        Assert.Equal(expected, read.Select(x => (x.Key, x.Count, x.Max)));
+
+        var byCountry = seed.Orders.GroupBy(o => seed.Customers.First(c => c.Id == o.CustomerId).Country).Select(g => (g.Key, g.Count(), g.Sum(o => o.Total))).OrderBy(x => x.Key).ToList();
+        var countries = await orders.GroupBy(o => o.Customer!.Country).Select(g => new { g.Key, Count = g.Count(), Sum = g.Sum(o => o.Total) }).ToListAsync();
+        Assert.Equal(byCountry, countries.Select(x => (x.Key, x.Count, x.Sum)).OrderBy(x => x.Key));
+    }
+
+    [Theory]
+    [MemberData(nameof(Dialects))]
     public void A_set_operation_renders_as_the_compiled_chain(SqlDialect dialect)
     {
         var s = Session(dialect);
