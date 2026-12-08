@@ -69,6 +69,7 @@ internal sealed partial class PlanBuilder
     private string _alias = "t"; // the root row's alias: `t`, or a join's `jN` for the inner chain of an explicit join
     private RowShape? _row; // what the chain's lambda parameter stands for: the entity under its alias, or a join's composite row
     private bool _rowOpen; // after a join: the row is open to further operators (a Select closes it)
+    private readonly HashSet<Microsoft.CodeAnalysis.CSharp.Syntax.InvocationExpressionSyntax> _reopened = []; // the anonymous Selects an operator on their rows follows: the projection is the row from there on
 
     /// <summary>The shape the chain's lambda parameter stands for at this point of the chain.</summary>
     internal RowShape Row => _row ??= new EntityRow(_entity, _alias);

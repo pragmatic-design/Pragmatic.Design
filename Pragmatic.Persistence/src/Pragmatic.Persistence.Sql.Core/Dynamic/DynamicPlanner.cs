@@ -104,6 +104,7 @@ internal static partial class DynamicPlanner
         var distinct = false;
         SqlProjectionMap? declared = null; // the registered projection of a Select or Project into a [MapFrom] DTO
         JoinedRow? joined = null; // after a join: the result selector's row, through which later lambdas read the two rows
+        ProjectedRow? reopened = null; // after an anonymous Select: the projection a later Where or ordering reads through
         var rulesApplied = false; // a RIGHT join takes the entity's rules into its ON clause where it stands
         IReadOnlyList<(string Name, string Column)>? groupKey = null; // after a GroupBy: the key's parts; lambdas over the groups read it and the aggregates
         var having = new List<string>();
@@ -125,6 +126,8 @@ internal static partial class DynamicPlanner
             var row = lambda.Parameters[0].Type;
             if (joined is not null && row != on.Type)
                 return joined.Translate(lambda, predicate: true, dialect, values, kinds, joins, Capture, innerAliases);
+            if (reopened is not null && row != on.Type)
+                return reopened.Translate(lambda, predicate: true, dialect, values, kinds, joins, Capture, innerAliases);
             var translator = new ExpressionTranslator(on, lambda.Parameters[0], dialect, values, kinds, joins, Capture, innerAliases);
             if (groupKey is not null && row != on.Type)
                 translator.OverGroups(groupKey);
@@ -137,6 +140,12 @@ internal static partial class DynamicPlanner
             {
                 column = null;
                 return joined.Translate(lambda, predicate: false, dialect, values, kinds, joins, Capture, innerAliases);
+            }
+
+            if (reopened is not null && lambda.Parameters[0].Type != map.Type)
+            {
+                column = null;
+                return reopened.Translate(lambda, predicate: false, dialect, values, kinds, joins, Capture, innerAliases);
             }
 
             var translator = new ExpressionTranslator(map, lambda.Parameters[0], dialect, values, kinds, joins, Capture);
@@ -170,12 +179,7 @@ internal static partial class DynamicPlanner
         foreach (var step in steps)
         {
             var name = step.Method.Name;
-            if (joined is not null && name is not ("Where" or "OrderBy" or "OrderByDescending" or "ThenBy" or "ThenByDescending" or "Skip" or "Take" or "Distinct" or "AsNoTracking"))
-                throw new NotSupportedException($"'{name}' after a join is not translated on the runtime path: after it come Where, OrderBy/ThenBy, Skip, Take and Distinct over the result's members.");
-            if (groupKey is not null && !projected && name is not ("Where" or "OrderBy" or "OrderByDescending" or "ThenBy" or "ThenByDescending" or "Select" or "AsNoTracking"))
-                throw new NotSupportedException($"'{name}' after a GroupBy is not translated on the runtime path: after it come Where on the groups, OrderBy/ThenBy, then a Select of g.Key and aggregates.");
-            if (projected && joined is null && name is not ("Skip" or "Take" or "Distinct"))
-                throw new NotSupportedException($"'{name}' after a Select is not translated: put the filter and the ordering before the projection.");
+            RefuseOutOfSequence(steps, step, joined is not null, groupKey is not null, projected, reopened is not null);
             switch (name)
             {
                 case "Distinct":
@@ -250,7 +254,11 @@ internal static partial class DynamicPlanner
                     if (groupKey is not null)
                         (selectList, reader) = Grouped<TResult>(map, lambda, groupKey);
                     else
+                    {
                         (selectList, reader, declared) = Projection<TResult>(map, lambda, dialect, values, kinds, joins, Capture);
+                        reopened = Reopenable(map, lambda);
+                    }
+
                     projected = true;
                     break;
                 }

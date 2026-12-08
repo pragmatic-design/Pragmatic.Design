@@ -45,6 +45,7 @@ internal sealed partial class PlanBuilder
         _dialectPieces = wrapper._dialectPieces;
         ValueSlots = wrapper.ValueSlots;
         _slot = wrapper._slot;
+        _reopened = wrapper._reopened;
         _all = wrapper._all;
         _all.Add(this);
     }
@@ -55,6 +56,12 @@ internal sealed partial class PlanBuilder
     /// </summary>
     public void Prepare(IReadOnlyList<SqlInterceptorGenerator.Step> steps, string terminal)
     {
+        for (var i = 0; i < steps.Count; i++)
+        {
+            if (SqlInterceptorGenerator.ReopensRow(steps, i))
+                _reopened.Add(steps[i].Invocation);
+        }
+
         var setOperation = steps.Any(s => SqlInterceptorGenerator.IsSetOperation(s.Name));
         _distinctCloses = !setOperation && terminal == "CountAsync" && steps.Any(s => s.Name == "Distinct");
         if (!setOperation && !_distinctCloses)
