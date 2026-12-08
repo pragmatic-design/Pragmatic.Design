@@ -240,7 +240,14 @@ finds them when the lambda reaches it, so the statement and the rows are the com
 
 - a navigation two hops away (`l.Order.Customer.Name`), each join with its target's rules;
 - a computed or conditional member;
-- a collection's `Count`.
+- a collection's `Count`, and an aggregate with a selector (`o.Lines.Sum(l => l.Quantity * l.UnitPrice)`);
+- a list of one column (`o.Lines.Select(l => l.Sku).ToList()`), read as the dialect's array or JSON array, in no
+  promised order. Its element is a `string`, an `int`, a `long` or a `Guid`; a list of objects needs a DTO with
+  `[MapFrom<T>]`, whose nested collection is read by a statement of its own.
+
+After an anonymous `Select`, a `Where` and an `OrderBy`/`ThenBy` read each member as the expression it was projected
+from, in the same statement, on both paths. A `GroupBy` there is compiled only: on the runtime path it is refused
+with a message that says so, since each aggregate's generic method would have to be rebuilt over the entity.
 
 What it does not register stays refused, with the same message:
 
@@ -273,7 +280,11 @@ renders them. The other chain may be written in place or handed over as an `IQue
   `Where` on the groups is the HAVING. The groups are read through a `Select` of `g.Key` and the group's `Count`,
   `Sum`, `Min`, `Max` and `Average`, as rows.
 - `Union`, `Concat`, `Intersect` and `Except` combine chains of one entity that filter with `Where`. Ordering,
-  paging and `Distinct` come after them, over the entity's columns.
+  paging and `Distinct` come after them, over the entity's columns. On the compiled chain the members may also
+  start at different entities, when each projects the same members in the same order
+  (`customers.Select(c => c.Email).Union(lines.Select(l => l.Sku))`); each member reads its own table with its own
+  rules. The runtime path reads the entity's rows after a set operation, so two entities are refused there.
+  On SQL Server the text columns of the members must share a collation, or the database refuses the `UNION`.
 
 The result selector of a join and the `Select` on groups are read by the generator where they are written, as any
 runtime `Select` is. What the compiled chain makes a derived table stays refused here, with a message that says so:

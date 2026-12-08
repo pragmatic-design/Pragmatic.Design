@@ -161,6 +161,10 @@ public static class Outside
         var mismatched = await session.Query<Order>().Select(o => new NumberTotal { Number = o.Number, Total = o.Total }).Union(session.Query<Order>().Select(o => new NumberTotal { Total = o.Total, Number = o.Number })).ToListAsync();
         _ = mismatched;
 
+        // PRAG3001: a member over another root is an [Entity]'s table: a hand-written statement's rows have no table to read with its rules.
+        var statementMember = await session.Query<Customer>().Select(c => new NumberOnlyDto { Number = c.Name }).Union(session.Sql<NumberOnlyDto>($"SELECT \"Number\" FROM \"Orders\"")).ToListAsync();
+        _ = statementMember;
+
         // PRAG3001: the inner chain of a join does more than filter (its ordering means nothing to the join).
         var orderedInner = await session.Query<Order>().Join(session.Query<Customer>().OrderBy(c => c.Name), o => o.CustomerId, c => c.Id, (o, c) => new { o.Number, c.Name }).ToListAsync();
         _ = orderedInner;
@@ -188,10 +192,6 @@ public static class Outside
         // PRAG3001: an Include on a joined row (the loader works on the entity's rows).
         var includeAfterJoin = await session.Query<Order>().Join(session.Query<Customer>(), o => o.CustomerId, c => c.Id, (o, c) => new { Order = o, Customer = c }).Include(x => x.Order.Lines).ToListAsync();
         _ = includeAfterJoin;
-
-        // PRAG3001: a member of the joined row that is not one ('Status' is not in the selector).
-        var notAMember = await session.Query<Order>().Join(session.Query<Customer>(), o => o.CustomerId, c => c.Id, (o, c) => new { o.Number, c.Name }).Where(x => x.Number == "ORD-1").Select(x => new { x.Name, Upper = x.Name.ToUpper() }).Where(x => x.Upper == "A").ToListAsync();
-        _ = notAMember;
 
         // PRAG3002: a local captured inside a subquery's lambda (the subquery reads the outer row and the argument, not the method's locals).
         var minimum = 5;
@@ -309,4 +309,11 @@ public sealed class LookupCountry
 {
     public Guid Id { get; set; }
     public string Country { get; set; } = "";
+}
+
+/// <summary>A declared DTO a hand-written statement reads, as a set operation's member over another root.</summary>
+[MapFrom<Order>]
+public sealed class NumberOnlyDto
+{
+    public string Number { get; set; } = "";
 }

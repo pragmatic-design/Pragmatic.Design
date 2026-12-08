@@ -46,6 +46,39 @@ public class ReopenedProjectionTests(TestDatabases databases)
         Assert.Contains("compile time only", refused.Message, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void A_select_after_a_join_reopens_its_row_too()
+    {
+        // The joined row, projected again with a computed member, then filtered on that member: refused until the projection became the row.
+        var s = Session(SqlDialect.PostgreSql);
+        Assert.Equal(
+            "SELECT j1.\"Name\", UPPER(j1.\"Name\") FROM \"Orders\" t INNER JOIN \"Customers\" j1 ON j1.\"Id\" = t.\"CustomerId\" WHERE (t.\"Number\" = @p0) AND (UPPER(j1.\"Name\") = @p1)",
+            s.Query<Order>().Join(s.Query<Customer>(), o => o.CustomerId, c => c.Id, (o, c) => new { o.Number, c.Name }).Where(x => x.Number == "ORD-1")
+                .Select(x => new { x.Name, Upper = x.Name.ToUpper() }).Where(x => x.Upper == "A").ToSql());
+    }
+
+    [Theory]
+    [MemberData(nameof(Dialects))]
+    public async Task A_select_after_a_join_reads_what_the_seed_holds(SqlDialect dialect)
+    {
+        if (dialect != SqlDialect.Sqlite && databases.DockerUnavailable is not null)
+            return;
+        var seed = databases.Seed;
+        var order = seed.Orders[0];
+        var name = seed.Customers.Single(c => c.Id == order.CustomerId).Name;
+        var upper = name.ToUpperInvariant();
+        var other = upper + "-NONE";
+        var number = order.Number;
+        using var session = databases.Session(dialect);
+
+        var read = await session.Query<Order>().Join(session.Query<Customer>(), o => o.CustomerId, c => c.Id, (o, c) => new { o.Number, c.Name }).Where((x, n) => x.Number == n, number)
+            .Select(x => new { x.Name, Upper = x.Name.ToUpper() }).Where((x, u) => x.Upper == u, upper).ToListAsync();
+        Assert.Equal([(name, upper)], read.Select(x => (x.Name, x.Upper)));
+        var none = await session.Query<Order>().Join(session.Query<Customer>(), o => o.CustomerId, c => c.Id, (o, c) => new { o.Number, c.Name }).Where((x, n) => x.Number == n, number)
+            .Select(x => new { x.Name, Upper = x.Name.ToUpper() }).Where((x, u) => x.Upper == u, other).ToListAsync();
+        Assert.Empty(none);
+    }
+
     /// <summary>A queryable handed over by another layer: typed IQueryable, so the chain runs on the runtime path.</summary>
     private static IQueryable<T> Across<T>(IQueryable<T> source) => source;
 

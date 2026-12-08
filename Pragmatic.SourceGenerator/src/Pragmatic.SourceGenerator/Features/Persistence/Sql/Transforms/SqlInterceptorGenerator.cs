@@ -165,6 +165,9 @@ internal static partial class SqlInterceptorGenerator
         /// <summary>A set operation's or a join's other chain walked to its root, or a declared chain's body; null when it could not be read (reported at the call site).</summary>
         public List<Step>? Inner { get; set; }
 
+        /// <summary>The entity a set operation's other chain starts at: a member reads its own table, with its own rules.</summary>
+        public INamedTypeSymbol? InnerRoot { get; set; }
+
         /// <summary>The model the step's syntax binds in, when it is not the chain's (a declared chain's body lives in its own file).</summary>
         public SemanticModel? Model { get; set; }
 

@@ -83,7 +83,11 @@ internal sealed partial class PlanBuilder
                 Nest(); // a further operation: what is there becomes the first member of a new level, so the dialects' precedences never apply
             else if (!CloseMember())
                 return false;
-            var member = new PlanBuilder(this);
+            // The same root is the wrapper's model; another one is a member over its own table, with its own rules.
+            var root = step.InnerRoot is null || SymbolEqualityComparer.Default.Equals(step.InnerRoot, _entity.Type) ? null : _entities(step.InnerRoot);
+            if (root is { IsRawShape: true } || (root is null && step.InnerRoot is not null && !SymbolEqualityComparer.Default.Equals(step.InnerRoot, _entity.Type)))
+                return Refuse($"the other chain starts at {step.InnerRoot!.Name}, which is not an [Entity] with a table: a hand-written statement is a member only of a chain that starts at the same statement's rows");
+            var member = new PlanBuilder(this, root);
             member.Prepare(step.Inner, "");
             foreach (var inner in step.Inner)
             {

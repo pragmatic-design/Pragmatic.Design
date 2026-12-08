@@ -251,7 +251,9 @@ internal static partial class SqlInterceptorGenerator
                         // The other chain, walked like this one: its steps become a member's (or the joined table's), its slots follow this chain's.
                         var inner = new List<Step>();
                         var innerEntity = Walk(invocation.ArgumentList.Arguments[0].Expression, model, ct, inner, depth + 1, parameterRoot);
-                        step.Inner = innerEntity is not null && (IsJoin(method.Name) || SymbolEqualityComparer.Default.Equals(innerEntity, entity)) ? inner : null;
+                        // A set operation's member may start at another entity: the members' shapes are compared when the plan closes them.
+                        step.Inner = innerEntity is not null ? inner : null;
+                        step.InnerRoot = innerEntity;
                     }
 
                     steps.Add(step);
