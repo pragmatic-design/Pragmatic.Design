@@ -54,6 +54,39 @@ public class OuterJoinTests(TestDatabases databases)
             emulated.ToSql());
     }
 
+    [Fact]
+    public void A_null_test_of_the_missing_row_is_its_key_tested_for_null()
+    {
+        var session = Session(SqlDialect.PostgreSql);
+        var left = session.Query<Customer>()
+            .LeftJoin(session.Query<Order>(), c => c.Id, o => o.CustomerId, (c, o) => new { c.Name, Number = o == null ? null : o.Number, Total = o != null ? o.Total : (decimal?)null });
+        Assert.Equal(
+            "SELECT t.\"Name\", CASE WHEN j1.\"Id\" IS NULL THEN NULL ELSE j1.\"Number\" END, CASE WHEN j1.\"Id\" IS NOT NULL THEN j1.\"Total\" ELSE NULL END"
+            + " FROM \"Customers\" t LEFT JOIN \"Orders\" j1 ON j1.\"CustomerId\" = t.\"Id\"",
+            left.ToSql());
+    }
+
+    [Theory]
+    [MemberData(nameof(Dialects))]
+    public async Task A_null_test_of_the_missing_row_reads_what_the_seed_holds(SqlDialect dialect)
+    {
+        if (Skip(dialect))
+            return;
+        var seed = databases.Seed;
+        using var session = databases.Session(dialect);
+        var before = new DateTimeOffset(2026, 1, 11, 0, 0, 0, TimeSpan.Zero);
+        var open = seed.Orders.Where(o => o.Status == OrderStatus.Open && o.CreatedAt < before).ToList();
+        var expected = seed.Customers.SelectMany(c => open.Where(o => o.CustomerId == c.Id).Select(o => (c.Name, (string?)o.Number, (decimal?)o.Total)).DefaultIfEmpty((c.Name, null, null)))
+            .OrderBy(r => r.Name, StringComparer.Ordinal).ThenBy(r => r.Item2, StringComparer.Ordinal).ToList();
+        Assert.Contains(expected, r => r.Item2 is null); // customers without an open order, or the test proves nothing
+
+        var read = await session.Query<Customer>()
+            .LeftJoin(session.Query<Order>().Where((o, b) => o.Status == OrderStatus.Open && o.CreatedAt < b, before), c => c.Id, o => o.CustomerId,
+                (c, o) => new { c.Name, Number = o == null ? null : o.Number, Total = o != null ? o.Total : (decimal?)null })
+            .ToListAsync();
+        Assert.Equal(expected, read.Select(r => (r.Name, r.Number, r.Total)).OrderBy(r => r.Name, StringComparer.Ordinal).ThenBy(r => r.Number, StringComparer.Ordinal));
+    }
+
     [Theory]
     [MemberData(nameof(Dialects))]
     public async Task Outer_joins_return_the_rows_the_seed_computes(SqlDialect dialect)
