@@ -70,7 +70,9 @@ internal static partial class EntityTransform
                 ColumnName = $"{prop.Name}_{sub.Name}",
                 TypeName = sub.Type.ToDisplayString(),
                 IsNullable = subNullable,
-                IsEnum = isEnum
+                IsEnum = isEnum,
+                MemberName = sub.Name,
+                OptionSetClass = OptionSets.Transforms.OptionSetTransform.OptionsClassOf(sub.Type)
             });
         }
 

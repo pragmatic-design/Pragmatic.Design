@@ -35,6 +35,9 @@ public class AnOptionSetIsStoredByItsKeyTests
 
             public enum Priority { Low, High }
 
+            [ValueObject]
+            public sealed record Route(OrderStatus Leg, Priority Urgency, string Stop);
+
             [Entity]
             public partial class Order : IEntity
             {
@@ -42,6 +45,8 @@ public class AnOptionSetIsStoredByItsKeyTests
                 public OrderStatus? Previous { get; set; }
                 public OrderStatus Settled { get; private set; }
                 public Priority Level { get; set; }
+                public Route Way { get; set; } = new(OrderStatus.Draft, Priority.Low, "");
+                public Route? Detour { get; set; }
             }
 
             public static class Program { public static void Main() { } }
@@ -108,8 +113,31 @@ public class AnOptionSetIsStoredByItsKeyTests
     public void APlainEnum_IsNotConverted()
         => Property("Level").GetValueConverter().Should().BeNull();
 
+    /// <summary>
+    ///     Inside a <c>[ValueObject]</c>, required or optional, an option set is its key too, as the Sql and documents engines store it; the
+    ///     plain enum beside it keeps EF Core's convention.
+    /// </summary>
+    [Theory]
+    [InlineData("Way")]
+    [InlineData("Detour")]
+    public void AnOptionSetInsideAValueObject_IsStoredAsItsKeyToo(string valueObject)
+    {
+        var route = ComplexProperty(valueObject);
+
+        var leg = route.ComplexType.FindProperty("Leg")!;
+        leg.GetValueConverter()!.ConvertToProvider(Value("Submitted")).Should().Be("sent");
+        leg.GetMaxLength().Should().Be(64);
+        route.ComplexType.FindProperty("Urgency")!.GetValueConverter().Should().BeNull("the control: a plain enum keeps its number");
+    }
+
+    private static IComplexProperty ComplexProperty(string name)
+        => EntityType().FindComplexProperty(name) ?? throw new InvalidOperationException($"The model has no complex Order.{name}.");
+
     /// <summary>The property in the model EF Core builds with the generated configuration, under a provider's conventions (no connection opened).</summary>
     private static IProperty Property(string name)
+        => EntityType().FindProperty(name) ?? throw new InvalidOperationException($"The model has no Order.{name}.");
+
+    private static IEntityType EntityType()
     {
         var assembly = Host.Value.Assembly;
         var order = assembly.GetType("Shop.Orders.Order", throwOnError: true)!;
@@ -117,8 +145,7 @@ public class AnOptionSetIsStoredByItsKeyTests
             t.GetInterfaces().Any(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IEntityTypeConfiguration<>) && i.GetGenericArguments()[0] == order));
 
         using var context = new ProbeContext(builder => builder.ApplyConfiguration((dynamic)Activator.CreateInstance(configuration)!));
-        return context.Model.FindEntityType(order)!.FindProperty(name)
-               ?? throw new InvalidOperationException($"The model has no Order.{name}.");
+        return context.Model.FindEntityType(order)!;
     }
 
     private sealed class ProbeContext(Action<ModelBuilder> configure) : DbContext

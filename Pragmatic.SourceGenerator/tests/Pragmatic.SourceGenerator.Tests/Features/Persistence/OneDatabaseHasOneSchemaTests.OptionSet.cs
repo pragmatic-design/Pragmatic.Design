@@ -29,6 +29,9 @@ public partial class OneDatabaseHasOneSchemaTests
                 public enum OrderStatus { Draft = 0, [Option("sent")] Submitted = 1 }
 
                 public enum Priority { Low, High }
+
+                [ValueObject]
+                public sealed record Route(OrderStatus Leg, Priority Urgency);
             }
 
             namespace Shop.Orders.Entities
@@ -38,6 +41,7 @@ public partial class OneDatabaseHasOneSchemaTests
                 {
                     [DefaultValue(Shop.Orders.OrderStatus.Submitted)] public Shop.Orders.OrderStatus Status { get; set; }
                     public Shop.Orders.Priority Level { get; set; }
+                    public Shop.Orders.Route Way { get; set; } = new(Shop.Orders.OrderStatus.Draft, Shop.Orders.Priority.Low);
                 }
             }
             """;
@@ -66,6 +70,8 @@ public partial class OneDatabaseHasOneSchemaTests
         status.SqlType.Should().Be("varchar(64)");
         status.DefaultValue.Should().Be("'sent'");
         columns.Single(c => c.Name == "Level").SqlType.Should().Be("integer", "the control: a plain enum keeps its number");
+        columns.Single(c => c.Name == "Way_Leg").SqlType.Should().Be("varchar(64)", "inside a value object too, as the EF configuration converts it");
+        columns.Single(c => c.Name == "Way_Urgency").SqlType.Should().Be("integer", "and the plain enum beside it keeps its number");
     }
 
     /// <summary>

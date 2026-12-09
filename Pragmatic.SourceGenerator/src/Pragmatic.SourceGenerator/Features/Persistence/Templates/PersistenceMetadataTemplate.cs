@@ -447,6 +447,10 @@ internal sealed class PersistenceMetadataTemplate : CSharpTemplate
                         builder.Property("isNullable", true);
                     if (col.IsEnum)
                         builder.Property("isEnum", true);
+                    if (col.MemberName is not null)
+                        builder.Property("memberName", col.MemberName);
+                    if (col.OptionSetClass is not null)
+                        builder.Property("optionSet", col.OptionSetClass);
                     builder.EndObject();
                 }
                 builder.EndArray();

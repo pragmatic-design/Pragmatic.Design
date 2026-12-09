@@ -408,7 +408,9 @@ internal static partial class EntityMetadataReader
                 ColumnName = columnName,
                 TypeName = typeName,
                 IsNullable = GetJsonBool(col, "isNullable"),
-                IsEnum = GetJsonBool(col, "isEnum")
+                IsEnum = GetJsonBool(col, "isEnum"),
+                MemberName = GetJsonString(col, "memberName"),
+                OptionSetClass = GetJsonString(col, "optionSet")
             });
         }
 

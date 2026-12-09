@@ -881,7 +881,9 @@ internal static partial class SchemaMetadataTransform
                 foreach (var col in prop.ValueObjectColumns)
                     columns.Add(new ColumnSchemaModel(
                         col.ColumnName,
-                        SqlTypeMapper.MapToSqlType(col.TypeName, provider, null, null, null, col.IsEnum),
+                        col.OptionSetClass is not null
+                            ? SqlTypeMapper.MapToSqlType("System.String", provider, OptionSets.Transforms.OptionSetTransform.KeyMaxLength, null, null, false)
+                            : SqlTypeMapper.MapToSqlType(col.TypeName, provider, null, null, null, col.IsEnum),
                         col.IsNullable || prop.IsNullable,
                         IsPrimaryKey: false));
                 continue;
