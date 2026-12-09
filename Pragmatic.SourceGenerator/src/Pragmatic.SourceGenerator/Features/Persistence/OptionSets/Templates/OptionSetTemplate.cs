@@ -1,0 +1,151 @@
+using Pragmatic.SourceGen;
+using Pragmatic.SourceGenerator.Core;
+using Pragmatic.SourceGenerator.Features.Persistence.OptionSets.Models;
+
+namespace Pragmatic.SourceGenerator.Features.Persistence.OptionSets.Templates;
+
+/// <summary>
+///     Writes <c>{Enum}Options</c> for an enum marked <c>[OptionSet]</c>: switches between a value and its key, the active
+///     flag, and the options with their labels. No reflection and no dictionary: the set is known here.
+/// </summary>
+internal sealed class OptionSetTemplate(OptionSetModel model) : CSharpTemplate
+{
+    private const string OptionSets = "global::Pragmatic.Persistence.OptionSets";
+
+    protected override string? GeneratorName => "Pragmatic.SourceGenerator/OptionSets";
+    protected override string? SourceInfo => $"{model.TypeName} from {model.Namespace}";
+    protected override string? TriggerInfo => $"[OptionSet] on {model.TypeName}";
+
+    private string ClassName => NamingHelper.AppendSuffix(model.TypeName, "Options");
+
+    public override Artifact RenderOutput()
+        => new(VirtualFolderHints.ForType(model.TypeName, "OptionSet", model.Namespace), ToSourceText());
+
+    protected override bool Validate() => model.IsValid;
+
+    public override void RenderFile()
+    {
+        if (model.Namespace.Length > 0)
+        {
+            AppendNamespace(model.Namespace);
+            AppendLine();
+        }
+
+        XmlSummary($"The option set of <see cref=\"{model.FullTypeName}\"/>: what a row stores and the wire carries for each value, and which values a write may choose.");
+        AppendLine($"{model.Accessibility} sealed class {ClassName} : {OptionSets}.IOptionSet<{model.FullTypeName}>");
+        AppendLine("{");
+        IncreaseIndent();
+        AppendLine($"private {ClassName}() {{ }}");
+        AppendLine();
+        RenderToKey();
+        AppendLine();
+        RenderTryFromKey();
+        AppendLine();
+        RenderIsActive();
+        AppendLine();
+        RenderDescribe();
+        DecreaseIndent();
+        AppendLine("}");
+    }
+
+    /// <summary>One arm per distinct constant: a second field with the same value is an alias, and two identical arms do not compile.</summary>
+    private IEnumerable<OptionSetMemberModel> DistinctByValue()
+    {
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        return model.Members.Where(m => seen.Add(m.Value));
+    }
+
+    private void RenderToKey()
+    {
+        XmlSummary("The stored key of a value. Throws for a value the enum does not declare: there is no key to write for it.");
+        AppendLine($"public static string ToKey({model.FullTypeName} value) => value switch");
+        AppendLine("{");
+        IncreaseIndent();
+        foreach (var member in DistinctByValue())
+            AppendLine($"{model.FullTypeName}.{member.Name} => {Literal(member.Key)},");
+        AppendLine($"_ => throw new global::System.ArgumentOutOfRangeException(nameof(value), value, {Literal($"{model.TypeName} declares no such value, so it has no key to store.")}),");
+        DecreaseIndent();
+        AppendLine("};");
+    }
+
+    private void RenderTryFromKey()
+    {
+        XmlSummary("The value a key names, compared ordinally; false for a key the set does not declare.");
+        AppendLine($"public static bool TryFromKey(string key, out {model.FullTypeName} value)");
+        AppendLine("{");
+        IncreaseIndent();
+        AppendLine("switch (key)");
+        AppendLine("{");
+        IncreaseIndent();
+        foreach (var member in model.Members)
+        {
+            AppendLine($"case {Literal(member.Key)}:");
+            IncreaseIndent();
+            AppendLine($"value = {model.FullTypeName}.{member.Name};");
+            AppendLine("return true;");
+            DecreaseIndent();
+        }
+
+        AppendLine("default:");
+        IncreaseIndent();
+        AppendLine("value = default;");
+        AppendLine("return false;");
+        DecreaseIndent();
+        DecreaseIndent();
+        AppendLine("}");
+        DecreaseIndent();
+        AppendLine("}");
+    }
+
+    private void RenderIsActive()
+    {
+        XmlSummary("True for a declared value a write may choose.");
+        AppendLine($"public static bool IsActive({model.FullTypeName} value) => value switch");
+        AppendLine("{");
+        IncreaseIndent();
+        foreach (var member in DistinctByValue())
+            AppendLine($"{model.FullTypeName}.{member.Name} => {(member.Active ? "true" : "false")},");
+        AppendLine("_ => false,");
+        DecreaseIndent();
+        AppendLine("};");
+    }
+
+    private void RenderDescribe()
+    {
+        XmlSummary("Every option in declaration order, each label in the cultures given from the provider's translations (a culture it has no translation for is left out).");
+        AppendLine($"public static global::System.Collections.Generic.IReadOnlyList<{OptionSets}.Option> Describe(global::Pragmatic.Internationalization.Providers.ILocalizationProvider provider, global::System.Collections.Generic.IReadOnlyList<string> cultures)");
+        AppendLine("{");
+        IncreaseIndent();
+        AppendLine("global::System.ArgumentNullException.ThrowIfNull(provider);");
+        AppendLine("global::System.ArgumentNullException.ThrowIfNull(cultures);");
+        AppendLine("return");
+        AppendLine("[");
+        IncreaseIndent();
+        foreach (var member in DistinctByValue())
+            AppendLine($"new {OptionSets}.Option({Literal(member.Key)}, Label(provider, cultures, {Literal(member.LabelKey)}), {(member.Active ? "true" : "false")}),");
+        DecreaseIndent();
+        AppendLine("];");
+        DecreaseIndent();
+        AppendLine("}");
+        AppendLine();
+        AppendLine("private static global::Pragmatic.Internationalization.Types.LocalizedString Label(global::Pragmatic.Internationalization.Providers.ILocalizationProvider provider, global::System.Collections.Generic.IReadOnlyList<string> cultures, string key)");
+        AppendLine("{");
+        IncreaseIndent();
+        AppendLine("var label = new global::Pragmatic.Internationalization.Types.LocalizedString();");
+        AppendLine("foreach (var culture in cultures)");
+        AppendLine("{");
+        IncreaseIndent();
+        AppendLine("if (provider.GetString(key, culture) is { } text)");
+        IncreaseIndent();
+        AppendLine("label.Set(culture, text);");
+        DecreaseIndent();
+        DecreaseIndent();
+        AppendLine("}");
+        AppendLine();
+        AppendLine("return label;");
+        DecreaseIndent();
+        AppendLine("}");
+    }
+
+    private static string Literal(string value) => Microsoft.CodeAnalysis.CSharp.SymbolDisplay.FormatLiteral(value, quote: true);
+}

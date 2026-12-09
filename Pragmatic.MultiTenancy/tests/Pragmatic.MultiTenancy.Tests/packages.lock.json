@@ -611,6 +611,7 @@
         "dependencies": {
           "Pragmatic.Abstractions": "[1.0.0, )",
           "Pragmatic.Ensure": "[1.0.0, )",
+          "Pragmatic.Internationalization": "[1.0.0, )",
           "Pragmatic.Mapping": "[1.0.0, )",
           "Pragmatic.Result": "[1.0.0, )",
           "Pragmatic.Specification": "[1.0.0, )",
@@ -1510,6 +1511,7 @@
         "dependencies": {
           "Pragmatic.Abstractions": "[1.0.0, )",
           "Pragmatic.Ensure": "[1.0.0, )",
+          "Pragmatic.Internationalization": "[1.0.0, )",
           "Pragmatic.Mapping": "[1.0.0, )",
           "Pragmatic.Result": "[1.0.0, )",
           "Pragmatic.Specification": "[1.0.0, )",

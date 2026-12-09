@@ -1,0 +1,39 @@
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Pragmatic.SourceGen;
+using Pragmatic.SourceGenerator.Features.Persistence.OptionSets.Diagnostics;
+using Pragmatic.SourceGenerator.Features.Persistence.OptionSets.Models;
+using Pragmatic.SourceGenerator.Features.Persistence.OptionSets.Templates;
+using Pragmatic.SourceGenerator.Features.Persistence.OptionSets.Transforms;
+
+namespace Pragmatic.SourceGenerator.Features.Persistence.OptionSets;
+
+/// <summary>Writes <c>{Enum}Options</c> for each enum marked <c>[OptionSet]</c>, or says why it cannot.</summary>
+internal static class OptionSetFeature
+{
+    /// <returns>The option sets this compilation declares, for the features that store and check them.</returns>
+    public static IncrementalValuesProvider<OptionSetModel> Register(IncrementalGeneratorInitializationContext context)
+    {
+        var sets = context.SyntaxProvider
+            .ForAttributeWithMetadataName(
+                OptionSetTransform.OptionSetAttribute,
+                predicate: static (node, _) => node is EnumDeclarationSyntax,
+                transform: OptionSetTransform.Transform)
+            .Where(static model => model is not null)
+            .Select(static (model, _) => model!);
+
+        context.RegisterSourceOutputSafe(sets, static (ctx, model) =>
+        {
+            if (model.IsFlags)
+                ctx.ReportDiagnostic(Diagnostic.Create(OptionSetDiagnostics.FlagsEnum, model.Location?.ToLocation(), model.TypeName));
+            if (model.DuplicateKey is { } key)
+                ctx.ReportDiagnostic(Diagnostic.Create(OptionSetDiagnostics.DuplicateKey, model.Location?.ToLocation(), model.TypeName, key));
+
+            var artifact = new OptionSetTemplate(model).RenderOutput();
+            if (!artifact.IsEmpty)
+                ctx.AddSource(artifact);
+        });
+
+        return sets;
+    }
+}

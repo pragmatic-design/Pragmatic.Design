@@ -191,6 +191,7 @@ public sealed class PragmaticSourceGenerator : IIncrementalGenerator
 
         // Standalone features — no runtime package dependency needed
         var fastEnumRegistrations = FastEnumFeature.Register(context);
+        Features.Persistence.OptionSets.OptionSetFeature.Register(context);
         var (jobsRegistrations, jobServices) = JobsFeature.Register(context, platform, programmaticJobs: traitOutput.Jobs);
 
         // Registrations these features generate into THIS compilation, for framework types declared in

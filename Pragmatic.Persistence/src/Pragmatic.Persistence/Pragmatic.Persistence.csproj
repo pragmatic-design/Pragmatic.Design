@@ -17,6 +17,8 @@
     <!-- A column's length is Pragmatic.Validation's [MaxLength], the rule and the column in one attribute: an entity declares it with
          Persistence alone, and the children the generator writes for a trait carry it. -->
     <ProjectReference Include="..\..\..\Pragmatic.Validation\src\Pragmatic.Validation\Pragmatic.Validation.csproj" />
+    <!-- An option's label is a LocalizedString: the label a user reads, in each language, next to the key that is stored. -->
+    <ProjectReference Include="..\..\..\Pragmatic.Internationalization\src\Pragmatic.Internationalization\Pragmatic.Internationalization.csproj" />
   </ItemGroup>
   <!-- The names EntityJsonModifier strips, shared with Pragmatic.SourceGenerator as source so the
        manifest and the OpenAPI document cannot publish what the wire does not carry. See the file's

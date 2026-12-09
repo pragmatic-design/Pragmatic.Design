@@ -285,6 +285,8 @@ All of them are visible in the IDE (Rider, Visual Studio, VS Code) and in `dotne
 | `PRAG0640` | Error | A relation says `OnSoftDelete = SetNull`, but the referrer's key is required, so the soft delete would have to write null into a column that cannot hold it. Declare `Required = false` on the referrer's `ManyToOne`, or choose `Restrict` or `Cascade`. |
 | `PRAG0641` | Error | A relation says `OnSoftDelete = Cascade` towards an entity that is not `[SoftDelete]`, so there is no flag to raise on the referrers. Mark the referrer `[SoftDelete]`, or choose `Restrict` or `SetNull`. |
 | `PRAG0642` | Error | `[TenantSource]` names a member that does not exist or has the wrong type: `Id` and `Name` name `string` properties, `State` a `TenantState` one, `CreatedAt` (optional) a `DateTimeOffset` one. No tenant store is generated until it is fixed. |
+| `PRAG0643` | Error | Two values of an `[OptionSet]` enum have the same key, so a stored key would not say which one it is. Give one of them another key with `[Option("…")]`. |
+| `PRAG0644` | Error | `[OptionSet]` on a `[Flags]` enum: a combination of flags has no single key to store. Remove one of the two attributes. |
 | `PRAG0651` | Warning | A property type may need an EF Core value converter. Register a `ValueConverter`, or use a supported primitive. | Generator |
 | `PRAG0652` | Error | A `ProtectedValue` property, and `Pragmatic.Cryptography.EFCore` is not referenced: the generated configuration stores one through `ProtectedValueConverter`, which lives there. Add the reference, or store something else. | Generator |
 | `PRAG0680` | Warning | An entity is created with `new` instead of the generated `Entity.Create()` factory. | Analyzer |
