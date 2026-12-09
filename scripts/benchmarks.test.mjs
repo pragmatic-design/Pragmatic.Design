@@ -82,15 +82,29 @@ test('a one-off allocation per measurement is allowed in proportion to the opera
   assert.equal(compareAllocations({ [plain]: 1218 }, { [plain]: 1134 }, null, null, { [plain]: 16 }).failed, true);
 });
 
-// The constant search on the runner, nineteen samples over nine runs: 113,875 to 114,623 B, at 256 and at
-// 512 operations alike (#298). Each operation compiles a query into EF Core's cache, and what that costs
-// moves with the cache, not with the code.
-test('a row whose allocations follow a cache moves by its measured spread, and no further', () => {
+// The constant search compiles a new query into EF Core's cache on every operation, so its bytes measure
+// the cache: 113,875 to 114,623 B on the runner (#298), then 115,033, and a spread of 1.47% over six local
+// launches (#1016). It is kept for its time and not judged on its allocations, with or without a baseline.
+test('a row whose bytes measure EF Core\'s cache is not judged on its allocations', () => {
   const constant = 'Pragmatic.Persistence.Benchmarks.GridFilterBenchmarks.Search_ValueAsConstant';
-  const baseline = { [constant]: 113_875 };
 
-  assert.equal(compareAllocations({ [constant]: 114_623 }, baseline).failed, false);
-  assert.equal(compareAllocations({ [constant]: 113_875 * 1.007 + 1 }, baseline).failed, true);
+  const result = compareAllocations({ [constant]: 200_000, 'A.B.Log': 2368 }, { 'A.B.Log': 2368 });
+
+  assert.equal(result.failed, false);
+  assert.deepEqual(result.unbaselined, []);
+  assert.equal(compareAllocations({ [constant]: 200_000 }, { [constant]: 113_810 }).failed, false);
+});
+
+// The adapter's search, ten samples on the runner (#1016): 48,129 to 48,137 B in nine, 48,441 in one, over
+// 4,096 operations with the row's own code the same. Six local launches measured it identical to the byte.
+// 312 B over 4,096 operations is about 1.27 MB in one measurement, made somewhere else in the process.
+test('the adapter search may take one measurement\'s foreign allocation over its operations, and no more', () => {
+  const adapter = 'Pragmatic.Persistence.Benchmarks.GridFilterBenchmarks.Search_PrimeNGAdapter';
+  const baseline = { [adapter]: 48_129 };
+
+  assert.equal(compareAllocations({ [adapter]: 48_441 }, baseline, null, null, { [adapter]: 4096 }).failed, false);
+  assert.equal(compareAllocations({ [adapter]: 48_442 }, baseline, null, null, { [adapter]: 4096 }).failed, true);
+  assert.equal(compareAllocations({ [adapter]: 48_441 }, baseline, null, null, { [adapter]: 262_144 }).failed, true);
 });
 
 // Ten samples of the imaging rows on the runner, five runs at one commit (#1011): one measured 12,335 B more
