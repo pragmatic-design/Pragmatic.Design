@@ -41,6 +41,8 @@ internal sealed class OptionSetTemplate(OptionSetModel model) : CSharpTemplate
         AppendLine();
         RenderTryFromKey();
         AppendLine();
+        RenderFromKey();
+        AppendLine();
         RenderIsActive();
         AppendLine();
         RenderDescribe();
@@ -129,6 +131,18 @@ internal sealed class OptionSetTemplate(OptionSetModel model) : CSharpTemplate
         AppendLine("}");
         DecreaseIndent();
         AppendLine("}");
+    }
+
+    /// <summary>
+    ///     What a column converter reads with: an expression tree cannot hold <c>TryFromKey</c>'s out parameter, and a stored key
+    ///     the set does not declare is a row nothing can read correctly, not an answer to give.
+    /// </summary>
+    private void RenderFromKey()
+    {
+        XmlSummary("The value a stored key names. Throws for a key the set does not declare: a column holding one was written by something else.");
+        AppendLine($"public static {model.FullTypeName} FromKey(string key)");
+        AppendLine($"    => TryFromKey(key, out var value) ? value : throw new global::System.InvalidOperationException(" +
+                   $"\"The stored value '\" + key + \"' is not a key of {model.TypeName}.\");");
     }
 
     private void RenderIsActive()

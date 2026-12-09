@@ -58,6 +58,22 @@ internal sealed record PropertyMetadataModel
     public bool IsEnum { get; init; }
 
     /// <summary>
+    ///     For an enum marked <c>[OptionSet]</c>, its <c>{Enum}Options</c> class, fully qualified: the column holds the key,
+    ///     text of <c>OptionSetTransform.KeyMaxLength</c>, converted through that class. Null for any other property.
+    /// </summary>
+    /// <remarks>
+    ///     <see cref="TypeName" /> stays the enum: the code generated around the property speaks the enum, and only the
+    ///     column speaks the key.
+    /// </remarks>
+    public string? OptionSetClass { get; init; }
+
+    /// <summary>
+    ///     For an <see cref="OptionSetClass" /> property with a <c>[DefaultValue]</c>, the key of that value: the column's
+    ///     default. <see cref="DefaultValueExpression" /> stays the C# the factory assigns.
+    /// </summary>
+    public string? OptionSetDefaultKey { get; init; }
+
+    /// <summary>
     ///     Whether this is a navigation property (FK or collection).
     /// </summary>
     public bool IsNavigation { get; init; }

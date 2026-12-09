@@ -1653,6 +1653,13 @@ internal static class DbContextFeature
                                      || prop.Type.IsValueType && prop.Type.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T;
                     var isEnum = prop.Type.TypeKind == TypeKind.Enum;
 
+                    // An [OptionSet] column holds the key, as the derived type's EF configuration converts it.
+                    if (OptionSets.Transforms.OptionSetTransform.OptionsClassOf(prop.Type) is not null)
+                    {
+                        props.Add((prop.Name, "System.String", isNullable, false, null, OptionSets.Transforms.OptionSetTransform.KeyMaxLength));
+                        continue;
+                    }
+
                     props.Add((prop.Name, propTypeName, isNullable, isEnum, Transforms.ColumnPrecision.Of(prop), Transforms.ColumnLength.Of(prop)));
                 }
 

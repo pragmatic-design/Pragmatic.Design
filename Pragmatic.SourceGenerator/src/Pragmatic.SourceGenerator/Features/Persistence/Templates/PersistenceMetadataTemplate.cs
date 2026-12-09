@@ -402,6 +402,11 @@ internal sealed class PersistenceMetadataTemplate : CSharpTemplate
                 builder.Property("isNullable", true);
             if (prop.IsEnum)
                 builder.Property("isEnum", true);
+            // The host configures the column and its schema from this, and cannot ask the enum: dropped, it stored a number.
+            if (prop.OptionSetClass is not null)
+                builder.Property("optionSet", prop.OptionSetClass);
+            if (prop.OptionSetDefaultKey is not null)
+                builder.Property("optionSetDefaultKey", prop.OptionSetDefaultKey);
             if (prop.IsNavigation)
                 builder.Property("isNavigation", true);
             if (prop.IsLogicKey)

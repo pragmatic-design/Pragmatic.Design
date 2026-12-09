@@ -288,6 +288,7 @@ All of them are visible in the IDE (Rider, Visual Studio, VS Code) and in `dotne
 | `PRAG0643` | Error | Two values of an `[OptionSet]` enum have the same key, so a stored key would not say which one it is. Give one of them another key with `[Option("…")]`. |
 | `PRAG0644` | Error | `[OptionSet]` on a `[Flags]` enum: a combination of flags has no single key to store. Remove one of the two attributes. |
 | `PRAG0645` | Error | `[OptionSet]` on an enum declared inside a type: the generated `{Enum}Options` class sits beside the enum, which a type cannot take from outside. Move the enum to the namespace. |
+| `PRAG0646` | Error | `[OptionSet]` with a key that is empty or longer than 64 characters: a key is stored in a column of 64 on every engine. Name a shorter one with `[Option("...")]`. |
 | `PRAG0651` | Warning | A property type may need an EF Core value converter. Register a `ValueConverter`, or use a supported primitive. | Generator |
 | `PRAG0652` | Error | A `ProtectedValue` property, and `Pragmatic.Cryptography.EFCore` is not referenced: the generated configuration stores one through `ProtectedValueConverter`, which lives there. Add the reference, or store something else. | Generator |
 | `PRAG0680` | Warning | An entity is created with `new` instead of the generated `Entity.Create()` factory. | Analyzer |

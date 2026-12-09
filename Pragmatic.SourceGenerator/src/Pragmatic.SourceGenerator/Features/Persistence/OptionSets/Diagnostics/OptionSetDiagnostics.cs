@@ -26,4 +26,11 @@ internal static class OptionSetDiagnostics
         "An option set must be declared in a namespace",
         "[OptionSet] on '{0}': the enum is declared inside '{1}' — move it to the namespace, where its {0}Options class is generated",
         "The generated class that converts, checks and describes the options sits beside the enum, and a type cannot be extended from outside.");
+
+    /// <summary>PRAG0646: a key the column cannot hold — empty, or longer than the 64 characters it is stored in.</summary>
+    public static readonly DiagnosticDescriptor UnstorableKey = DiagnosticFactory.Error(
+        "PRAG0646",
+        "An option key must be 1 to 64 characters",
+        "[OptionSet] on '{0}': the key '{1}' is empty or longer than 64 characters — name a shorter one with [Option(\"...\")]",
+        "A key is stored in a column of 64 characters on every engine. An empty key names nothing a reader could send back.");
 }

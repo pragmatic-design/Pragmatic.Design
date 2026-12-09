@@ -891,7 +891,10 @@ internal static partial class SchemaMetadataTransform
 
             columns.Add(new ColumnSchemaModel(
                 prop.StoredName,
-                SqlTypeMapper.MapToSqlType(prop.TypeName, provider, prop.MaxLength, prop.Precision, prop.Scale, prop.IsEnum),
+                // An [OptionSet] column holds the key, as the EF configuration converts it, not the enum's number.
+                prop.OptionSetClass is not null
+                    ? SqlTypeMapper.MapToSqlType("System.String", provider, OptionSets.Transforms.OptionSetTransform.KeyMaxLength, null, null, false)
+                    : SqlTypeMapper.MapToSqlType(prop.TypeName, provider, prop.MaxLength, prop.Precision, prop.Scale, prop.IsEnum),
                 // A key column is never nullable, whatever the CLR annotation says.
                 isKeyColumn ? false : prop.IsNullable,
                 IsPrimaryKey: isKeyColumn,
@@ -900,7 +903,10 @@ internal static partial class SchemaMetadataTransform
                 // Handing the C# form straight through would make `[DefaultValue("pending")]` emit
                 // DEFAULT "pending", which PostgreSQL reads as a column reference and refuses: the
                 // migration would fail and the application would not start.
-                SqlDefaultMapper.ToSqlLiteral(prop.DefaultValueExpression, provider),
+                // An option set's default is its key, quoted as the string literal it is.
+                prop.OptionSetClass is not null
+                    ? SqlDefaultMapper.ToSqlLiteral(prop.OptionSetDefaultKey is { } key ? "\"" + StringHelper.CSharpLiteral(key) + "\"" : null, provider)
+                    : SqlDefaultMapper.ToSqlLiteral(prop.DefaultValueExpression, provider),
                 prop.RenamedFrom));
         }
 

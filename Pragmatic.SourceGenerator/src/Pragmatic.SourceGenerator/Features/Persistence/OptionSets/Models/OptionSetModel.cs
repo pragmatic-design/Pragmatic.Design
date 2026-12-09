@@ -30,11 +30,14 @@ internal sealed record OptionSetModel
     /// <summary>The type the enum is declared in (PRAG0645); null for one declared in a namespace.</summary>
     public string? ContainingType { get; init; }
 
+    /// <summary>A key the column cannot hold (PRAG0646): empty, or longer than <c>OptionSetTransform.KeyMaxLength</c>.</summary>
+    public string? UnstorableKey { get; init; }
+
     /// <summary>Where a diagnostic about the enum points.</summary>
     public LocationInfo? Location { get; init; }
 
     /// <summary>Whether the class can be written.</summary>
-    public bool IsValid => DuplicateKey is null && !IsFlags && ContainingType is null && Members.Count > 0;
+    public bool IsValid => DuplicateKey is null && !IsFlags && ContainingType is null && UnstorableKey is null && Members.Count > 0;
 
     /// <summary>The nested JSON converter, fully qualified without <c>global::</c>, as the converter registration names it.</summary>
     public string JsonConverterName => (Namespace.Length > 0 ? Namespace + "." : "") + ClassName + ".Json";

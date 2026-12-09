@@ -369,6 +369,8 @@ internal static partial class EntityMetadataReader
                 HasPrivateSetter = GetJsonBool(prop, "hasPrivateSetter"),
                 IsNullable = GetJsonBool(prop, "isNullable"),
                 IsEnum = GetJsonBool(prop, "isEnum"),
+                OptionSetClass = GetJsonString(prop, "optionSet"),
+                OptionSetDefaultKey = GetJsonString(prop, "optionSetDefaultKey"),
                 IsNavigation = GetJsonBool(prop, "isNavigation"),
                 IsLogicKey = GetJsonBool(prop, "isLogicKey"),
                 HasDefaultValue = GetJsonBool(prop, "hasDefaultValue"),

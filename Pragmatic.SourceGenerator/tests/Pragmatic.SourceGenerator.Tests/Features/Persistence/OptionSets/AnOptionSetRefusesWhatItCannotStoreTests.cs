@@ -60,6 +60,31 @@ public class AnOptionSetRefusesWhatItCannotStoreTests
         ids.Should().Contain("PRAG0645");
     }
 
+    [Theory]
+    [InlineData("")]
+    [InlineData("a-key-that-goes-on-for-sixty-five-characters-and-no-column-holds!")]
+    public void AKeyTheColumnCannotHold_IsRefused(string key)
+    {
+        var ids = Ids($$"""
+            [Pragmatic.Persistence.OptionSets.OptionSet]
+            public enum Color { Red, [Pragmatic.Persistence.OptionSets.Option("{{key}}")] Green }
+            """);
+
+        ids.Should().Contain("PRAG0646");
+    }
+
+    /// <summary>The control: sixty-four characters is the column's length, and fits.</summary>
+    [Fact]
+    public void AKeyOfSixtyFourCharacters_IsAccepted()
+    {
+        var ids = Ids("""
+            [Pragmatic.Persistence.OptionSets.OptionSet]
+            public enum Color { Red, [Pragmatic.Persistence.OptionSets.Option("a-key-that-goes-on-for-sixty-four-characters-and-a-column-holds!")] Green }
+            """);
+
+        ids.Should().NotContain("PRAG0646");
+    }
+
     private static List<string> Ids(string source)
     {
         var result = GeneratorTestHelper.RunGenerator<PragmaticSourceGenerator>(

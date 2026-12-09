@@ -173,6 +173,10 @@ internal sealed partial class EntityConfigurationTemplate : CSharpTemplate
         foreach (var prop in _model.Properties.Where(p => !p.HasPrivateSetter && !ProtectedValueType.Matches(p.TypeName) && p.MaxLength.HasValue))
             AppendLine($"builder.Property(e => e.{prop.Name}).HasMaxLength({prop.MaxLength!.Value});");
 
+        // An option set is stored as its key whatever the setter; a private one was converted above.
+        foreach (var prop in _model.Properties.Where(p => !p.HasPrivateSetter && !ProtectedValueType.Matches(p.TypeName) && p.OptionSetClass is not null))
+            AppendLine($"builder.Property(e => e.{prop.Name}){OptionSetConversion(prop)};");
+
         // A declared precision likewise (#731): EF Core's own convention reads its [Precision], not Pragmatic's.
         foreach (var prop in _model.Properties.Where(p => !p.HasPrivateSetter && !ProtectedValueType.Matches(p.TypeName) && p.Precision.HasValue))
             AppendLine($"builder.Property(e => e.{prop.Name}).HasPrecision({prop.Precision!.Value}, {prop.Scale ?? 2});");
@@ -331,6 +335,9 @@ internal sealed partial class EntityConfigurationTemplate : CSharpTemplate
         // expression that can return or throw, cannot say.
         if (ProtectedValueType.Matches(prop.TypeName))
             config.Add($".HasConversion<global::{ProtectedValueType.ConverterFullName}>()");
+
+        if (prop.OptionSetClass is not null)
+            config.Add(OptionSetConversion(prop));
 
         // MaxLength for strings
         if (prop.MaxLength.HasValue)
