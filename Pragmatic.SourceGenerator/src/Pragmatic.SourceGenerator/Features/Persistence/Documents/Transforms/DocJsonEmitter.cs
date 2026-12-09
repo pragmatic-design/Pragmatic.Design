@@ -38,6 +38,7 @@ internal static class DocJsonEmitter
         => field.Kind == DocKind.UInt64 ? $"unchecked((long){value})"
             : field.Kind == DocKind.Protected ? DocTypeEmitter.ProtectedText(field, value)
             : field.Kind == DocKind.Localized ? DocTypeEmitter.LocalizedText(field, value)
+            : field.Kind == DocKind.OptionSet ? field.ToStore(value, field.Nullable)
             : field.Kind != DocKind.Enum ? value : field.Nullable ? $"({value} is {{ }} enumValue ? (int?)(int)enumValue : null)" : $"(int){value}";
 
     public static string ReadField(DocField field) => field.Owned ? $"{field.Codec}.ReadJson(v)" : field.Kind switch
@@ -45,6 +46,7 @@ internal static class DocJsonEmitter
         DocKind.Embedded =>$"{Json}.ReadEmbedded<{field.Embedded!.ToDisplayString(DocModel.Qualified)}>(v)",
         DocKind.List when field.ElementKind == DocKind.Embedded => $"{Json}.ReadEmbeddedList<{field.Embedded!.ToDisplayString(DocModel.Qualified)}>(v)",
         DocKind.List => $"{Json}.ReadList<{field.Element!.ToDisplayString(DocModel.Qualified)}>(v, static x => {ReadScalar(field.ElementKind, "x", field.Element!.ToDisplayString(DocModel.Qualified))})",
+        DocKind.OptionSet => $"{field.OptionsClass}.FromKey(v.GetString()!)",
         _ => ReadScalar(field.Kind, "v", field.ScalarName),
     };
 

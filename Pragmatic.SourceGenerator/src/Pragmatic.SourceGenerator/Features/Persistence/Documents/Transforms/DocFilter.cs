@@ -71,11 +71,12 @@ internal abstract class DocCondition
         public DocValue? EqualityOn(string field) => op == "$eq" && path == field && !value.IsNull ? value : null;
     }
 
-    internal sealed class In(string path, DocValue list, bool enumElements) : DocCondition
+    /// <summary>A field among a list's values; <paramref name="element" /> converts one value <c>x</c> to its stored form (an enum's Int32, an option set's key).</summary>
+    internal sealed class In(string path, DocValue list, string? element) : DocCondition
     {
         public override void Render(StringBuilder source, string indent)
         {
-            var values = enumElements ? $"global::System.Linq.Enumerable.Select({list.Code}, static x => (int)x)" : list.Code;
+            var values = element is not null ? $"global::System.Linq.Enumerable.Select({list.Code}, static x => {element})" : list.Code;
             source.AppendLine($"{indent}w.StartDocument({DocTypeEmitter.Literal(path)});");
             source.AppendLine($"{indent}{Values}.WriteArray(w, \"$in\", {values}, {Values}.Write);");
             source.AppendLine($"{indent}w.EndDocument();");
@@ -85,7 +86,7 @@ internal abstract class DocCondition
 
         public override string RenderCosmos(DocCosmosText context, string root)
         {
-            var values = enumElements ? $"global::System.Linq.Enumerable.Select({list.Code}, static x => (int)x)" : list.Code;
+            var values = element is not null ? $"global::System.Linq.Enumerable.Select({list.Code}, static x => {element})" : list.Code;
             var parameter = context.Parameter($"global::Pragmatic.Persistence.Documents.Conversion.DocJson.WriteArray(w, {values}, global::Pragmatic.Persistence.Documents.Conversion.DocJson.WriteValue)");
             return $"ARRAY_CONTAINS({parameter}, {DocCosmosText.Path(path, root)})";
         }

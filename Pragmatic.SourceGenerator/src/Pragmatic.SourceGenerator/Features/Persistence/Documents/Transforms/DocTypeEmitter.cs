@@ -102,6 +102,8 @@ internal static class DocTypeEmitter
                 return field.Nullable
                     ? $"{Runtime}.Conversion.DocValues.Write(w, {name}, {value} is {{ }} v ? (int?)(int)v : null)"
                     : $"w.Write({name}, (int){value})";
+            case DocKind.OptionSet:
+                return $"{Runtime}.Conversion.DocValues.Write(w, {name}, {field.ToStore(value, field.Nullable)})";
             case DocKind.DateTime:
                 return field.Nullable ? $"{Runtime}.Conversion.DocMapping.Write(w, {name}, {value})" : $"{Runtime}.Conversion.DocValues.Write(w, {name}, {value})";
             case DocKind.UInt64:
@@ -128,6 +130,8 @@ internal static class DocTypeEmitter
                 return $"{Runtime}.Conversion.DocMapping.ReadEmbeddedList<{field.Embedded!.ToDisplayString(DocModel.Qualified)}>(r.ReadDocument())";
             case DocKind.List:
                 return $"{Runtime}.Conversion.DocMapping.ReadList<{field.Element!.ToDisplayString(DocModel.Qualified)}>(r.ReadDocument(), static (ref {Bson}.BsonReader x) => {ReadScalar(field.ElementKind, "x", field.Element!.ToDisplayString(DocModel.Qualified))})";
+            case DocKind.OptionSet:
+                return $"{field.OptionsClass}.FromKey(r.ReadString())";
             default:
                 return ReadScalar(field.Kind, "r", field.ScalarName);
         }
