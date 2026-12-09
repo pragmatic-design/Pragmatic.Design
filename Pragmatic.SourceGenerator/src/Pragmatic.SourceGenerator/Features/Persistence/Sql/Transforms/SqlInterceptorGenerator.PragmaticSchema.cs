@@ -326,7 +326,9 @@ internal static partial class SqlInterceptorGenerator
                 var type = SchemaTypes.Of(column, dialect, SchemaTypes.MaxLength(property), keyed.Contains(column.Column), Persistence.Transforms.ColumnPrecision.Of(property)); // on SQL Server an indexed string is nvarchar(450), as EF Core's branch writes it
                 if (entity.Identity && entity.Keys.Contains(column))
                     type = SchemaTypes.Identity(type, dialect);
-                columns.Add(new ColumnSchemaModel(column.Column, type, nullable, entity.Keys.Contains(column), softDelete && column.Column == "IsDeleted" ? falsy : null));
+                columns.Add(new ColumnSchemaModel(column.Column, type, nullable, entity.Keys.Contains(column),
+                    // A declared default where EF Core's branch writes one: not on an owned member's or a derived type's column.
+                    softDelete && column.Column == "IsDeleted" ? falsy : column.Owner is null && column.DerivedOf is null ? SchemaTypes.DeclaredDefault(property, dialect) : null));
             }
 
             EquatableArray<CheckSchemaModel> checks = PragmaticShape.Has(entity.Type, "TemporalRelationAttribute")

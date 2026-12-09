@@ -3456,6 +3456,7 @@ public partial class RenamePlainMutation
     public static IReadOnlyList<string> WrittenNavigations { get; }
     public static IReadOnlyList<Type> NestedOperations { get; }
     public ValidationError? ValidateNestedTree()
+    public ValidationError? RefusedOptions()
 
 ## Inventory.RenamePlainMutation.Mapping.g.cs
 public partial class RenamePlainMutation
@@ -3489,6 +3490,7 @@ public partial class RenameWidgetMutation
     public static IReadOnlyList<string> WrittenNavigations { get; }
     public static IReadOnlyList<Type> NestedOperations { get; }
     public ValidationError? ValidateNestedTree()
+    public ValidationError? RefusedOptions()
 
 ## Inventory.RenameWidgetMutation.Endpoint.g.cs
 public partial class RenameWidgetMutation
@@ -3798,6 +3800,7 @@ public partial class RetouchRelationChildMutation
     public static IReadOnlyList<string> WrittenNavigations { get; }
     public static IReadOnlyList<Type> NestedOperations { get; }
     public ValidationError? ValidateNestedTree()
+    public ValidationError? RefusedOptions()
 
 ## Inventory.RetouchRelationChildMutation.Endpoint.g.cs
 public partial class RetouchRelationChildMutation

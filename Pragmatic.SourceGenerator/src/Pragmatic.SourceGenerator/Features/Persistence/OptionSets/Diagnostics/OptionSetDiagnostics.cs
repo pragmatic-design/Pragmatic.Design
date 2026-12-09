@@ -1,0 +1,36 @@
+using Microsoft.CodeAnalysis;
+using Pragmatic.SourceGen;
+
+namespace Pragmatic.SourceGenerator.Features.Persistence.OptionSets.Diagnostics;
+
+/// <summary>What an enum marked <c>[OptionSet]</c> cannot declare.</summary>
+internal static class OptionSetDiagnostics
+{
+    /// <summary>PRAG0643: two values of an option set have the same key, so a stored key would not say which one it is.</summary>
+    public static readonly DiagnosticDescriptor DuplicateKey = DiagnosticFactory.Error(
+        "PRAG0643",
+        "Two values of an option set have the same key",
+        "[OptionSet] on '{0}': the key '{1}' names two values — give one of them another key with [Option(\"…\")]",
+        "A row stores the key, not the number: two values with one key would read back as the same value.");
+
+    /// <summary>PRAG0644: an option set on a [Flags] enum, whose combinations have no single key.</summary>
+    public static readonly DiagnosticDescriptor FlagsEnum = DiagnosticFactory.Error(
+        "PRAG0644",
+        "An option set cannot be a [Flags] enum",
+        "[OptionSet] on '{0}': a [Flags] enum holds combinations of values, and an option set stores one key per row — remove one of the two attributes",
+        "An option is one choice from a list; a combination of flags is several, and has no key of its own.");
+
+    /// <summary>PRAG0645: an option set declared inside a type, where its <c>{Enum}Options</c> class could not sit beside it.</summary>
+    public static readonly DiagnosticDescriptor NestedEnum = DiagnosticFactory.Error(
+        "PRAG0645",
+        "An option set must be declared in a namespace",
+        "[OptionSet] on '{0}': the enum is declared inside '{1}' — move it to the namespace, where its {0}Options class is generated",
+        "The generated class that converts, checks and describes the options sits beside the enum, and a type cannot be extended from outside.");
+
+    /// <summary>PRAG0646: a key the column cannot hold — empty, or longer than the 64 characters it is stored in.</summary>
+    public static readonly DiagnosticDescriptor UnstorableKey = DiagnosticFactory.Error(
+        "PRAG0646",
+        "An option key must be 1 to 64 characters",
+        "[OptionSet] on '{0}': the key '{1}' is empty or longer than 64 characters — name a shorter one with [Option(\"...\")]",
+        "A key is stored in a column of 64 characters on every engine. An empty key names nothing a reader could send back.");
+}

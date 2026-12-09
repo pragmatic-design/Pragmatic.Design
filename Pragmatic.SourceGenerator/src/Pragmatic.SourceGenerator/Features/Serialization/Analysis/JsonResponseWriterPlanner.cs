@@ -242,12 +242,17 @@ internal sealed class JsonResponseWriterPlanner
         var unsigned = type.EnumUnderlyingType?.SpecialType is SpecialType.System_Byte or SpecialType.System_UInt16
             or SpecialType.System_UInt32 or SpecialType.System_UInt64;
 
-        _enums[type.ToDisplayString(Fq)] = FastEnumConverter(type);
+        // An option set travels as its keys, written by its own converter (the one the assembly registers for it).
+        var optionSet = Persistence.OptionSets.Transforms.OptionSetTransform.IsOptionSet(type);
+        _enums[type.ToDisplayString(Fq)] = optionSet
+            ? Persistence.OptionSets.Transforms.OptionSetTransform.OptionsClass(type) + ".Json"
+            : FastEnumConverter(type);
 
         return new JsonWriterValueModel(JsonWriterValueKind.EnumName, unsigned ? "ulong" : "long", "", null, false, false)
         {
             EnumType = type.ToDisplayString(Fq),
-            EnumNames = fields.Select(f => new JsonEnumNameModel(f.Name, f.Name)).ToImmutableArray(),
+            EnumNames = fields.Select(f => new JsonEnumNameModel(f.Name,
+                optionSet ? Persistence.OptionSets.Transforms.OptionSetTransform.KeyOf(f) : f.Name)).ToImmutableArray(),
         };
     }
 

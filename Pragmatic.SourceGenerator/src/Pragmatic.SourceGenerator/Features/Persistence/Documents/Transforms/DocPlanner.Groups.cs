@@ -127,6 +127,13 @@ internal sealed partial class DocPlanner
         const string values = "global::Pragmatic.Persistence.Documents.Conversion.DocValues";
         var nullable = type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } wrapper ? wrapper.TypeArguments[0] : null;
         var underlying = nullable ?? type;
+        if (OptionSets.Transforms.OptionSetTransform.OptionsClassOf(underlying) is { } options)
+        {
+            // An option set's group key is the key the document holds.
+            var key = $"{values}.ReadScalar<string>(d, {DocTypeEmitter.Literal(field)})";
+            return nullable is null ? $"{options}.FromKey({key})" : $"({key} is {{ }} groupKey ? ({type.ToDisplayString(DocModel.Qualified)}){options}.FromKey(groupKey) : null)";
+        }
+
         if (underlying.TypeKind == TypeKind.Enum)
             return $"({type.ToDisplayString(DocModel.Qualified)}){values}.ReadScalar<int>(d, {DocTypeEmitter.Literal(field)})";
         return $"{values}.ReadScalar<{type.ToDisplayString(DocModel.Qualified)}>(d, {DocTypeEmitter.Literal(field)})";

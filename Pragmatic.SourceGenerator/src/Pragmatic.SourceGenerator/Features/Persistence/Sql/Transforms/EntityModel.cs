@@ -267,6 +267,8 @@ internal sealed partial class EntityModel
             return null;
         if (compilation is not null && !CanStoreLocalizedStrings(type, columns, compilation, diagnostics))
             return null;
+        if (compilation is not null && !CanStoreOptionSets(type, columns, compilation, diagnostics))
+            return null;
 
         List<DerivedModel>? derived = null;
         string? fixedPredicate = null;

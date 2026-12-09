@@ -36,9 +36,15 @@ public sealed partial class PragmaticClientGenerator
 
             if (HasJsonBody(ep))
                 _wireTypes.Add((ep.OperationId?.Split('.').LastOrDefault() ?? "Unknown") + "Request");
+
+            // An enum in the URL is written through the context's converter (FormatEnum), so the context must cover it.
+            foreach (var value in CollectQueryValues(ep).Concat(CollectPathParams(ep)))
+                if (_knownEnumTypes is not null && _knownEnumTypes.Contains(value.Type.TrimEnd('?')))
+                    _wireTypes.Add(value.Type.TrimEnd('?'));
         }
 
-        Emit(ctx, new Templates.ClientHttpClientTemplate(ns, boundary, endpoints, errorTypes));
+        Emit(ctx, new Templates.ClientHttpClientTemplate(ns, boundary, endpoints, errorTypes,
+            _knownEnumTypes ?? new HashSet<string>(StringComparer.Ordinal)));
     }
 
     /// <summary>Replaces <c>{name}</c> / <c>{name:constraint}</c> / <c>{name?}</c> in a route template.</summary>
@@ -166,12 +172,21 @@ public sealed partial class PragmaticClientGenerator
 
         foreach (var type in types.Where(t => t.Kind == "enum" && t.EnumValues is { Count: > 0 }))
         {
+            // An option set names the key each member travels as; a manifest whose keys do not line up with its members
+            // is not trusted with any, and the enum travels by name.
+            var keys = type.EnumKeys is { } k && k.Count == type.EnumValues!.Count ? k : null;
+
             // Only emit members that are usable as C# identifiers; anything else would make the whole
             // generated file uncompilable, taking every other type in it down with it.
-            var members = type.EnumValues!.Where(IsValidIdentifier).ToList();
+            var members = type.EnumValues!
+                .Select((name, i) => new Templates.ClientEnumMember(name, keys?[i]))
+                .Where(m => IsValidIdentifier(m.Name))
+                .ToList();
             if (members.Count == 0)
                 continue;
 
+            _generatedEnums ??= new HashSet<string>(StringComparer.Ordinal);
+            _generatedEnums.Add(type.SimpleName!);
             Emit(ctx, new Templates.ClientEnumTemplate(ns, type.SimpleName!, members));
         }
     }
@@ -298,6 +313,9 @@ public sealed partial class PragmaticClientGenerator
 
     /// <summary>Every type the endpoints send or read, which is what the context must cover.</summary>
     [ThreadStatic] internal static HashSet<string>? _wireTypes;
+
+    /// <summary>The enums this run generated, by simple name: the context gives each the converter the server speaks.</summary>
+    [ThreadStatic] internal static HashSet<string>? _generatedEnums;
 
     private static void GenerateRegistration(
         SourceProductionContext ctx, string ns, string boundary)

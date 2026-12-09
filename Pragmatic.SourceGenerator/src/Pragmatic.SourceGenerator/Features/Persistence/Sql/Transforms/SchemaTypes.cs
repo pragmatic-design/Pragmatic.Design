@@ -1,6 +1,8 @@
 using Pragmatic.Persistence.Sql;
 using System.Linq;
 using Microsoft.CodeAnalysis;
+using Pragmatic.SourceGen;
+using Pragmatic.SourceGenerator.Core;
 
 namespace Pragmatic.SourceGenerator.Features.Persistence.Sql.Transforms;
 
@@ -195,11 +197,40 @@ internal static class SchemaTypes
     /// </summary>
     /// <remarks>ASSUMPTION: the native row model keeps its attribute, as it keeps its own <c>[Table]</c> and <c>[Key]</c> (#526 decided the entities').</remarks>
     public static int? MaxLength(IPropertySymbol? property)
-        => Persistence.Transforms.ColumnLength.Of(property)
+        => (property is not null && OptionSets.Transforms.OptionSetTransform.OptionsClassOf(property.Type) is not null
+               ? OptionSets.Transforms.OptionSetTransform.KeyMaxLength // a key's column, as EF Core's branch writes it
+               : (int?)null)
+           ?? Persistence.Transforms.ColumnLength.Of(property)
            ?? (property?.GetAttributes().FirstOrDefault(a => a.AttributeClass?.ToDisplayString() == NativeMaxLength) is { ConstructorArguments.Length: > 0 } mark
                && mark.ConstructorArguments[0].Value is int length ? length : null);
 
     private const string NativeMaxLength = "Pragmatic.Persistence.Sql.Attributes.MaxLengthAttribute";
+
+    /// <summary>
+    ///     The column's default from the property's <c>[DefaultValue]</c>, as EF Core's branch writes it (<c>SchemaMetadataTransform</c>): an option
+    ///     set's key, otherwise the C# literal translated by <c>SqlDefaultMapper</c>. Null without one, or for a shape the mapper does not know.
+    /// </summary>
+    /// <remarks>
+    ///     The provider only decides how a boolean is spelled: TRUE/FALSE on PostgreSQL and Oracle, as the soft-delete column's default is
+    ///     spelled there, 1/0 elsewhere.
+    /// </remarks>
+    public static string? DeclaredDefault(IPropertySymbol? property, SqlDialect dialect)
+    {
+        if (property is null)
+            return null;
+        if (OptionSets.Transforms.OptionSetTransform.OptionsClassOf(property.Type) is not null)
+            return Persistence.Transforms.EntityTransform.GetOptionSetDefaultKey(property) is { } key
+                ? Persistence.Transforms.SqlDefaultMapper.ToSqlLiteral("\"" + StringHelper.CSharpLiteral(key) + "\"", EfCoreProvider.Generic)
+                : null;
+
+        var provider = dialect switch
+        {
+            SqlDialect.PostgreSql or SqlDialect.Oracle => EfCoreProvider.PostgreSql,
+            SqlDialect.SqlServer => EfCoreProvider.SqlServer,
+            _ => EfCoreProvider.Sqlite,
+        };
+        return Persistence.Transforms.SqlDefaultMapper.ToSqlLiteral(Persistence.Transforms.EntityTransform.GetDefaultValueExpression(property), provider);
+    }
 
     /// <summary>A decimal column, read through its store type as every other branch of <see cref="Of" /> is: a converter's store decides.</summary>
     private static bool IsDecimal(ColumnModel column)

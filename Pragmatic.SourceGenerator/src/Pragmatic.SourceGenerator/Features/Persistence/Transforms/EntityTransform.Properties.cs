@@ -142,6 +142,8 @@ internal static partial class EntityTransform
                 IsEnum = prop.Type.TypeKind == TypeKind.Enum ||
                          (prop.Type.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T &&
                           prop.Type is INamedTypeSymbol namedNullable && namedNullable.TypeArguments.Length == 1 && namedNullable.TypeArguments[0].TypeKind == TypeKind.Enum),
+                OptionSetClass = OptionSets.Transforms.OptionSetTransform.OptionsClassOf(prop.Type),
+                OptionSetDefaultKey = GetOptionSetDefaultKey(prop),
                 IsLogicKey = isLogicKeyProp,
                 HasDefaultValue = hasDefault,
                 IsNavigation = false,
@@ -252,7 +254,7 @@ internal static partial class EntityTransform
     /// <summary>
     ///     Gets the static default value expression from [DefaultValue(...)], if present.
     /// </summary>
-    private static string? GetDefaultValueExpression(IPropertySymbol prop)
+    internal static string? GetDefaultValueExpression(IPropertySymbol prop)
     {
         foreach (var attr in prop.GetAttributes())
         {
@@ -269,6 +271,18 @@ internal static partial class EntityTransform
         }
 
         return null;
+    }
+
+    /// <summary>
+    ///     For an <c>[OptionSet]</c> property with a <c>[DefaultValue]</c>, the key of that value: the column holds keys, so its
+    ///     default is one, not the enum's number.
+    /// </summary>
+    internal static string? GetOptionSetDefaultKey(IPropertySymbol prop)
+    {
+        var attr = prop.GetAttributes().FirstOrDefault(a => a.AttributeClass?.ToDisplayString() == DefaultValueAttributeName);
+        return attr is { ConstructorArguments.Length: > 0 }
+            ? OptionSets.Transforms.OptionSetTransform.KeyOfValue(prop.Type, attr.ConstructorArguments[0].Value)
+            : null;
     }
 
     /// <summary>

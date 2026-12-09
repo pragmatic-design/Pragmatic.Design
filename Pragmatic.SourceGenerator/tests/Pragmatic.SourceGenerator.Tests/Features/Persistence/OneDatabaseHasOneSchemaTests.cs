@@ -16,7 +16,7 @@ namespace Pragmatic.SourceGenerator.Tests.Features.Persistence;
 /// <remarks>
 ///     EF Core and the Sql engine's bridge are stood for by the types the generator probes, as in <c>TheSqlEnginesSchemaIsPragmaticsTests</c>.
 /// </remarks>
-public class OneDatabaseHasOneSchemaTests
+public partial class OneDatabaseHasOneSchemaTests
 {
     private const string EfCoreGate = "namespace Pragmatic.Persistence.EFCore { public sealed class PragmaticDbContextAttribute : System.Attribute { } }";
 

@@ -39,11 +39,16 @@ internal static class ClientJsonContextBuilder
     ///     returning <c>XDto[]</c> needs a collection entry that no DTO property mentions — the first
     ///     version missed exactly that and the client threw "jsonTypeInfo cannot be null" at run time.
     /// </param>
+    /// <param name="enums">
+    ///     The enums the client generated, by simple name. Without them an enum property had no entry and reading any DTO
+    ///     that carries one threw <c>NotSupportedException</c>.
+    /// </param>
     public static JsonContextModel Build(
         string ns,
         IReadOnlyList<Dto> dtos,
         IEnumerable<string> pagedItemTypes,
-        IEnumerable<string> wireTypes)
+        IEnumerable<string> wireTypes,
+        IReadOnlyCollection<string> enums)
     {
         var objects = new Dictionary<string, JsonObjectModel>(System.StringComparer.Ordinal);
         var leaves = new Dictionary<string, JsonLeafModel>(System.StringComparer.Ordinal);
@@ -56,15 +61,15 @@ internal static class ClientJsonContextBuilder
 
             foreach (var property in dto.Properties)
             {
-                var propertyType = Qualify(ns, property.Type, dtos);
-                Register(propertyType, leaves, collections, ns, dtos);
+                var propertyType = Qualify(ns, property.Type, dtos, enums);
+                Register(propertyType, leaves, collections, ns, dtos, enums);
 
                 properties.Add(new JsonPropertyModel(
                     property.Name,
                     // The server writes the name its policy gives it; the client reads under that name.
                     JsonWireNames.CamelCase(property.Name),
                     propertyType,
-                    IsValueType: IsValueTypeName(property.Type),
+                    IsValueType: IsValueTypeName(property.Type, enums),
                     IsInitOnly: true,
                     DeclaringTypeExpr: typeExpr));
             }
@@ -76,10 +81,10 @@ internal static class ClientJsonContextBuilder
         }
 
         foreach (var item in pagedItemTypes.Distinct(System.StringComparer.Ordinal))
-            AddPagedResult(ns, item, dtos, objects, leaves, collections);
+            AddPagedResult(ns, item, dtos, enums, objects, leaves, collections);
 
         foreach (var wire in wireTypes.Distinct(System.StringComparer.Ordinal))
-            Register(Qualify(ns, wire, dtos), leaves, collections, ns, dtos);
+            Register(Qualify(ns, wire, dtos, enums), leaves, collections, ns, dtos, enums);
 
         return new JsonContextModel(
             Namespace: ns,
@@ -96,16 +101,17 @@ internal static class ClientJsonContextBuilder
         string ns,
         string itemType,
         IReadOnlyList<Dto> dtos,
+        IReadOnlyCollection<string> enums,
         Dictionary<string, JsonObjectModel> objects,
         Dictionary<string, JsonLeafModel> leaves,
         Dictionary<string, JsonCollectionModel> collections)
     {
-        var item = Qualify(ns, itemType, dtos);
+        var item = Qualify(ns, itemType, dtos, enums);
         var typeExpr = $"global::{ns}.PagedResult<{item}>";
         var arrayExpr = $"{item}[]";
 
-        Register(arrayExpr, leaves, collections, ns, dtos);
-        Register("int", leaves, collections, ns, dtos);
+        Register(arrayExpr, leaves, collections, ns, dtos, enums);
+        Register("int", leaves, collections, ns, dtos, enums);
 
         objects[typeExpr] = new JsonObjectModel(typeExpr, Token(typeExpr),
         [
@@ -122,31 +128,32 @@ internal static class ClientJsonContextBuilder
         Dictionary<string, JsonLeafModel> leaves,
         Dictionary<string, JsonCollectionModel> collections,
         string ns,
-        IReadOnlyList<Dto> dtos)
+        IReadOnlyList<Dto> dtos,
+        IReadOnlyCollection<string> enums)
     {
         if (leaves.ContainsKey(typeExpr) || collections.ContainsKey(typeExpr))
             return;
 
         if (ElementOf(typeExpr) is { } element)
         {
-            var qualified = Qualify(ns, element, dtos);
+            var qualified = Qualify(ns, element, dtos, enums);
             collections[typeExpr] = new JsonCollectionModel(typeExpr,
                 "global::System.Text.Json.Serialization.Metadata.JsonMetadataServices.CreateArrayInfo<" +
                 $"{qualified}>(options, new global::System.Text.Json.Serialization.Metadata.JsonCollectionInfoValues<{typeExpr}>())");
 
-            Register(qualified, leaves, collections, ns, dtos);
+            Register(qualified, leaves, collections, ns, dtos, enums);
             return;
         }
 
         if (typeExpr.EndsWith("?", System.StringComparison.Ordinal))
         {
             var underlying = typeExpr.Substring(0, typeExpr.Length - 1);
-            if (LeafConverter(underlying) is not null)
+            if (LeafConverter(underlying) is not null || EnumOf(underlying, ns, enums) is not null)
             {
                 leaves[typeExpr] = new JsonLeafModel(typeExpr,
                     "global::System.Text.Json.Serialization.Metadata.JsonMetadataServices.GetNullableConverter<" +
                     $"{underlying}>(options)");
-                Register(underlying, leaves, collections, ns, dtos);
+                Register(underlying, leaves, collections, ns, dtos, enums);
             }
 
             return;
@@ -154,6 +161,22 @@ internal static class ClientJsonContextBuilder
 
         if (LeafConverter(typeExpr) is { } converter)
             leaves[typeExpr] = new JsonLeafModel(typeExpr, converter);
+        else if (EnumOf(typeExpr, ns, enums) is not null)
+            // By name, as the server writes it: a generated host registers the string-enum converter, so a number here
+            // would be refused on the way in and fail to read on the way out. JsonStringEnumConverter<T> is the AOT-safe
+            // form, and it honours [JsonStringEnumMemberName], which is how an option set's key travels.
+            leaves[typeExpr] = new JsonLeafModel(typeExpr,
+                $"new global::System.Text.Json.Serialization.JsonStringEnumConverter<{typeExpr}>().CreateConverter(typeof({typeExpr}), options)");
+    }
+
+    /// <summary>The enum <paramref name="typeExpr" /> names, qualified in the client namespace, or <c>null</c>.</summary>
+    private static string? EnumOf(string typeExpr, string ns, IReadOnlyCollection<string> enums)
+    {
+        var prefix = $"global::{ns}.";
+        return typeExpr.StartsWith(prefix, System.StringComparison.Ordinal)
+               && enums.Contains(typeExpr.Substring(prefix.Length))
+            ? typeExpr
+            : null;
     }
 
     /// <summary>The element type of an array or list expression, or <c>null</c>.</summary>
@@ -225,11 +248,11 @@ internal static class ClientJsonContextBuilder
     ///     type it is: <c>int?</c> is <c>Nullable&lt;int&gt;</c>, a different type with its own metadata,
     ///     so there it stays.
     /// </remarks>
-    private static string Qualify(string ns, string typeName, IReadOnlyList<Dto> dtos)
+    private static string Qualify(string ns, string typeName, IReadOnlyList<Dto> dtos, IReadOnlyCollection<string> enums)
     {
         var nullable = typeName.EndsWith("?", System.StringComparison.Ordinal);
         var bare = nullable ? typeName.Substring(0, typeName.Length - 1) : typeName;
-        var keepAnnotation = nullable && IsValueTypeName(bare);
+        var keepAnnotation = nullable && IsValueTypeName(bare, enums);
 
         if (bare.StartsWith("global::", System.StringComparison.Ordinal) || ElementOf(bare) is not null)
             return keepAnnotation ? bare + "?" : bare;
@@ -237,11 +260,16 @@ internal static class ClientJsonContextBuilder
         if (dtos.Any(d => string.Equals(d.Name, bare, System.StringComparison.Ordinal)))
             return $"global::{ns}.{bare}";
 
+        // An enum is a value type: its annotation makes Nullable<T>, a type of its own with its own entry.
+        if (enums.Contains(bare))
+            return $"global::{ns}.{bare}" + (nullable ? "?" : "");
+
         return keepAnnotation ? bare + "?" : bare;
     }
 
-    private static bool IsValueTypeName(string typeName)
-        => LeafConverter(typeName) is { } converter && !converter.EndsWith("StringConverter", System.StringComparison.Ordinal);
+    private static bool IsValueTypeName(string typeName, IReadOnlyCollection<string> enums)
+        => enums.Contains(typeName)
+           || (LeafConverter(typeName) is { } converter && !converter.EndsWith("StringConverter", System.StringComparison.Ordinal));
 
     /// <summary>
     ///     The method-name token for a type expression.

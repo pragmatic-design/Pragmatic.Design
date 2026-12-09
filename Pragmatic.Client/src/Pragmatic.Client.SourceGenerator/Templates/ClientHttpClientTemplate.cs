@@ -14,7 +14,8 @@ internal sealed class ClientHttpClientTemplate(
     string clientNamespace,
     string boundary,
     List<PragmaticClientGenerator.EndpointDto> endpoints,
-    List<PragmaticClientGenerator.ErrorInfo> errorTypes) : CSharpTemplate
+    List<PragmaticClientGenerator.ErrorInfo> errorTypes,
+    IReadOnlyCollection<string> enums) : CSharpTemplate
 {
     protected override string? GeneratorName => "Pragmatic.Client.SourceGenerator";
 
@@ -111,6 +112,13 @@ internal sealed class ClientHttpClientTemplate(
             AppendLine();
         }
 
+        if (endpoints.Any(e => PragmaticClientGenerator.CollectQueryValues(e).Concat(PragmaticClientGenerator.CollectPathParams(e))
+                .Any(v => IsEnum(v.Type))))
+        {
+            GenerateFormatEnum();
+            AppendLine();
+        }
+
         RenderTypeInfoHelper();
         AppendLine();
 
@@ -133,7 +141,10 @@ internal sealed class ClientHttpClientTemplate(
         {
             var interpolated = route;
             foreach (var p in pathParams)
-                interpolated = PragmaticClientGenerator.ReplaceRouteToken(interpolated, p.Name, $"{{System.Uri.EscapeDataString({p.Name}.ToString()!)}}");
+                interpolated = PragmaticClientGenerator.ReplaceRouteToken(interpolated, p.Name,
+                    IsEnum(p.Type)
+                        ? $"{{System.Uri.EscapeDataString(FormatEnum({p.Name}))}}"
+                        : $"{{System.Uri.EscapeDataString({p.Name}.ToString()!)}}");
             AppendLine($"        var url = $\"{interpolated}\";");
         }
         else
@@ -148,8 +159,11 @@ internal sealed class ClientHttpClientTemplate(
         foreach (var q in queryValues)
         {
             var local = PragmaticClientGenerator.CamelCase(q.Name);
+            var formatted = IsEnum(q.Type)
+                ? $"FormatEnum({local})"
+                : $"FormatQueryValue({local})";
             AppendLine($"        if ({local} is not null)");
-            AppendLine($"            query.Add(\"{Uri.EscapeDataString(q.Name)}=\" + System.Uri.EscapeDataString(FormatQueryValue({local})));");
+            AppendLine($"            query.Add(\"{Uri.EscapeDataString(q.Name)}=\" + System.Uri.EscapeDataString({formatted}));");
         }
 
         AppendLine("        if (query.Count > 0)");
@@ -161,6 +175,23 @@ internal sealed class ClientHttpClientTemplate(
     ///     <c>DateTimeOffset</c> or a <c>decimal</c> would be formatted with the caller's culture and the
     ///     server would either reject it or bind a different value.
     /// </summary>
+    private bool IsEnum(string type) => enums.Contains(type.TrimEnd('?'));
+
+    /// <summary>
+    ///     Emits the helper that writes an enum in a URL as the body carries it: through the context's converter, so a plain
+    ///     enum goes by name and an option set by its key. <c>ToString()</c> gave the name, which the server refuses for an
+    ///     option set.
+    /// </summary>
+    private void GenerateFormatEnum()
+    {
+        AppendLine("    private static string FormatEnum<T>(T value) where T : struct, System.Enum");
+        AppendLine("        => System.Text.Json.JsonSerializer.SerializeToElement(value, Info<T>()).GetString() ?? string.Empty;");
+        AppendLine();
+        // Whether the parameter is declared nullable is decided elsewhere (an optional value is); the compiler picks.
+        AppendLine("    private static string FormatEnum<T>(T? value) where T : struct, System.Enum");
+        AppendLine("        => value is { } present ? FormatEnum(present) : string.Empty;");
+    }
+
     private void GenerateFormatQueryValue()
     {
         AppendLine("    private static string FormatQueryValue(object value) => value switch");

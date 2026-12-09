@@ -311,6 +311,43 @@ public class ModuleManifestFromSourceTests
     }
 
     /// <summary>
+    ///     An enum marked <c>[OptionSet]</c> reaches the manifest with its keys beside its names: the keys are what travel,
+    ///     and the only way the published document and a generated client learn them. <c>Shelf</c>, a plain enum, is the
+    ///     control: no keys.
+    /// </summary>
+    [Fact]
+    public void AnOptionSetEnum_CarriesItsKeys()
+    {
+        var manifest = Manifest("""
+            [Pragmatic.Persistence.OptionSets.OptionSet]
+            public enum Grade { Fresh, [Pragmatic.Persistence.OptionSets.Option("past-date")] Expired }
+
+            [Mutation(Mode = MutationMode.Create)]
+            [Endpoint(HttpVerb.Post, "api/things")]
+            public partial class CreateThingMutation : Mutation<Thing>
+            {
+                public required string Name { get; init; }
+                public Grade Grade { get; init; }
+                public Shelf Shelf { get; init; }
+            }
+            """);
+
+        JsonElement? grade = null, shelf = null;
+        foreach (var type in manifest.GetProperty("types").EnumerateArray())
+        {
+            var name = type.GetProperty("type").GetString();
+            if (name == "global::Catalogue.Grade") grade = type;
+            if (name == "global::Catalogue.Shelf") shelf = type;
+        }
+
+        grade.Should().NotBeNull("the option set is a type the request carries");
+        grade!.Value.GetProperty("keys").EnumerateArray().Select(k => k.GetString())
+            .Should().Equal("fresh", "past-date");
+        shelf.Should().NotBeNull();
+        shelf!.Value.TryGetProperty("keys", out _).Should().BeFalse("a plain enum travels by name");
+    }
+
+    /// <summary>
     ///     A response DTO that renames a field on the wire is described under that name.
     /// </summary>
     /// <remarks>

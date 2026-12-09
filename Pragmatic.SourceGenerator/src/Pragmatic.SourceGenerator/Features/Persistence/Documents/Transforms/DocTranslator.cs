@@ -207,7 +207,7 @@ internal sealed partial class DocTranslator
             if (list is null || item is null || Path(item, out var itemField) is not { } itemPath || itemField is null)
                 return Fail(invocation, "a list's Contains takes a field of the document: values.Contains(o.Field)");
             var values = Value(list, null);
-            return values is null ? null : new DocCondition.In(itemPath, values, itemField.Kind == DocKind.Enum);
+            return values is null ? null : new DocCondition.In(itemPath, values, itemField.Kind is DocKind.Enum or DocKind.OptionSet ? itemField.ToStore("x", nullable: false) : null);
         }
 
         return Fail(invocation, $"{method.ContainingType.Name}.{name} is not translated: the calls are a string field's Contains, StartsWith, EndsWith, a field's Equals, a list's Contains, an array's Any");
@@ -273,6 +273,14 @@ internal sealed partial class DocTranslator
         {
             if (constant.Value is null)
                 return DocValue.Null;
+            if (field?.Kind == DocKind.OptionSet)
+            {
+                // The key the generated class writes, as a literal: the constant is the member's number, which the document never holds.
+                return OptionSets.Transforms.OptionSetTransform.KeyOfValue(field.Property.Type, constant.Value) is { } key
+                    ? new DocValue(DocTypeEmitter.Literal(key))
+                    : Fail<DocValue>(expression, $"{constant.Value} is not a declared member of {field.ScalarName}, so it has no key to compare with");
+            }
+
             var text = Literal(constant.Value, field?.Kind == DocKind.Enum);
             return text is null ? Fail<DocValue>(expression, $"a constant of type {constant.Value.GetType().Name} is not a document value") : new DocValue(text);
         }
@@ -305,8 +313,8 @@ internal sealed partial class DocTranslator
         }
 
         var type = _model.GetTypeInfo(expression);
-        if (field?.Kind == DocKind.Enum)
-            code = (type.Type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } ? "(int?)" : "(int)") + "(" + code + ")";
+        if (field?.Kind is DocKind.Enum or DocKind.OptionSet)
+            code = field.ToStore(code, type.Type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T });
         else if (type.ConvertedType is { } converted && type.Type is { } actual && !SymbolEqualityComparer.Default.Equals(converted, actual) && converted.SpecialType != SpecialType.System_Object && DocModel.ScalarKind(Unwrap(converted)) is not null)
             code = "(" + converted.ToDisplayString(DocModel.Qualified) + ")(" + code + ")";
         return new DocValue(code);

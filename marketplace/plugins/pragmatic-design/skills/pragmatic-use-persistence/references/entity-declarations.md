@@ -4,7 +4,7 @@ Part of `pragmatic-use-persistence`, which keeps what most tasks need. This file
 what a task reads only when it reaches it.
 
 
-Five attributes that carry their weight and are easy to miss.
+Six attributes that carry their weight and are easy to miss.
 
 **`[Invariant]`: a rule about the whole aggregate.** A parameterless instance method returning
 `bool` and **at least `internal`**. It runs after the operation's body and *before* persist; a `false`
@@ -71,6 +71,34 @@ caller goes through.
 **`[Audited]` on the entity** records who changed what and when, without a line of your code: with
 `Pragmatic.Audit.EFCore` referenced, the host registers `AuditDbContext` and `AddAuditTrail()` on the
 entity's database, whose migration creates the trail's tables.
+
+**`[OptionSet]` on an enum: stored and sent by a key, not by its number.** A plain enum is stored as
+its number, so reordering or renumbering its members silently reinterprets every row already written.
+An option set is stored as a text key (column of 64) on EF Core, the Sql engine and the documents
+engine, inside a `[ValueObject]` too, and it travels as that key in JSON, routes, queries, the
+OpenAPI document and both generated clients.
+
+```csharp
+[OptionSet]
+public enum DispatchState
+{
+    Planned,                      // key "planned": the member's name, camelCased
+    [Option("on-the-road")] Moving,
+    Delivered,
+    [Option(Active = false)] Held, // kept for the rows that hold it, no longer offered
+}
+```
+
+The generated `DispatchStateOptions` converts both ways (`ToKey`, `TryFromKey`, `FromKey`) and answers
+`IsActive`. A stored key no member declares throws when read: it is a row something else wrote, not a
+default. A key is the contract, so rename the member freely and never the key.
+
+⚠️ **Inactive means "may not be chosen", not "may not exist".** A mutation that sets an inactive option
+is refused with `validation.option.inactive` (422), on the root and on nested child mutations alike; one
+that sends back the value the row already holds, or leaves it out, passes, so old rows stay editable.
+
+Refused at compile time: two members with one key (**PRAG0643**), a `[Flags]` enum (**PRAG0644**), an
+enum nested in a type (**PRAG0645**), a key that is empty or over 64 characters (**PRAG0646**).
 
 **`[GenerateHierarchy]` on a self-referencing entity** generates `GetDescendants` /
 `GetAncestors` as recursive CTEs, so a tree query is one call and one round trip instead of a loop.

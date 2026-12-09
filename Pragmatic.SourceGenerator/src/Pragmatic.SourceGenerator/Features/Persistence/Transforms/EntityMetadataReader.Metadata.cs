@@ -369,6 +369,8 @@ internal static partial class EntityMetadataReader
                 HasPrivateSetter = GetJsonBool(prop, "hasPrivateSetter"),
                 IsNullable = GetJsonBool(prop, "isNullable"),
                 IsEnum = GetJsonBool(prop, "isEnum"),
+                OptionSetClass = GetJsonString(prop, "optionSet"),
+                OptionSetDefaultKey = GetJsonString(prop, "optionSetDefaultKey"),
                 IsNavigation = GetJsonBool(prop, "isNavigation"),
                 IsLogicKey = GetJsonBool(prop, "isLogicKey"),
                 HasDefaultValue = GetJsonBool(prop, "hasDefaultValue"),
@@ -406,7 +408,9 @@ internal static partial class EntityMetadataReader
                 ColumnName = columnName,
                 TypeName = typeName,
                 IsNullable = GetJsonBool(col, "isNullable"),
-                IsEnum = GetJsonBool(col, "isEnum")
+                IsEnum = GetJsonBool(col, "isEnum"),
+                MemberName = GetJsonString(col, "memberName"),
+                OptionSetClass = GetJsonString(col, "optionSet")
             });
         }
 

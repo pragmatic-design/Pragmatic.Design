@@ -40,8 +40,10 @@ public static class TsEmitter
             switch (type.Kind)
             {
                 case "enum" when type.Values is { Count: > 0 }:
+                    // An option set travels as its keys, which are the author's text: escaped, unlike a member name.
                     sb.Append("export type ").Append(type.SimpleName).Append(" = ");
-                    sb.AppendJoin(" | ", type.Values.Select(v => $"'{v}'"));
+                    sb.AppendJoin(" | ", (type.Keys is { Count: > 0 } ? type.Keys : type.Values)
+                        .Select(v => $"'{v.Replace("\\", "\\\\").Replace("'", "\\'")}'"));
                     sb.AppendLine(";");
                     sb.AppendLine();
                     break;

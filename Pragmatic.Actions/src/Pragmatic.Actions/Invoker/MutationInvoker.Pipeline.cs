@@ -235,6 +235,14 @@ public abstract partial class MutationInvoker<TMutation, TEntity>
         // 4a. Apply auto-mapped properties (ALWAYS runs, even when dev overrides ApplyAsync)
         mutation.ApplyToEntity(entity);
 
+        // 4a-0. An inactive option the write chose, here or in a nested child: refused before anything else runs on what it wrote.
+        if (RefusedOptions(mutation) is { IsFailure: true } refusedOption)
+        {
+            LogApplyFailed(mutationType, refusedOption.Code);
+            RecordValidationFailure(mutationType, "options");
+            return Result<TEntity, IError>.Failure(refusedOption);
+        }
+
         // 4a-bis. And the rows chosen by key, which ApplyToEntity cannot write: attaching a row named
         // only by its key means writing to the change tracker, and this assembly has no DbContext.
         // The generated override asks the repository, which does.

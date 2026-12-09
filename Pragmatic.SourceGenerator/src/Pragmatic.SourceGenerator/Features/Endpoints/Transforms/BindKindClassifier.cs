@@ -20,7 +20,7 @@ internal static class BindKindClassifier
             return BindKind.String;
 
         if (underlying.TypeKind == TypeKind.Enum)
-            return BindKind.Enum;
+            return Persistence.OptionSets.Transforms.OptionSetTransform.IsOptionSet(underlying) ? BindKind.OptionSet : BindKind.Enum;
 
         // IParsable<TSelf> is what the BCL puts on everything bindable from text — the numeric types,
         // DateTime and friends, Guid, bool. Asking the type rather than listing them keeps a

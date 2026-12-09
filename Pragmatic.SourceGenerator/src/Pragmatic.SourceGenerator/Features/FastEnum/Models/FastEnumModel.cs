@@ -35,6 +35,12 @@ internal sealed record FastEnumModel
     /// <summary>i18n key prefix derived from namespace convention (e.g., "reservation.status"). Null if derivation failed.</summary>
     public string? I18nKeyPrefix { get; init; }
 
+    /// <summary>
+    ///     The enum is also <c>[OptionSet]</c>: its wire form is the key, written by the option set's converter, so this one is
+    ///     neither emitted nor registered.
+    /// </summary>
+    public bool IsOptionSet { get; init; }
+
     public bool IsValid { get; init; }
 }
 

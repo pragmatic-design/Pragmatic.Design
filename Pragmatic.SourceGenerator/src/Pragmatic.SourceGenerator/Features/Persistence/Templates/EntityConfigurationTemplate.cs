@@ -165,16 +165,22 @@ internal sealed partial class EntityConfigurationTemplate : CSharpTemplate
         // the setter's accessibility would make the property storable or not depending on a detail
         // that has nothing to do with it — and unstorable is how it was, which took
         // ErasureStrategy.DestroyKey with it.
-        foreach (var prop in _model.Properties.Where(p => p.HasPrivateSetter || ProtectedValueType.Matches(p.TypeName)))
+        // A value object (Money included) likewise: without its ComplexProperty, EF Core takes the type for an entity without a key and
+        // refuses the whole model.
+        foreach (var prop in _model.Properties.Where(ConfiguredInFull))
             RenderPropertyConfiguration(prop);
 
         // A declared length bounds the column whatever the setter: EF Core's model is the one the generated schema describes, and the
         // convention reads DataAnnotations' attribute, not Pragmatic.Validation's.
-        foreach (var prop in _model.Properties.Where(p => !p.HasPrivateSetter && !ProtectedValueType.Matches(p.TypeName) && p.MaxLength.HasValue))
+        foreach (var prop in _model.Properties.Where(p => !ConfiguredInFull(p) && p.MaxLength.HasValue))
             AppendLine($"builder.Property(e => e.{prop.Name}).HasMaxLength({prop.MaxLength!.Value});");
 
+        // An option set is stored as its key whatever the setter; a private one was converted above.
+        foreach (var prop in _model.Properties.Where(p => !ConfiguredInFull(p) && p.OptionSetClass is not null))
+            AppendLine($"builder.Property(e => e.{prop.Name}){OptionSetConversion(prop)};");
+
         // A declared precision likewise (#731): EF Core's own convention reads its [Precision], not Pragmatic's.
-        foreach (var prop in _model.Properties.Where(p => !p.HasPrivateSetter && !ProtectedValueType.Matches(p.TypeName) && p.Precision.HasValue))
+        foreach (var prop in _model.Properties.Where(p => !ConfiguredInFull(p) && p.Precision.HasValue))
             AppendLine($"builder.Property(e => e.{prop.Name}).HasPrecision({prop.Precision!.Value}, {prop.Scale ?? 2});");
 
         // Collections of primitives (List<string>, string[], …) — EF Core 8+ primitive collections
@@ -283,6 +289,10 @@ internal sealed partial class EntityConfigurationTemplate : CSharpTemplate
 
     private const string MoneyTypeName = "Pragmatic.Internationalization.Types.Money";
 
+    /// <summary>A property <see cref="RenderPropertyConfiguration" /> configures whole; the loops after it add only what the others need.</summary>
+    private static bool ConfiguredInFull(PropertyMetadataModel prop)
+        => prop.HasPrivateSetter || prop.IsValueObject || ProtectedValueType.Matches(prop.TypeName);
+
     private void RenderPropertyConfiguration(PropertyMetadataModel prop)
     {
         // Money → EF Core complex type (Amount decimal + Currency string). Keeps both columns queryable in SQL
@@ -297,7 +307,10 @@ internal sealed partial class EntityConfigurationTemplate : CSharpTemplate
         // by convention; SchemaMetadataTransform emits the same columns so migrations match the EF model.
         if (prop.IsValueObject)
         {
-            AppendLine($"builder.ComplexProperty(e => e.{prop.Name});");
+            if (prop.ValueObjectColumns.Any(c => c.OptionSetClass is not null))
+                RenderValueObjectWithOptionSets(prop);
+            else
+                AppendLine($"builder.ComplexProperty(e => e.{prop.Name});");
             return;
         }
 
@@ -331,6 +344,9 @@ internal sealed partial class EntityConfigurationTemplate : CSharpTemplate
         // expression that can return or throw, cannot say.
         if (ProtectedValueType.Matches(prop.TypeName))
             config.Add($".HasConversion<global::{ProtectedValueType.ConverterFullName}>()");
+
+        if (prop.OptionSetClass is not null)
+            config.Add(OptionSetConversion(prop));
 
         // MaxLength for strings
         if (prop.MaxLength.HasValue)

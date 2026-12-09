@@ -16,6 +16,12 @@ internal sealed record ManifestTypeModel
     public ManifestTraitsModel? Traits { get; init; }
     public EquatableArray<ManifestPropertyModel> Properties { get; init; } = EquatableArray<ManifestPropertyModel>.Empty;
     public EquatableArray<string> EnumValues { get; init; } = EquatableArray<string>.Empty;
+
+    /// <summary>
+    ///     For an enum marked <c>[OptionSet]</c>, the key each value travels as, in the order of <see cref="EnumValues" />;
+    ///     empty for any other enum, which travels by name.
+    /// </summary>
+    public EquatableArray<string> EnumKeys { get; init; } = EquatableArray<string>.Empty;
     public string? ErrorCode { get; init; }
     public int? ErrorStatusCode { get; init; }
     public EquatableArray<ManifestErrorExtensionModel> ErrorExtensions { get; init; } = EquatableArray<ManifestErrorExtensionModel>.Empty;

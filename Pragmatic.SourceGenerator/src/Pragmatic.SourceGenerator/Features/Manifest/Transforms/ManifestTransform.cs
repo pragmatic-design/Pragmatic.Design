@@ -4,6 +4,7 @@ using Pragmatic.SourceGen;
 using Pragmatic.SourceGenerator.Features.Endpoints.Models;
 using Pragmatic.SourceGenerator.Features.Manifest.Models;
 using Pragmatic.SourceGenerator.Features.Persistence.Models;
+using Pragmatic.SourceGenerator.Features.Persistence.OptionSets.Transforms;
 using Pragmatic.SourceGenerator.Core;
 
 namespace Pragmatic.SourceGenerator.Features.Manifest.Transforms;
@@ -648,15 +649,16 @@ internal static class ManifestTransform
         // Enum type
         if (symbol.TypeKind == TypeKind.Enum)
         {
+            var fields = symbol.GetMembers().OfType<IFieldSymbol>().Where(f => f.HasConstantValue).ToList();
             types.Add(new ManifestTypeModel
             {
                 Type = fqn,
                 SimpleName = symbol.Name,
                 Kind = ManifestTypeKind.Enum,
-                EnumValues = symbol.GetMembers().OfType<IFieldSymbol>()
-                    .Where(f => f.HasConstantValue)
-                    .Select(f => f.Name)
-                    .ToImmutableArray()
+                EnumValues = fields.Select(f => f.Name).ToImmutableArray(),
+                EnumKeys = OptionSetTransform.IsOptionSet(symbol)
+                    ? fields.Select(OptionSetTransform.KeyOf).ToImmutableArray()
+                    : ImmutableArray<string>.Empty
             });
             return;
         }

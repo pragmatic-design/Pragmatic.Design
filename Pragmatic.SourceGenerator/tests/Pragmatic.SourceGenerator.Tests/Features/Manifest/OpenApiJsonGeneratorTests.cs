@@ -755,6 +755,28 @@ public class OpenApiJsonGeneratorTests
             .Should().Equal("Draft", "Confirmed");
     }
 
+    /// <summary>
+    ///     An option set travels as its keys, which the manifest carries under <c>"keys"</c>: the schema lists those, since
+    ///     a member name sent to the API is refused. The test above is the control: without keys, the names.
+    /// </summary>
+    [Fact]
+    public void Generate_OptionSetEnum_ListsItsKeys()
+    {
+        using var doc = Generate(Manifest("""
+            [{ "operationId": "Orders.Get", "httpMethod": "GET", "fullRoute": "/o",
+               "successStatusCode": 200, "isVoid": false,
+               "response": { "type": "global::App.OrderStatus" } }]
+            """, """
+            [{ "type": "global::App.OrderStatus", "simpleName": "OrderStatus", "kind": "enum",
+               "values": ["Draft", "Submitted"], "keys": ["draft", "sent"] }]
+            """));
+
+        var schema = doc.RootElement.GetProperty("components").GetProperty("schemas").GetProperty("OrderStatus");
+
+        schema.GetProperty("enum").EnumerateArray().Select(e => e.GetString())
+            .Should().Equal("draft", "sent");
+    }
+
     [Fact]
     public void Generate_TwoModulesDeclaringTheSameSimpleName_GetDistinctSchemaKeys()
     {

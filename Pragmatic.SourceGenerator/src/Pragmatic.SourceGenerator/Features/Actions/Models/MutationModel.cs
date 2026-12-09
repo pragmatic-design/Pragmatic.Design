@@ -588,6 +588,12 @@ internal sealed record MutationPropertyMapModel
 
     /// <summary>What the caller is told the value should have been, when the check fails.</summary>
     public string? ExpectedShape { get; init; }
+
+    /// <summary>
+    ///     The generated <c>{Enum}Options</c> class, fully qualified, when the mutation and the entity hold the same <c>[OptionSet]</c> enum
+    ///     here: the apply refuses an inactive option it would set. Null for any other property.
+    /// </summary>
+    public string? OptionsClass { get; init; }
 }
 
 /// <summary>

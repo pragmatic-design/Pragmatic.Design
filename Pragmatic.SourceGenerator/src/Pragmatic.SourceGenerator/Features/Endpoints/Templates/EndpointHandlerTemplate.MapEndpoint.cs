@@ -232,7 +232,7 @@ internal sealed partial class EndpointHandlerTemplate
                 ToCamelCase(formProperty.Name),
                 BindingSource.Form,
                 formProperty.Name,
-                Models.BindKindNames.FromTypeName(formProperty.TypeName),
+                formProperty.BindKind,
                 IsRequired: formProperty.IsRequired && !formProperty.IsNullable,
                 DefaultValue: formProperty.DefaultValueSyntax));
 
@@ -261,7 +261,7 @@ internal sealed partial class EndpointHandlerTemplate
                     // `var asOf = __raw_asOf;` — the raw string assigned straight to a parameter the
                     // delegate declares as DateTimeOffset?, which does not compile. Parsable is what
                     // every other query parameter in the framework already uses.
-                    Models.BindKindNames.FromTypeName(queryProperty.TypeName),
+                    queryProperty.BindKind,
                     IsRequired: queryProperty.IsRequired && !queryProperty.IsNullable,
                     // The declaration's initializer — see the domain-action template for why the
                     // local must not start at `default`.

@@ -6,7 +6,7 @@ using Pragmatic.SourceGenerator.Features.Mapping.Models;
 
 namespace Pragmatic.SourceGenerator.Features.Actions.Templates;
 
-internal sealed class MutationAutoMapTemplate : Mapping.Templates.ChildWritingTemplate
+internal sealed partial class MutationAutoMapTemplate : Mapping.Templates.ChildWritingTemplate
 {
     private readonly MutationModel _model;
 
@@ -46,7 +46,8 @@ internal sealed class MutationAutoMapTemplate : Mapping.Templates.ChildWritingTe
         // Where Mapping is present the body is Mapping's: a mutation is a mapping classified by a
         // different attribute, and ApplyToLoaded carries converters, renames and declared targets this
         // template does not. What stays here is the override the invoker calls.
-        if (_model.MappingOwnsTheBody)
+        // The options are judged first, on both paths: before the write the entity still holds the value it is replacing.
+        if (_model.MappingOwnsTheBody && !ChecksOptions)
         {
             ExpressionMethod("ApplyToEntity", "ApplyToLoaded(entity)", "void",
                 new List<MethodParameter> { new(entityType, "entity") },
@@ -55,7 +56,15 @@ internal sealed class MutationAutoMapTemplate : Mapping.Templates.ChildWritingTe
         }
         else
         {
-            Method("ApplyToEntity", () => RenderMappings(entityType), "void",
+            Method("ApplyToEntity", () =>
+                {
+                    if (ChecksOptions)
+                        RenderOptionChecks();
+                    if (_model.MappingOwnsTheBody)
+                        AppendLine("ApplyToLoaded(entity);");
+                    else
+                        RenderMappings(entityType);
+                }, "void",
                 new List<MethodParameter> { new(entityType, "entity") },
                 AccessModifier.Public,
                 new MethodModifiers { IsOverride = true });
@@ -64,6 +73,7 @@ internal sealed class MutationAutoMapTemplate : Mapping.Templates.ChildWritingTe
         RenderWrittenNavigations();
         RenderNestedOperations();
         RenderValidateNestedTree();
+        RenderRefusedOptions();
     }
 
     /// <summary>

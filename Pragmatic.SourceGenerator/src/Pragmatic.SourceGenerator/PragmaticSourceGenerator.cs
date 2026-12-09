@@ -190,7 +190,8 @@ public sealed class PragmaticSourceGenerator : IIncrementalGenerator
         // Manifest generation is handled inline in EndpointsFeature (pipeline compatibility)
 
         // Standalone features — no runtime package dependency needed
-        var fastEnumRegistrations = FastEnumFeature.Register(context);
+        var optionSets = Features.Persistence.OptionSets.OptionSetFeature.Register(context);
+        var fastEnumRegistrations = FastEnumFeature.Register(context, optionSets);
         var (jobsRegistrations, jobServices) = JobsFeature.Register(context, platform, programmaticJobs: traitOutput.Jobs);
 
         // Registrations these features generate into THIS compilation, for framework types declared in

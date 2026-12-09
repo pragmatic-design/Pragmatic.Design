@@ -559,5 +559,9 @@ internal static partial class OpenApiJsonGenerator
         /// </summary>
         [JsonPropertyName("values")]
         public List<string>? EnumValues { get; set; }
+
+        /// <summary>An option set's keys, which travel in place of <see cref="EnumValues" />; absent for any other enum.</summary>
+        [JsonPropertyName("keys")]
+        public List<string>? EnumKeys { get; set; }
     }
 }

@@ -25,8 +25,14 @@ internal static class FastEnumFeature
     ///     <c>[FastEnum]</c> enums itself — the metadata attribute below only reaches a host that
     ///     <i>references</i> the declaring assembly.
     /// </returns>
+    /// <param name="context">The generator's context.</param>
+    /// <param name="optionSets">
+    ///     The enums marked <c>[OptionSet]</c>: their converter writes the key, and is registered here in place of the
+    ///     <c>[FastEnum]</c> one, which an enum carrying both does not get (two converters for one type, the first wins).
+    /// </param>
     public static IncrementalValueProvider<EquatableArray<MetadataEntry>> Register(
-        IncrementalGeneratorInitializationContext context)
+        IncrementalGeneratorInitializationContext context,
+        IncrementalValuesProvider<Persistence.OptionSets.Models.OptionSetModel> optionSets)
     {
         var provider = context.SyntaxProvider
             .ForAttributeWithMetadataName(
@@ -47,10 +53,16 @@ internal static class FastEnumFeature
         // Per-assembly converter registration. Without it the generated converters exist but nothing
         // adds them to the serializer, and every enum falls through to the reflection-based
         // JsonStringEnumConverter the host registers.
-        var converterTypes = provider
-            .Where(static m => m is { IsValid: true })
+        var fastEnumConverters = provider
+            .Where(static m => m is { IsValid: true, IsOptionSet: false })
             .Select(static (m, _) => ConverterTypeName(m!))
             .Collect();
+        var optionSetConverters = optionSets
+            .Where(static m => m.IsValid)
+            .Select(static (m, _) => m.JsonConverterName)
+            .Collect();
+        var converterTypes = fastEnumConverters.Combine(optionSetConverters)
+            .Select(static (pair, _) => pair.Left.AddRange(pair.Right));
 
         // The metadata attribute is the host's discovery channel, but it only compiles where
         // Pragmatic.Composition is referenced — a plain library with a [FastEnum] enum has no such

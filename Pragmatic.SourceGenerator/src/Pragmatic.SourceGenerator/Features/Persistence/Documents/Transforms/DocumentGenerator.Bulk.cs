@@ -141,13 +141,11 @@ internal static partial class DocumentGenerator
         return (writer, values);
     }
 
-    /// <summary>A recorded value as the update writes it: the slot cast to the property's type, an enum as its Int32.</summary>
+    /// <summary>A recorded value as the update writes it: the slot cast to the property's type, an enum as its Int32, an option set as its key.</summary>
     private static DocValue BulkValue(DocField field, int slot)
     {
         var type = field.Property.Type;
         var code = $"(({type.ToDisplayString(DocModel.Qualified)})s[{slot}]!)";
-        if (field.Kind == DocKind.Enum)
-            code = (type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } ? "(int?)" : "(int)") + code;
-        return new DocValue(code);
+        return new DocValue(field.ToStore(code, type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T }));
     }
 }

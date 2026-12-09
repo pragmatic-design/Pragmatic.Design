@@ -556,11 +556,13 @@ internal static partial class OpenApiJsonGenerator
                 // below is mapped to "type": "string" — matching the JsonStringEnumConverter the host
                 // registers. A numeric enum schema would need the member values, which the manifest does
                 // not carry, so string is the only representation that is actually true of the payload.
+                // An option set travels as its keys ("keys"), so those are what the schema lists.
                 b.Property("type").Value("string");
-                if (t.EnumValues is { Count: > 0 })
+                var wireValues = t.EnumKeys is { Count: > 0 } ? t.EnumKeys : t.EnumValues;
+                if (wireValues is { Count: > 0 })
                 {
                     b.Property("enum").StartArray();
-                    foreach (var v in t.EnumValues) b.Value(v);
+                    foreach (var v in wireValues) b.Value(v);
                     b.EndArray();
                 }
             }

@@ -39,6 +39,9 @@ internal enum DocKind
 
     /// <summary>A <c>TimeSpan</c>, as its 64-bit ticks, as the Sql engine stores it.</summary>
     TimeSpan,
+
+    /// <summary>An <c>[OptionSet]</c> enum, as its key (text), as EF Core's branch and the Sql engine store it: never its number.</summary>
+    OptionSet,
 }
 
 /// <summary>One field of a document: the property, its stored name, its kind; an embedded type's model, a list's element.</summary>
@@ -85,6 +88,20 @@ internal sealed class DocField
 
     /// <summary>The scalar type the field stores (the Nullable's underlying type for a nullable value), fully qualified.</summary>
     public string ScalarName => (Property.Type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } n ? n.TypeArguments[0] : Property.Type).ToDisplayString(DocModel.Qualified);
+
+    /// <summary>The generated <c>{Enum}Options</c> class of an <see cref="DocKind.OptionSet" /> field, fully qualified; null for any other field.</summary>
+    public string? OptionsClass => Kind == DocKind.OptionSet ? OptionSets.Transforms.OptionSetTransform.OptionsClassOf(Property.Type) : null;
+
+    /// <summary>
+    ///     <paramref name="value" /> (code of the property's type) as the document stores it: an enum as its Int32, an option set as its key, a
+    ///     null nullable one as null. Any other kind unchanged.
+    /// </summary>
+    public string ToStore(string value, bool nullable) => Kind switch
+    {
+        DocKind.Enum => (nullable ? "(int?)" : "(int)") + "(" + value + ")",
+        DocKind.OptionSet => nullable ? $"(({value}) is {{ }} optionValue ? {OptionsClass}.ToKey(optionValue) : null)" : $"{OptionsClass}.ToKey({value})",
+        _ => value,
+    };
 }
 
 /// <summary>A [Document] or [Embedded] type as the generator reads it: its fields, its key and version, the collection it is stored in.</summary>
@@ -302,7 +319,7 @@ internal sealed class DocModel
             var element = list.TypeArguments[0];
             if (IsEmbeddedType(element))
                 return new DocField(property, name, DocKind.List, nullable, (INamedTypeSymbol)element, DocKind.Embedded, element);
-            if (ScalarKind(element) is { } elementKind and not (DocKind.Enum or DocKind.Protected or DocKind.Localized or DocKind.DateOnly or DocKind.TimeOnly or DocKind.TimeSpan))
+            if (ScalarKind(element) is { } elementKind and not (DocKind.Enum or DocKind.OptionSet or DocKind.Protected or DocKind.Localized or DocKind.DateOnly or DocKind.TimeOnly or DocKind.TimeSpan))
                 return new DocField(property, name, DocKind.List, nullable, null, elementKind, element);
             reason = "a list holds [Embedded] documents or values of one kind (string, int, long, double, decimal, bool, Guid, DateTimeOffset)";
             return null;
@@ -333,7 +350,7 @@ internal sealed class DocModel
     public static DocKind? ScalarKind(ITypeSymbol type)
     {
         if (type.TypeKind == TypeKind.Enum)
-            return DocKind.Enum;
+            return OptionSets.Transforms.OptionSetTransform.IsOptionSet(type) ? DocKind.OptionSet : DocKind.Enum;
         switch (type.SpecialType)
         {
             case SpecialType.System_String: return DocKind.String;

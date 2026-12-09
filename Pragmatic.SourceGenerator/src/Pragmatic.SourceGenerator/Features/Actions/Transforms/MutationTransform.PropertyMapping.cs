@@ -191,6 +191,7 @@ internal static partial class MutationTransform
                     { DeclaredAccessibility: Accessibility.Public },
                 CanConvertCheck = canConvertCheck,
                 ExpectedShape = expectedShape,
+                OptionsClass = SameOptionSet(mutProp.Type, entityProp.Type),
             });
         }
 
@@ -240,6 +241,16 @@ internal static partial class MutationTransform
             Features.Mapping.Analysis.TypeConversionHelper.GenerateCanConvertCheck(
                 kind, targetType, $"this.{mutationProperty.Name}"),
             Features.Mapping.Analysis.TypeConversionHelper.DescribeExpectedShape(kind, targetType));
+    }
+
+    /// <summary>
+    ///     The <c>{Enum}Options</c> class when the mutation's property and the entity's hold the same <c>[OptionSet]</c> enum (either
+    ///     nullable); null otherwise. A mapping that converts in between writes something else, which this check would not be judging.
+    /// </summary>
+    private static string? SameOptionSet(ITypeSymbol mutationType, ITypeSymbol entityType)
+    {
+        var options = Persistence.OptionSets.Transforms.OptionSetTransform.OptionsClassOf(mutationType);
+        return options is not null && options == Persistence.OptionSets.Transforms.OptionSetTransform.OptionsClassOf(entityType) ? options : null;
     }
 
     /// <summary>
