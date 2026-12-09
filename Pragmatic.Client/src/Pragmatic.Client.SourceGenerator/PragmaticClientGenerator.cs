@@ -65,6 +65,7 @@ public sealed partial class PragmaticClientGenerator : IIncrementalGenerator
             _generatedDtos = [];
             _pagedItemTypes = new HashSet<string>(StringComparer.Ordinal);
             _wireTypes = new HashSet<string>(StringComparer.Ordinal);
+            _generatedEnums = new HashSet<string>(StringComparer.Ordinal);
 
             // Mode A first — explicit files take priority over assembly discovery
             for (var i = 0; i < files.Length; i++)
@@ -90,7 +91,8 @@ public sealed partial class PragmaticClientGenerator : IIncrementalGenerator
                     assemblyName,
                     _generatedDtos ?? [],
                     _pagedItemTypes ?? new HashSet<string>(StringComparer.Ordinal),
-                    _wireTypes ?? new HashSet<string>(StringComparer.Ordinal));
+                    _wireTypes ?? new HashSet<string>(StringComparer.Ordinal),
+                    _generatedEnums ?? new HashSet<string>(StringComparer.Ordinal));
 
                 Emit(ctx, new global::Pragmatic.SourceGen.PragmaticJsonContextTemplate(
                     jsonModel, "PragmaticJsonContext.g.cs"));
@@ -337,5 +339,9 @@ public sealed partial class PragmaticClientGenerator : IIncrementalGenerator
         // Manifest JSON uses "values" key for enum members
         [System.Text.Json.Serialization.JsonPropertyName("values")]
         public List<string>? EnumValues { get; set; }
+
+        /// <summary>An option set's keys, parallel to <see cref="EnumValues" />: what each member travels as.</summary>
+        [System.Text.Json.Serialization.JsonPropertyName("keys")]
+        public List<string>? EnumKeys { get; set; }
     }
 }

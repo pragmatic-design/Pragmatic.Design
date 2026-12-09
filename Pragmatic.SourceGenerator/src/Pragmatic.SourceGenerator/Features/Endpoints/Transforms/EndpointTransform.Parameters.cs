@@ -534,6 +534,7 @@ internal static partial class EndpointTransform
                 JsonName = Core.WireNameReader.Read(p),
                 Constraints = Core.WireConstraintsReader.Read(p),
                 IsEnum = UnwrapNullable(p.Type).TypeKind == TypeKind.Enum,
+                BindKind = BindKindClassifier.Classify(p.Type),
                 SinceVersion = GetSinceVersion(p),
                 TemporalBehavior = ReadTemporalBehavior(p)
             })

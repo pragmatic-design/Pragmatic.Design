@@ -272,6 +272,17 @@ internal static class RequestDelegateRenderer
         return trimmed.EndsWith("[]") ? trimmed.Substring(0, trimmed.Length - 2) : trimmed;
     }
 
+    /// <summary>
+    ///     The <c>{Enum}Options</c> class beside an option-set enum, from the enum's fully qualified name: the same rule
+    ///     <c>OptionSetTransform.OptionsClass</c> writes it by. An option set is declared at namespace level (PRAG0645), so its
+    ///     last segment is the enum's name.
+    /// </summary>
+    private static string OptionSetClass(string enumType)
+    {
+        var dot = enumType.LastIndexOf('.');
+        return enumType.Substring(0, dot + 1) + NamingHelper.AppendSuffix(enumType.Substring(dot + 1), "Options");
+    }
+
     private static void RenderScalar(BoundParameter parameter, System.Action<string> line)
     {
         var raw = $"__raw_{parameter.Name}";
@@ -285,6 +296,7 @@ internal static class RequestDelegateRenderer
             {
                 BindKind.String => $"{Binder}.TryBindString({raw}, out var {parameter.Name})",
                 BindKind.Enum => $"{Binder}.TryBindEnum<{type}>({raw}, out var {parameter.Name})",
+                BindKind.OptionSet => $"{raw} is not null && {OptionSetClass(type)}.TryFromKey({raw}, out var {parameter.Name})",
                 BindKind.Parsable => $"{Binder}.TryBind<{type}>({raw}, out var {parameter.Name})",
                 _ => null,
             };
@@ -310,7 +322,7 @@ internal static class RequestDelegateRenderer
             return;
         }
 
-        if (parameter.Kind is not (BindKind.Enum or BindKind.Parsable))
+        if (parameter.Kind is not (BindKind.Enum or BindKind.OptionSet or BindKind.Parsable))
         {
             line($"{parameter.TypeName} {parameter.Name} = {parameter.DefaultValue ?? "default"};");
             return;
@@ -319,9 +331,12 @@ internal static class RequestDelegateRenderer
         // Absent and malformed are different: omitting a page size means "use the default", sending
         // "abc" means the caller got it wrong. Written inline rather than through the Optional
         // overloads because those need a struct constraint this parameter may not satisfy.
-        var parse = parameter.Kind == BindKind.Enum
-            ? $"{Binder}.TryBindEnum<{type}>({raw}, out var __parsed_{parameter.Name})"
-            : $"{Binder}.TryBind<{type}>({raw}, out var __parsed_{parameter.Name})";
+        var parse = parameter.Kind switch
+        {
+            BindKind.Enum => $"{Binder}.TryBindEnum<{type}>({raw}, out var __parsed_{parameter.Name})",
+            BindKind.OptionSet => $"{OptionSetClass(type)}.TryFromKey({raw}, out var __parsed_{parameter.Name})",
+            _ => $"{Binder}.TryBind<{type}>({raw}, out var __parsed_{parameter.Name})",
+        };
 
         // Declared as the handler declares it. A parameter with a real default — paging, say — is not
         // nullable there, and widening it here would hand `int?` to an `int`.

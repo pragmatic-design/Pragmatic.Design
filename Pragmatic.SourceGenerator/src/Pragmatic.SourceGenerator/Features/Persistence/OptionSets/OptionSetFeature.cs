@@ -26,6 +26,8 @@ internal static class OptionSetFeature
         {
             if (model.IsFlags)
                 ctx.ReportDiagnostic(Diagnostic.Create(OptionSetDiagnostics.FlagsEnum, model.Location?.ToLocation(), model.TypeName));
+            if (model.ContainingType is { } container)
+                ctx.ReportDiagnostic(Diagnostic.Create(OptionSetDiagnostics.NestedEnum, model.Location?.ToLocation(), model.TypeName, container));
             if (model.DuplicateKey is { } key)
                 ctx.ReportDiagnostic(Diagnostic.Create(OptionSetDiagnostics.DuplicateKey, model.Location?.ToLocation(), model.TypeName, key));
 

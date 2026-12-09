@@ -16,7 +16,7 @@ internal sealed class OptionSetTemplate(OptionSetModel model) : CSharpTemplate
     protected override string? SourceInfo => $"{model.TypeName} from {model.Namespace}";
     protected override string? TriggerInfo => $"[OptionSet] on {model.TypeName}";
 
-    private string ClassName => NamingHelper.AppendSuffix(model.TypeName, "Options");
+    private string ClassName => model.ClassName;
 
     public override Artifact RenderOutput()
         => new(VirtualFolderHints.ForType(model.TypeName, "OptionSet", model.Namespace), ToSourceText());
@@ -44,6 +44,40 @@ internal sealed class OptionSetTemplate(OptionSetModel model) : CSharpTemplate
         RenderIsActive();
         AppendLine();
         RenderDescribe();
+        AppendLine();
+        RenderJsonConverter();
+        DecreaseIndent();
+        AppendLine("}");
+    }
+
+    /// <summary>
+    ///     The wire form is the key, as in the column. Unlike <c>JsonStringEnumConverter</c> a number, the field's name and a key
+    ///     in another case are refused: each would let a client depend on what the key exists to make irrelevant.
+    /// </summary>
+    private void RenderJsonConverter()
+    {
+        const string Json = "global::System.Text.Json";
+        var type = model.FullTypeName;
+        var error = Literal($"The JSON value is not a key of {model.TypeName}.");
+
+        XmlSummary($"Writes and reads <see cref=\"{model.FullTypeName}\"/> as its key. Added by the assembly's converter registration.");
+        AppendLine($"public sealed class Json : {Json}.Serialization.JsonConverter<{type}>");
+        AppendLine("{");
+        IncreaseIndent();
+        AppendLine($"public override {type} Read(ref {Json}.Utf8JsonReader reader, global::System.Type typeToConvert, {Json}.JsonSerializerOptions options)");
+        AppendLine($"    => reader.TokenType == {Json}.JsonTokenType.String ? Parse(reader.GetString()) : throw new {Json}.JsonException({error});");
+        AppendLine();
+        AppendLine($"public override void Write({Json}.Utf8JsonWriter writer, {type} value, {Json}.JsonSerializerOptions options)");
+        AppendLine("    => writer.WriteStringValue(ToKey(value));");
+        AppendLine();
+        AppendLine($"public override {type} ReadAsPropertyName(ref {Json}.Utf8JsonReader reader, global::System.Type typeToConvert, {Json}.JsonSerializerOptions options)");
+        AppendLine("    => Parse(reader.GetString());");
+        AppendLine();
+        AppendLine($"public override void WriteAsPropertyName({Json}.Utf8JsonWriter writer, {type} value, {Json}.JsonSerializerOptions options)");
+        AppendLine("    => writer.WritePropertyName(ToKey(value));");
+        AppendLine();
+        AppendLine($"private static {type} Parse(string? key)");
+        AppendLine($"    => key is not null && TryFromKey(key, out var value) ? value : throw new {Json}.JsonException({error});");
         DecreaseIndent();
         AppendLine("}");
     }

@@ -33,7 +33,7 @@ internal static class OptionSetTransform
                 continue;
 
             var option = field.GetAttributes().FirstOrDefault(a => a.AttributeClass?.ToDisplayString() == OptionAttribute);
-            var key = option?.ConstructorArguments.FirstOrDefault().Value as string ?? I18nNamingHelper.ToCamelCaseValue(field.Name);
+            var key = KeyOf(field);
             var active = option?.NamedArguments.FirstOrDefault(n => n.Key == "Active").Value.Value as bool? ?? true;
             if (!seen.Add(key))
                 duplicate ??= key;
@@ -57,8 +57,25 @@ internal static class OptionSetTransform
             Members = members.ToImmutable(),
             DuplicateKey = duplicate,
             IsFlags = enumSymbol.GetAttributes().Any(a => a.AttributeClass?.ToDisplayString() == "System.FlagsAttribute"),
+            ContainingType = enumSymbol.ContainingType?.Name,
             Location = LocationInfo.From((context.TargetNode as EnumDeclarationSyntax)?.Identifier.GetLocation() ?? context.TargetNode.GetLocation()),
         };
+    }
+
+    /// <summary>Whether the enum is marked <c>[OptionSet]</c>: stored, sent and written as its keys.</summary>
+    public static bool IsOptionSet(ITypeSymbol type)
+        => type.TypeKind == TypeKind.Enum && type.GetAttributes().Any(a => a.AttributeClass?.ToDisplayString() == OptionSetAttribute);
+
+    /// <summary>A value's key: what <c>[Option]</c> names, or the field's name in camelCase. The one rule every feature reads.</summary>
+    public static string KeyOf(IFieldSymbol field)
+        => field.GetAttributes().FirstOrDefault(a => a.AttributeClass?.ToDisplayString() == OptionAttribute)?.ConstructorArguments.FirstOrDefault().Value as string
+           ?? I18nNamingHelper.ToCamelCaseValue(field.Name);
+
+    /// <summary>The generated <c>{Enum}Options</c> class, fully qualified with <c>global::</c>.</summary>
+    public static string OptionsClass(INamedTypeSymbol type)
+    {
+        var name = NamingHelper.AppendSuffix(type.Name, "Options");
+        return type.ContainingNamespace is { IsGlobalNamespace: false } ns ? $"global::{ns.ToDisplayString()}.{name}" : $"global::{name}";
     }
 
     private static string SyntaxFacts(Accessibility accessibility) => accessibility switch

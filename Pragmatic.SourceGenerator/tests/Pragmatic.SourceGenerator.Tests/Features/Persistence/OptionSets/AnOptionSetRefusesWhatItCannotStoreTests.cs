@@ -8,7 +8,8 @@ namespace Pragmatic.SourceGenerator.Tests.Features.Persistence.OptionSets;
 
 /// <summary>
 ///     What an option set cannot store is refused on the enum, with no <c>{Enum}Options</c> written: two values with one key
-///     (PRAG0643), and a <c>[Flags]</c> enum, whose combinations have no key (PRAG0644). Each with its control.
+///     (PRAG0643), a <c>[Flags]</c> enum, whose combinations have no key (PRAG0644), and an enum inside a type, beside which
+///     the class cannot sit (PRAG0645). The duplicate key with its control.
 /// </summary>
 public class AnOptionSetRefusesWhatItCannotStoreTests
 {
@@ -43,6 +44,20 @@ public class AnOptionSetRefusesWhatItCannotStoreTests
             """);
 
         ids.Should().Contain("PRAG0644");
+    }
+
+    [Fact]
+    public void AnEnumDeclaredInAType_IsRefused()
+    {
+        var ids = Ids("""
+            public static class Palette
+            {
+                [Pragmatic.Persistence.OptionSets.OptionSet]
+                public enum Color { Red, Green }
+            }
+            """);
+
+        ids.Should().Contain("PRAG0645");
     }
 
     private static List<string> Ids(string source)

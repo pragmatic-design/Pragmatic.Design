@@ -27,9 +27,18 @@ internal sealed record OptionSetModel
     /// <summary>The enum is <c>[Flags]</c> (PRAG0644): a combination has no single key.</summary>
     public bool IsFlags { get; init; }
 
+    /// <summary>The type the enum is declared in (PRAG0645); null for one declared in a namespace.</summary>
+    public string? ContainingType { get; init; }
+
     /// <summary>Where a diagnostic about the enum points.</summary>
     public LocationInfo? Location { get; init; }
 
     /// <summary>Whether the class can be written.</summary>
-    public bool IsValid => DuplicateKey is null && !IsFlags && Members.Count > 0;
+    public bool IsValid => DuplicateKey is null && !IsFlags && ContainingType is null && Members.Count > 0;
+
+    /// <summary>The nested JSON converter, fully qualified without <c>global::</c>, as the converter registration names it.</summary>
+    public string JsonConverterName => (Namespace.Length > 0 ? Namespace + "." : "") + ClassName + ".Json";
+
+    /// <summary>The generated class: <c>{Enum}Options</c>.</summary>
+    public string ClassName => NamingHelper.AppendSuffix(TypeName, "Options");
 }

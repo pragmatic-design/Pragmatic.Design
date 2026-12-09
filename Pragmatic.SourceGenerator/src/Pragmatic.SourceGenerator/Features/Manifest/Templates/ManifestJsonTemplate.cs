@@ -380,6 +380,14 @@ internal sealed class ManifestJsonTemplate : CSharpTemplate
             b.EndArray();
         }
 
+        // An option set travels as its keys, not its names: what a client sends and a schema lists.
+        if (type.EnumKeys.Length > 0)
+        {
+            b.Property("keys").StartArray();
+            foreach (var k in type.EnumKeys) b.Value(k);
+            b.EndArray();
+        }
+
         b.EndObject();
     }
 }

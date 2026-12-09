@@ -100,5 +100,8 @@ public static class ManifestJson
         public int? ErrorStatusCode { get; set; }
         public List<PropDoc>? Properties { get; set; }
         public List<string>? Values { get; set; }
+
+        /// <summary>An option set's keys: what its values travel as, in place of <see cref="Values" />.</summary>
+        public List<string>? Keys { get; set; }
     }
 }

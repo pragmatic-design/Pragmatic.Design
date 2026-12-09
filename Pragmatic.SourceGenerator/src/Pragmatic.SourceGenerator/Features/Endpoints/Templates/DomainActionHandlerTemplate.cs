@@ -289,7 +289,7 @@ internal sealed partial class DomainActionHandlerTemplate : CSharpTemplate
                 ToCamelCase(formProperty.Name),
                 BindingSource.Form,
                 formProperty.Name,
-                Models.BindKindNames.FromTypeName(formProperty.TypeName),
+                formProperty.BindKind,
                 IsRequired: formProperty.IsRequired && !formProperty.IsNullable,
                 DefaultValue: formProperty.DefaultValueSyntax));
 
@@ -328,7 +328,7 @@ internal sealed partial class DomainActionHandlerTemplate : CSharpTemplate
                     // emit `var asOf = __raw_asOf;` — the raw string assigned straight to a parameter the
                     // delegate declares as DateTimeOffset?, which does not compile. Parsable is what
                     // every other query parameter in the framework uses.
-                    Models.BindKindNames.FromTypeName(queryProperty.TypeName),
+                    queryProperty.BindKind,
                     IsRequired: queryProperty.IsRequired && !queryProperty.IsNullable,
                     // ⚠️ The declaration's initializer, so a value the caller leaves out is what the
                     // property says it is. Starting the local at `default` would make `Page = 1` reach

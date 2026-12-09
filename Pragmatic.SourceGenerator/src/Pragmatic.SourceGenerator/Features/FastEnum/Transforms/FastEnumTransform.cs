@@ -84,6 +84,8 @@ internal static class FastEnumTransform
             Members = members.ToImmutable(),
             HasI18n = hasI18n,
             I18nKeyPrefix = i18nPrefix,
+            IsOptionSet = enumSymbol.GetAttributes().Any(a => a.AttributeClass?.ToDisplayString()
+                == Persistence.OptionSets.Transforms.OptionSetTransform.OptionSetAttribute),
             IsValid = members.Count > 0
         };
     }

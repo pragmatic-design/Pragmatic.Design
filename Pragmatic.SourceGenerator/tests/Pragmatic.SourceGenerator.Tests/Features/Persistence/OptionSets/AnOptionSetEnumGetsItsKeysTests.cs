@@ -1,8 +1,5 @@
-using System.Reflection;
-using Microsoft.CodeAnalysis;
 using Pragmatic.Internationalization.Providers;
 using Pragmatic.Persistence.OptionSets;
-using Pragmatic.SourceGen.Testing;
 using Pragmatic.Testing.Assertions;
 using Xunit;
 
@@ -15,21 +12,7 @@ namespace Pragmatic.SourceGenerator.Tests.Features.Persistence.OptionSets;
 /// </summary>
 public class AnOptionSetEnumGetsItsKeysTests
 {
-    private const string Source = """
-        using Pragmatic.Persistence.OptionSets;
-
-        namespace Shop.Orders.Enums;
-
-        [OptionSet]
-        public enum OrderStatus
-        {
-            Draft = 0,
-            [Option("sent")] Submitted = 1,
-            [Option(Active = false)] OnHold = 2,
-        }
-        """;
-
-    private static readonly Lazy<Type> Options = new(Compile);
+    private static Type Options => OptionSetCompilation.Type("Shop.Orders.Enums.OrderStatusOptions");
 
     [Fact]
     public void AValueIsStoredAsItsKey_NotItsNumber()
@@ -43,11 +26,11 @@ public class AnOptionSetEnumGetsItsKeysTests
     public void AKeyReadsBackItsValue_AndAnUnknownKeyIsNot()
     {
         var args = new object?[] { "sent", null };
-        ((bool)Options.Value.GetMethod("TryFromKey")!.Invoke(null, args)!).Should().BeTrue();
+        ((bool)Options.GetMethod("TryFromKey")!.Invoke(null, args)!).Should().BeTrue();
         args[1].Should().Be(Value("Submitted"));
 
         var unknown = new object?[] { "submitted", null };
-        ((bool)Options.Value.GetMethod("TryFromKey")!.Invoke(null, unknown)!).Should().BeFalse("the field name is not the key once [Option] renames it");
+        ((bool)Options.GetMethod("TryFromKey")!.Invoke(null, unknown)!).Should().BeFalse("the field name is not the key once [Option] renames it");
     }
 
     [Fact]
@@ -64,7 +47,7 @@ public class AnOptionSetEnumGetsItsKeysTests
             .AddString("en", "order.status.draft", "Draft")
             .AddString("it", "order.status.draft", "Bozza");
 
-        var options = (IReadOnlyList<Option>)Options.Value.GetMethod("Describe")!.Invoke(null, [provider, (IReadOnlyList<string>)["en", "it"]])!;
+        var options = (IReadOnlyList<Option>)Options.GetMethod("Describe")!.Invoke(null, [provider, (IReadOnlyList<string>)["en", "it"]])!;
 
         options.Select(o => o.Key).Should().Equal("draft", "sent", "onHold");
         options.Select(o => o.Active).Should().Equal(true, true, false);
@@ -72,24 +55,7 @@ public class AnOptionSetEnumGetsItsKeysTests
         options[0].Label["it"].Should().Be("Bozza");
     }
 
-    private static object Value(string name) => Enum.Parse(Options.Value.Assembly.GetType("Shop.Orders.Enums.OrderStatus")!, name);
+    private static object Value(string name) => Enum.Parse(OptionSetCompilation.Type("Shop.Orders.Enums.OrderStatus"), name);
 
-    private static T Invoke<T>(string method, object value) => (T)Options.Value.GetMethod(method)!.Invoke(null, [value])!;
-
-    private static Type Compile()
-    {
-        var result = GeneratorTestHelper.RunGenerator<PragmaticSourceGenerator>(
-            Source,
-            GeneratorTestHelper.FromTypeAssembly(typeof(OptionSetAttribute)),
-            GeneratorTestHelper.FromTypeAssembly(typeof(ILocalizationProvider)));
-
-        var errors = result.OutputCompilation.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error).Select(d => d.ToString()).ToList();
-        errors.Should().BeEmpty();
-
-        using var stream = new MemoryStream();
-        var emit = result.OutputCompilation.Emit(stream);
-        emit.Success.Should().BeTrue(string.Join("; ", emit.Diagnostics.Where(d => d.Severity == DiagnosticSeverity.Error)));
-        return Assembly.Load(stream.ToArray()).GetType("Shop.Orders.Enums.OrderStatusOptions")
-               ?? throw new InvalidOperationException("The generator wrote no OrderStatusOptions.");
-    }
+    private static T Invoke<T>(string method, object value) => (T)Options.GetMethod(method)!.Invoke(null, [value])!;
 }

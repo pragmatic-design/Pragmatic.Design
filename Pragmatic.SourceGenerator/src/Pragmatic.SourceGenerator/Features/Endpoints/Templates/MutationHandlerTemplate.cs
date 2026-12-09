@@ -246,7 +246,7 @@ internal sealed partial class MutationHandlerTemplate : CSharpTemplate
                 ToCamelCase(formProperty.Name),
                 BindingSource.Form,
                 formProperty.Name,
-                Models.BindKindNames.FromTypeName(formProperty.TypeName),
+                formProperty.BindKind,
                 IsRequired: formProperty.IsRequired && !formProperty.IsNullable,
                 DefaultValue: formProperty.DefaultValueSyntax));
 

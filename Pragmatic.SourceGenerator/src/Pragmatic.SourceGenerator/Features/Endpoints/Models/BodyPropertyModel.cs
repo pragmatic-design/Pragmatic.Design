@@ -113,6 +113,21 @@ internal sealed record BodyPropertyModel
     public bool IsEnum { get; init; }
 
     /// <summary>
+    ///     Which <c>RequestBinder</c> overload converts the raw value, when the property is bound from the query string or a
+    ///     form instead of the body.
+    /// </summary>
+    /// <remarks>
+    ///     Set from the symbol, where there is one: the name of an enum says nothing about it being one, and classified by
+    ///     name an enum was <see cref="Models.BindKind.Complex" />, which left it at its default on every GET. The properties
+    ///     this generator assembles itself (Resource CRUD, traits) have no symbol, and fall back to the type's name.
+    /// </remarks>
+    public BindKind BindKind
+    {
+        get => field == BindKind.Unset ? BindKindNames.FromTypeName(TypeName) : field;
+        init;
+    }
+
+    /// <summary>
     ///     The <c>TemporalJsonBehavior</c> the source property declared, when it carries one of the six
     ///     timezone attributes on a supported type; null otherwise.
     /// </summary>

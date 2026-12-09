@@ -19,4 +19,11 @@ internal static class OptionSetDiagnostics
         "An option set cannot be a [Flags] enum",
         "[OptionSet] on '{0}': a [Flags] enum holds combinations of values, and an option set stores one key per row — remove one of the two attributes",
         "An option is one choice from a list; a combination of flags is several, and has no key of its own.");
+
+    /// <summary>PRAG0645: an option set declared inside a type, where its <c>{Enum}Options</c> class could not sit beside it.</summary>
+    public static readonly DiagnosticDescriptor NestedEnum = DiagnosticFactory.Error(
+        "PRAG0645",
+        "An option set must be declared in a namespace",
+        "[OptionSet] on '{0}': the enum is declared inside '{1}' — move it to the namespace, where its {0}Options class is generated",
+        "The generated class that converts, checks and describes the options sits beside the enum, and a type cannot be extended from outside.");
 }

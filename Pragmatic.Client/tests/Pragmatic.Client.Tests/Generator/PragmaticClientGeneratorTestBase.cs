@@ -45,6 +45,47 @@ public abstract class PragmaticClientGeneratorTestBase
         return driver.GetRunResult();
     }
 
+    /// <summary>
+    ///     Runs the generator, compiles what it wrote and loads it, so a test can put the generated client's own types on the
+    ///     wire instead of reading their source.
+    /// </summary>
+    /// <exception cref="Xunit.Sdk.XunitException">The generated client does not compile; the message lists why.</exception>
+    protected static System.Reflection.Assembly CompileClient(string manifestJson)
+    {
+        CSharpGeneratorDriver
+            .Create(
+                [new PragmaticClientGenerator().AsSourceGenerator()],
+                additionalTexts: [new InMemoryAdditionalText("boundary-0-manifest.json", manifestJson)],
+                optionsProvider: new TestOptionsProvider(null))
+            .RunGeneratorsAndUpdateCompilation(CreateCompilation(), out var output, out _);
+
+        // A client project has the SDK's implicit usings and the whole shared framework; the minimal compilation above has
+        // neither. The registration extension is left out: AddHttpClient lives in Microsoft.Extensions.Http, which this
+        // project does not reference, and the wiring into DI is not what goes on the wire.
+        var platform = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator)
+            .Select(path => (MetadataReference)MetadataReference.CreateFromFile(path));
+        var compilation = output
+            .RemoveSyntaxTrees(output.SyntaxTrees.Where(t => t.FilePath.EndsWith("ClientExtensions.g.cs", StringComparison.Ordinal)))
+            .AddSyntaxTrees(CSharpSyntaxTree.ParseText("""
+                global using System;
+                global using System.Collections.Generic;
+                global using System.Linq;
+                global using System.Net.Http;
+                global using System.Net.Http.Json;
+                global using System.Threading;
+                global using System.Threading.Tasks;
+                """))
+            .WithReferences(platform.Concat(output.References.Where(r => r.Display?.Contains("Pragmatic") == true)));
+
+        using var stream = new MemoryStream();
+        var emitted = compilation.Emit(stream);
+        if (!emitted.Success)
+            throw new Xunit.Sdk.XunitException("The generated client does not compile: " + string.Join(" | ",
+                emitted.Diagnostics.Where(d => d.Severity == DiagnosticSeverity.Error).Take(8)));
+
+        return new System.Runtime.Loader.AssemblyLoadContext(null, isCollectible: true).LoadFromStream(new MemoryStream(stream.ToArray()));
+    }
+
     /// <summary>Supplies <c>build_property.PragmaticClientBoundaries</c> to the generator.</summary>
     private sealed class TestOptionsProvider(string? boundaryFilter) : AnalyzerConfigOptionsProvider
     {

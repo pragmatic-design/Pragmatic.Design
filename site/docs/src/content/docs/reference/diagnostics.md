@@ -287,6 +287,7 @@ All of them are visible in the IDE (Rider, Visual Studio, VS Code) and in `dotne
 | `PRAG0642` | Error | `[TenantSource]` names a member that does not exist or has the wrong type: `Id` and `Name` name `string` properties, `State` a `TenantState` one, `CreatedAt` (optional) a `DateTimeOffset` one. No tenant store is generated until it is fixed. |
 | `PRAG0643` | Error | Two values of an `[OptionSet]` enum have the same key, so a stored key would not say which one it is. Give one of them another key with `[Option("…")]`. |
 | `PRAG0644` | Error | `[OptionSet]` on a `[Flags]` enum: a combination of flags has no single key to store. Remove one of the two attributes. |
+| `PRAG0645` | Error | `[OptionSet]` on an enum declared inside a type: the generated `{Enum}Options` class sits beside the enum, which a type cannot take from outside. Move the enum to the namespace. |
 | `PRAG0651` | Warning | A property type may need an EF Core value converter. Register a `ValueConverter`, or use a supported primitive. | Generator |
 | `PRAG0652` | Error | A `ProtectedValue` property, and `Pragmatic.Cryptography.EFCore` is not referenced: the generated configuration stores one through `ProtectedValueConverter`, which lives there. Add the reference, or store something else. | Generator |
 | `PRAG0680` | Warning | An entity is created with `new` instead of the generated `Entity.Create()` factory. | Analyzer |

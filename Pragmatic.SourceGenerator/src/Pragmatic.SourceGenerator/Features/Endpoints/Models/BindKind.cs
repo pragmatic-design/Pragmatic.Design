@@ -30,6 +30,12 @@ internal enum BindKind
     /// <summary><c>IParsable&lt;T&gt;</c> — numbers, dates, <c>Guid</c>, <c>bool</c>.</summary>
     Parsable,
 
+    /// <summary>
+    ///     An enum marked <c>[OptionSet]</c>: bound by its key, through the generated <c>{Enum}Options.TryFromKey</c>, as the
+    ///     body and the column carry it. Neither its name nor its number is a key.
+    /// </summary>
+    OptionSet,
+
     /// <summary>Nothing simple: bound some other way, or not bindable from a single string at all.</summary>
     Complex,
 }

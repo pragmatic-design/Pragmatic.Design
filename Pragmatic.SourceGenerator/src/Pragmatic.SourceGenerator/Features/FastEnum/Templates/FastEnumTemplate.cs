@@ -115,9 +115,12 @@ internal sealed partial class FastEnumTemplate : CSharpTemplate
         DecreaseIndent();
         AppendLine("}");
 
-        // Generate JsonConverter as a separate class
-        AppendLine();
-        RenderJsonConverter();
+        // Generate JsonConverter as a separate class; an option set's wire form is its key, written by {Enum}Options.Json.
+        if (!_model.IsOptionSet)
+        {
+            AppendLine();
+            RenderJsonConverter();
+        }
     }
 
     private void RenderToStringFast()
