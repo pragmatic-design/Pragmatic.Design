@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Microsoft.CodeAnalysis;
 using Pragmatic.SourceGenerator.Core;
+using Pragmatic.SourceGenerator.Features.Persistence.OptionSets.Transforms;
 
 namespace Pragmatic.SourceGenerator.Features.Persistence.Sql.Transforms;
 
@@ -53,6 +54,15 @@ internal sealed partial class EntityModel
 
             converter = "global::" + LocalizedStringType.SqlConverterFullName;
             store = text;
+        }
+
+        // An [OptionSet] enum: its key in a text column, as EF Core's branch stores it, through Pragmatic.Persistence.Sql's converter over the
+        // generated {Enum}Options (Read refuses the entity when the compilation does not have it).
+        if (converter is null && Unwrap(property.Type) is INamedTypeSymbol { TypeKind: TypeKind.Enum } enumType && OptionSetTransform.IsOptionSet(enumType))
+        {
+            converter = $"global::{OptionSetConverterName}<{enumType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)}, {OptionSetTransform.OptionsClass(enumType)}>";
+            // String lives beside the enum's underlying type, in the core library or the facade that forwards both.
+            store = enumType.EnumUnderlyingType!.ContainingAssembly.GetTypeByMetadataName("System.String")!;
         }
 
         // A [ConcurrencyAware] Pragmatic entity's RowVersion (the shape's ulong): stored as a bigint, the providers having no unsigned 64-bit type.
@@ -179,6 +189,28 @@ internal sealed partial class EntityModel
             var property = type.GetMembers(column.Property.Split('.')[0]).FirstOrDefault();
             diagnostics.Add(Diagnostic.Create(Diagnostics.UnsupportedPropertyType, property?.Locations.FirstOrDefault() ?? type.Locations.FirstOrDefault(), column.Property, type.Name,
                 $"{LocalizedStringType.FullName}, stored through {LocalizedStringType.SqlConverterFullName}: reference the {LocalizedStringType.EnginesPackage} package"));
+        }
+
+        return false;
+    }
+
+    /// <summary>The converter an <c>[OptionSet]</c> column is read and bound through, without its type arguments.</summary>
+    private const string OptionSetConverterName = "Pragmatic.Persistence.Sql.SqlOptionSet";
+
+    /// <summary>
+    ///     An <c>[OptionSet]</c> column is read and bound through <c>Pragmatic.Persistence.Sql</c>'s converter: an assembly without that package
+    ///     is told so on the property, as for a <c>ProtectedValue</c>.
+    /// </summary>
+    private static bool CanStoreOptionSets(INamedTypeSymbol type, List<ColumnModel> columns, Compilation compilation, List<Diagnostic> diagnostics)
+    {
+        var prefix = "global::" + OptionSetConverterName + "<";
+        if (compilation.GetTypeByMetadataName(OptionSetConverterName + "`2") is not null || columns.All(c => c.Converter?.StartsWith(prefix, System.StringComparison.Ordinal) != true))
+            return true;
+        foreach (var column in columns.Where(c => c.Converter?.StartsWith(prefix, System.StringComparison.Ordinal) == true))
+        {
+            var property = type.GetMembers(column.Property.Split('.')[0]).FirstOrDefault();
+            diagnostics.Add(Diagnostic.Create(Diagnostics.UnsupportedPropertyType, property?.Locations.FirstOrDefault() ?? type.Locations.FirstOrDefault(), column.Property, type.Name,
+                $"an [OptionSet] enum, stored as its key through {OptionSetConverterName}: reference the Pragmatic.Persistence.Sql package"));
         }
 
         return false;

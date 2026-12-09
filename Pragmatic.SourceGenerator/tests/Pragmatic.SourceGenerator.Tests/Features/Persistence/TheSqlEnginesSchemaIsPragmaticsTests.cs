@@ -275,9 +275,9 @@ public partial class TheSqlEnginesSchemaIsPragmaticsTests(ITestOutputHelper outp
     ///     The schema the Sql engine describes for <paramref name="entities" /> on <paramref name="dialect" />, and what was reported: the host's
     ///     database schema, typed for the driver the compilation references (a type of the name the generator probes).
     /// </summary>
-    private static (SchemaVersion Schema, ImmutableArray<Diagnostic> Diagnostics) SqlSchema(string dialect, string entities)
+    private static (SchemaVersion Schema, ImmutableArray<Diagnostic> Diagnostics) SqlSchema(string dialect, string entities, params string[] packages)
     {
-        var (generated, diagnostics) = Run([entities, Host, SqlBridge, DriverProbe(dialect), ProtectedValueConverter, LocalizedStringConverter], [typeof(global::Pragmatic.Persistence.Sql.SqlSession)]);
+        var (generated, diagnostics) = Run([entities, Host, SqlBridge, DriverProbe(dialect), ProtectedValueConverter, LocalizedStringConverter, .. packages], [typeof(global::Pragmatic.Persistence.Sql.SqlSession)]);
         return (Read(Generated(generated, "_Infra.Persistence.SchemaMetadata.g.cs"), "DefaultSchema", "Current"), diagnostics);
     }
 

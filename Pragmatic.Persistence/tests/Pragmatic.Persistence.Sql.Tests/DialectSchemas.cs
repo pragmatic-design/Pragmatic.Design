@@ -19,8 +19,12 @@ internal static class DialectSchemas
 {
     private const string Host = "public static class SchemaHost { public static void Main() { } }";
 
-    /// <summary>The Sql engine's bridge, by the type the generator recognises it by.</summary>
-    private const string SqlBridge = "namespace Pragmatic.Persistence.Sql { public static class PragmaticSqlFilters { } }";
+    /// <summary>
+    ///     The Sql engine's bridge, by the type the generator recognises it by, and the converter it stores an <c>[OptionSet]</c> through
+    ///     (<see cref="Shipment" />): the generator refuses an entity whose converter the compilation lacks.
+    /// </summary>
+    private const string SqlBridge = "namespace Pragmatic.Persistence.Sql { public static class PragmaticSqlFilters { } "
+                                     + "public sealed class SqlOptionSet<TEnum, TOptions> where TEnum : struct, System.Enum { } }";
 
     /// <summary>
     ///     A boundary with [EnableEventOutbox] on the Sql engine: the database's schema has the outbox's table (<c>__EventOutbox</c>,
@@ -67,7 +71,7 @@ internal static class DialectSchemas
     {
         var parseOptions = new CSharpParseOptions(LanguageVersion.Latest)
             .WithFeatures([new KeyValuePair<string, string>("InterceptorsNamespaces", "Pragmatic.Persistence.Sql.Generated")]);
-        var compilation = CSharpCompilation.Create("SchemaHost", new[] { Entities(), Resource("OnSoftDeleteEntities.cs"), Resource("ReferencedModule.Supplier.cs"), Resource("ReferencedModule.Part.cs"), Resource("ReferencedModule.ListedOnly.cs"), Resource("ReferencedModule.SupplierStatuses.cs"), Host, SqlBridge, OutboxBoundary, StaffImport, NotificationsBoundary, SagasBoundary, JobsBoundary, DriverProbe(dialect) }.Select(s => CSharpSyntaxTree.ParseText(s, parseOptions)),
+        var compilation = CSharpCompilation.Create("SchemaHost", new[] { Entities(), Resource("OnSoftDeleteEntities.cs"), Resource("Shipment.cs"), Resource("ReferencedModule.Supplier.cs"), Resource("ReferencedModule.Part.cs"), Resource("ReferencedModule.ListedOnly.cs"), Resource("ReferencedModule.SupplierStatuses.cs"), Host, SqlBridge, OutboxBoundary, StaffImport, NotificationsBoundary, SagasBoundary, JobsBoundary, DriverProbe(dialect) }.Select(s => CSharpSyntaxTree.ParseText(s, parseOptions)),
             References([typeof(global::Pragmatic.Persistence.Entity.EntityAttribute), typeof(global::Pragmatic.MultiTenancy.ITenantEntity),
                 typeof(global::Pragmatic.Validation.Attributes.MaxLengthAttribute),
                 typeof(global::Pragmatic.Events.IDomainEvent), typeof(SchemaVersion), typeof(SqlSession),

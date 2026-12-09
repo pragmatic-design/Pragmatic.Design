@@ -254,7 +254,7 @@ internal static partial class EntityTransform
     /// <summary>
     ///     Gets the static default value expression from [DefaultValue(...)], if present.
     /// </summary>
-    private static string? GetDefaultValueExpression(IPropertySymbol prop)
+    internal static string? GetDefaultValueExpression(IPropertySymbol prop)
     {
         foreach (var attr in prop.GetAttributes())
         {
@@ -277,7 +277,7 @@ internal static partial class EntityTransform
     ///     For an <c>[OptionSet]</c> property with a <c>[DefaultValue]</c>, the key of that value: the column holds keys, so its
     ///     default is one, not the enum's number.
     /// </summary>
-    private static string? GetOptionSetDefaultKey(IPropertySymbol prop)
+    internal static string? GetOptionSetDefaultKey(IPropertySymbol prop)
     {
         var attr = prop.GetAttributes().FirstOrDefault(a => a.AttributeClass?.ToDisplayString() == DefaultValueAttributeName);
         return attr is { ConstructorArguments.Length: > 0 }
