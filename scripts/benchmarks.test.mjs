@@ -17,6 +17,7 @@ import { join } from 'node:path';
 import {
   BUILD_TIMEOUT_SECONDS,
   KNOWN_BENCHMARKDOTNET,
+  ONE_OFF_BYTES,
   PULL_REQUEST_COUNTS,
   SUITES,
   suiteArgs,
@@ -372,4 +373,12 @@ test('the suites are on a BenchmarkDotNet that knows the runtime they run on', (
   const version = /Include="BenchmarkDotNet" Version="([^"]+)"/.exec(props)?.[1];
 
   assert.equal(version, KNOWN_BENCHMARKDOTNET);
+});
+
+test('every imaging operation row in the baseline takes the one-off allowance, a new one included', () => {
+  const baseline = JSON.parse(readFileSync(new URL('../benchmarks/allocation-baseline.json', import.meta.url), 'utf8'));
+  const operations = Object.keys(baseline).filter(name => name.startsWith('Pragmatic.Imaging.Benchmarks.OperationBenchmarks.'));
+
+  assert.ok(operations.length > 0, 'the baseline lists no imaging operation row');
+  assert.deepEqual(operations.filter(name => !(name in ONE_OFF_BYTES)), []);
 });

@@ -230,6 +230,10 @@ export const ONE_OFF_BYTES = {
   'Pragmatic.Imaging.Benchmarks.OperationBenchmarks.Sepia_Managed': 18_876,
   'Pragmatic.Imaging.Benchmarks.OperationBenchmarks.Sharpen_Managed': 18_876,
   'Pragmatic.Imaging.Benchmarks.OperationBenchmarks.Sharpen_Native': 18_876,
+  // Added after the list was written and missed by it: 0 B on the base side, 96 B on the head side, the
+  // 12,336 B over about 128 operations, with the code the same on both (Benchmarks run 48342249402, attempt 2).
+  'Pragmatic.Imaging.Benchmarks.OperationBenchmarks.SmartCropAttention_Managed': 18_876,
+  'Pragmatic.Imaging.Benchmarks.OperationBenchmarks.SmartCropEntropy_Managed': 18_876,
   'Pragmatic.Imaging.Benchmarks.OperationBenchmarks.Sobel_Managed': 18_876,
   // 0 B on the base side, 12,336 B over 128 operations on the head side, with the code the same on both
   // (Benchmarks run 46916231581).
