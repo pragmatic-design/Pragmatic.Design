@@ -65,6 +65,18 @@ public abstract partial class MutationInvoker<TMutation, TEntity>
     /// </remarks>
     protected virtual global::Pragmatic.Validation.Types.ValidationError? ValidateNestedTree(TMutation mutation) => null;
 
+    /// <summary>
+    ///     The inactive options this write chose, here and in what it nests: read after <c>ApplyToEntity</c>, which saw each value the
+    ///     entity held before it wrote the new one.
+    /// </summary>
+    /// <remarks>
+    ///     An option kept only for the rows that hold it is refused when a write sets it, not when a row keeps it: an update that sends an
+    ///     inactive option back unchanged is not choosing it. That needs the value before the write, which only the apply sees, so the
+    ///     generated <c>ApplyToEntity</c> records the refusal and this reads it, where a rule on the payload alone could not tell the two
+    ///     apart.
+    /// </remarks>
+    protected virtual global::Pragmatic.Validation.Types.ValidationError? RefusedOptions(TMutation mutation) => null;
+
     private async Task<IError?> CheckPermissionsAsync(string mutationType, Activity? activity, CancellationToken ct)
     {
         var permRegistry = _serviceProvider.GetService(typeof(IPermissionRequirementRegistry))
