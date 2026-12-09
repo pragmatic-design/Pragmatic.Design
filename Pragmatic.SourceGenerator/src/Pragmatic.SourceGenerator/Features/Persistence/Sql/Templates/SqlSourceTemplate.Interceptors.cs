@@ -30,7 +30,8 @@ internal sealed partial class SqlSourceTemplate
         {
             AppendLine($"    file static class {projection.TypeName}<TElement>");
             AppendLine("    {");
-            AppendLine($"        internal static readonly {Sql}.Planning.SqlProjectionMap<{projection.EntityType}, TElement> Map = new({Strings(projection.Columns)}, {Strings(projection.Joins)}, static (r, d) => {projection.Construct});");
+            var perDialect = projection.DialectColumns.Length == 0 ? "" : $" {{ DialectColumns = new string[][] {{ {Join(Enumerable.Range(0, projection.DialectColumns.Length / projection.Columns.Length).Select(d => Strings(projection.DialectColumns.AsImmutableArray().Skip(d * projection.Columns.Length).Take(projection.Columns.Length))))} }} }}";
+            AppendLine($"        internal static readonly {Sql}.Planning.SqlProjectionMap<{projection.EntityType}, TElement> Map = new({Strings(projection.Columns)}, {Strings(projection.Joins)}, static (r, d) => {projection.Construct}){perDialect};");
             AppendLine("    }");
             AppendLine();
         }

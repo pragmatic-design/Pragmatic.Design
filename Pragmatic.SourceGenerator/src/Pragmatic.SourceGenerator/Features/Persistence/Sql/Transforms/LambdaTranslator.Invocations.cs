@@ -21,13 +21,17 @@ internal sealed partial class LambdaTranslator
             return jsonKey; // a key known only at runtime into a JSON column
         if (method.Name == "Any" && method.ContainingType.ToDisplayString() == "System.Linq.Enumerable" && invocation.Expression is MemberAccessExpressionSyntax { Expression: MemberAccessExpressionSyntax jsonObjects } && invocation.ArgumentList.Arguments.Count == 1
             && invocation.ArgumentList.Arguments[0].Expression is SimpleLambdaExpressionSyntax anyLambda && IsJsonArray(jsonObjects))
-            return JsonArrayAny(invocation, jsonObjects, anyLambda, path); // an element of a JSON array of objects meeting a condition
+            return JsonArrayOverlaps(jsonObjects, anyLambda, path) ?? JsonArrayAny(invocation, jsonObjects, anyLambda, path); // a JSON array sharing an element with a list of the caller's; an element of an array of objects meeting a condition
         if (method.Name is "Count" or "Any" && method.ContainingType.ToDisplayString() == "System.Linq.Enumerable" && JsonArrayQuery(invocation, method, path) is { } jsonQuery)
             return jsonQuery; // Count(e => …), Where(e => …).Any()/Count(), Distinct().Count() over a JSON array
         if (method.Name == "Any" && invocation.Expression is MemberAccessExpressionSyntax { Expression: MemberAccessExpressionSyntax overlapped } && invocation.ArgumentList.Arguments.Count == 1 && IsArrayColumn(overlapped))
             return ArrayOverlaps(invocation, overlapped, path); // x.Tags.Any(t => list.Contains(t)) on an array column: an element in common with a list of the caller's
         if (method.Name is "Any" or "All" or "Count" && method.ContainingType.ToDisplayString() == "System.Linq.Enumerable" && _groupKey is null && !IsCapturedValue(invocation))
             return CollectionPredicate(invocation, method, path); // o.Lines.Any(l => …): a correlated subquery on the child's table
+        if (IsCollectionAggregate(method) && _groupKey is null && !IsCapturedValue(invocation))
+            return CollectionAggregate(invocation, method, path); // o.Lines.Sum(l => …): a correlated aggregate on the child's table
+        if (IsCollectionList(method) && _groupKey is null && !IsCapturedValue(invocation))
+            return CollectionList(invocation, method, path); // o.Lines.Select(l => l.Sku).ToList(): the values as an array column reads them
         if (method.ContainingType.OriginalDefinition.ToDisplayString() == "Pragmatic.Persistence.Sql.SqlQuery<T>" && method.Name is "Any" or "Count" or "Min" or "Max" or "Sum" or "Average" or "Contains")
             return Subquery(invocation, method, path); // a chain written here, ending in a scalar: a correlated subquery of the statement
         if (IsCapturedValue(invocation))

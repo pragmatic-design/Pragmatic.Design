@@ -21,7 +21,7 @@ internal static partial class SqlInterceptorGenerator
         var lastClose = -1;
         for (var i = 0; i < before.Count; i++)
         {
-            if (OpensRow(before[i].Name))
+            if (OpensRow(before[i].Name) || ReopensRow(before, i))
                 lastJoin = i;
             else if (before[i].Name is "Select" or "Project")
                 lastClose = i;
@@ -29,6 +29,18 @@ internal static partial class SqlInterceptorGenerator
 
         return lastJoin > lastClose;
     }
+
+    /// <summary>
+    ///     True when the step at <paramref name="i" /> is an anonymous Select an operator on its rows follows (a Where, an ordering, a GroupBy),
+    ///     with no GroupBy before it: the projection is the row from there on, as a join's result is.
+    /// </summary>
+    internal static bool ReopensRow(IReadOnlyList<Step> steps, int i)
+        => steps[i].Name == "Select" && i + 1 < steps.Count && steps[i + 1].Name is "Where" or "OrderBy" or "OrderByDescending" or "GroupBy"
+            && steps[i].Method.TypeArguments is { Length: > 0 } types && types[types.Length - 1].IsAnonymousType && !steps.Take(i).Any(s => s.Name == "GroupBy");
+
+    /// <summary>True when the call itself reopens the projection before it: a Where, an ordering or a GroupBy right after an anonymous Select.</summary>
+    internal static bool ReopensBefore(CallSite call)
+        => call.Before.Count > 0 && ReopensRow([.. call.Before, new Step(call.Name, call.Invocation, call.Method)], call.Before.Count - 1);
 
     private static bool EmitOnRow(List<InterceptorModel> source,CallSite call, EntityModel entity, System.Func<INamedTypeSymbol, EntityModel?> entities, int index, string attribute, List<Diagnostic> diagnostics)
     {

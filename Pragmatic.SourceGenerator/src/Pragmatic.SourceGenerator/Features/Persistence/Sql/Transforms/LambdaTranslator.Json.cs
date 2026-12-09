@@ -230,6 +230,33 @@ internal sealed partial class LambdaTranslator
         return Rendered(SqlCatalog.Find("ArrayOverlaps", 2)!, [column, $"{{{_parameterPaths.Count - 1}}}"], "array");
     }
 
+    /// <summary>
+    ///     <c>d.Spec.Tags.Any(t => list.Contains(t))</c> on a JSON array of values: an element in common with a list of the caller's; null when the
+    ///     condition is not that form (an array of objects tested element by element is <see cref="JsonArrayAny" />).
+    /// </summary>
+    private string? JsonArrayOverlaps(MemberAccessExpressionSyntax array, SimpleLambdaExpressionSyntax lambda, string path)
+    {
+        if (lambda.Body is not InvocationExpressionSyntax contains || _model.GetSymbolInfo(contains).Symbol is not IMethodSymbol { Name: "Contains" } method)
+            return null;
+        var isStatic = method.IsStatic && method.ReducedFrom is null;
+        var list = isStatic ? contains.ArgumentList.Arguments[0].Expression : (contains.Expression as MemberAccessExpressionSyntax)?.Expression;
+        var item = contains.ArgumentList.Arguments[isStatic ? 1 : 0].Expression;
+        if (list is null || !IsCapturedValue(list) || Strip(item) is not IdentifierNameSyntax element || element.Identifier.ValueText != lambda.Parameter.Identifier.ValueText)
+            return null;
+        if (Segments(array, out var casts) is not { } segments || JsonColumnAt(segments, casts, array) is not { } located)
+            return null;
+        var (alias, json, from) = located;
+        var jsonPath = JsonPath(json, segments, from, segments.Count, array, out _);
+        var text = ValueText(list, out _);
+        if (jsonPath is null || text is null)
+            return null;
+        // The list in the tree, as for an array column: the Any's lambda, its body the Contains, the list its argument 0 or its target.
+        var body = $"Captured.Body((global::System.Linq.Expressions.LambdaExpression)Captured.Argument({path}, 1))";
+        Add($"Captured.List({(isStatic || method.ReducedFrom is not null ? $"Captured.Argument({body}, 0)" : $"Captured.Target({body})")})", "List", text, isConstant: false);
+        LastColumn = null;
+        return Rendered(SqlCatalog.Find("JsonArrayOverlaps", 3)!, [$"{alias}.\"{json.Column}\"", jsonPath, $"{{{_parameterPaths.Count - 1}}}"], "json");
+    }
+
     /// <summary><c>x.Tags.Contains(v)</c> on an array column: an element equal to the value (<c>= ANY</c> on PostgreSQL, over the JSON elsewhere).</summary>
     private string? ArrayContains(MemberAccessExpressionSyntax array, ExpressionSyntax item, string path)
     {

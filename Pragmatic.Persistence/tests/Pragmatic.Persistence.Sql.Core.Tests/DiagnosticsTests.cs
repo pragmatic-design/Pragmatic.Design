@@ -86,6 +86,8 @@ public class DiagnosticsTests(TestDatabases databases)
         Assert.Contains("'NoDefinition' cannot be generated: no definition", output);
         Assert.Contains("a member of a set operation has no ordering, paging or cursor", output); // an OrderBy before a Union
         Assert.Contains("the members of a set operation project the same members in the same order", output); // two Selects that differ
+        Assert.Contains("the other chain starts at NumberOnlyDto, which is not an [Entity] with a table", output); // a hand-written statement as a member over another root
+        Assert.Contains("the other chain must start at session.Query<TEntity>() of an [Entity], or at this chain's root", output); // the same, at the operator's call site
         Assert.Contains("the inner chain of a join filters its rows (Where, WithoutFilters, WithoutFilter<TRule>, IncludeDeleted, a declared chain of those) and nothing else ('OrderBy' found)", output);
         Assert.Contains("an outer join reads the columns of a side that may be missing as null: cast the member to its nullable type ((decimal?)o.Total)", output);
         Assert.Contains("?)c.CreatedAt)", output); // a RIGHT JOIN's outer row may be missing too
@@ -100,7 +102,6 @@ public class DiagnosticsTests(TestDatabases databases)
         Assert.Contains("a Take in a correlated chain needs an OrderBy", output);
         Assert.Contains("'OrderBy' is not an aggregate step of a group", output);
         Assert.Contains("'NotAChain' cannot be generated: a declared chain's body is one expression: the chain on the first parameter", output);
-        Assert.Contains("after a Select only Skip, Take, Distinct, the set operations and the terminal operators are translated", output); // a Where after the Select that closed the joined row
         Assert.Contains("TwoDialects has no rendering for SqlServer", output); // a definition whose switch throws for a dialect: not a fragment, so no arm there
         Assert.Contains("error CS0311", output); // Then on a string: the ISqlEntity constraint keeps it off non-entities (the string overload wins over IEnumerable<char>, and fails its constraint)
         Assert.Contains("error PRAG3003", output);

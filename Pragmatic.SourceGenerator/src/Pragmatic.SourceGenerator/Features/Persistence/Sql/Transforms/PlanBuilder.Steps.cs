@@ -201,6 +201,8 @@ internal sealed partial class PlanBuilder
                 if (step.Lambda is null || !SqlInterceptorGenerator.TryParameter(model, step.Lambda, out var parameter))
                     return false;
                 var translator = Bound(new LambdaTranslator(model, _entities, Row, parameter) { InlineConstants = true });
+                if (_reopened.Contains(step.Invocation))
+                    return FinishJoinedRow(translator, step.Lambda, step.Method.TypeArguments[step.Method.TypeArguments.Length - 1]); // a Where, an ordering or a GroupBy follows: the projection is the row
                 _projection = SqlInterceptorGenerator.Projection.TryRead(model, step.Lambda, step.Method, translator, null, step.Invocation.GetLocation());
                 Merge(_joins, translator.Joins);
                 _rowOpen = false;

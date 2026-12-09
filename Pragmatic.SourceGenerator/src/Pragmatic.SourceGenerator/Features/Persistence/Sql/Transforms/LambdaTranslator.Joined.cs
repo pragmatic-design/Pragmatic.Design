@@ -57,6 +57,27 @@ internal sealed partial class LambdaTranslator
 
     private bool IsJoinedParameter(IParameterSymbol parameter) => _joined is not null && SymbolEqualityComparer.Default.Equals(parameter, _joined._parameter);
 
+    /// <summary>
+    ///     The joined row itself compared with null (<c>o == null</c> in a left join's result selector): its key column, which is null only
+    ///     when no row matched. False when <paramref name="operand" /> is not the joined parameter.
+    /// </summary>
+    private bool TryJoinedRowKey(ExpressionSyntax operand, out string? key)
+    {
+        key = null;
+        if (Strip(operand) is not IdentifierNameSyntax identifier || _model.GetSymbolInfo(identifier).Symbol is not IParameterSymbol parameter || !IsJoinedParameter(parameter))
+            return false;
+        if (_joined!._row is not EntityRow row || row.Entity.Keys.Count == 0)
+        {
+            key = Fail(operand, "only a joined entity's row can be tested for null");
+            return true;
+        }
+
+        LastColumn = row.Entity.Keys[0];
+        LastColumnOptional = true;
+        key = row.ColumnSql(row.Entity.Keys[0]);
+        return true;
+    }
+
     /// <summary>A member of the joined row as a column: the nested translator's rendering, mapped; the nested translator's error becomes this one's.</summary>
     private string? JoinedColumn(MemberAccessExpressionSyntax member, bool asPredicate)
     {

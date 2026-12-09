@@ -83,6 +83,10 @@ public class RuntimeOperatorTests(TestDatabases databases)
         Assert.Equal(
             s.Query<Customer>().LeftJoin(s.Query<Order>(), c => c.Id, o => o.CustomerId, (c, o) => new { c.Name, Number = o.Number }).ToSql(),
             Across(s.Query<Customer>()).LeftJoin(Across(s.Query<Order>()), c => c.Id, o => o.CustomerId, (c, o) => new { c.Name, Number = o!.Number }).ToSql());
+        // The inner row tested for null: its key, null only when no row matched.
+        Assert.Equal(
+            s.Query<Customer>().LeftJoin(s.Query<Order>(), c => c.Id, o => o.CustomerId, (c, o) => new { c.Name, Number = o == null ? null : o.Number }).ToSql(),
+            Across(s.Query<Customer>()).LeftJoin(Across(s.Query<Order>()), c => c.Id, o => o.CustomerId, (c, o) => new { c.Name, Number = o == null ? null : o.Number }).ToSql());
         // RIGHT: this chain's filter moves into the ON clause, the other chain's stays in the WHERE.
         Assert.Equal(
             s.Query<Order>().Where(o => o.Total > 5m).RightJoin(s.Query<Customer>().Where(c => c.Country == "IT"), o => o.CustomerId, c => c.Id, (o, c) => new { Number = o.Number, c.Name }).ToSql(),

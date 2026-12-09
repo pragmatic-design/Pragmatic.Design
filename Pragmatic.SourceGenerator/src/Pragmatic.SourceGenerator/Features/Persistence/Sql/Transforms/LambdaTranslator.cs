@@ -229,8 +229,9 @@ internal sealed partial class LambdaTranslator
                 if (asPredicate)
                     return ConditionalPredicate(conditional, path);
                 var test = Translate(conditional.Condition, $"Captured.Test({path})", asPredicate: true);
-                var whenTrue = Translate(conditional.WhenTrue, $"Captured.IfTrue({path})", asPredicate: false);
-                var whenFalse = Translate(conditional.WhenFalse, $"Captured.IfFalse({path})", asPredicate: false);
+                // A null branch (o == null ? null : o.Number) is SQL's NULL.
+                var whenTrue = Strip(conditional.WhenTrue).IsKind(SyntaxKind.NullLiteralExpression) ? "NULL" : Translate(conditional.WhenTrue, $"Captured.IfTrue({path})", asPredicate: false);
+                var whenFalse = Strip(conditional.WhenFalse).IsKind(SyntaxKind.NullLiteralExpression) ? "NULL" : Translate(conditional.WhenFalse, $"Captured.IfFalse({path})", asPredicate: false);
                 return test is null || whenTrue is null || whenFalse is null ? null : $"CASE WHEN {test} THEN {whenTrue} ELSE {whenFalse} END";
             }
 
@@ -304,11 +305,15 @@ internal sealed partial class LambdaTranslator
         };
         if (op is null)
             return Fail(binary, $"operator {kind} is not translated");
+        if (op is "=" or "<>" or "<" or "<=" or ">" or ">=" && TryTextOrder(binary, op, path, out var ordered))
+            return ordered; // string.Compare(a, b) > 0: a > b
 
         var leftNull = Strip(binary.Left).IsKind(SyntaxKind.NullLiteralExpression);
         var rightNull = Strip(binary.Right).IsKind(SyntaxKind.NullLiteralExpression);
         if ((leftNull || rightNull) && kind is SyntaxKind.EqualsExpression or SyntaxKind.NotEqualsExpression)
         {
+            if (TryJoinedRowKey(leftNull ? binary.Right : binary.Left, out var rowKey))
+                return rowKey is null ? null : $"{rowKey} IS {(kind == SyntaxKind.EqualsExpression ? "" : "NOT ")}NULL"; // o == null: no row matched
             _nullTest = kind == SyntaxKind.EqualsExpression ? NullTest.IsNull : NullTest.IsNotNull;
             var operand = Translate(leftNull ? binary.Right : binary.Left, leftNull ? $"Captured.Right({path})" : $"Captured.Left({path})", asPredicate: false);
             _nullTest = NullTest.None;

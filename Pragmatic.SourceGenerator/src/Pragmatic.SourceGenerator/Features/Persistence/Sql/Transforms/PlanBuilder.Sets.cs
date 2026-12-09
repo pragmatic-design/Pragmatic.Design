@@ -45,6 +45,7 @@ internal sealed partial class PlanBuilder
         _dialectPieces = wrapper._dialectPieces;
         ValueSlots = wrapper.ValueSlots;
         _slot = wrapper._slot;
+        _reopened = wrapper._reopened;
         _all = wrapper._all;
         _all.Add(this);
     }
@@ -55,6 +56,12 @@ internal sealed partial class PlanBuilder
     /// </summary>
     public void Prepare(IReadOnlyList<SqlInterceptorGenerator.Step> steps, string terminal)
     {
+        for (var i = 0; i < steps.Count; i++)
+        {
+            if (SqlInterceptorGenerator.ReopensRow(steps, i))
+                _reopened.Add(steps[i].Invocation);
+        }
+
         var setOperation = steps.Any(s => SqlInterceptorGenerator.IsSetOperation(s.Name));
         _distinctCloses = !setOperation && terminal == "CountAsync" && steps.Any(s => s.Name == "Distinct");
         if (!setOperation && !_distinctCloses)
@@ -76,7 +83,11 @@ internal sealed partial class PlanBuilder
                 Nest(); // a further operation: what is there becomes the first member of a new level, so the dialects' precedences never apply
             else if (!CloseMember())
                 return false;
-            var member = new PlanBuilder(this);
+            // The same root is the wrapper's model; another one is a member over its own table, with its own rules.
+            var root = step.InnerRoot is null || SymbolEqualityComparer.Default.Equals(step.InnerRoot, _entity.Type) ? null : _entities(step.InnerRoot);
+            if (root is { IsRawShape: true } || (root is null && step.InnerRoot is not null && !SymbolEqualityComparer.Default.Equals(step.InnerRoot, _entity.Type)))
+                return Refuse($"the other chain starts at {step.InnerRoot!.Name}, which is not an [Entity] with a table: a hand-written statement is a member only of a chain that starts at the same statement's rows");
+            var member = new PlanBuilder(this, root);
             member.Prepare(step.Inner, "");
             foreach (var inner in step.Inner)
             {

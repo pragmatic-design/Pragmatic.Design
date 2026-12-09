@@ -40,6 +40,16 @@ internal static partial class SqlCatalog
             SqlDialect.Oracle => $"EXISTS (SELECT 1 FROM JSON_TABLE({a[0]}, '$[*]' COLUMNS (\"value\" VARCHAR2(4000) PATH '$')) je WHERE je.\"value\" IN ({a[1]}))",
             _ => $"EXISTS (SELECT 1 FROM OPENJSON({a[0]}) WHERE value IN ({a[1]}))",
         }, isPredicate: true),
+        // A JSON array of values sharing an element with a list of the caller's (d.Spec.Tags.Any(t => list.Contains(t))): a[0] the column, a[1] the path,
+        // a[2] the list (an array parameter on PostgreSQL, expanded elsewhere); each element read as text, as JsonArrayContains compares it.
+        new("JsonArrayOverlaps", 3, (d, a) => d switch
+        {
+            SqlDialect.Sqlite => $"EXISTS (SELECT 1 FROM json_each({a[0]}, '$.{a[1]}') WHERE json_each.value IN ({a[2]}))",
+            SqlDialect.PostgreSql => $"EXISTS (SELECT 1 FROM jsonb_array_elements_text({a[0]} #> '{{{a[1].Replace('.', ',')}}}') e WHERE e.value = ANY({a[2]}))",
+            SqlDialect.MySql => $"EXISTS (SELECT /*+ NO_SEMIJOIN() */ 1 FROM JSON_TABLE({a[0]}, '$.{a[1]}[*]' COLUMNS (\"value\" VARCHAR(4000) PATH '$')) je WHERE je.\"value\" IN ({a[2]}))",
+            SqlDialect.Oracle => $"EXISTS (SELECT 1 FROM JSON_TABLE({a[0]}, '$.{a[1]}[*]' COLUMNS (\"value\" VARCHAR2(4000) PATH '$')) je WHERE je.\"value\" IN ({a[2]}))",
+            _ => $"EXISTS (SELECT 1 FROM OPENJSON({a[0]}, '$.{a[1]}') WHERE value IN ({a[2]}))",
+        }, isPredicate: true),
         new("ArrayLength", 1, (d, a) => d switch
         {
             SqlDialect.Sqlite => $"json_array_length({a[0]})",

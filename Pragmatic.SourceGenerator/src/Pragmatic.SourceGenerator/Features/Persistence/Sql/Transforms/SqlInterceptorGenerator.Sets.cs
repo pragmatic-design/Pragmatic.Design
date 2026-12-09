@@ -30,13 +30,15 @@ internal static partial class SqlInterceptorGenerator
         {
             var inner = new List<Step>();
             var innerEntity = call.Invocation.ArgumentList.Arguments.Count == 1 ? CallSite.Walk(call.Invocation.ArgumentList.Arguments[0].Expression, call.Model, default, inner, 0) : null;
-            if (innerEntity is null || !SymbolEqualityComparer.Default.Equals(innerEntity, call.Entity))
+            // Another root is a member over its own table: an [Entity], not a hand-written statement's shape.
+            if (innerEntity is null || (!SymbolEqualityComparer.Default.Equals(innerEntity, call.Entity) && entities(innerEntity) is not { IsRawShape: false }))
             {
-                diagnostics.Add(Diagnostic.Create(Diagnostics.UnsupportedMethod, where, name, $"the other chain must start at session.Query<{entity.Type.Name}>() and use the translated operators, written in place (a chain handed over by a method is opaque here)"));
+                diagnostics.Add(Diagnostic.Create(Diagnostics.UnsupportedMethod, where, name, "the other chain must start at session.Query<TEntity>() of an [Entity], or at this chain's root, and use the translated operators, written in place (a chain handed over by a method is opaque here)"));
                 return false;
             }
 
             steps[steps.Count - 1].Inner = inner;
+            steps[steps.Count - 1].InnerRoot = innerEntity;
         }
 
         var probe = new PlanBuilder(entity, entities, call.Model.Compilation, valuesInSlots: false);

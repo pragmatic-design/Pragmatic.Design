@@ -50,7 +50,7 @@ internal static partial class SqlInterceptorGenerator
         // element is the grouping: a Where on it is HAVING, an OrderBy orders by an aggregate, and the Select reads the key and the aggregates.
         var grouped = call.Element is INamedTypeSymbol { Name: "IGrouping", TypeArguments.Length: 2 };
         var setLike = name == "Distinct" || IsSetOperation(name);
-        var open = IsOpenRow(call.Before); // after a join: the operator works on the joined row, validated by replaying the chain
+        var open = IsOpenRow(call.Before) || ReopensBefore(call); // after a join or a reopened projection: the operator works on that row, validated by replaying the chain
         if ((open && !setLike && !IsJoin(name)) || name == "SelectMany")
             return EmitOnRow(source, call, entity, entities, index, attribute, diagnostics);
         if (!open && !SymbolEqualityComparer.Default.Equals(call.Element, call.Entity) && !(grouped && name is "Select" or "Where" or "OrderBy" or "OrderByDescending" or "ThenBy" or "ThenByDescending") && !(setLike && !grouped))
