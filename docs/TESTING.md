@@ -288,6 +288,13 @@ a module's source, the shared code or a file every project is built with, throug
   new query into EF Core's cache on every operation (#1016).
   The rule that a baselined benchmark must run matters because BenchmarkDotNet exits 0 when it cannot build a benchmark. One that
   allocates less asks for the baseline to come down.
+  **A row that allocates more is measured a second time before the run fails** (`scripts/benchmark-remeasure.mjs`): only
+  that row's method, on the head, in the same job and with the same counts. The run fails if the second figure is beyond
+  the allowance too, or if the second run did not measure the row; the report shows both figures, and a row that passed
+  the second time is listed apart. A real regression is a property of the code path and allocates the same twice. Three
+  full runs on #1156 each failed on a different row the change did not touch, with the code the same on both sides
+  (#1157): what moves those rows is not established, but it did not stay on one row. A row with no baseline, a baselined
+  row that did not run and a class that measured nothing are not measured again: they fail as before.
   ⚠️ The figures are only as good as BenchmarkDotNet's reading of the runtime. A version that does not
   recognise the runtime it runs on treats it as older than .NET Core 2.0 and reports 0 for every
   measured iteration that allocates 8 KB or less: on 0.14.0, which stops at .NET 9, a row with a few

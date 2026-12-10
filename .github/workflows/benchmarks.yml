@@ -32,6 +32,7 @@ on:
     paths:
       - .github/workflows/benchmarks.yml
       - scripts/benchmarks.mjs
+      - scripts/benchmark-remeasure.mjs
       - scripts/benchmark-selection.mjs
       - benchmarks/**
       - '*/benchmarks/**'
