@@ -108,6 +108,7 @@ public partial class ResultBenchmarks
         var sink = _resultSink;
         for (var i = 0; i < Batch; i++)
             sink[i] = Result<int, BenchmarkError>.Failure(BenchmarkError.Instance);
+        GC.KeepAlive(new byte[64]);
     }
 
     [Benchmark]
