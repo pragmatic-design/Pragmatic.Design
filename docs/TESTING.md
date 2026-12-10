@@ -274,7 +274,7 @@ a module's source, the shared code or a file every project is built with, throug
   the first is the averaging noise of a many-operation benchmark, the second the pooled-buffer
   growth of one that serialises a large document (up to 270 B on 483 KB over three runs).
   A benchmark whose allocations are not deterministic — one that blocks on a task under concurrent
-  load, one that compiles a new query into EF Core's cache on every operation — has its own share in
+  load, one that runs a query through EF Core — has its own share in
   `ROW_TOLERANCES` (`scripts/benchmarks.mjs`), stated beside the spread measured on the runner. One
   that allocates a fixed amount once per measurement, which BenchmarkDotNet divides by however many
   operations it chose for the runner's speed, has a bound in bytes in `ONE_OFF_BYTES`, allowed over the
@@ -283,7 +283,10 @@ a module's source, the shared code or a file every project is built with, throug
   allocates during one of their measurements of a few operations moved a row by kilobytes (#1011). An
   allowance hides a regression smaller than itself, so what those rows allocate is pinned to the byte
   on the calling thread by a test in the gate (`TheBenchmarkedOperationsAllocateWhatTheyDidTests`).
-  The last one matters because BenchmarkDotNet exits 0 when it cannot build a benchmark. One that
+  A row whose bytes measure something that is not Pragmatic code is listed in `ALLOCATIONS_NOT_JUDGED`:
+  it runs for its time, has no baseline, and is not judged on what it allocates. The one there compiles a
+  new query into EF Core's cache on every operation (#1016).
+  The rule that a baselined benchmark must run matters because BenchmarkDotNet exits 0 when it cannot build a benchmark. One that
   allocates less asks for the baseline to come down.
   ⚠️ The figures are only as good as BenchmarkDotNet's reading of the runtime. A version that does not
   recognise the runtime it runs on treats it as older than .NET Core 2.0 and reports 0 for every

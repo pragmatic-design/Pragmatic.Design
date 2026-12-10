@@ -288,7 +288,6 @@
   "Pragmatic.Logging.Benchmarks.ZeroAllocationBenchmark.ZeroAllocMessageFormatterFormat": 176,
   "Pragmatic.Logging.Benchmarks.ZeroAllocationBenchmark.ZeroAllocMessageFormatterTryFormat": 0,
   "Pragmatic.Persistence.Benchmarks.GridFilterBenchmarks.Search_PrimeNGAdapter": 48129,
-  "Pragmatic.Persistence.Benchmarks.GridFilterBenchmarks.Search_ValueAsConstant": 113810,
   "Pragmatic.Persistence.Benchmarks.SaveChangesBenchmarks.Save_EfCoreOnly(Rows: 10)": 123343,
   "Pragmatic.Persistence.Benchmarks.SaveChangesBenchmarks.Save_EfCoreOnly(Rows: 100)": 865116,
   "Pragmatic.Persistence.Benchmarks.SaveChangesBenchmarks.Save_EfCoreOnly(Rows: 1000)": 8269916,

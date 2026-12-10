@@ -129,16 +129,29 @@ export const TOLERANCE_SHARE = 0.0025;
  * `DefaultUserScopeResolver`, which its direct twin also runs, at 27,832 B in all eight runs and under
  * the ordinary tolerance.
  *
- * The two `GridFilterBenchmarks` rows run EF Core, which compiles a query into its own cache: every
- * operation of the constant row compiles a new one, and what each costs follows the cache's state, not
- * the code. Nineteen samples over nine runs on the runner (#298): the constant row 113,875 to 114,623 B,
- * a spread of 0.66%, at 256 operations and at 512 alike; the adapter's row 47,988 to 48,226 B, 0.50%.
+ * The adapter's `GridFilterBenchmarks` row runs EF Core: nineteen samples over nine runs on the runner
+ * (#298), 47,988 to 48,226 B, 0.50%. Ten more on BenchmarkDotNet 0.15.8 (#1016) gave 48,129 to 48,137 B
+ * but for one measurement, which is in `ONE_OFF_BYTES`.
  */
 export const ROW_TOLERANCES = {
   'Pragmatic.Endpoints.Benchmarks.Authorization.ScopeResolutionBenchmarks.Scopes_Blocking_ConcurrentRequests': 0.08,
-  'Pragmatic.Persistence.Benchmarks.GridFilterBenchmarks.Search_ValueAsConstant': 0.007,
   'Pragmatic.Persistence.Benchmarks.GridFilterBenchmarks.Search_PrimeNGAdapter': 0.005,
 };
+
+/**
+ * The benchmarks measured for their time and not judged on their allocations: they have no baseline, and
+ * whatever they allocate passes. A row belongs here only when its bytes measure something that is not
+ * Pragmatic code, so that no share could both hold it and catch a change in ours.
+ *
+ * `Search_ValueAsConstant` is the filter form the grid adapters stopped building in #192: every operation
+ * compiles a new query into EF Core's cache, and what that costs follows the cache's state. On the runner
+ * 113,875 to 114,623 B over nineteen samples (#298), then 115,033 B against a baseline of 113,810 (run
+ * 47395738181); locally 113,655 to 115,325 B over six launches of the same 512 operations, a spread of
+ * 1.47% (#1016). The Pragmatic code it runs is the same as the adapter's row, which stays judged.
+ */
+export const ALLOCATIONS_NOT_JUDGED = new Set([
+  'Pragmatic.Persistence.Benchmarks.GridFilterBenchmarks.Search_ValueAsConstant',
+]);
 
 /**
  * The benchmarks that allocate a fixed amount once per measurement, on top of what each operation does,
@@ -217,6 +230,10 @@ export const ONE_OFF_BYTES = {
   'Pragmatic.Imaging.Benchmarks.OperationBenchmarks.Sepia_Managed': 18_876,
   'Pragmatic.Imaging.Benchmarks.OperationBenchmarks.Sharpen_Managed': 18_876,
   'Pragmatic.Imaging.Benchmarks.OperationBenchmarks.Sharpen_Native': 18_876,
+  // Added after the list was written and missed by it: 0 B on the base side, 96 B on the head side, the
+  // 12,336 B over about 128 operations, with the code the same on both (Benchmarks run 48342249402, attempt 2).
+  'Pragmatic.Imaging.Benchmarks.OperationBenchmarks.SmartCropAttention_Managed': 18_876,
+  'Pragmatic.Imaging.Benchmarks.OperationBenchmarks.SmartCropEntropy_Managed': 18_876,
   'Pragmatic.Imaging.Benchmarks.OperationBenchmarks.Sobel_Managed': 18_876,
   // 0 B on the base side, 12,336 B over 128 operations on the head side, with the code the same on both
   // (Benchmarks run 46916231581).
@@ -255,6 +272,11 @@ export const ONE_OFF_BYTES = {
   // more over six operations, and 522,120 on the calling thread.
   'Pragmatic.Imaging.Benchmarks.Png8Benchmarks.EncodePng8Photo_Managed': 18_876,
   'Pragmatic.Imaging.Benchmarks.Png8Benchmarks.EncodePng8PhotoDithered_Managed': 18_876,
+  // The adapter's search, ten samples on the runner at one commit (#1016): 48,129 to 48,137 B per operation
+  // in nine, 48,441 over 4,096 operations in one, with the row's code the same on both sides of that run. Six
+  // local launches allocated 201,301,096 B over 4,096 operations in each, to the byte. The bound is that one
+  // measurement, 312 B × 4,096; #1153 saw main at 48,433 B on the same row, inside it.
+  'Pragmatic.Persistence.Benchmarks.GridFilterBenchmarks.Search_PrimeNGAdapter': 1_277_952,
   // The native bilevel TIFF decode takes about 300 ms. With the code the same on both sides, both read 128 B
   // over two operations (Benchmarks run 46884983480), 64 B against a baseline of 40.
   'Pragmatic.Imaging.Benchmarks.TiffBenchmarks.DecodeTiffBilevel_Native': 18_876,
@@ -478,13 +500,14 @@ export function compareAllocations(measured, baseline, classes = null, listed = 
     ? baseline
     : Object.fromEntries(Object.entries(baseline).filter(([name]) => classes.some((c) => belongsTo(name, c))));
   for (const [name, bytes] of Object.entries(measured).sort()) {
+    if (ALLOCATIONS_NOT_JUDGED.has(name)) continue;
     const base = judged[name];
     if (base === undefined) result.unbaselined.push({ name, bytes });
     else if (bytes > base + toleranceFor(base, name, operations[name])) result.regressions.push({ name, bytes, base });
     else if (bytes < base - toleranceFor(base, name, operations[name])) result.improvements.push({ name, bytes, base });
   }
   for (const name of Object.keys(judged).sort()) {
-    if (!(name in measured)) result.missing.push({ name, base: judged[name] });
+    if (!(name in measured) && !ALLOCATIONS_NOT_JUDGED.has(name)) result.missing.push({ name, base: judged[name] });
   }
   for (const c of listed ?? []) {
     if (!Object.keys(measured).some((name) => belongsTo(name, c))) result.notRun.push({ name: c });
@@ -517,7 +540,7 @@ export function allocationReport(result, measuredCount) {
     ? `**FAIL**: ${result.regressions.length} allocate more than the baseline, ${result.unbaselined.length} have no baseline, ${result.missing.length} in the baseline did not run, ${result.notRun.length} listed class(es) measured nothing, ${result.blind?.length ?? 0} report(s) from a BenchmarkDotNet blind to the runtime.`
     : measuredCount === 0
       ? '**FAIL**: no benchmark was measured.'
-      : `**ok**: ${measuredCount} benchmark(s), none allocates more than the baseline (tolerance ${TOLERANCE_BYTES} B or ${TOLERANCE_SHARE * 100}%, whichever is larger; ${Object.keys(ROW_TOLERANCES).length} row(s) have their own share, in \`ROW_TOLERANCES\`, and ${Object.keys(ONE_OFF_BYTES).length} a one-off allowance per measurement, in \`ONE_OFF_BYTES\`).`, '');
+      : `**ok**: ${measuredCount} benchmark(s), none allocates more than the baseline (tolerance ${TOLERANCE_BYTES} B or ${TOLERANCE_SHARE * 100}%, whichever is larger; ${Object.keys(ROW_TOLERANCES).length} row(s) have their own share, in \`ROW_TOLERANCES\`, ${Object.keys(ONE_OFF_BYTES).length} a one-off allowance per measurement, in \`ONE_OFF_BYTES\`, and ${ALLOCATIONS_NOT_JUDGED.size} measured for time only, in \`ALLOCATIONS_NOT_JUDGED\`).`, '');
   table('Allocates more (fails)', result.regressions);
   table('No baseline (fails)', result.unbaselined);
   table('In the baseline, did not run (fails)', result.missing);
@@ -703,6 +726,7 @@ function ci(options) {
   const proposed = classes === null
     ? measured
     : { ...Object.fromEntries(Object.entries(baseline).filter(([name]) => !classes.some((c) => belongsTo(name, c)))), ...measured };
+  for (const name of ALLOCATIONS_NOT_JUDGED) delete proposed[name];
   mkdirSync(out, { recursive: true });
   writeFileSync(join(out, 'allocation-baseline.proposed.json'), JSON.stringify(sorted(proposed), null, 2) + '\n');
 
