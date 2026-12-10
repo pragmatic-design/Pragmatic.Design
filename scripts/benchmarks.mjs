@@ -20,6 +20,7 @@ import { spawnSync } from 'node:child_process';
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { confirmOnRemeasure, remeasureFilters } from './benchmark-remeasure.mjs';
 import { belongsTo, classesFromList, filtersFor, readCheckout, selectBenchmarks } from './benchmark-selection.mjs';
 
 /**
@@ -521,9 +522,15 @@ export function compareAllocations(measured, baseline, classes = null, listed = 
 export function allocationReport(result, measuredCount) {
   const lines = ['## Allocations', ''];
   const row = (r) => `| \`${r.name}\` | ${r.base ?? '—'} B | ${r.bytes ?? '—'} B |`;
+  // A row measured a second time (`confirmOnRemeasure`) carries `again`, and its table shows both figures.
+  const againRow = (r) => `${row(r)} ${r.again === undefined ? '—' : `${r.again} B`} |`;
   const table = (title, items) => {
     if (items.length === 0) return;
-    lines.push(`### ${title}`, '', '| Benchmark | Baseline | Measured |', '|---|---:|---:|', ...items.map(row), '');
+    if (items.some((r) => 'again' in r)) {
+      lines.push(`### ${title}`, '', '| Benchmark | Baseline | Measured | Measured again |', '|---|---:|---:|---:|', ...items.map(againRow), '');
+    } else {
+      lines.push(`### ${title}`, '', '| Benchmark | Baseline | Measured |', '|---|---:|---:|', ...items.map(row), '');
+    }
   };
 
   if (result.blind?.length > 0) {
@@ -542,6 +549,7 @@ export function allocationReport(result, measuredCount) {
       ? '**FAIL**: no benchmark was measured.'
       : `**ok**: ${measuredCount} benchmark(s), none allocates more than the baseline (tolerance ${TOLERANCE_BYTES} B or ${TOLERANCE_SHARE * 100}%, whichever is larger; ${Object.keys(ROW_TOLERANCES).length} row(s) have their own share, in \`ROW_TOLERANCES\`, ${Object.keys(ONE_OFF_BYTES).length} a one-off allowance per measurement, in \`ONE_OFF_BYTES\`, and ${ALLOCATIONS_NOT_JUDGED.size} measured for time only, in \`ALLOCATIONS_NOT_JUDGED\`).`, '');
   table('Allocates more (fails)', result.regressions);
+  table('Failed once, passed when measured again', result.cleared ?? []);
   table('No baseline (fails)', result.unbaselined);
   table('In the baseline, did not run (fails)', result.missing);
   table('Listed, measured nothing (fails)', result.notRun);
@@ -717,15 +725,26 @@ function ci(options) {
   const baseline = existsSync(join(options.head, BASELINE))
     ? JSON.parse(readFileSync(join(options.head, BASELINE), 'utf8'))
     : {};
-  const allocations = compareAllocations(measured, baseline, classes, listed, operationsFromJson(join(out, 'head')), blindReports(join(out, 'head')));
+  let allocations = compareAllocations(measured, baseline, classes, listed, operationsFromJson(join(out, 'head')), blindReports(join(out, 'head')));
+  if (allocations.regressions.length > 0) {
+    const again = remeasure(options, out, allocations.regressions.map((r) => r.name), listed, notes);
+    if (again.headFailed) headFailed = true;
+    allocations = confirmOnRemeasure(
+      { ...allocations, blind: [...allocations.blind, ...again.blind] },
+      again.measured,
+      (name, base) => toleranceFor(base, name, again.operations[name]),
+    );
+  }
   const nothingToRun = classes !== null && classes.length === 0;
 
   // What the baseline would be if this run were accepted: uploaded with the reports, so a new or
   // lowered baseline is copied from a run on the runner rather than typed in from a laptop. On a
-  // partial run it is the committed baseline with the classes that ran replaced, so it is whole.
+  // partial run it is the committed baseline with the classes that ran replaced, so it is whole. A row
+  // that passed when measured again proposes its second figure, not the excursion.
   const proposed = classes === null
-    ? measured
+    ? { ...measured }
     : { ...Object.fromEntries(Object.entries(baseline).filter(([name]) => !classes.some((c) => belongsTo(name, c)))), ...measured };
+  for (const r of allocations.cleared ?? []) proposed[r.name] = r.again;
   for (const name of ALLOCATIONS_NOT_JUDGED) delete proposed[name];
   mkdirSync(out, { recursive: true });
   writeFileSync(join(out, 'allocation-baseline.proposed.json'), JSON.stringify(sorted(proposed), null, 2) + '\n');
@@ -745,6 +764,29 @@ function ci(options) {
 
   if (nothingToRun) return 0;
   return headFailed || allocations.failed || Object.keys(measured).length === 0 ? 1 : 0;
+}
+
+/**
+ * Runs the rows that failed the ratchet once more on the head, each in the suite that measured it, with the same counts
+ * (`benchmark-remeasure.mjs`, #1157). The reports go under `again/`, uploaded with the others.
+ */
+function remeasure(options, out, rows, listed, notes) {
+  const againDir = join(out, 'again');
+  let headFailed = false;
+  for (const suite of SUITES) {
+    const own = rows.filter((name) => name in allocationsFromJson(join(out, 'head', suite.name)));
+    if (own.length === 0) continue;
+    const r = runSuite(options.head, suite, join(againDir, suite.name), remeasureFilters(own, listed), options['changed-only']);
+    const exit = !r.ran ? `, ${r.reason}` : r.code !== 0 ? `, exited ${r.code}` : '';
+    notes.push(`${suite.name}: failed the ratchet, measured again: ${own.map((n) => `\`${n}\``).join(', ')}${exit}.`);
+    if (exit) headFailed = true;
+  }
+  return {
+    measured: allocationsFromJson(againDir),
+    operations: operationsFromJson(againDir),
+    blind: blindReports(againDir),
+    headFailed,
+  };
 }
 
 function sorted(object) {

@@ -31,7 +31,9 @@ import {
   parseTime,
   rowsFromCsv,
   timesFromCsv,
+  toleranceFor,
 } from './benchmarks.mjs';
+import { confirmOnRemeasure, remeasureFilters } from './benchmark-remeasure.mjs';
 
 test('one more allocation fails the ratchet', () => {
   const result = compareAllocations({ 'A.B.Log': 2368 + 24 }, { 'A.B.Log': 2368 });
@@ -373,6 +375,75 @@ test('the suites are on a BenchmarkDotNet that knows the runtime they run on', (
   const version = /Include="BenchmarkDotNet" Version="([^"]+)"/.exec(props)?.[1];
 
   assert.equal(version, KNOWN_BENCHMARKDOTNET);
+});
+
+/**
+ * A full run on a pull request failed three times on #1156, each time on a different row the change did not touch, with the code the
+ * same on both sides (#1157). A row that fails is measured once more in the same job: a one-off excursion does not repeat on the same
+ * row, a real regression allocates the same again.
+ */
+const judge = (operations = {}) => (name, base) => toleranceFor(base, name, operations[name]);
+
+test('a row that fails the ratchet once and passes when measured again does not fail the run', () => {
+  const first = compareAllocations({ 'A.B.Log': 2368 + 96, 'A.B.Write': 50 }, { 'A.B.Log': 2368, 'A.B.Write': 50 });
+  assert.equal(first.failed, true);
+
+  const result = confirmOnRemeasure(first, { 'A.B.Log': 2368 }, judge());
+
+  assert.equal(result.failed, false);
+  assert.deepEqual(result.regressions, []);
+  assert.deepEqual(result.cleared, [{ name: 'A.B.Log', bytes: 2464, base: 2368, again: 2368 }]);
+});
+
+test('a row that fails the ratchet on both measurements fails the run, and the report shows both figures', () => {
+  const first = compareAllocations({ 'A.B.Log': 2368 + 24 }, { 'A.B.Log': 2368 });
+
+  const result = confirmOnRemeasure(first, { 'A.B.Log': 2368 + 24 }, judge());
+
+  assert.equal(result.failed, true);
+  assert.deepEqual(result.regressions, [{ name: 'A.B.Log', bytes: 2392, base: 2368, again: 2392 }]);
+  assert.deepEqual(result.cleared, []);
+  assert.match(allocationReport(result, 1), /\| `A\.B\.Log` \| 2368 B \| 2392 B \| 2392 B \|/);
+});
+
+test('the second measurement is judged with its own operations', () => {
+  const row = 'Pragmatic.Imaging.Benchmarks.OperationBenchmarks.Blur_Managed';
+  const first = compareAllocations({ [row]: 104 + 12_336 / 6 }, { [row]: 104 }, null, null, { [row]: 1024 });
+  assert.equal(first.failed, true);
+
+  assert.equal(confirmOnRemeasure(first, { [row]: 104 + 12_336 / 6 }, judge({ [row]: 6 })).failed, false, 'over six operations the one-off allowance covers it');
+  assert.equal(confirmOnRemeasure(first, { [row]: 104 + 12_336 / 6 }, judge({ [row]: 1024 })).failed, true, 'over 1,024 it does not');
+});
+
+test('a row the second measurement did not reach still fails', () => {
+  const first = compareAllocations({ 'A.B.Log': 2464 }, { 'A.B.Log': 2368 });
+
+  const result = confirmOnRemeasure(first, {}, judge());
+
+  assert.equal(result.failed, true);
+  assert.deepEqual(result.regressions, [{ name: 'A.B.Log', bytes: 2464, base: 2368, again: undefined }]);
+  assert.match(allocationReport(result, 1), /\| `A\.B\.Log` \| 2368 B \| 2464 B \| — \|/);
+});
+
+test('a row cleared by the second measurement does not clear the run\'s other failures', () => {
+  const first = compareAllocations({ 'A.B.Log': 2464, 'A.B.New': 10 }, { 'A.B.Log': 2368 });
+
+  const result = confirmOnRemeasure(first, { 'A.B.Log': 2368 }, judge());
+
+  assert.equal(result.failed, true);
+  assert.deepEqual(result.unbaselined, [{ name: 'A.B.New', bytes: 10 }]);
+  assert.match(allocationReport(result, 2), /Failed once, passed when measured again/);
+});
+
+test('a failing row is measured again by its method alone, in its own class, generic or not', () => {
+  assert.deepEqual(remeasureFilters(['A.B.Log'], ['A.B', 'A.C']), ['A.B.Log', 'A.B<*>.Log']);
+  assert.deepEqual(
+    remeasureFilters(['A.Response_Twitter.Root_.Host_Reflection', 'A.Response_Canada.Root_.Host_Reflection'], ['A.Response']),
+    ['A.Response.Host_Reflection', 'A.Response<*>.Host_Reflection'],
+    'a generic class runs the method for every type argument, and once',
+  );
+  assert.deepEqual(remeasureFilters(['A.B.Resize(Scale: 0.5)'], ['A.B']), ['A.B.Resize', 'A.B<*>.Resize'], 'parameters are not part of the filter');
+  assert.deepEqual(remeasureFilters(['A.BC.Log'], ['A.B', 'A.BC']), ['A.BC.Log', 'A.BC<*>.Log'], 'the class whose name the row continues');
 });
 
 test('every imaging operation row in the baseline takes the one-off allowance, a new one included', () => {

@@ -29,6 +29,7 @@ import { dirname, join, posix, relative } from 'node:path';
 export const HARNESS = [
   '.github/workflows/benchmarks.yml',
   'scripts/benchmarks.mjs',
+  'scripts/benchmark-remeasure.mjs',
   'scripts/benchmark-selection.mjs',
 ];
 
