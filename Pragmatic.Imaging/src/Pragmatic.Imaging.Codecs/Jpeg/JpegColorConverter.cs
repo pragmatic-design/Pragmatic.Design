@@ -1,5 +1,6 @@
 using System.Buffers;
 using System.Runtime.CompilerServices;
+using Pragmatic.Imaging.Codecs.Color;
 using Pragmatic.Imaging.Codecs.Transforms;
 
 namespace Pragmatic.Imaging.Codecs.Jpeg;
@@ -12,14 +13,27 @@ namespace Pragmatic.Imaging.Codecs.Jpeg;
 /// </summary>
 internal static class JpegColorConverter
 {
+    /// <summary>Every row of the frame as RGBA, each converted by <paramref name="toSrgb" />, when there is one, while it is still in cache.</summary>
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-    public static void ToRgba(JpegFrame frame, PixelBuffer output)
+    public static void ToRgba(JpegFrame frame, PixelBuffer output, SrgbMatrixTransform8? toSrgb)
     {
         var converter = new JpegRowConverter(frame);
         try
         {
-            for (var row = 0; row < frame.OutputHeight; row++)
-                converter.Convert(row, output.Row(row));
+            if (toSrgb is { } transform)
+            {
+                for (var row = 0; row < frame.OutputHeight; row++)
+                {
+                    var rgba = output.Row(row);
+                    converter.Convert(row, rgba);
+                    transform.Apply(rgba, 4);
+                }
+            }
+            else
+            {
+                for (var row = 0; row < frame.OutputHeight; row++)
+                    converter.Convert(row, output.Row(row));
+            }
         }
         finally
         {

@@ -1,3 +1,4 @@
+using System.Runtime.Intrinsics;
 using Pragmatic.Imaging.Codecs;
 using Pragmatic.Imaging.Codecs.Avif;
 using Pragmatic.Imaging.Codecs.Bmp;
@@ -86,6 +87,9 @@ internal static class ImageDecoding
         PixelBuffer image;
         IccProfile? profile = null;
         var intent = IntentMapping.ToIcc(options.RenderingIntent);
+        SrgbMatrixTransform8? toSrgb = null;
+        var convertedWhileDecoding = false;
+        Vector128<float>[]? tables = null;
         try
         {
             // A JPEG's profile is read first: a CMYK one describes the inks, which are decoded as such and converted through it,
@@ -95,12 +99,18 @@ internal static class ImageDecoding
                 profile = EmbeddedProfiles.FromJpeg(span);
                 if (profile is not null && SrgbCmykConversion.Converts(profile, intent) && JpegDecoder.HasFourComponents(span))
                     return ExifOrientation.Apply(ConvertedInks(data, profile, intent, options.BlackPointCompensation, jpegScale), ExifOrientation.Read(span));
+                // A matrix/TRC profile converts each row as the decoder writes it, the bytes the whole-image conversion below gives (#1053).
+                if (profile is not null && !Keeps(options, profile, PixelFormat.Rgba8) && SrgbConversion.ConvertsRgba8Rows(profile, intent))
+                {
+                    tables = SrgbMatrixTransform8.RentTables();
+                    convertedWhileDecoding = SrgbConversion.TryRgba8Transform(profile, intent, options.BlackPointCompensation, tables, out toSrgb);
+                }
             }
 
             image = format switch
             {
                 ImageFormat.Png => PngDecoder.Decode(data),
-                ImageFormat.Jpeg => JpegDecoder.Decode(data, jpegScale),
+                ImageFormat.Jpeg => JpegDecoder.DecodeToSrgb(data, jpegScale, toSrgb),
                 ImageFormat.WebP => WebPDecoder.Decode(span),
                 ImageFormat.Bmp => BmpDecoder.Decode(span),
                 ImageFormat.Gif => GifDecoder.Decode(span),
@@ -122,6 +132,11 @@ internal static class ImageDecoding
             // The PNG decoder inflates through ZLibStream, which reports corrupt deflate data this way.
             throw Failed(e);
         }
+        finally
+        {
+            if (tables is not null)
+                SrgbMatrixTransform8.Return(tables);
+        }
 
         if (format is not (ImageFormat.Png or ImageFormat.Jpeg))
             return image;
@@ -131,7 +146,7 @@ internal static class ImageDecoding
                 profile = EmbeddedProfiles.FromPng(span);
             if (profile is not null && Keeps(options, profile, image.Format))
                 kept = profile;
-            else if (profile is not null)
+            else if (profile is not null && !convertedWhileDecoding)
                 // The colours the profile describes, as sRGB: what every operation and encoder after the load assumes.
                 SrgbConversion.Convert(image, profile, intent, options.BlackPointCompensation);
         }

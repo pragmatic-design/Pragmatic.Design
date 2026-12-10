@@ -84,6 +84,25 @@ public static class SrgbConversion
         out IRowSink sink)
     {
         sink = next;
+        // The sink keeps its tables for as long as the decode feeds it rows, and is not told when that ends: they are its own, not the pool's.
+        if (!TryRgba8Transform(profile, intent, blackPointCompensation, new Vector128<float>[SrgbMatrixTransform8.TableLength], out var transform))
+            return false;
+        if (transform is { } converts)
+            sink = new SrgbMatrixRowSink(converts, next);
+        return true;
+    }
+
+    /// <summary>
+    ///     The transform <see cref="TryConvertRgba8Rows" /> applies to each 8-bit RGBA row, for a decoder that applies it itself as it writes
+    ///     the rows: the same tables and the same sRGB test, so the same bytes as <see cref="Convert" />. Returns false for a profile
+    ///     <see cref="ConvertsRgba8Rows" /> refuses; true with a null <paramref name="transform" /> when the profile is sRGB to 8 bits.
+    ///     The transform reads <paramref name="tables" />, of at least <see cref="SrgbMatrixTransform8.TableLength" /> entries, for as long
+    ///     as it is used.
+    /// </summary>
+    internal static bool TryRgba8Transform(IccProfile profile, IccRenderingIntent intent, bool blackPointCompensation, Vector128<float>[] tables,
+        out SrgbMatrixTransform8? transform)
+    {
+        transform = null;
         if (!ConvertsRgba8Rows(profile, intent) || profile.MatrixShaper is not { } shaper)
             return false;
 
@@ -91,23 +110,21 @@ public static class SrgbConversion
         var input = InputTables(curves, 256);
         var output = Output8.Value;
         var adjustment = IccIntentAdjustment.For(profile, intent, blackPointCompensation);
-        // The sink keeps its tables for as long as the decode feeds it rows, and is not told when that ends: they are its own, not the pool's.
-        var tables = new Vector128<float>[SrgbMatrixTransform8.TableLength];
-        SrgbMatrixTransform8 transform;
+        SrgbMatrixTransform8 prepared;
         if (adjustment.IsIdentity)
         {
-            transform = SrgbMatrixTransform8.Create(tables, input, Single(Matrix3.Multiply(SrgbSpace.FromXyz, ToDouble(shaper.ToXyz()))),
+            prepared = SrgbMatrixTransform8.Create(tables, input, Single(Matrix3.Multiply(SrgbSpace.FromXyz, ToDouble(shaper.ToXyz()))),
                 default(NoShift), output);
         }
         else
         {
             var (toSrgb, offset) = adjustment.ThenToSrgb();
-            transform = SrgbMatrixTransform8.Create(tables, input, Single(Matrix3.Multiply(toSrgb, ToDouble(shaper.ToXyz()))),
+            prepared = SrgbMatrixTransform8.Create(tables, input, Single(Matrix3.Multiply(toSrgb, ToDouble(shaper.ToXyz()))),
                 new Shift((float)offset[0], (float)offset[1], (float)offset[2]), output);
         }
 
-        if (!IsIdentity(transform))
-            sink = new SrgbMatrixRowSink(transform, next);
+        if (!IsIdentity(prepared))
+            transform = prepared;
         return true;
     }
 

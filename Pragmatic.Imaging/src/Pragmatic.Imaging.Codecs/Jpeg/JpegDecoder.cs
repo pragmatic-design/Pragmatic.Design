@@ -1,6 +1,7 @@
 using System.Buffers;
 using System.Buffers.Binary;
 using System.Runtime.CompilerServices;
+using Pragmatic.Imaging.Codecs.Color;
 using Pragmatic.Imaging.Codecs.Transforms;
 
 namespace Pragmatic.Imaging.Codecs.Jpeg;
@@ -78,7 +79,13 @@ public static partial class JpegDecoder
     }
 
     /// <summary>Decodes the whole image, at its own size or at a fraction of it (see <see cref="JpegScale" />).</summary>
-    public static PixelBuffer Decode(ReadOnlyMemory<byte> encoded, JpegScale scale = JpegScale.Full)
+    public static PixelBuffer Decode(ReadOnlyMemory<byte> encoded, JpegScale scale = JpegScale.Full) => DecodeToSrgb(encoded, scale, null);
+
+    /// <summary>
+    ///     <see cref="Decode" />, each row converted by <paramref name="toSrgb" />, when there is one, as soon as it is written and while it
+    ///     is still in cache: the bytes of decoding the whole image and then converting it, without reading the image a second time (#1053).
+    /// </summary>
+    internal static PixelBuffer DecodeToSrgb(ReadOnlyMemory<byte> encoded, JpegScale scale, SrgbMatrixTransform8? toSrgb)
     {
         if (scale is not (JpegScale.Full or JpegScale.Half or JpegScale.Quarter or JpegScale.Eighth))
             throw new ArgumentOutOfRangeException(nameof(scale), scale, "The scale is 1, 1/2, 1/4 or 1/8.");
@@ -91,7 +98,7 @@ public static partial class JpegDecoder
             var whole = new WholePlanes();
             var frame = DecodeFrame(encoded.Span, scale, ArrayPool<byte>.Shared, rented, rentedCoefficients, ref whole);
             output = new PixelBuffer(frame.OutputWidth, frame.OutputHeight);
-            JpegColorConverter.ToRgba(frame, output);
+            JpegColorConverter.ToRgba(frame, output, toSrgb);
             return output;
         }
         catch
