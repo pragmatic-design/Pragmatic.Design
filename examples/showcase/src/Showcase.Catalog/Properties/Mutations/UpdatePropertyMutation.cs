@@ -37,6 +37,12 @@ public partial class UpdatePropertyMutation : Mutation<Property>
     public TimeOnly? CheckOutTime { get; init; }
     public bool? IsActive { get; init; }
 
+    /// <summary>
+    /// The category to move the property to. Written by the generated mapping, which refuses a retired category the property does not
+    /// already have: a property that has one keeps it through any update.
+    /// </summary>
+    public Guid? CategoryId { get; init; }
+
     public override Task<Result<Property, IError>> ApplyAsync(Property entity, CancellationToken ct = default)
     {
         if (Name is not null)

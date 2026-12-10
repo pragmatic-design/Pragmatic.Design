@@ -418,6 +418,39 @@ for every tenant that instance loaded. ⚠️ Without the broadcast, the reload 
 another instance keeps the rows it loaded until it restarts. The broadcast is pub/sub, so an instance that
 misses a message also keeps its rows until its next reload.
 
+### Retiring a row: `Active`
+
+A lookup row is rarely deleted: the rows that reference it still need to read it. `Active` names the
+`bool` property that says whether a row may still be chosen:
+
+```csharp
+[Entity]
+[Lookup(Active = nameof(IsActive))]
+public partial class Category
+{
+    public string Name { get; private set; } = "";
+
+    [DefaultValue(true)]
+    public bool IsActive { get; private set; } = true;
+}
+```
+
+A generated mutation that writes a key to `Category` then refuses a retired row. The check runs in the
+generated `ApplyToEntity`, reads the row from the lookup cache, and answers 422 with
+`validation.option.inactive` and the key, as an inactive `[Option]` of an `[OptionSet]` does. A retired row
+stays in the cache, on the rows that hold it, and on every read.
+
+⚠️ **Choosing is not keeping.** The check compares with the key the entity held before the write. An update
+that sends the same retired key back, or leaves it out, passes, so an edit form that round-trips the value
+keeps working on the old rows.
+
+A key the cache does not hold is not judged here: a row committed by another instance may not have reached
+this one's cache yet. The foreign key constraint answers for a key that names no row, and
+`[RequireExists<T>]` turns that into a 404 before the write.
+
+An `Active` that names no readable `bool` property of the row is an error, `PRAG0647`: the check would be
+emitted nowhere, and every row would stay choosable.
+
 ### Usage
 
 ```csharp

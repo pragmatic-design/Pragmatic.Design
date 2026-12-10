@@ -172,7 +172,8 @@ internal static partial class MutationTransform
                     MutationPropertyName = mutProp.Name,
                     MutationPropertyTypeName = mutProp.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
                     EntityPropertyName = willBeGenerated.Name,
-                    IsNullable = mutProp.Type.NullableAnnotation == NullableAnnotation.Annotated
+                    IsNullable = mutProp.Type.NullableAnnotation == NullableAnnotation.Annotated,
+                    LookupCheck = LookupCheckFor(entityType, willBeGenerated.Name, mutProp.Type),
                 });
                 continue;
             }
@@ -192,6 +193,7 @@ internal static partial class MutationTransform
                 CanConvertCheck = canConvertCheck,
                 ExpectedShape = expectedShape,
                 OptionsClass = SameOptionSet(mutProp.Type, entityProp.Type),
+                LookupCheck = LookupCheckFor(entityType, entityProp.Name, mutProp.Type),
             });
         }
 
@@ -251,6 +253,21 @@ internal static partial class MutationTransform
     {
         var options = Persistence.OptionSets.Transforms.OptionSetTransform.OptionsClassOf(mutationType);
         return options is not null && options == Persistence.OptionSets.Transforms.OptionSetTransform.OptionsClassOf(entityType) ? options : null;
+    }
+
+    /// <summary>
+    ///     The inactive-row check of a foreign key to a <c>[Lookup]</c> that names its Active member, when the mutation writes the key as
+    ///     the <c>Guid</c> it is; null otherwise. A key the mapping converts from another type is not the value this check would judge.
+    /// </summary>
+    private static Persistence.OptionSets.Models.LookupActiveCheck? LookupCheckFor(
+        INamedTypeSymbol entityType, string entityProperty, ITypeSymbol mutationType)
+    {
+        var key = mutationType is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } nullable
+            ? nullable.TypeArguments[0]
+            : mutationType;
+        return key.ToDisplayString() == "System.Guid"
+            ? Persistence.OptionSets.Transforms.LookupActiveReader.CheckFor(entityType, entityProperty)
+            : null;
     }
 
     /// <summary>

@@ -13,7 +13,7 @@ internal sealed partial class MutationInvokerTemplate
     {
         if (!_model.ValidationIsAvailable)
             return;
-        if (!_model.MappedProperties.Any(p => p.OptionsClass is not null) && !_model.Children.Any(c => c.IsChildMutation))
+        if (!_model.MappedProperties.Any(p => p.OptionsClass is not null || p.LookupCheck is not null) && !_model.Children.Any(c => c.IsChildMutation))
             return;
 
         AppendLine();

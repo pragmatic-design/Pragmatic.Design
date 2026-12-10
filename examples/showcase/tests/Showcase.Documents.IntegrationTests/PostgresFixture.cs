@@ -61,11 +61,12 @@ public sealed class PostgresFixture : IAsyncLifetime
             [
                 Category(SeededCategories.ResortId, SeededCategories.ResortName, 0, "/resort", parent: null),
                 Category(SeededCategories.BeachResortId, SeededCategories.BeachResortName, 1, "/resort/beach-resort", SeededCategories.ResortId),
+                Category(SeededCategories.RetiredResortId, SeededCategories.RetiredResortName, 1, "/resort/retired-resort", SeededCategories.ResortId, active: false),
             ]).ConfigureAwait(false);
         }
     }
 
-    private static Category Category(Guid id, string name, int level, string path, Guid? parent)
+    private static Category Category(Guid id, string name, int level, string path, Guid? parent, bool active = true)
     {
         var category = Showcase.Catalog.Entities.Category.Create();
         category.PersistenceId = id;
@@ -74,6 +75,7 @@ public sealed class PostgresFixture : IAsyncLifetime
         category.SetLevel(level);
         category.SetPath(path);
         category.SetParentId(parent);
+        category.SetIsActive(active);
         return category;
     }
 

@@ -594,6 +594,12 @@ internal sealed record MutationPropertyMapModel
     ///     here: the apply refuses an inactive option it would set. Null for any other property.
     /// </summary>
     public string? OptionsClass { get; init; }
+
+    /// <summary>
+    ///     When the entity property is a foreign key to a <c>[Lookup]</c> that names its Active member: the lookup and that member, so the
+    ///     apply refuses a reference to an inactive row it would set. Null for any other property.
+    /// </summary>
+    public Persistence.OptionSets.Models.LookupActiveCheck? LookupCheck { get; init; }
 }
 
 /// <summary>

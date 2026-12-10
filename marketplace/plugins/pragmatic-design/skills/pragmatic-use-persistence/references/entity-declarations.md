@@ -100,6 +100,11 @@ that sends back the value the row already holds, or leaves it out, passes, so ol
 Refused at compile time: two members with one key (**PRAG0643**), a `[Flags]` enum (**PRAG0644**), an
 enum nested in a type (**PRAG0645**), a key that is empty or over 64 characters (**PRAG0646**).
 
+**A lookup row retired, not deleted**: `[Lookup(Active = nameof(IsActive))]` names the `bool` property
+that says whether a row may still be chosen. A generated mutation that sets a key to a retired row is
+refused with 422 `validation.option.inactive`, read from the lookup cache; one that keeps the key the
+entity already held passes. A name that is not a readable `bool` property is **PRAG0647**.
+
 **`[GenerateHierarchy]` on a self-referencing entity** generates `GetDescendants` /
 `GetAncestors` as recursive CTEs, so a tree query is one call and one round trip instead of a loop.
 

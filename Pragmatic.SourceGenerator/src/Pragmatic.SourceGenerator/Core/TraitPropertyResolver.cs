@@ -11,7 +11,7 @@ namespace Pragmatic.SourceGenerator.Core;
 ///     when resolving property matches, since generated properties are not yet visible on the
 ///     INamedTypeSymbol during the same generator pass.
 /// </summary>
-internal static class TraitPropertyResolver
+internal static partial class TraitPropertyResolver
 {
     /// <summary>
     ///     Represents a property that a generator will add to an entity.
