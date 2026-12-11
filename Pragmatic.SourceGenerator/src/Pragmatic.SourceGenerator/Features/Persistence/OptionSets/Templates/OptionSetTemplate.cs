@@ -45,6 +45,8 @@ internal sealed class OptionSetTemplate(OptionSetModel model) : CSharpTemplate
         AppendLine();
         RenderIsActive();
         AppendLine();
+        RenderLabel();
+        AppendLine();
         RenderDescribe();
         AppendLine();
         RenderJsonConverter();
@@ -154,6 +156,31 @@ internal sealed class OptionSetTemplate(OptionSetModel model) : CSharpTemplate
         foreach (var member in DistinctByValue())
             AppendLine($"{model.FullTypeName}.{member.Name} => {(member.Active ? "true" : "false")},");
         AppendLine("_ => false,");
+        DecreaseIndent();
+        AppendLine("};");
+    }
+
+    /// <summary>
+    ///     The label of a value from the compilation's translation files, written here because the readers that need it have no provider to
+    ///     ask: a projection's last step and a sort in SQL. A value no file translates reads as its key, never as an empty text. A new
+    ///     instance per call: <c>LocalizedString</c> can be changed in place, and a shared one would carry a caller's change to the next.
+    /// </summary>
+    private void RenderLabel()
+    {
+        const string Localized = "global::Pragmatic.Internationalization.Types.LocalizedString";
+        XmlSummary("The label of a value in each language the translation files give it; its key when none does.");
+        AppendLine($"public static {Localized} Label({model.FullTypeName} value) => value switch");
+        AppendLine("{");
+        IncreaseIndent();
+        foreach (var member in DistinctByValue())
+        {
+            List<string> pairs = member.Label.IsEmpty
+                ? [$"(\"en\", {Literal(member.Key)})"]
+                : member.Label.OrderBy(t => t.Key, StringComparer.Ordinal).Select(t => $"({Literal(t.Key)}, {Literal(t.Value)})").ToList();
+            AppendLine($"{model.FullTypeName}.{member.Name} => {Localized}.From({string.Join(", ", pairs)}),");
+        }
+
+        AppendLine($"_ => {Localized}.From(value.ToString()),");
         DecreaseIndent();
         AppendLine("};");
     }

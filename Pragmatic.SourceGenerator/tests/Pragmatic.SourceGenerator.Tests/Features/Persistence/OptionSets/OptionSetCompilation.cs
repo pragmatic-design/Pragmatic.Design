@@ -32,10 +32,14 @@ internal static class OptionSetCompilation
     public static Type Type(string fullName)
         => Assembly.GetType(fullName) ?? throw new InvalidOperationException($"The generator wrote no {fullName}.");
 
-    public static Assembly Compile(string source)
+    public static Assembly Compile(string source) => Compile(source, []);
+
+    /// <summary>Compiles with additional files beside the source: translation files, for the labels.</summary>
+    public static Assembly Compile(string source, IEnumerable<(string Path, string Content)> files)
     {
-        var result = GeneratorTestHelper.RunGenerator<PragmaticSourceGenerator>(
+        var result = GeneratorTestHelper.RunGeneratorWithFiles<PragmaticSourceGenerator>(
             source,
+            files,
             GeneratorTestHelper.FromTypeAssembly(typeof(OptionSetAttribute)),
             GeneratorTestHelper.FromTypeAssembly(typeof(ILocalizationProvider)),
             GeneratorTestHelper.FromTypeAssembly(typeof(System.Text.Json.Serialization.JsonConverter<int>)));

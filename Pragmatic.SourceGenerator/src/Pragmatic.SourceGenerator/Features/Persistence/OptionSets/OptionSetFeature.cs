@@ -2,6 +2,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Pragmatic.SourceGen;
 using Pragmatic.SourceGenerator.Core;
+using Pragmatic.SourceGenerator.Features.I18n;
 using Pragmatic.SourceGenerator.Features.Persistence.OptionSets.Diagnostics;
 using Pragmatic.SourceGenerator.Features.Persistence.OptionSets.Models;
 using Pragmatic.SourceGenerator.Features.Persistence.OptionSets.Templates;
@@ -23,7 +24,16 @@ internal static class OptionSetFeature
             .Where(static model => model is not null)
             .Select(static (model, _) => model!);
 
-        context.RegisterSourceOutputSafe(sets, static (ctx, model) =>
+        // The labels come from the translation files, joined here and not in the transform: a translation edited changes the class that
+        // carries the labels, not the option set every storage and write feature reads.
+        var labelled = sets
+            .Combine(I18nFeature.Catalog(context))
+            .Select(static (pair, _) => pair.Left with
+            {
+                Members = [.. pair.Left.Members.Select(m => m with { Label = pair.Right.Of(m.LabelKey) })],
+            });
+
+        context.RegisterSourceOutputSafe(labelled, static (ctx, model) =>
         {
             if (model.IsFlags)
                 ctx.ReportDiagnostic(Diagnostic.Create(OptionSetDiagnostics.FlagsEnum, model.Location?.ToLocation(), model.TypeName));
