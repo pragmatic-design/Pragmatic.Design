@@ -573,6 +573,14 @@
           "renamedFrom": null
         },
         {
+          "name": "IsActive",
+          "sqlType": "boolean",
+          "isNullable": false,
+          "isPrimaryKey": false,
+          "defaultValue": "TRUE",
+          "renamedFrom": null
+        },
+        {
           "name": "IsDeleted",
           "sqlType": "boolean",
           "isNullable": false,
@@ -4208,5 +4216,5 @@
   "databaseName": "ShowcaseAppDatabase",
   "providerName": "PostgreSql",
   "configKey": "ConnectionStrings:App",
-  "hash": "716935cc273f"
+  "hash": "e2a891a71b48"
 }

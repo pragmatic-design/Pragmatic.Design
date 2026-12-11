@@ -89,15 +89,18 @@ public sealed class PostgresFixture : IAsyncLifetime
             await using (cmd.ConfigureAwait(false))
             {
                 cmd.CommandText = """
-                    INSERT INTO "Categories" ("PersistenceId", "Name", "Description", "Level", "Path", "IsDeleted", "ParentId")
-                    VALUES (@rootId, @rootName, 'Seeded lookup reference data', 0, '/resort', false, NULL),
-                           (@childId, @childName, 'Seeded lookup reference data', 1, '/resort/beach-resort', false, @rootId)
+                    INSERT INTO "Categories" ("PersistenceId", "Name", "Description", "Level", "Path", "IsDeleted", "ParentId", "IsActive")
+                    VALUES (@rootId, @rootName, 'Seeded lookup reference data', 0, '/resort', false, NULL, true),
+                           (@childId, @childName, 'Seeded lookup reference data', 1, '/resort/beach-resort', false, @rootId, true),
+                           (@retiredId, @retiredName, 'Seeded lookup reference data', 1, '/resort/retired-resort', false, @rootId, false)
                     ON CONFLICT ("PersistenceId") DO NOTHING;
                     """;
                 cmd.Parameters.AddWithValue("rootId", SeededCategories.ResortId);
                 cmd.Parameters.AddWithValue("rootName", SeededCategories.ResortName);
                 cmd.Parameters.AddWithValue("childId", SeededCategories.BeachResortId);
                 cmd.Parameters.AddWithValue("childName", SeededCategories.BeachResortName);
+                cmd.Parameters.AddWithValue("retiredId", SeededCategories.RetiredResortId);
+                cmd.Parameters.AddWithValue("retiredName", SeededCategories.RetiredResortName);
 
                 await cmd.ExecuteNonQueryAsync().ConfigureAwait(false);
             }

@@ -1,6 +1,7 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Pragmatic.SourceGen;
+using Pragmatic.SourceGenerator.Core;
 using Pragmatic.SourceGenerator.Features.Persistence.OptionSets.Diagnostics;
 using Pragmatic.SourceGenerator.Features.Persistence.OptionSets.Models;
 using Pragmatic.SourceGenerator.Features.Persistence.OptionSets.Templates;
@@ -38,6 +39,28 @@ internal static class OptionSetFeature
                 ctx.AddSource(artifact);
         });
 
+        RegisterLookupActive(context);
         return sets;
+    }
+
+    /// <summary>
+    ///     A lookup table is an option set whose rows come from the database: its Active member must be one a write can read, or the
+    ///     check that refuses an inactive row (<c>MutationAutoMapTemplate</c>) is not emitted at all, and that is said here.
+    /// </summary>
+    private static void RegisterLookupActive(IncrementalGeneratorInitializationContext context)
+    {
+        var problems = context.SyntaxProvider
+            .ForAttributeWithMetadataName(
+                LookupActiveReader.LookupAttribute,
+                predicate: static (node, _) => node is ClassDeclarationSyntax,
+                transform: static (ctx, _) => ctx.TargetSymbol is INamedTypeSymbol type
+                                              && LookupActiveReader.Read(type) is { Named: { } named, IsBool: false }
+                    ? new LookupActiveProblem(type.Name, named, LocationInfo.From(type.Locations.FirstOrDefault()))
+                    : null)
+            .Where(static problem => problem is not null)
+            .Select(static (problem, _) => problem!);
+
+        context.RegisterSourceOutputSafe(problems, static (ctx, problem) =>
+            ctx.ReportDiagnostic(Diagnostic.Create(OptionSetDiagnostics.LookupActiveNotABool, problem.Location?.ToLocation(), problem.TypeName, problem.Named)));
     }
 }

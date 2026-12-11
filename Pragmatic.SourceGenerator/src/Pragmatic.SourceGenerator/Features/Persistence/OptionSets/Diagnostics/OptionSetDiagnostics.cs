@@ -33,4 +33,11 @@ internal static class OptionSetDiagnostics
         "An option key must be 1 to 64 characters",
         "[OptionSet] on '{0}': the key '{1}' is empty or longer than 64 characters — name a shorter one with [Option(\"...\")]",
         "A key is stored in a column of 64 characters on every engine. An empty key names nothing a reader could send back.");
+
+    /// <summary>PRAG0647: a <c>[Lookup(Active = …)]</c> that names no <c>bool</c> property of the row, so no write could be judged by it.</summary>
+    public static readonly DiagnosticDescriptor LookupActiveNotABool = DiagnosticFactory.Error(
+        "PRAG0647",
+        "A lookup's Active member must be a bool property",
+        "[Lookup] on '{0}': Active names '{1}', which is not a readable bool property of '{0}' — name the property that says whether a row may still be chosen",
+        "A write that sets a reference to a lookup row reads this member to refuse an inactive row; a name that is not a bool property would leave every row choosable.");
 }

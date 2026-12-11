@@ -24,6 +24,11 @@ public static class SeededCategories
     public static readonly Guid ResortId = new("0f8f4b3a-6c1e-4a2d-9f10-2b7c5d8e1a01");
     public static readonly Guid BeachResortId = new("0f8f4b3a-6c1e-4a2d-9f10-2b7c5d8e1a02");
 
+    /// <summary>A retired row: still in the cache and readable, no longer choosable (<c>[Lookup(Active = …)]</c>).</summary>
+    public const string RetiredResortName = "Retired Resort";
+
+    public static readonly Guid RetiredResortId = new("0f8f4b3a-6c1e-4a2d-9f10-2b7c5d8e1a03");
+
     /// <summary>Every seeded name, in insertion order.</summary>
-    public static readonly string[] Names = [ResortName, BeachResortName];
+    public static readonly string[] Names = [ResortName, BeachResortName, RetiredResortName];
 }
