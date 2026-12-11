@@ -33,6 +33,21 @@ internal static class LocalizedStringType
     /// <summary>The Sql engine's converter, the same JSON text EF Core's converter writes (<c>Pragmatic.Internationalization.Engines</c>).</summary>
     public const string SqlConverterFullName = "Pragmatic.Internationalization.Engines.Sql.SqlLocalizedString";
 
+    /// <summary>
+    ///     EF Core's conversion of a localized string, appended to its <c>Property(...)</c> call: JSON text in one column. The comparer is
+    ///     what saves a change made in place: Set, Remove and Clear mutate the instance, and with the instance itself as EF Core's snapshot
+    ///     the current value and the snapshot always agree.
+    /// </summary>
+    public const string EfConversion =
+        ".HasConversion(" +
+        "ls => global::System.Text.Json.JsonSerializer.Serialize(new global::System.Collections.Generic.Dictionary<string, string>(ls), global::Pragmatic.Serialization.PragmaticCommonJsonContext.Default.DictionaryStringString), " +
+        "json => string.IsNullOrEmpty(json) ? new global::Pragmatic.Internationalization.Types.LocalizedString() : global::Pragmatic.Internationalization.Types.LocalizedString.From(global::System.Text.Json.JsonSerializer.Deserialize(json, global::Pragmatic.Serialization.PragmaticCommonJsonContext.Default.DictionaryStringString)!), " +
+        "new global::Microsoft.EntityFrameworkCore.ChangeTracking.ValueComparer<global::Pragmatic.Internationalization.Types.LocalizedString>(" +
+        "(left, right) => left == right, " +
+        "value => value == null ? 0 : value.GetHashCode(), " +
+        "value => value == null ? null! : global::Pragmatic.Internationalization.Types.LocalizedString.From(new global::System.Collections.Generic.Dictionary<string, string>(value)))" +
+        ")";
+
     /// <summary>The package that declares <see cref="SqlConverterFullName" />, named by the diagnostic when the compilation does not have it.</summary>
     public const string EnginesPackage = "Pragmatic.Internationalization.Engines";
 

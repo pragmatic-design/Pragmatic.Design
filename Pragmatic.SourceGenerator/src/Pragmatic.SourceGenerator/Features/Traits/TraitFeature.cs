@@ -655,11 +655,16 @@ internal static class TraitFeature
 
         // ── Combine all trait outputs ──────────────────────────────────
 
+        // The option tables a tenant edits are generated the way a trait's children are, and handed to the same features.
+        var tenantOptions = Persistence.OptionSets.TenantOptionFeature.Register(context, features);
+
         var combinedTraitEntities = traitEntities.Combine(tagTraitEntities)
             .Select(static (pair, _) => pair.Left.AddRange(pair.Right))
             .Combine(noteTraitEntities)
             .Select(static (pair, _) => pair.Left.AddRange(pair.Right))
             .Combine(attachmentTraitEntities)
+            .Select(static (pair, _) => pair.Left.AddRange(pair.Right))
+            .Combine(tenantOptions.Entities)
             .Select(static (pair, _) => pair.Left.AddRange(pair.Right));
 
         var combinedActions = traitActionModels.Combine(tagActionModels)
@@ -667,6 +672,8 @@ internal static class TraitFeature
             .Combine(noteActionModels)
             .Select(static (pair, _) => pair.Left.AddRange(pair.Right))
             .Combine(attachmentActionModels)
+            .Select(static (pair, _) => pair.Left.AddRange(pair.Right))
+            .Combine(tenantOptions.Actions)
             .Select(static (pair, _) => pair.Left.AddRange(pair.Right));
 
         var combinedQueries = traitQueryModels.Combine(tagQueryModels)
@@ -674,6 +681,8 @@ internal static class TraitFeature
             .Combine(noteQueryModels)
             .Select(static (pair, _) => pair.Left.AddRange(pair.Right))
             .Combine(attachmentQueryModels)
+            .Select(static (pair, _) => pair.Left.AddRange(pair.Right))
+            .Combine(tenantOptions.Queries)
             .Select(static (pair, _) => pair.Left.AddRange(pair.Right));
 
         var combinedEndpoints = traitEndpointModels.Combine(tagEndpointModels)
@@ -681,6 +690,8 @@ internal static class TraitFeature
             .Combine(noteEndpointModels)
             .Select(static (pair, _) => pair.Left.AddRange(pair.Right))
             .Combine(attachmentEndpointModels)
+            .Select(static (pair, _) => pair.Left.AddRange(pair.Right))
+            .Combine(tenantOptions.Endpoints)
             .Select(static (pair, _) => pair.Left.AddRange(pair.Right))
             // A trait's endpoints are gated exactly like a hand-written one, and that is a single
             // shape: the requirement is in the policy whatever the compilation references, so there
@@ -697,6 +708,8 @@ internal static class TraitFeature
             .Combine(allNotes.Select(static (models, _) => TraitManifestTypeBuilder.BuildNoteDtos(models)))
             .Select(static (pair, _) => pair.Left.AddRange(pair.Right))
             .Combine(allAttachments.Select(static (models, _) => TraitManifestTypeBuilder.BuildAttachmentDtos(models)))
+            .Select(static (pair, _) => pair.Left.AddRange(pair.Right))
+            .Combine(tenantOptions.ManifestTypes)
             .Select(static (pair, _) => pair.Left.AddRange(pair.Right));
 
         return new TraitOutput
@@ -709,14 +722,22 @@ internal static class TraitFeature
             Jobs = attachmentJobModels,
             EngineSources = allComments.Combine(allNotes).Combine(allTags).Combine(allAttachments).Combine(features)
                 .Select(static (pair, _) => TraitEngineChildren.Sources(pair.Left.Left.Left.Left, pair.Left.Left.Left.Right, pair.Left.Left.Right,
-                    pair.Left.Right, pair.Right)),
+                    pair.Left.Right, pair.Right))
+                .Combine(tenantOptions.EngineSources)
+                .Select(static (pair, _) => pair.Right.Count == 0
+                    ? pair.Left
+                    : pair.Left.AsImmutableArray().AddRange(pair.Right.AsImmutableArray()).ToEquatableArray()),
             Permissions = allComments.Combine(allNotes).Combine(allTags).Combine(allAttachments)
-                .Select(static (pair, _) => new Pragmatic.SourceGen.EquatableArray<string>(
-                    pair.Left.Left.Left.SelectMany(TraitPermissionMembers.Comment)
-                        .Concat(pair.Left.Left.Right.SelectMany(TraitPermissionMembers.Note))
-                        .Concat(pair.Left.Right.SelectMany(TraitPermissionMembers.Tag))
-                        .Concat(pair.Right.SelectMany(TraitPermissionMembers.Attachment))
-                        .Select(static m => m.Value).Distinct().ToImmutableArray())),
+                .Combine(tenantOptions.Permissions)
+                .Select(static (all, _) => (pair: all.Left, options: all.Right))
+                .Select(static (input, _) => new Pragmatic.SourceGen.EquatableArray<string>(
+                    input.pair.Left.Left.Left.SelectMany(TraitPermissionMembers.Comment)
+                        .Concat(input.pair.Left.Left.Right.SelectMany(TraitPermissionMembers.Note))
+                        .Concat(input.pair.Left.Right.SelectMany(TraitPermissionMembers.Tag))
+                        .Concat(input.pair.Right.SelectMany(TraitPermissionMembers.Attachment))
+                        .Select(static m => m.Value)
+                        .Concat(input.options)
+                        .Distinct().ToImmutableArray())),
         };
     }
 

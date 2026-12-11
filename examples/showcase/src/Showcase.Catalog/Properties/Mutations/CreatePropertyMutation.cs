@@ -40,6 +40,9 @@ public partial class CreatePropertyMutation : Mutation<Property>
     /// </summary>
     public Guid? CategoryId { get; init; }
 
+    /// <summary>The market segment, a key of the tenant's own "segment" list; the generated mapping writes it once the key is found.</summary>
+    public string? Segment { get; init; }
+
     public override Task<Result<Property, IError>> ApplyAsync(Property entity, CancellationToken ct = default)
     {
         // Ensure: programming contracts (not business validation — that's handled by Validation SG)

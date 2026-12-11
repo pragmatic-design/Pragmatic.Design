@@ -135,6 +135,7 @@ internal sealed partial class MutationInvokerTemplate : CSharpTemplate
         RenderNestedOperations();
         RenderValidateNestedTree();
         RenderRefusedOptions();
+        RenderPendingOptionChecks();
         RenderEnsureWrittenGraphLoaded();
         AppendLine();
         RenderGetMode();

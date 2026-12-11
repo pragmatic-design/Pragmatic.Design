@@ -14,10 +14,15 @@ internal sealed class QueryFilterRegistrationTemplate : CSharpTemplate
     private readonly ImmutableArray<EntityMetadataModel> _entities;
     private readonly string _namespacePrefix;
 
-    public QueryFilterRegistrationTemplate(ImmutableArray<EntityMetadataModel> entities)
+    /// <param name="entities">Every entity whose filters the method registers.</param>
+    /// <param name="declared">
+    ///     The <c>[Entity]</c> declarations among them, which name the method: the Persistence metadata names it from those alone
+    ///     (<see cref="RegistrationMethodFor" />), so a generated child in another namespace — the boundary's option table — must not move it.
+    /// </param>
+    public QueryFilterRegistrationTemplate(ImmutableArray<EntityMetadataModel> entities, ImmutableArray<EntityMetadataModel> declared)
     {
         _entities = entities;
-        _namespacePrefix = DeriveNamespacePrefix(entities);
+        _namespacePrefix = DeriveNamespacePrefix(declared);
     }
 
     protected override string? GeneratorName => "Pragmatic.SourceGenerator/QueryPipeline";

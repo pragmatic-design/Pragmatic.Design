@@ -20,8 +20,8 @@ relations kept as keys are revisited with that goal, rather than kept as exclusi
 
 | Engine | Test methods run | Of the EF Core suite's | Files left out | Single tests left out |
 |---|---|---|---|---|
-| Sql | **676** | 689 | 12 | 1 |
-| Documents | **613** | 689 | 20 | 41 |
+| Sql | **683** | 696 | 12 | 1 |
+| Documents | **620** | 696 | 20 | 41 |
 
 ## 1. Not measured: the test is bound to EF Core
 

@@ -290,6 +290,8 @@ All of them are visible in the IDE (Rider, Visual Studio, VS Code) and in `dotne
 | `PRAG0645` | Error | `[OptionSet]` on an enum declared inside a type: the generated `{Enum}Options` class sits beside the enum, which a type cannot take from outside. Move the enum to the namespace. |
 | `PRAG0646` | Error | `[OptionSet]` with a key that is empty or longer than 64 characters: a key is stored in a column of 64 on every engine. Name a shorter one with `[Option("...")]`. |
 | `PRAG0647` | Error | `[Lookup(Active = …)]` names no readable `bool` property of the row: no write could be refused by it, so every row would stay choosable. Name the property that says whether a row may still be chosen. |
+| `PRAG0648` | Error | `[TenantOptions]` is on a member that is not a `string`: the key a tenant lists is a string, and no write to the member could be looked up. Declare the member as `string` (nullable if it may be empty). |
+| `PRAG0649` | Error | The set `[TenantOptions]` names is empty or over 64 characters, which the option table's column cannot hold. Give it a short name. |
 | `PRAG0651` | Warning | A property type may need an EF Core value converter. Register a `ValueConverter`, or use a supported primitive. | Generator |
 | `PRAG0652` | Error | A `ProtectedValue` property, and `Pragmatic.Cryptography.EFCore` is not referenced: the generated configuration stores one through `ProtectedValueConverter`, which lives there. Add the reference, or store something else. | Generator |
 | `PRAG0680` | Warning | An entity is created with `new` instead of the generated `Entity.Create()` factory. | Analyzer |

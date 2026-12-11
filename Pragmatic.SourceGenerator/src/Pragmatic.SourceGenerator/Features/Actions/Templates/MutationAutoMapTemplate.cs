@@ -47,7 +47,7 @@ internal sealed partial class MutationAutoMapTemplate : Mapping.Templates.ChildW
         // different attribute, and ApplyToLoaded carries converters, renames and declared targets this
         // template does not. What stays here is the override the invoker calls.
         // The options are judged first, on both paths: before the write the entity still holds the value it is replacing.
-        if (_model.MappingOwnsTheBody && !ChecksOptions)
+        if (_model.MappingOwnsTheBody && !ChecksOptions && !ChecksTenantOptions)
         {
             ExpressionMethod("ApplyToEntity", "ApplyToLoaded(entity)", "void",
                 new List<MethodParameter> { new(entityType, "entity") },
@@ -60,6 +60,8 @@ internal sealed partial class MutationAutoMapTemplate : Mapping.Templates.ChildW
                 {
                     if (ChecksOptions)
                         RenderOptionChecks();
+                    if (ChecksTenantOptions)
+                        RenderTenantOptionChecks();
                     if (_model.MappingOwnsTheBody)
                         AppendLine("ApplyToLoaded(entity);");
                     else
@@ -74,6 +76,7 @@ internal sealed partial class MutationAutoMapTemplate : Mapping.Templates.ChildW
         RenderNestedOperations();
         RenderValidateNestedTree();
         RenderRefusedOptions();
+        RenderPendingOptionChecks();
     }
 
     /// <summary>

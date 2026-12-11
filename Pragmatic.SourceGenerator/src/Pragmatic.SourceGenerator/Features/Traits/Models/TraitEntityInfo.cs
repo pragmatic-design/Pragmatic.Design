@@ -83,6 +83,13 @@ internal sealed record TraitEntityInfo
     ///     holding a parent id from another tenant read the whole thread otherwise.
     /// </remarks>
     public string? ParentTenantNavigation { get; init; }
+
+    /// <summary>
+    ///     The entity has a tenant column of its own (<c>ITenantEntity</c>): the boundary's option table on a boundary whose entities belong to
+    ///     tenants. Carried across the assembly boundary so the host's DbContext filters it by the caller's tenant and registers its
+    ///     <c>TenantFilter</c>, as for a declared tenant entity.
+    /// </summary>
+    public bool IsTenantEntity { get; init; }
 }
 
 /// <summary>

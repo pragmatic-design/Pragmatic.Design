@@ -40,4 +40,18 @@ internal static class OptionSetDiagnostics
         "A lookup's Active member must be a bool property",
         "[Lookup] on '{0}': Active names '{1}', which is not a readable bool property of '{0}' — name the property that says whether a row may still be chosen",
         "A write that sets a reference to a lookup row reads this member to refuse an inactive row; a name that is not a bool property would leave every row choosable.");
+
+    /// <summary>PRAG0648: <c>[TenantOptions]</c> on a member that cannot hold a key.</summary>
+    public static readonly DiagnosticDescriptor TenantOptionsNotAString = DiagnosticFactory.Error(
+        "PRAG0648",
+        "A [TenantOptions] member must be a string",
+        "[TenantOptions] on '{0}.{1}': the member is not a string — an option of a tenant's list is stored by its key, which is text",
+        "The member holds the key of an option the tenant wrote; no write of another type could be looked up in the option table.");
+
+    /// <summary>PRAG0649: <c>[TenantOptions]</c> naming a set the option table cannot store.</summary>
+    public static readonly DiagnosticDescriptor TenantOptionsSetUnstorable = DiagnosticFactory.Error(
+        "PRAG0649",
+        "A [TenantOptions] set name must be 1 to 64 characters",
+        "[TenantOptions] on '{0}.{1}': the set name '{2}' is empty or longer than 64 characters — name the list in 1 to 64 characters",
+        "The option table stores the set's name in a column of 64 characters on every engine, and an empty name says nothing about which list a key comes from.");
 }

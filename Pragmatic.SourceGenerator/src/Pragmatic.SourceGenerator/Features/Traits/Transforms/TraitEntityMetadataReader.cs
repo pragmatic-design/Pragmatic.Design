@@ -67,6 +67,7 @@ internal static class TraitEntityMetadataReader
                             ParentTenantNavigation = string.IsNullOrEmpty(entry.ParentTenantNavigation)
                                 ? null
                                 : entry.ParentTenantNavigation,
+                            IsTenantEntity = entry.IsTenantEntity,
                             Relations = entry.Relations is null
                                 ? EquatableArray<TraitRelationInfo>.Empty
                                 : entry.Relations
@@ -103,6 +104,7 @@ internal static class TraitEntityMetadataReader
         public bool HasParentVisibilityFilter { get; set; }
         public bool HasInternalVisibilityFilter { get; set; }
         public string? ParentTenantNavigation { get; set; }
+        public bool IsTenantEntity { get; set; }
         public TraitRelationEntry[]? Relations { get; set; }
         public string? ConfigTypeName { get; set; }
     }

@@ -29,4 +29,14 @@ internal sealed record TraitEngineEntityModel(
     EquatableArray<string> Unique,
     EquatableArray<TraitEngineReferenceModel> References,
     string Trigger,
-    EquatableArray<string> Rules);
+    EquatableArray<string> Rules)
+{
+    /// <summary>
+    ///     The entity is <c>ITenantEntity</c>, its <c>TenantId</c> among <see cref="Columns" />: a row of its own tenant, where a trait's
+    ///     child inherits its parent's. The boundary's option table, on a boundary whose entities belong to tenants.
+    /// </summary>
+    public bool IsTenantScoped { get; init; }
+
+    /// <summary>The boundary the entity declares with <c>[BelongsTo]</c>, without <c>global::</c>; null to leave it to the assembly's.</summary>
+    public string? BelongsTo { get; init; }
+}

@@ -77,6 +77,29 @@ public abstract partial class MutationInvoker<TMutation, TEntity>
     /// </remarks>
     protected virtual global::Pragmatic.Validation.Types.ValidationError? RefusedOptions(TMutation mutation) => null;
 
+    /// <summary>
+    ///     The keys this write chose for members whose options a tenant edits (<c>[TenantOptions]</c>), here and in what it nests, each still
+    ///     to be looked up in the caller's tenant. Recorded by <c>ApplyToEntity</c> where the value changes, as <see cref="RefusedOptions" />
+    ///     is; null when there is none.
+    /// </summary>
+    protected virtual IReadOnlyList<global::Pragmatic.Persistence.OptionSets.TenantOptionCheck>? PendingOptionChecks(TMutation mutation) => null;
+
+    /// <summary>Runs the checks <see cref="PendingOptionChecks" /> recorded, in this write's scope, and combines their refusals.</summary>
+    private async Task<global::Pragmatic.Validation.Types.ValidationError?> RefusedTenantOptionsAsync(TMutation mutation, CancellationToken ct)
+    {
+        if (PendingOptionChecks(mutation) is not { Count: > 0 } checks)
+            return null;
+
+        global::Pragmatic.Validation.Types.ValidationError? combined = null;
+        foreach (var check in checks)
+        {
+            if (await check(_serviceProvider, ct).ConfigureAwait(false) is { IsFailure: true } refused)
+                combined = combined is null ? refused : combined.Value.Combine(refused);
+        }
+
+        return combined;
+    }
+
     private async Task<IError?> CheckPermissionsAsync(string mutationType, Activity? activity, CancellationToken ct)
     {
         var permRegistry = _serviceProvider.GetService(typeof(IPermissionRequirementRegistry))

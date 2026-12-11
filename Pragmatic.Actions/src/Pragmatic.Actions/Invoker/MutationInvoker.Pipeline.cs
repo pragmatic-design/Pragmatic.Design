@@ -243,6 +243,14 @@ public abstract partial class MutationInvoker<TMutation, TEntity>
             return Result<TEntity, IError>.Failure(refusedOption);
         }
 
+        // 4a-0-bis. A key chosen from a list the tenant edits: read from the tenant's option table, refused when it is not there or inactive.
+        if (await RefusedTenantOptionsAsync(mutation, ct).ConfigureAwait(false) is { IsFailure: true } refusedTenantOption)
+        {
+            LogApplyFailed(mutationType, refusedTenantOption.Code);
+            RecordValidationFailure(mutationType, "options");
+            return Result<TEntity, IError>.Failure(refusedTenantOption);
+        }
+
         // 4a-bis. And the rows chosen by key, which ApplyToEntity cannot write: attaching a row named
         // only by its key means writing to the change tracker, and this assembly has no DbContext.
         // The generated override asks the repository, which does.

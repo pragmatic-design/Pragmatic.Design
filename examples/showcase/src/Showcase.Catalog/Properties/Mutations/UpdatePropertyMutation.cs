@@ -43,6 +43,9 @@ public partial class UpdatePropertyMutation : Mutation<Property>
     /// </summary>
     public Guid? CategoryId { get; init; }
 
+    /// <summary>The market segment to move the property to; a property keeps a retired segment it already has through any update.</summary>
+    public string? Segment { get; init; }
+
     public override Task<Result<Property, IError>> ApplyAsync(Property entity, CancellationToken ct = default)
     {
         if (Name is not null)

@@ -247,6 +247,7 @@ internal static class DbContextFeature
                         HasParentVisibilityFilter = traitEntity.HasParentVisibilityFilter,
                         HasInternalVisibilityFilter = traitEntity.HasInternalVisibilityFilter,
                         ParentTenantNavigation = traitEntity.ParentTenantNavigation,
+                        IsTenantEntity = traitEntity.IsTenantEntity,
                         KeyColumns = ParseKeyColumns(traitEntity.KeyColumns),
                         UniqueColumns = ParseKeyColumns(traitEntity.UniqueColumns),
                         // Foreign keys and their indexes: BuildIndexes/BuildForeignKeys read them from
@@ -633,6 +634,7 @@ internal static class DbContextFeature
                         IsConcurrencyAware = false,
                         IsTraitEntity = true,
                         ParentTenantNavigation = traitEntity.ParentTenantNavigation,
+                        IsTenantEntity = traitEntity.IsTenantEntity,
                     });
                 }
             }

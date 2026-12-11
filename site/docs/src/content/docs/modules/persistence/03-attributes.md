@@ -479,6 +479,57 @@ public class ProductService(ILookupCache<Category, Guid> categories)
 
 ---
 
+## `[TenantOptions]`
+
+### Problem
+
+An `[OptionSet]` is fixed when the code is compiled, and a `[Lookup]` table is the same for every tenant.
+Some lists belong to each tenant: the segments a customer can be filed under, the reasons an order can be
+cancelled. Written by hand, each list is a table, a configuration, an endpoint to manage it and a check on
+every write that chooses from it.
+
+### Solution
+
+Mark a `string` member with the set it draws from:
+
+```csharp
+[Entity]
+public partial class Property : IEntity, ITenantEntity
+{
+    [TenantOptions("segment")]
+    public string? Segment { get; private set; }
+}
+```
+
+The generator writes one option table per boundary, `{Boundary}Option` (`CatalogOption`), on
+`TenantOptionBase`: set, key, label (a `LocalizedString`), active, order. Its rows belong to the tenant
+that wrote them when an entity that declares a member is an `ITenantEntity`, and the tenant filter applies
+to them like to any tenant entity. Every set of the boundary shares the table, unique on tenant, set and
+key. The table is written for EF Core, the Sql engine and the documents engine alike.
+
+With Actions referenced the generator also publishes the operations that manage the options:
+
+| Route | Operation | Permission |
+|---|---|---|
+| `POST /api/{boundary}/options` | adds an option: `set`, `key`, `label`, `order` | `{boundary}.options.manage` |
+| `PUT /api/{boundary}/options/{optionId}` | changes its `label`, `active`, `order` | `{boundary}.options.manage` |
+| `GET /api/{boundary}/options/{set}` | lists a set, in its order, paged | `{boundary}.options.read` |
+
+A duplicate key in a set answers 409. An option is retired, not deleted: `active: false`.
+
+A generated mutation that writes the member looks the key up before anything is saved: a key the tenant
+has not listed answers 422 with `validation.option.unknown`, a retired one with `validation.option.inactive`.
+The lookup is a query, run by the invoker after the generated `ApplyToEntity` has recorded which keys the
+write would change.
+
+⚠️ **Choosing is not keeping.** As for an `[OptionSet]` and a retired lookup row, the lookup runs only for
+a key the write would change: an update that sends back the key the row holds, or leaves it out, passes.
+
+Refused at compile time: a member that is not a `string` (`PRAG0648`), and a set name that is empty or
+over 64 characters (`PRAG0649`).
+
+---
+
 ## `[StateMachine<TEnum>]`
 
 ### The Problem

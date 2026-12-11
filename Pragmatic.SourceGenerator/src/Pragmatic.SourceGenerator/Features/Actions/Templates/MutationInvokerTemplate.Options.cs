@@ -20,4 +20,20 @@ internal sealed partial class MutationInvokerTemplate
         AppendLine("protected override global::Pragmatic.Validation.Types.ValidationError? RefusedOptions("
                    + $"{_model.FullTypeName} mutation) => mutation.RefusedOptions();");
     }
+
+    /// <summary>
+    ///     The override that reads <c>PendingOptionChecks()</c>, where this mutation or a child mutation it nests writes a <c>[TenantOptions]</c>
+    ///     member: the lookups the apply recorded, which the base invoker runs before anything is saved.
+    /// </summary>
+    private void RenderPendingOptionChecks()
+    {
+        if (!_model.ValidationIsAvailable)
+            return;
+        if (!_model.MappedProperties.Any(p => p.TenantOptionCheck is not null) && !_model.Children.Any(c => c.IsChildMutation))
+            return;
+
+        AppendLine();
+        AppendLine("protected override global::System.Collections.Generic.IReadOnlyList<global::Pragmatic.Persistence.OptionSets.TenantOptionCheck>? "
+                   + $"PendingOptionChecks({_model.FullTypeName} mutation) => mutation.PendingOptionChecks();");
+    }
 }
