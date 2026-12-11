@@ -20,6 +20,9 @@ internal static partial class SqlInterceptorGenerator
         private static string? Converted(IPropertySymbol property, AttributeData? map, ColumnModel source, out string? problem)
         {
             problem = null;
+            if (OptionLabelMember(property) is { } member)
+                return OptionLabel(member, source, out problem);
+
             var converter = property.GetAttributes()
                 .FirstOrDefault(a => a.AttributeClass is { Name: "MapConverterAttribute", IsGenericType: true, TypeArguments.Length: 1 })?.AttributeClass!.TypeArguments[0];
             var format = map?.NamedArguments.FirstOrDefault(n => n.Key == "Format").Value.Value as string;
@@ -49,6 +52,36 @@ internal static partial class SqlInterceptorGenerator
             }
 
             return $"({read}).ToString({SymbolDisplay.FormatLiteral(format!, quote: true)}, {Invariant})";
+        }
+
+        /// <summary>The member a property marked <c>[OptionLabel("Member")]</c> names; null for any other property.</summary>
+        private static string? OptionLabelMember(IPropertySymbol property)
+            => property.GetAttributes().FirstOrDefault(a => a.AttributeClass?.ToDisplayString() == "Pragmatic.Persistence.OptionSets.OptionLabelAttribute")
+                is { ConstructorArguments.Length: 1 } attribute
+                ? attribute.ConstructorArguments[0].Value as string
+                : null;
+
+        /// <summary>
+        ///     The label of the option the column holds, in the request's culture, as the mapping's <c>FromEntity</c> computes it: the column
+        ///     read as its option, then <c>{Enum}Options.Label(…).Value</c>. Empty, with <paramref name="problem" />, for a member that is not
+        ///     an option.
+        /// </summary>
+        private static string OptionLabel(string member, ColumnModel source, out string? problem)
+        {
+            problem = null;
+            var set = Features.Persistence.OptionSets.OptionSetNaming.ClassOf(source.Type);
+            var read = set is null ? null : source.ProjectedReader(source.Type);
+            if (set is null || read is null)
+            {
+                problem = $"[OptionLabel(\"{member}\")] names {source.Property}, of type {source.Type.ToDisplayString()}, which is not an enum marked [OptionSet]";
+                return "";
+            }
+
+            // An empty column is tested first. The column's reader answers `? null : option`, which has a type only where one is given:
+            // the cast to the nullable option gives it, and GetValueOrDefault reads it where the test above already excluded null.
+            return source.Type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T }
+                ? $"({{r}}.IsDBNull({{i}}) ? null : {set}.Label((({source.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)})({read})).GetValueOrDefault()).Value)"
+                : $"{set}.Label({read}).Value";
         }
     }
 }

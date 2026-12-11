@@ -99,6 +99,11 @@
     <EmbeddedResource Include="..\Fixtures\Pragmatic.Persistence.Sql.ReferencedModule\SupplierStatuses.cs" LogicalName="ReferencedModule.SupplierStatuses.cs" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- The labels of ShipmentState, which the generator writes into ShipmentStateOptions (AnOptionLabelIsReadInTheCallersLanguageTests). -->
+    <AdditionalFiles Include="translations\*.json" />
+  </ItemGroup>
+
   <!-- The engine's namespaces the suite reads. Not its attributes: [Entity] here is Pragmatic's. -->
   <ItemGroup>
     <Using Include="Pragmatic.Persistence.Sql.Dialects" />

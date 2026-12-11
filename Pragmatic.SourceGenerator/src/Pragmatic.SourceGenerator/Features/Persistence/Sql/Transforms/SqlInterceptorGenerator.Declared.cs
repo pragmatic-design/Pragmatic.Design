@@ -81,7 +81,9 @@ internal static partial class SqlInterceptorGenerator
                 if (property.GetAttributes().Any(a => a.AttributeClass?.Name == "NotMappedAttribute"))
                     continue;
                 var map = property.GetAttributes().FirstOrDefault(a => a.AttributeClass?.Name == "MapPropertyAttribute");
-                var path = map is { ConstructorArguments.Length: > 0 } && map.ConstructorArguments[0].Value is string given ? given : null;
+                // [OptionLabel("Status")] reads the Status column, and Converted turns the option it holds into its label.
+                var path = OptionLabelMember(property)
+                           ?? (map is { ConstructorArguments.Length: > 0 } && map.ConstructorArguments[0].Value is string given ? given : null);
                 // A List of child DTOs is a collection; a List of strings, Guids or numbers is an array column, read like the others (AmenityDto.Keywords).
                 if (IsListOf(property.Type, out var childDto) && !EntityModel.IsEntity(childDto) && EntityModel.ArrayReader(property.Type, out _) is null)
                 {
