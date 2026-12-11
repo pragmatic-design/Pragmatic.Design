@@ -74,7 +74,7 @@ internal sealed class TraitEntityMetadataTemplate : CSharpTemplate
                 ? $",\"repositoryType\":\"{TraitRepositories.RepositoryTypeOf(entity.FullTypeName)}\""
                 : "";
 
-            entries.Add($$"""{"typeName":"{{entity.TypeName}}","namespace":"{{entity.Namespace}}","boundaryName":"{{entity.BoundaryName ?? ""}}","traitKind":"{{entity.TraitKind}}","keyColumns":"{{entity.KeyColumns ?? ""}}","uniqueColumns":"{{entity.UniqueColumns ?? ""}}","isSoftDelete":{{(entity.IsSoftDelete ? "true" : "false")}},"hasParentVisibilityFilter":{{(entity.HasParentVisibilityFilter ? "true" : "false")}},"hasInternalVisibilityFilter":{{(entity.HasInternalVisibilityFilter ? "true" : "false")}},"parentTenantNavigation":"{{entity.ParentTenantNavigation ?? ""}}","relations":[{{relations}}]{{repository}},"configTypeName":"{{entity.TypeName}}EntityConfig"}""");
+            entries.Add($$"""{"typeName":"{{entity.TypeName}}","namespace":"{{entity.Namespace}}","boundaryName":"{{entity.BoundaryName ?? ""}}","traitKind":"{{entity.TraitKind}}","keyColumns":"{{entity.KeyColumns ?? ""}}","uniqueColumns":"{{entity.UniqueColumns ?? ""}}","isSoftDelete":{{(entity.IsSoftDelete ? "true" : "false")}},"hasParentVisibilityFilter":{{(entity.HasParentVisibilityFilter ? "true" : "false")}},"hasInternalVisibilityFilter":{{(entity.HasInternalVisibilityFilter ? "true" : "false")}},"parentTenantNavigation":"{{entity.ParentTenantNavigation ?? ""}}"{{(entity.IsTenantEntity ? ",\"isTenantEntity\":true" : "")}},"relations":[{{relations}}]{{repository}},"configTypeName":"{{entity.TypeName}}EntityConfig"}""");
         }
 
         return $"[{string.Join(",", entries)}]";

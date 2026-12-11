@@ -1,4 +1,5 @@
-﻿using Showcase.Catalog.Properties;
+﻿using Pragmatic.Persistence.OptionSets;
+using Showcase.Catalog.Properties;
 
 namespace Showcase.Catalog.Entities;
 
@@ -56,6 +57,13 @@ public partial class Property : IEntity, ITenantEntity
     public TimeOnly CheckOutTime { get; private set; } = new(11, 0);
 
     public bool IsActive { get; private set; } = true;
+
+    /// <summary>
+    ///     The market segment, chosen from the keys each tenant lists for itself under <c>/api/catalog/options</c>: a write that sets a key
+    ///     the tenant has not listed, or has retired, is refused.
+    /// </summary>
+    [TenantOptions("segment")]
+    public string? Segment { get; private set; }
 
 
     // ITenantEntity — auto-set by TenantInterceptor on insert, filtered by TenantFilter

@@ -194,6 +194,7 @@ internal static partial class MutationTransform
                 ExpectedShape = expectedShape,
                 OptionsClass = SameOptionSet(mutProp.Type, entityProp.Type),
                 LookupCheck = LookupCheckFor(entityType, entityProp.Name, mutProp.Type),
+                TenantOptionCheck = TenantOptionCheckFor(entityType, entityProp, mutProp.Type),
             });
         }
 
@@ -268,6 +269,20 @@ internal static partial class MutationTransform
         return key.ToDisplayString() == "System.Guid"
             ? Persistence.OptionSets.Transforms.LookupActiveReader.CheckFor(entityType, entityProperty)
             : null;
+    }
+
+    /// <summary>
+    ///     The lookup of a key in the tenant's options, for an entity member marked <c>[TenantOptions]</c> that the mutation writes as the string
+    ///     it is; null otherwise. A member that is not a string is PRAG0648 on the entity, and is not judged here.
+    /// </summary>
+    private static Persistence.OptionSets.Models.TenantOptionCheckModel? TenantOptionCheckFor(
+        INamedTypeSymbol entityType, IPropertySymbol entityProperty, ITypeSymbol mutationType)
+    {
+        if (mutationType.SpecialType != SpecialType.System_String || entityProperty.Type.SpecialType != SpecialType.System_String
+            || Persistence.OptionSets.Transforms.TenantOptionReader.SetOf(entityProperty) is not { } set)
+            return null;
+        return new Persistence.OptionSets.Models.TenantOptionCheckModel(
+            Persistence.OptionSets.Transforms.TenantOptionReader.TableOf(entityType).CheckFullTypeName, set);
     }
 
     /// <summary>

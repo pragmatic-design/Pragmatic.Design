@@ -600,6 +600,12 @@ internal sealed record MutationPropertyMapModel
     ///     apply refuses a reference to an inactive row it would set. Null for any other property.
     /// </summary>
     public Persistence.OptionSets.Models.LookupActiveCheck? LookupCheck { get; init; }
+
+    /// <summary>
+    ///     When the entity property is marked <c>[TenantOptions]</c> and the mutation writes it as a string: the check of the boundary's option
+    ///     table and the set, so the apply records a lookup of the key it would set. Null for any other property.
+    /// </summary>
+    public Persistence.OptionSets.Models.TenantOptionCheckModel? TenantOptionCheck { get; init; }
 }
 
 /// <summary>

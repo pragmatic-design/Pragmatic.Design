@@ -34,7 +34,8 @@ internal static class TraitRepositories
         string? boundaryName,
         bool isSoftDelete,
         EfCoreProvider provider,
-        string trigger)
+        string trigger,
+        string key = "Id")
     {
         var model = new EntityMetadataModel
         {
@@ -50,7 +51,8 @@ internal static class TraitRepositories
             IsSoftDelete = isSoftDelete,
         };
 
-        // Keyed on Id: the child's configuration maps Id and ignores PersistenceId, its alias (AttachmentEntityConfigTemplate and the rest).
-        return new RepositoryTemplate(model, provider, bulk: false, trigger: trigger, key: "Id").RenderOutput();
+        // Keyed on Id by default: a trait child's configuration maps Id and ignores PersistenceId, its alias (AttachmentEntityConfigTemplate
+        // and the rest). The option table maps PersistenceId itself (TenantOptionEntityConfigTemplate).
+        return new RepositoryTemplate(model, provider, bulk: false, trigger: trigger, key: key).RenderOutput();
     }
 }

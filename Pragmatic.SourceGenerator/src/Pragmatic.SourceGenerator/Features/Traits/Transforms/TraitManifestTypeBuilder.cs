@@ -69,7 +69,8 @@ internal static class TraitManifestTypeBuilder
         return builder.ToImmutable();
     }
 
-    private static ManifestTypeModel Dto(
+    /// <summary>A generated DTO described from its shape; also the option table's (<c>TenantOptionFeature</c>).</summary>
+    internal static ManifestTypeModel Dto(
         string fullTypeName, string simpleName, string? boundary, IReadOnlyList<TraitDtoProperty> properties)
     {
         var props = ImmutableArray.CreateBuilder<ManifestPropertyModel>();

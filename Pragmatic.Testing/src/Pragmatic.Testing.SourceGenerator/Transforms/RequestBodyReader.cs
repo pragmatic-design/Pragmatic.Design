@@ -65,7 +65,7 @@ internal static class RequestBodyReader
             if (routeTokens.Contains(property.Name))
                 continue; // the route already carries it, whether or not an attribute says so
 
-            var value = IsForeignKey(property)
+            var value = IsForeignKey(property) || IsTenantOption(property, entity)
                 ? null
                 : FormatAwareValue(property, entity) ?? TestDataSynthesizer.Synthesize(property.Type);
 
@@ -145,6 +145,15 @@ internal static class RequestBodyReader
     /// </summary>
     private static bool IsForeignKey(IPropertySymbol property)
         => CrudCreateExtractor.IsForeignKey(property);
+
+    /// <summary>
+    ///     Whether the member is written to an entity property carrying <c>[TenantOptions]</c>. Not invented,
+    ///     for the foreign key's reason: the value must be a key the tenant has listed, and a synthesised one
+    ///     is refused with 422 — a refusal the contract would report as a broken endpoint.
+    /// </summary>
+    private static bool IsTenantOption(IPropertySymbol property, INamedTypeSymbol? entity)
+        => entity?.GetMembers(property.Name).OfType<IPropertySymbol>().FirstOrDefault() is { } entityProperty
+           && entityProperty.GetAttributes().Any(a => a.AttributeClass?.Name == "TenantOptionsAttribute");
 
     /// <inheritdoc cref="CrudCreateExtractor.FormatAwareValue" />
     private static string? FormatAwareValue(IPropertySymbol property, INamedTypeSymbol? entity)

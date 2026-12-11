@@ -47,9 +47,13 @@ internal sealed class TraitEngineEntityTemplate : CSharpTemplate
             AppendLine($"[global::Pragmatic.Persistence.Entity.TraitOf<global::{parent.FullTypeName}>]");
         foreach (var rule in _model.Rules)
             AppendLine($"[global::Pragmatic.Persistence.Entity.VisibleWhen<global::{_model.Namespace}.{_model.TypeName}.{rule}>]");
+        if (_model.BelongsTo is { } boundary)
+            AppendLine($"[global::Pragmatic.Persistence.Entity.BelongsTo<global::{boundary}>]");
         var interfaces = _model.IsSoftDelete
             ? new List<string> { "global::Pragmatic.Persistence.Entity.IEntity", "global::Pragmatic.Persistence.Entity.ISoftDelete" }
             : new List<string> { "global::Pragmatic.Persistence.Entity.IEntity" };
+        if (_model.IsTenantScoped)
+            interfaces.Add("global::Pragmatic.MultiTenancy.ITenantEntity");
         // Not sealed, as no Pragmatic entity is: the engines' setters of a non-public member constrain on the entity's type.
         Class(_model.TypeName, RenderBody,
             accessModifier: AccessModifier.Public,

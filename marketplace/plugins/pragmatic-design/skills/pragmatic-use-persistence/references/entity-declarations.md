@@ -105,6 +105,14 @@ that says whether a row may still be chosen. A generated mutation that sets a ke
 refused with 422 `validation.option.inactive`, read from the lookup cache; one that keeps the key the
 entity already held passes. A name that is not a readable `bool` property is **PRAG0647**.
 
+**A list each tenant edits**: `[TenantOptions("segment")]` on a `string` member. The generator writes
+one `{Boundary}Option` table per boundary (set, key, `LocalizedString` label, active, order; per tenant
+when the entity is an `ITenantEntity`), and with Actions `POST`/`PUT /api/{boundary}/options` and
+`GET /api/{boundary}/options/{set}` under `{boundary}.options.manage` / `.read`. A generated mutation that
+sets a key the tenant has not listed answers 422 `validation.option.unknown`, a retired one
+`validation.option.inactive`; keeping the held key passes. Not a string: **PRAG0648**; a set name empty
+or over 64 characters: **PRAG0649**.
+
 **`[GenerateHierarchy]` on a self-referencing entity** generates `GetDescendants` /
 `GetAncestors` as recursive CTEs, so a tree query is one call and one round trip instead of a loop.
 

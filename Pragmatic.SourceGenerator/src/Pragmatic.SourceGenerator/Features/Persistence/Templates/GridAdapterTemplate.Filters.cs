@@ -254,7 +254,10 @@ internal sealed partial class GridAdapterTemplate
                 IncreaseIndent();
                 foreach (var field in stringFields)
                 {
-                    AppendLine($"\"{field.JsonField.ToLowerInvariant()}\" => e => e.{field.PropertyPath}.Contains(searchValue),");
+                    // A nullable column is guarded: a row without a value does not match, and the expression compiles under nullable warnings.
+                    AppendLine(field.IsNullable
+                        ? $"\"{field.JsonField.ToLowerInvariant()}\" => e => e.{field.PropertyPath} != null && e.{field.PropertyPath}.Contains(searchValue),"
+                        : $"\"{field.JsonField.ToLowerInvariant()}\" => e => e.{field.PropertyPath}.Contains(searchValue),");
                 }
                 AppendLine("_ => null");
                 DecreaseIndent();

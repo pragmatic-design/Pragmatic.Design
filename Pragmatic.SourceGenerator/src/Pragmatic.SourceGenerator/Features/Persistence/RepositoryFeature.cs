@@ -64,7 +64,7 @@ internal static class RepositoryFeature
             // Only what the registration needs: name, namespace, and the flag. A trait child is not
             // an entity model and must not look like one anywhere else.
             return traitEntities
-                .Where(static t => t.HasParentVisibilityFilter || t.HasInternalVisibilityFilter)
+                .Where(static t => t.HasParentVisibilityFilter || t.HasInternalVisibilityFilter || t.IsTenantEntity)
                 .Select(static t => new EntityMetadataModel
                 {
                     TypeName = t.TypeName,
@@ -76,6 +76,7 @@ internal static class RepositoryFeature
                     IsFromReference = false,
                     HasParentVisibilityFilter = t.HasParentVisibilityFilter,
                     HasInternalVisibilityFilter = t.HasInternalVisibilityFilter,
+                    IsTenantEntity = t.IsTenantEntity,
                 })
                 .ToImmutableArray();
         }
@@ -253,7 +254,7 @@ internal static class RepositoryFeature
             ? declaredHere
             : declaredHere.AddRange(traitFilterEntities);
 
-        var registrationTemplate = new QueryFilterRegistrationTemplate(forRegistration);
+        var registrationTemplate = new QueryFilterRegistrationTemplate(forRegistration, declaredHere);
         var regArtifact = registrationTemplate.RenderOutput();
         if (!regArtifact.IsEmpty)
             context.AddSource(regArtifact);
