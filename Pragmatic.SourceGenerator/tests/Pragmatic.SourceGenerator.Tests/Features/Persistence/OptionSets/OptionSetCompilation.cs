@@ -35,14 +35,17 @@ internal static class OptionSetCompilation
     public static Assembly Compile(string source) => Compile(source, []);
 
     /// <summary>Compiles with additional files beside the source: translation files, for the labels.</summary>
-    public static Assembly Compile(string source, IEnumerable<(string Path, string Content)> files)
+    public static Assembly Compile(string source, IEnumerable<(string Path, string Content)> files, params Type[] references)
     {
         var result = GeneratorTestHelper.RunGeneratorWithFiles<PragmaticSourceGenerator>(
             source,
             files,
-            GeneratorTestHelper.FromTypeAssembly(typeof(OptionSetAttribute)),
-            GeneratorTestHelper.FromTypeAssembly(typeof(ILocalizationProvider)),
-            GeneratorTestHelper.FromTypeAssembly(typeof(System.Text.Json.Serialization.JsonConverter<int>)));
+            [
+                GeneratorTestHelper.FromTypeAssembly(typeof(OptionSetAttribute)),
+                GeneratorTestHelper.FromTypeAssembly(typeof(ILocalizationProvider)),
+                GeneratorTestHelper.FromTypeAssembly(typeof(System.Text.Json.Serialization.JsonConverter<int>)),
+                .. references.Select(GeneratorTestHelper.FromTypeAssembly),
+            ]);
 
         result.OutputCompilation.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error).Select(d => d.ToString()).Should().BeEmpty();
 

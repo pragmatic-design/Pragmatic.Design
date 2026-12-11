@@ -1,5 +1,6 @@
 using Pragmatic.SourceGen;
 using Pragmatic.SourceGenerator.Core;
+using Pragmatic.SourceGenerator.Features.Persistence.OptionSets;
 
 namespace Pragmatic.SourceGenerator.Features.Persistence.OptionSets.Models;
 
@@ -43,5 +44,5 @@ internal sealed record OptionSetModel
     public string JsonConverterName => (Namespace.Length > 0 ? Namespace + "." : "") + ClassName + ".Json";
 
     /// <summary>The generated class: <c>{Enum}Options</c>.</summary>
-    public string ClassName => NamingHelper.AppendSuffix(TypeName, "Options");
+    public string ClassName => OptionSetNaming.ClassName(TypeName);
 }

@@ -575,9 +575,15 @@ internal sealed record PropertyMappingModel
     /// </remarks>
     public bool IsComputedAfterTheRead =>
         !IsSqlTranslatable
-        && ((HasConverter && SourcePropertyType is not null) || (!string.IsNullOrEmpty(Format) && RequiresConversion))
+        && ((HasConverter && SourcePropertyType is not null) || (!string.IsNullOrEmpty(Format) && RequiresConversion) || OptionLabelSet is not null)
         && SourceExpression is { } source && !source.Contains("?.")
         && !IsNestedDto && !IsElementDto && !IsDictionary && CollectionKind == CollectionKind.None;
+
+    /// <summary>
+    ///     For a property marked <c>[OptionLabel]</c>: the <c>{Enum}Options</c> class of the option member it reads, fully qualified, whose
+    ///     <c>Label</c> the mapping calls on the member's value and reads in the request's culture. Null for every other property.
+    /// </summary>
+    public string? OptionLabelSet { get; init; }
 
     /// <summary>
     ///     The projection expression (if different from source expression).

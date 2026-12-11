@@ -32,8 +32,20 @@ internal sealed partial class MappingTemplate
     // Mapping Expression Generation
     // ═══════════════════════════════════════════════════════════════════════════
 
+    /// <summary>
+    ///     The label of the option <paramref name="source" /> holds, in the request's culture: <c>{Enum}Options.Label</c> read as its
+    ///     <c>.Value</c>, null for an empty member. The same text in <c>FromEntity</c> and in the projection, where it runs after the read.
+    /// </summary>
+    private static string OptionLabelExpression(PropertyMappingModel prop, string source)
+        => prop.SourceIsNullable
+            ? $"({source} == null ? null : {prop.OptionLabelSet}.Label({source}.Value).Value)"
+            : $"{prop.OptionLabelSet}.Label({source}).Value";
+
     private string GenerateMappingExpression(PropertyMappingModel prop)
     {
+        if (prop is { OptionLabelSet: not null, SourceExpression: { } labelled })
+            return OptionLabelExpression(prop, labelled);
+
         // Converter (explicit converter takes precedence) — cached static instance, no per-call alloc.
         if (prop.HasConverter)
             return $"{ConverterFieldName(prop.ConverterType!)}.Convert({prop.SourceExpression})";
@@ -332,6 +344,10 @@ internal sealed partial class MappingTemplate
         // Collection projection - inline element mappings
         if (prop.CollectionKind != CollectionKind.None && prop.IsElementDto)
             return GenerateInlinedCollectionProjection(prop, expr);
+
+        // An option's label: computed on the client after the read, as the LocalizedString below is.
+        if (expr is not null && prop.OptionLabelSet is not null)
+            return OptionLabelExpression(prop, expr);
 
         // A LocalizedString read as a string. The implicit conversion, in an expression tree, is read by
         // EF Core as a cast to the column's provider type — the JSON of every translation — and never
