@@ -528,6 +528,41 @@ a key the write would change: an update that sends back the key the row holds, o
 Refused at compile time: a member that is not a `string` (`PRAG0648`), and a set name that is empty or
 over 64 characters (`PRAG0649`).
 
+### The label on a DTO: `[OptionLabel]`
+
+A DTO shows the label of an option, not its key, by naming the member that holds the key:
+
+```csharp
+[MapFrom<Property>]
+[GenerateProjection]
+public partial class PropertySegmentDto
+{
+    public string? Segment { get; init; }
+
+    [OptionLabel("Segment")]
+    public string? SegmentLabel { get; init; }
+}
+```
+
+The label is in the language of the request (`CultureInfo.CurrentUICulture`). Where it comes from depends
+on the member:
+
+- an enum marked `[OptionSet]`: the compilation's translation files, through the generated
+  `{Enum}Options.Label(value)`; a value with no translation reads its key. It is read in every path,
+  `FromEntity` included.
+- a member marked `[TenantOptions]`: the label the caller's tenant wrote for the key in the boundary's
+  option table, read by the query that reads the entity (a correlated subquery, under the table's tenant
+  filter). A null key, or a key the tenant has not listed, reads null.
+
+⚠️ **A tenant's label is read by the query, not in memory.** `FromEntity` on an entity already loaded
+leaves it null, since the option table is not in memory. An EF Core `DbContext` the generator registers
+carries the interceptor that rewrites the read; a context built by hand needs
+`OptionTableQueryInterceptor.Instance` among its interceptors, or the query is refused with a message that
+names the table.
+
+The label is read on EF Core and on the Sql engine. The documents engine refuses a query whose DTO reads
+one (`PRAG3108`).
+
 ---
 
 ## `[StateMachine<TEnum>]`

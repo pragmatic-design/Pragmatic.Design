@@ -73,7 +73,7 @@ internal static partial class SqlInterceptorGenerator
             var read = set is null ? null : source.ProjectedReader(source.Type);
             if (set is null || read is null)
             {
-                problem = $"[OptionLabel(\"{member}\")] names {source.Property}, of type {source.Type.ToDisplayString()}, which is not an enum marked [OptionSet]";
+                problem = $"[OptionLabel(\"{member}\")] names {source.Property}, of type {source.Type.ToDisplayString()}, which is neither an enum marked [OptionSet] nor a member marked [TenantOptions]";
                 return "";
             }
 

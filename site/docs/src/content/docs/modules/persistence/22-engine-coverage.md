@@ -20,8 +20,8 @@ relations kept as keys are revisited with that goal, rather than kept as exclusi
 
 | Engine | Test methods run | Of the EF Core suite's | Files left out | Single tests left out |
 |---|---|---|---|---|
-| Sql | **683** | 696 | 12 | 1 |
-| Documents | **620** | 696 | 20 | 41 |
+| Sql | **685** | 698 | 12 | 1 |
+| Documents | **620** | 698 | 21 | 41 |
 
 ## 1. Not measured: the test is bound to EF Core
 
@@ -127,6 +127,12 @@ begin one. What a commit and an abort report on that engine is tested on a repli
 - `EntityPersistence/TheFeeHierarchyIsOneTableTests.cs` (Documents), 1 test methods
 - `Migrations/MigrationPipelineTests.cs` (Documents), 9 test methods
 - `Migrations/MigrationRunnerE2ETests.cs` (Documents), 6 test methods
+
+**An option's label is read on EF Core and the Sql engine only** (#1134; the documents engine is outside that work by owner
+decision): the documents engine refuses a query whose DTO reads one (PRAG3108), and the test reads through that query.
+
+- `examples/showcase/src/Showcase.Catalog/Properties/Queries/SearchPropertySegmentsQuery.cs` (Documents)
+- `CrossCutting/ASegmentsLabelIsReadWithThePropertyTests.cs` (Documents), 2 test methods
 
 **Infrastructure each engine replaces with its own**, not a gap: the host's wiring on EF Core, and the suite's web factory and fixture.
 

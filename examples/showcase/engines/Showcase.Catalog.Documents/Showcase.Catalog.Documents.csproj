@@ -34,6 +34,12 @@
     <Compile Remove="..\..\src\Showcase.Catalog\RoomTypes\Mutations\UpdateRoomTypeMutation.cs" />
   </ItemGroup>
 
+  <!-- An option's label is read on EF Core and the Sql engine (#1134); the documents engine is outside that work by the owner's decision, and
+       refuses the query whose DTO reads one (PRAG3108). -->
+  <ItemGroup>
+    <Compile Remove="..\..\src\Showcase.Catalog\Properties\Queries\SearchPropertySegmentsQuery.cs" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\..\..\..\Pragmatic.Result\src\Pragmatic.Result\Pragmatic.Result.csproj" />
     <ProjectReference Include="..\..\..\..\Pragmatic.Ensure\src\Pragmatic.Ensure\Pragmatic.Ensure.csproj" />
