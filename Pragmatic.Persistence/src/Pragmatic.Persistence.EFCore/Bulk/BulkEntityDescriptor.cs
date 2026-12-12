@@ -7,7 +7,10 @@ namespace Pragmatic.Persistence.EFCore.Bulk;
 /// <typeparam name="T">The entity type.</typeparam>
 public sealed class BulkEntityDescriptor<T> where T : class
 {
-    /// <summary>Column definitions with their roles.</summary>
+    /// <summary>
+    ///     Column definitions with their roles. A column is named by the EF Core property it maps, or by
+    ///     <c>{ComplexProperty}.{Member}</c> for a column of a complex property.
+    /// </summary>
     public required (string PropertyName, BulkColumnRole Role)[] Columns { get; init; }
 
     /// <summary>

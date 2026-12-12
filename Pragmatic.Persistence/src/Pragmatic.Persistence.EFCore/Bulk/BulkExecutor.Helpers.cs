@@ -1,6 +1,7 @@
 using System.Data.Common;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace Pragmatic.Persistence.EFCore.Bulk;
 
@@ -28,24 +29,29 @@ public static partial class BulkExecutor
         var storeObject = StoreObjectIdentifier.Table(tableName, schema);
 
         var columns = new (string PropertyName, string ColumnName, BulkColumnRole Role)[descriptor.Columns.Length];
+        var converters = new Dictionary<string, ValueConverter>(StringComparer.Ordinal);
 
         for (var i = 0; i < descriptor.Columns.Length; i++)
         {
             var (propertyName, role) = descriptor.Columns[i];
-            var property = entityType.FindProperty(propertyName);
+            var property = FindMappedProperty(entityType, propertyName)
+                           ?? throw new InvalidOperationException(
+                               $"The bulk descriptor of '{typeof(T).FullName}' names '{propertyName}', which EF Core's model does not map.");
 
-            var columnName = property?.GetColumnName(storeObject)
-                             ?? property?.GetColumnName()
-                             ?? propertyName; // Fallback to property name if no mapping found
+            columns[i] = (propertyName, property.GetColumnName(storeObject) ?? property.GetColumnName(), role);
 
-            columns[i] = (propertyName, columnName, role);
+            if (property.GetTypeMapping().Converter is { } converter)
+                converters[propertyName] = converter;
         }
+
+        RefuseUncoveredColumns(entityType, storeObject, columns);
 
         return new CachedEntityMetadata
         {
             TableName = tableName,
             Schema = schema,
             Columns = columns,
+            Converters = converters,
             Provider = provider,
         };
     }

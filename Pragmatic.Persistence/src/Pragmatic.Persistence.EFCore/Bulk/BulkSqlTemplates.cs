@@ -1,3 +1,5 @@
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
+
 namespace Pragmatic.Persistence.EFCore.Bulk;
 
 /// <summary>
@@ -9,6 +11,9 @@ internal sealed class BulkSqlTemplates
 {
     /// <summary>Pre-filtered columns included in INSERT (Key, LogicKey, Regular, InsertOnly, SoftDelete).</summary>
     public required (string PropertyName, string ColumnName, BulkColumnRole Role)[] InsertColumns { get; init; }
+
+    /// <summary>The converter EF Core applies to a column before it is written, by property name (see <see cref="CachedEntityMetadata.Converters" />).</summary>
+    public IReadOnlyDictionary<string, ValueConverter> Converters { get; init; } = new Dictionary<string, ValueConverter>();
 
     /// <summary>Pre-filtered columns included in UPDATE SET (Regular, UpdateOnly).</summary>
     public required (string PropertyName, string ColumnName, BulkColumnRole Role)[] UpdateColumns { get; init; }

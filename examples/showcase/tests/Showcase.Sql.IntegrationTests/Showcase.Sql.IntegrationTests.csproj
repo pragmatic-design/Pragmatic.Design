@@ -71,6 +71,7 @@
          through. Their repository form (TemporalRepositoryFormTests, #899) runs here. -->
     <Compile Remove="..\Showcase.IntegrationTests\EntityPersistence\TemporalQueryExtensionsTests.cs" />
     <Compile Remove="..\Showcase.IntegrationTests\EntityPersistence\EveryTableEfCoreQueriesIsInTheSchemaTests.cs" />
+    <Compile Remove="..\Showcase.IntegrationTests\EntityPersistence\ABulkWriteOfAGeneratedEntityTests.cs" />
   </ItemGroup>
 
   <ItemGroup>

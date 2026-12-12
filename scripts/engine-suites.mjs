@@ -118,6 +118,8 @@ export const ALLOWED_FILE_EXCLUSIONS = {
   // (TemporalRelationTests) and the timeline (#898).
   [s('EntityPersistence/TemporalQueryExtensionsTests.cs')]: { engines: both, reason: EF_PROVIDER },
   [s('EntityPersistence/EveryTableEfCoreQueriesIsInTheSchemaTests.cs')]: { engines: both, reason: EF_PROVIDER },
+  // BulkInsertAsync and BulkUpsertAsync are the EF Core repository's: the engines have no bulk executor.
+  [s('EntityPersistence/ABulkWriteOfAGeneratedEntityTests.cs')]: { engines: both, reason: EF_PROVIDER },
 
   // The job suites' store (#904): EF Core's over a DbContext of the test's own, the engine's over the Booking boundary's session. The
   // three suites that use it run on every engine.

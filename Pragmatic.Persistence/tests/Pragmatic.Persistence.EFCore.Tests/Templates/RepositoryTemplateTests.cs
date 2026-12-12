@@ -631,14 +631,16 @@ public class RepositoryTemplateTests
     }
 
     [Fact]
-    public void BulkDescriptor_EnumProperty_CastsToInt()
+    public void BulkDescriptor_EnumProperty_IsReadAsTheEntityHoldsIt()
     {
+        // The executor converts it with the converter EF Core's model gives the column: an enum's number, or an option set's key,
+        // which a cast to int written here would have sent as a number into a text column.
         var model = CreateModelWithAllProperties();
         var template = new RepositoryTemplate(model);
         var artifact = template.RenderOutput();
         var source = artifact.Text;
 
-        source.Should().Contain("\"Status\" => (int)entity.Status");
+        source.Should().Contain("\"Status\" => (object?)entity.Status");
     }
 
     [Fact]

@@ -5,8 +5,8 @@ using Xunit;
 namespace Pragmatic.SourceGenerator.Tests.Features.Persistence;
 
 /// <summary>
-///     An entity with a <b>nullable enum</b> property compiles: the bulk metadata casts it to
-///     <c>int?</c> and not to <c>int</c>.
+///     An entity with a <b>nullable enum</b> property compiles: the bulk metadata reads it without a cast that a null
+///     would fail.
 /// </summary>
 /// <remarks>
 ///     The repository's <c>BulkMetadata.ReadValue</c> switch asked <c>prop.IsEnum</c> first and
@@ -55,24 +55,27 @@ public class ANullableEnumColumnTests
         errors.Should().BeEmpty(TraitCompilationHarness.FormatErrors(errors));
     }
 
-    /// <summary>The control: a non-nullable enum keeps the cast it always had.</summary>
+    /// <summary>
+    ///     The control: a non-nullable enum is read as the entity holds it, boxed. The executor writes it as EF Core's model
+    ///     stores it, through the column's converter — the number here, an option set's key elsewhere, which a cast to int
+    ///     written into the descriptor sent as a number into a text column.
+    /// </summary>
     [Fact]
-    public void ANonNullableEnum_IsReadAsAnInt()
+    public void ANonNullableEnum_IsReadAsTheEntityHoldsIt()
     {
         var (sources, _) = TraitCompilationHarness.Generate(Model("Outcome"));
 
         sources.First(s => s.Key.Contains("Verification.Repository")).Value
-            .Should().Contain("\"Result\" => (int)entity.Result,",
-                "an enum that cannot be null is read as the int it is stored as");
+            .Should().Contain("\"Result\" => (object?)entity.Result,");
     }
 
     [Fact]
-    public void ANullableEnum_IsReadAsANullableInt()
+    public void ANullableEnum_IsReadAsTheEntityHoldsIt_WithNoCastToFail()
     {
         var (sources, _) = TraitCompilationHarness.Generate(Model("Outcome?"));
 
         sources.First(s => s.Key.Contains("Verification.Repository")).Value
-            .Should().Contain("\"Result\" => (int?)entity.Result,",
-                "and one that can is read as a nullable int — the column is nullable too");
+            .Should().Contain("\"Result\" => (object?)entity.Result,",
+                "a null boxes to null, and the column is nullable too");
     }
 }
