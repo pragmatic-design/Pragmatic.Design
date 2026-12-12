@@ -187,6 +187,8 @@ internal sealed partial class PragmaticQuery
             var column = mapTo ?? (property.Name.EndsWith("Sort", StringComparison.Ordinal) ? property.Name.Substring(0, property.Name.Length - 4) : property.Name);
             var direction = Named(sort, "DefaultDirection") is int d && d >= 0 ? d : -1;
             _sorts.Add((property.Name, column, direction, Named(sort, "Priority") is int p ? p : 0, Named(sort, "Nulls") is int n ? n : 0));
+            if (Named(sort, "ByLabel") is true && LabelOf(property, column) is { } labelKey)
+                _labelKeys[property.Name] = labelKey;
             return;
         }
 
@@ -207,7 +209,12 @@ internal sealed partial class PragmaticQuery
         var ignoreCase = Named(filter, "IgnoreCase") is true && isString;
         var value = $"this.{property.Name}";
         var valueAccess = required || !nullable ? value : property.Type.IsValueType ? value + ".Value" : value + "!";
-        var entityPath = $"e.{path}";
+        var byLabel = Named(filter, "ByLabel") is true;
+        var label = byLabel ? LabelOf(property, path) : null;
+        if (byLabel && label is null)
+            return;
+        // A label compared where the row holds no option is NULL in SQL, which no comparison matches: no guard, as on EF Core.
+        var entityPath = label is null ? $"e.{path}" : $"({label})!";
         var condition = ignoreCase ? Compare(operatorKind, entityPath + ".ToLower()", valueAccess + ".ToLower()") : Compare(operatorKind, entityPath, valueAccess);
         if (condition.Length == 0)
         {
@@ -216,7 +223,7 @@ internal sealed partial class PragmaticQuery
         }
 
         var dereferences = ignoreCase || operatorKind is 2 or 3 or 4;
-        if (dereferences && EntityPathNullable(path))
+        if (dereferences && label is null && EntityPathNullable(path))
             condition = $"{entityPath} != null && {condition}";
         var guard = collection ? $"{value} != null && global::System.Linq.Enumerable.Any({value})" : required ? null : nullable ? $"{value} is not null" : $"{value} != default";
         _conditions.Add(new QueryConditionModel(guard, condition));

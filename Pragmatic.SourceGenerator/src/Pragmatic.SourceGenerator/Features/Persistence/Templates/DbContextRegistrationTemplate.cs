@@ -293,12 +293,12 @@ internal sealed class DbContextRegistrationTemplate : CSharpTemplate
                 AppendLine("options.AddInterceptors(sp.GetRequiredService<global::Pragmatic.Messaging.EFCore.Outbox.OutboxInterceptor>());");
             }
 
-            // On every context, not only the one mapping an option table: the DTO whose projection reads a label ([OptionLabel] over
-            // [TenantOptions]) may come from any module the host references, and on a context without the table the interceptor says so
-            // by name. It walks a query once, when EF Core compiles it.
+            // On every context, not only the one mapping an option table: the DTO whose projection reads a label ([OptionLabel]), or the
+            // query that sorts or filters by one ([Sort(ByLabel = true)]), may come from any module the host references, and on a context
+            // without the table the interceptor says so by name. It walks a query once, when EF Core compiles it.
             AppendLine();
-            Comment("Option tables — the context's table where a projection reads an option's label ([OptionLabel] over [TenantOptions])");
-            AppendLine("options.AddInterceptors(global::Pragmatic.Persistence.EFCore.Interceptors.OptionTableQueryInterceptor.Instance);");
+            Comment("Option labels — the context's table where a query reads an option's label, and one language of it in SQL");
+            AppendLine("global::Pragmatic.Persistence.EFCore.Extensions.PragmaticOptionLabelsExtensions.UseOptionLabels(options);");
 
             AppendLine();
             Comment("DI-registered interceptors (e.g. DB-per-tenant connection routing, MT-H2) — no-op when none registered");

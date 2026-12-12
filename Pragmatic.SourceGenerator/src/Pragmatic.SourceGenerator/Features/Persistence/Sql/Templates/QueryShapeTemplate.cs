@@ -105,7 +105,8 @@ internal sealed class QueryShapeTemplate(QueryShapeModel model) : CSharpTemplate
             AppendLine($"        if ((this.{sort.Name} ?? {fallback}) is {{ }} {sort.Name}Direction)");
             // Where the null keys go (#733): the dialect's NULLS FIRST/LAST, or a key on their null-ness where it has none.
             var nulls = sort.Nulls switch { 1 => ", nullsLast: false", 2 => ", nullsLast: true", _ => "" };
-            AppendLine($"            ordering = ordering.Then(__OrderBy_{sort.Key}, {sort.Name}Direction == global::Pragmatic.Persistence.Query.SortDirection.Descending{nulls});");
+            var key = sort.Computed is null ? $"__OrderBy_{sort.Key}" : $"e => {sort.Computed}";
+            AppendLine($"            ordering = ordering.Then({key}, {sort.Name}Direction == global::Pragmatic.Persistence.Query.SortDirection.Descending{nulls});");
         }
 
         AppendLine("        return ordering;");

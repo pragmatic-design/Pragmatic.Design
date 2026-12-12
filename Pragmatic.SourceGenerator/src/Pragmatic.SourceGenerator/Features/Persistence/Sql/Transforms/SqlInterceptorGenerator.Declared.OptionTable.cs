@@ -21,64 +21,21 @@ internal static partial class SqlInterceptorGenerator
         {
             reader = null;
             problem = null;
-            if (OptionLabelMember(property) is not { } member)
+            if (OptionLabelMember(property) is not { } member || OptionLabelSources.Of(entity.Type, member) is not { IsEnum: false } source)
                 return null;
 
-            EntityModel? table;
-            string tableName, keyName, labelName;
-            string? set = null;
-            var localized = true;
-            if (PropertyOf(entity.Type, member) is { } memberSymbol && TenantOptionReader.SetOf(memberSymbol) is { } tenantSet)
+            if (OptionTableRow.Of(source, entity, entities, compilation, out problem) is not { } row)
+                return null;
+
+            var read = source.Localized ? row.Label.ProjectedReader(row.Label.Type) : row.Label.ProjectedReader(property.Type);
+            if (read is null)
             {
-                // The table is generated with the boundary's shape: its symbol is of the compilation the shape was added to.
-                tableName = TenantOptionReader.TableOf(entity.Type).FullTypeName;
-                table = compilation?.GetTypeByMetadataName(tableName) is { } tableType ? entities(tableType) : null;
-                (set, keyName, labelName) = (tenantSet, "Key", "Label");
-            }
-            else if (LookupLabelReader.For(entity.Type, member) is { } lookup)
-            {
-                tableName = lookup.Lookup.ToDisplayString();
-                table = entities(lookup.Lookup);
-                (keyName, labelName, localized) = ("PersistenceId", lookup.Member, lookup.IsLocalized); // the key a [Relation]'s foreign key refers to
-            }
-            else
-            {
+                problem = $"[OptionLabel(\"{member}\")] reads its label from {source.Table}.{source.TableLabel}, which the Sql engine does not read";
                 return null;
             }
 
-            var key = entity.Column(member);
-            var setColumn = set is null ? null : table?.Column("Set");
-            var keyColumn = table?.Column(keyName);
-            var label = table?.Column(labelName);
-            var read = label is null ? null : localized ? label.ProjectedReader(label.Type) : label.ProjectedReader(property.Type);
-            if (table is null || key is null || (set is not null && setColumn is null) || keyColumn is null || label is null || read is null)
-            {
-                problem = $"[OptionLabel(\"{member}\")] reads its label from {tableName}, which this compilation does not declare with a key {keyName} and a label {labelName}{(set is null ? "" : " in a set")}";
-                return null;
-            }
-
-            // "ol", not an alias ending in t: a plan re-aliases the row by replacing t." and would rewrite it.
-            var predicate = $"ol.\"{keyColumn.Column}\" = {key.Select("t")}";
-            if (set is not null)
-                predicate = $"ol.\"{setColumn!.Column}\" = '{set.Replace("'", "''")}' AND " + predicate;
-            // The rows any read of the table sees: its tenant's (a marked family, which the plan binds to the caller's tenant), live ones.
-            if (table.RowPredicate is { } visible)
-                predicate += " AND " + visible.Replace("t.\"", "ol.\"");
-
-            reader = localized ? $"global::Pragmatic.Persistence.OptionSets.OptionLabels.Read({{r}}.IsDBNull({{i}}) ? null : {read})" : read;
-            return $"(SELECT {label.Select("ol")} FROM \"{table.Table}\" ol WHERE {predicate})";
-        }
-
-        /// <summary>The entity's property of that name, declared on it or inherited.</summary>
-        private static IPropertySymbol? PropertyOf(INamedTypeSymbol type, string name)
-        {
-            for (var current = type; current is not null; current = current.BaseType)
-            {
-                if (current.GetMembers(name).OfType<IPropertySymbol>().FirstOrDefault() is { } property)
-                    return property;
-            }
-
-            return null;
+            reader = source.Localized ? $"global::Pragmatic.Persistence.OptionSets.OptionLabels.Read({{r}}.IsDBNull({{i}}) ? null : {read})" : read;
+            return row.Subquery(row.Label.Select("ol"));
         }
     }
 }

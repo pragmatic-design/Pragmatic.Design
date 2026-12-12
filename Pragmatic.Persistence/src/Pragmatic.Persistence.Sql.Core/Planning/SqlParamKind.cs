@@ -29,4 +29,11 @@ public enum SqlParamKind
     Unknown,
     /// <summary>An array column (<c>string[]</c>, <c>List    Unknown,lt;Guid    Unknown,gt;</c>…): a native array on PostgreSQL (bound untyped, the provider maps it), the JSON text elsewhere.</summary>
     Array,
+    /// <summary>
+    ///     The key of a JSON object written into the statement as the literal path the dialect reads it with (<c>'$."key"'</c>, the bare
+    ///     <c>'key'</c> on PostgreSQL), not bound: the language a label is read in, which Oracle's <c>JSON_VALUE</c> takes as a literal only
+    ///     (#1134). Only in a piece composed at runtime (a predicate's leaf, an ordering's key). Letters, digits, '-' and '_' only; any other
+    ///     character is refused when the statement is written.
+    /// </summary>
+    JsonKey,
 }

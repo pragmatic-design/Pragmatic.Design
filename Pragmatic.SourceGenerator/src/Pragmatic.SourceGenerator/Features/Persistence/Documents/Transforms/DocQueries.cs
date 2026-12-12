@@ -29,6 +29,9 @@ internal static partial class DocQueries
         // [Sort(Nulls = …)] (#733): a document sort is an index order, with no option to move the null keys: refused rather than ordered otherwise.
         foreach (var sort in query.Sorts.Where(s => s.Nulls != 0))
             query.Refuse($"the sort {sort.Name} places its null keys (Nulls), which a document sort cannot");
+        // ByLabel (#1134): the label of an option is in another table, or in the caller's language; a document sort and match read stored fields.
+        if (query.LabelProperties.Count > 0)
+            query.Refuse($"{query.LabelProperties[0]} sorts or filters by an option's label (ByLabel), which the documents engine does not compute");
         if (query.MapsInMemory)
             return query.Unsupported is null ? InMemory(query, model, models, lookups) : null;
         if (query.View is not null)

@@ -572,12 +572,48 @@ on the member:
 
 ⚠️ **A label from a table is read by the query, not in memory.** `FromEntity` on an entity already loaded
 leaves it null, since the table is not in memory. An EF Core `DbContext` the generator registers
-carries the interceptor that rewrites the read; a context built by hand needs
-`OptionTableQueryInterceptor.Instance` among its interceptors, or the query is refused with a message that
-names the table.
+calls `UseOptionLabels()` on its options, which rewrites the read; a context built by hand calls it too,
+or the query is refused with a message that names the table.
 
 The label is read on EF Core and on the Sql engine. The documents engine refuses a query whose DTO reads
 one (`PRAG3108`).
+
+### Sorting and filtering by the label: `ByLabel`
+
+A query sorts or filters by what the caller reads, not by the key the row stores, by naming the member
+that holds the option and setting `ByLabel`:
+
+```csharp
+[Query<Property>]
+public partial class PropertiesBySegmentQuery
+{
+    [Filter(MapTo = "Segment", ByLabel = true)]          // the label contains the text
+    public string? SegmentLabel { get; init; }
+
+    [Sort(MapTo = "CategoryId", ByLabel = true)]         // ordered by the category's title
+    public SortDirection? CategorySort { get; init; }
+}
+```
+
+The label is the one `[OptionLabel]` reads, from the same three sources, computed by the database in the
+statement the query runs: an enum's labels are written into it as a `CASE` of its keys, a table's label
+is a correlated subquery. A filter matches the labels that contain the text (`Contains`, the default for
+a `string`). A row whose option has no label sorts as a null.
+
+⚠️ **The database reads a `LocalizedString` in three languages only**: the request's culture, its
+language, then `en` (`it-IT` → `it` → `en`). The application's own fallback chain, and a nearest culture
+it would pick, apply to a label read in memory and not here. An enum's labels are computed in memory
+before the statement runs, so they follow the chain.
+
+Refused at compile time: `ByLabel` over a member that holds no option (`PRAG0654`), and `ByLabel` on a
+`[Filter]` or `[Sort]` of a type that is not a `[Query]` — a `[FilterDto]`, a grid filter, a resource's
+override — whose generator does not compute the label (`PRAG0655`). On the Sql engine, a computed
+ordering key the engine cannot translate is refused where it is written (`PRAG3042`).
+
+Where it runs: the Sql engine on SQLite, PostgreSQL, SQL Server, MySQL and Oracle; EF Core on SQLite,
+PostgreSQL, SQL Server and Oracle (`UseOptionLabels()` translates the language of a label). On EF Core
+with MySQL, a sort or a filter by a table's label is refused by EF Core when the query runs. The
+documents engine refuses the query (`PRAG3108`).
 
 ---
 

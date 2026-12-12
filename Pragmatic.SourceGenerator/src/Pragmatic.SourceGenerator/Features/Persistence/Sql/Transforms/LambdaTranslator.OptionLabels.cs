@@ -1,0 +1,87 @@
+using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Pragmatic.SourceGenerator.Features.Persistence.OptionSets.Transforms;
+
+namespace Pragmatic.SourceGenerator.Features.Persistence.Sql.Transforms;
+
+/// <summary>
+///     <c>OptionLabels.Label(x.Member)</c>: the label of the option a member of the row holds, in the caller's language, as a declared query's
+///     <c>[Filter(ByLabel = true)]</c> and <c>[Sort(ByLabel = true)]</c> compare it (#1134). A subquery on the option's table; a label of type
+///     <c>LocalizedString</c> is its JSON's member in the caller's culture, then its language, then <c>en</c>, each key written into the text
+///     (<c>SqlParamKind.JsonKey</c>: Oracle's <c>JSON_VALUE</c> takes no parameter for its path). An enum marked <c>[OptionSet]</c>: a CASE of its
+///     keys, each to its label.
+/// </summary>
+internal sealed partial class LambdaTranslator
+{
+    private const string OptionLabelsType = "Pragmatic.Persistence.OptionSets.OptionLabels";
+
+    /// <summary>The method that reads the caller's languages, one call per key the statement names.</summary>
+    private const string CallersCulture = "global::Pragmatic.Persistence.OptionSets.OptionLabels.CallersCulture";
+
+    /// <summary>
+    ///     True where the fragment is composed into a statement at runtime with values built per call (a specification's leaf, an ordering's key):
+    ///     the only place a value may be written into the text, since a plan's statement is prepared once.
+    /// </summary>
+    public bool ComposedAtRuntime { get; init; }
+
+    private string? OptionLabel(InvocationExpressionSyntax invocation)
+    {
+        if (!ComposedAtRuntime)
+            return Fail(invocation, "an option's label is compared by a declared query's [Filter(ByLabel = true)] or [Sort(ByLabel = true)], which writes the caller's language into the statement; a chain's statement is prepared once");
+        if (invocation.ArgumentList.Arguments.Count != 1 || Strip(invocation.ArgumentList.Arguments[0].Expression) is not MemberAccessExpressionSyntax member || !IsOnParameter(member)
+            || Strip(member.Expression) is not IdentifierNameSyntax || _row is not EntityRow { Alias: "t", Derived: false } row)
+            return Fail(invocation, "the label is of a member of the row: OptionLabels.Label(x.Member)");
+        var name = member.Name.Identifier.ValueText;
+        if (OptionLabelSources.Of(row.Entity.Type, name) is not { } source)
+            return Fail(invocation, $"{name} is not an enum marked [OptionSet], a member marked [TenantOptions] or a foreign key to a [Lookup] that names its Label");
+        if (source.IsEnum)
+            return EnumLabel(invocation, source, row);
+        if (OptionTableRow.Composed(source, row.Entity, _entities, _model.Compilation, out var problem) is not { } table)
+            return Fail(invocation, problem ?? "the option's table is not read");
+
+        var label = $"ol.\"{table.Label.Column}\"";
+        if (!source.Localized)
+        {
+            LastColumn = null;
+            return table.Subquery(label);
+        }
+
+        var keys = new string[3];
+        for (var i = 0; i < keys.Length; i++)
+        {
+            Add("", "JsonKey", $"{CallersCulture}({i})", isConstant: true);
+            keys[i] = "{" + (_parameterPaths.Count - 1) + "}";
+        }
+
+        string Coalesced(string format) => "COALESCE(" + string.Join(", ", System.Array.ConvertAll(keys, k => string.Format(System.Globalization.CultureInfo.InvariantCulture, format, label, k))) + ")";
+        DialectPieces.Add(new DialectPiece(
+            table.Subquery(Coalesced("json_extract({0}, {1})")),
+            table.Subquery(Coalesced("json_extract_path_text(CAST({0} AS json), {1})")),
+            table.Subquery(Coalesced("JSON_VALUE({0}, {1})")),
+            table.Subquery(Coalesced("JSON_UNQUOTE(JSON_EXTRACT({0}, {1}))")),
+            table.Subquery(Coalesced("JSON_VALUE({0}, {1})"))));
+        LastColumn = null;
+        return "{d" + (DialectPieces.Count - 1) + "}";
+    }
+
+    /// <summary>
+    ///     An enum's label: the column holds the option's key, each key is a value and so is its label in the caller's language, both computed by the
+    ///     generated <c>{Enum}Options</c> where the values are built (per call). Not named in the lambda: that class is the generator's own output,
+    ///     which the compilation the lambda binds in does not have.
+    /// </summary>
+    private string? EnumLabel(InvocationExpressionSyntax invocation, OptionSets.Models.OptionLabelSource source, EntityRow row)
+    {
+        if (row.Entity.Column(source.Member) is not { } column)
+            return Fail(invocation, $"{source.Member} is not a column of {row.Entity.Type.Name}");
+        var text = new System.Text.StringBuilder("CASE ").Append(column.Select("t"));
+        foreach (var value in source.EnumMembers)
+        {
+            Add("", "String", $"{source.OptionsClass}.ToKey({source.EnumType}.{value})", isConstant: true);
+            text.Append(" WHEN {").Append(_parameterPaths.Count - 1).Append('}');
+            Add("", "String", $"{source.OptionsClass}.Label({source.EnumType}.{value}).Value", isConstant: true);
+            text.Append(" THEN {").Append(_parameterPaths.Count - 1).Append('}');
+        }
+
+        LastColumn = null;
+        return text.Append(" END").ToString();
+    }
+}

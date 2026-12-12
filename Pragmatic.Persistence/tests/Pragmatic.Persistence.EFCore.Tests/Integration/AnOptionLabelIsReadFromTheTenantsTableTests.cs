@@ -2,6 +2,7 @@ using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 using Pragmatic.Internationalization.Context;
 using Pragmatic.Internationalization.Types;
+using Pragmatic.Persistence.EFCore.Extensions;
 using Pragmatic.Persistence.EFCore.Interceptors;
 using Pragmatic.Persistence.OptionSets;
 using Pragmatic.Testing.Assertions;
@@ -78,6 +79,54 @@ public sealed class AnOptionLabelIsReadFromTheTenantsTableTests : IDisposable
         refused!.Message.Should().Contain("OptionLabels.Table<GuestOption>()");
     }
 
+    /// <summary>The sort key as the generator writes it for <c>[Sort(MapTo = "Segment", ByLabel = true)]</c>: one language of the label, in SQL.</summary>
+    private static readonly Expression<Func<Guest, string?>> LabelKey = guest => OptionLabels.Table<GuestOption>()
+        .Where(option => option.Set == "segment" && option.Key == guest.Segment)
+        .Select(option => OptionLabels.Text(option.Label, OptionLabels.Culture))
+        .FirstOrDefault();
+
+    // "vip" is VIP / Cliente VIP and "std" Basic / Standard: the two languages order them opposite ways, so a sort in the wrong language, or
+    // by the key, gives a wrong order. The guests without a label (no segment, a key not listed) come first, as SQLite orders a null.
+    [Theory]
+    [InlineData("en", new[] { "2-bob", "3-cyd", "4-dan", "1-ada" })]
+    [InlineData("it", new[] { "2-bob", "3-cyd", "1-ada", "4-dan" })]
+    [InlineData("it-IT", new[] { "2-bob", "3-cyd", "1-ada", "4-dan" })]
+    [InlineData("fr", new[] { "2-bob", "3-cyd", "4-dan", "1-ada" })]
+    public void A_sort_by_label_orders_by_the_label_in_the_callers_language(string culture, string[] expected)
+    {
+        AddStandardGuest();
+        using var db = Open("a");
+
+        var names = db.Guests.OrderBy(OptionLabels.InCulture(LabelKey, culture)).ThenBy(g => g.Name).Select(g => g.Name).ToList();
+        names.Should().Equal(expected);
+    }
+
+    [Theory]
+    [InlineData("it", "Cliente", new[] { "1-ada" })]
+    [InlineData("en", "Cliente", new string[0])]
+    [InlineData("en", "Bas", new[] { "4-dan" })]
+    public void A_filter_on_the_label_matches_it_in_the_callers_language(string culture, string text, string[] expected)
+    {
+        AddStandardGuest();
+        using var db = Open("a");
+        Expression<Func<Guest, bool>> matches = guest => OptionLabels.Table<GuestOption>()
+            .Where(option => option.Set == "segment" && option.Key == guest.Segment)
+            .Select(option => OptionLabels.Text(option.Label, OptionLabels.Culture))
+            .FirstOrDefault()!.Contains(text);
+
+        var names = db.Guests.Where(OptionLabels.InCulture(matches, culture)).OrderBy(g => g.Name).Select(g => g.Name).ToList();
+
+        names.Should().Equal(expected);
+    }
+
+    private void AddStandardGuest()
+    {
+        using var db = Open("a");
+        db.Options.Add(new GuestOption { TenantId = "a", Set = "segment", Key = "std", Label = LocalizedString.From(("en", "Basic"), ("it", "Standard")) });
+        db.Guests.Add(new Guest { Name = "4-dan", Segment = "std" });
+        db.SaveChanges();
+    }
+
     private List<(string, string?)> Read(string tenant)
     {
         using var db = Open(tenant);
@@ -99,7 +148,7 @@ public sealed class AnOptionLabelIsReadFromTheTenantsTableTests : IDisposable
     }
 
     private GuestContext Open(string tenant)
-        => new(new DbContextOptionsBuilder<GuestContext>().UseSqlite(_connection).AddInterceptors(OptionTableQueryInterceptor.Instance).Options, tenant);
+        => new((DbContextOptions<GuestContext>)new DbContextOptionsBuilder<GuestContext>().UseSqlite(_connection).UseOptionLabels().Options, tenant);
 
     private sealed class Guest
     {

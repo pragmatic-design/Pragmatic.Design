@@ -10,8 +10,8 @@ What each diagnostic means and how to fix it is on the [diagnostics reference](.
 
 | | |
 |---|---|
-| Declared descriptors | **506** |
-| Distinct IDs | **506** |
+| Declared descriptors | **509** |
+| Distinct IDs | **509** |
 | Collisions | **0** |
 | IDs outside the declared ranges | **0** |
 
@@ -226,7 +226,7 @@ What each diagnostic means and how to fix it is on the [diagnostics reference](.
 
 *First free after the last used:* `PRAG0557`.
 
-### Persistence.EFCore: 55 in use · range `PRAG0600`–`PRAG0699`
+### Persistence.EFCore: 57 in use · range `PRAG0600`–`PRAG0699`
 
 | ID | Symbol | Severity | Title |
 |---|---|---|---|
@@ -275,6 +275,8 @@ What each diagnostic means and how to fix it is on the [diagnostics reference](.
 | `PRAG0651` | `PropertyTypeMayNeedConverter` | Warning | Property may need value converter |
 | `PRAG0652` | `ProtectedValueNeedsCryptographyEFCore` | Error | A protected value needs Pragmatic.Cryptography.EFCore |
 | `PRAG0653` | `LookupLabelNotText` | Error | A lookup's Label member must be a string or a LocalizedString property |
+| `PRAG0654` | `ByLabelMemberHoldsNoOption` | Error | A sort or a filter by label must name a member that holds an option |
+| `PRAG0655` | `ByLabelOutsideAQuery` | Error | A sort or a filter by label is computed only on a [Query] |
 | `PRAG0680` | `PreferEntityCreate` | Warning | Use Entity.Create() factory instead of new |
 | `PRAG0681` | `DoNotDefaultEntity` | Warning | Do not use default for entity types |
 | `PRAG0682` | `DoNotReflectEntity` | Warning | Do not use Activator.CreateInstance for entity types |
@@ -286,7 +288,7 @@ What each diagnostic means and how to fix it is on the [diagnostics reference](.
 | `PRAG0688` | `BulkUpdateSkipsInterceptors` | Warning | Bulk update skips the interceptors the entity declares |
 | `PRAG0690` | `InstantsAreNotNormalisedToUtc` | Warning | Stored instants are not normalised to UTC |
 
-*Free inside the used span:* `PRAG0601`, `PRAG0603`, `PRAG0604`, `PRAG0605`, `PRAG0606`, `PRAG0607`, `PRAG0608`, `PRAG0609`, `PRAG0650`, `PRAG0654`, `PRAG0655`, `PRAG0656`, `PRAG0657`, `PRAG0658`, `PRAG0659`, `PRAG0660`, `PRAG0661`, `PRAG0662`, `PRAG0663`, `PRAG0664`, `PRAG0665`, `PRAG0666`, `PRAG0667`, `PRAG0668`, `PRAG0669`, `PRAG0670`, `PRAG0671`, `PRAG0672`, `PRAG0673`, `PRAG0674`, `PRAG0675`, `PRAG0676`, `PRAG0677`, `PRAG0678`, `PRAG0679`, `PRAG0689`.
+*Free inside the used span:* `PRAG0601`, `PRAG0603`, `PRAG0604`, `PRAG0605`, `PRAG0606`, `PRAG0607`, `PRAG0608`, `PRAG0609`, `PRAG0650`, `PRAG0656`, `PRAG0657`, `PRAG0658`, `PRAG0659`, `PRAG0660`, `PRAG0661`, `PRAG0662`, `PRAG0663`, `PRAG0664`, `PRAG0665`, `PRAG0666`, `PRAG0667`, `PRAG0668`, `PRAG0669`, `PRAG0670`, `PRAG0671`, `PRAG0672`, `PRAG0673`, `PRAG0674`, `PRAG0675`, `PRAG0676`, `PRAG0677`, `PRAG0678`, `PRAG0679`, `PRAG0689`.
 
 *First free after the last used:* `PRAG0691`.
 
@@ -701,7 +703,7 @@ What each diagnostic means and how to fix it is on the [diagnostics reference](.
 
 *First free after the last used:* `PRAG2915`.
 
-### Persistence.Sql: 38 in use · range `PRAG3000`–`PRAG3099`
+### Persistence.Sql: 39 in use · range `PRAG3000`–`PRAG3099`
 
 | ID | Symbol | Severity | Title |
 |---|---|---|---|
@@ -742,9 +744,10 @@ What each diagnostic means and how to fix it is on the [diagnostics reference](.
 | `PRAG3039` | `OpenStretchUniquenessLeftOut` | Warning | One open stretch per parent is left out on a database without partial indexes |
 | `PRAG3040` | `MySqlRowTooWide` | Warning | A table's row is wider than MySQL allows |
 | `PRAG3041` | `AuditedWithoutTrail` | Error | An [Audited] entity on the Sql engine has no trail to write to |
+| `PRAG3042` | `OrderKeyNotCompiled` | Error | A computed ordering key is not compiled for the Sql engine |
 | `PRAG3099` | `Translated` | Hidden | LINQ call site translated to SQL |
 
-*Free inside the used span:* `PRAG3017`, `PRAG3018`, `PRAG3019`, `PRAG3020`, `PRAG3042`, `PRAG3043`, `PRAG3044`, `PRAG3045`, `PRAG3046`, `PRAG3047`, `PRAG3048`, `PRAG3049`, `PRAG3050`, `PRAG3051`, `PRAG3052`, `PRAG3053`, `PRAG3054`, `PRAG3055`, `PRAG3056`, `PRAG3057`, `PRAG3058`, `PRAG3059`, `PRAG3060`, `PRAG3061`, `PRAG3062`, `PRAG3063`, `PRAG3064`, `PRAG3065`, `PRAG3066`, `PRAG3067`, `PRAG3068`, `PRAG3069`, `PRAG3070`, `PRAG3071`, `PRAG3072`, `PRAG3073`, `PRAG3074`, `PRAG3075`, `PRAG3076`, `PRAG3077`, `PRAG3078`, `PRAG3079`, `PRAG3080`, `PRAG3081`, `PRAG3082`, `PRAG3083`, `PRAG3084`, `PRAG3085`, `PRAG3086`, `PRAG3087`, `PRAG3088`, `PRAG3089`, `PRAG3090`, `PRAG3091`, `PRAG3092`, `PRAG3093`, `PRAG3094`, `PRAG3095`, `PRAG3096`, `PRAG3097`, `PRAG3098`.
+*Free inside the used span:* `PRAG3017`, `PRAG3018`, `PRAG3019`, `PRAG3020`, `PRAG3043`, `PRAG3044`, `PRAG3045`, `PRAG3046`, `PRAG3047`, `PRAG3048`, `PRAG3049`, `PRAG3050`, `PRAG3051`, `PRAG3052`, `PRAG3053`, `PRAG3054`, `PRAG3055`, `PRAG3056`, `PRAG3057`, `PRAG3058`, `PRAG3059`, `PRAG3060`, `PRAG3061`, `PRAG3062`, `PRAG3063`, `PRAG3064`, `PRAG3065`, `PRAG3066`, `PRAG3067`, `PRAG3068`, `PRAG3069`, `PRAG3070`, `PRAG3071`, `PRAG3072`, `PRAG3073`, `PRAG3074`, `PRAG3075`, `PRAG3076`, `PRAG3077`, `PRAG3078`, `PRAG3079`, `PRAG3080`, `PRAG3081`, `PRAG3082`, `PRAG3083`, `PRAG3084`, `PRAG3085`, `PRAG3086`, `PRAG3087`, `PRAG3088`, `PRAG3089`, `PRAG3090`, `PRAG3091`, `PRAG3092`, `PRAG3093`, `PRAG3094`, `PRAG3095`, `PRAG3096`, `PRAG3097`, `PRAG3098`.
 
 *Range exhausted.*
 

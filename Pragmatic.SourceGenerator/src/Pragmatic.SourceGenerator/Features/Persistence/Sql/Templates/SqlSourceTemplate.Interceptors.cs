@@ -14,11 +14,11 @@ internal sealed partial class SqlSourceTemplate
     {
         if (predicates.Count == 0)
             return;
-        AppendLine("    /// <summary>The predicates of the specifications written in this compilation, compiled where they are written.</summary>");
+        AppendLine("    /// <summary>The predicates of the specifications and the computed ordering keys written in this compilation, compiled where they are written.</summary>");
         AppendLine("    file static class CompiledPredicates");
         AppendLine("    {");
         foreach (var p in predicates)
-            AppendLine($"        internal static readonly {Sql}.Planning.SqlCompiledPredicate {p.Field} = new({Literal(p.Sqlite)}, {Literal(p.PostgreSql)}, {Literal(p.SqlServer)}, {Literal(p.MySql)}, {Literal(p.Oracle)}, new {Sql}.Planning.SqlParamKind[] {{ {Join(p.Kinds.Select(k => $"{Sql}.Planning.SqlParamKind.{k}"))} }});");
+            AppendLine($"        internal static readonly {Sql}.Planning.{(p.OrderKey ? "SqlOrderKey" : "SqlCompiledPredicate")} {p.Field} = new({Literal(p.Sqlite)}, {Literal(p.PostgreSql)}, {Literal(p.SqlServer)}, {Literal(p.MySql)}, {Literal(p.Oracle)}, new {Sql}.Planning.SqlParamKind[] {{ {Join(p.Kinds.Select(k => $"{Sql}.Planning.SqlParamKind.{k}"))} }});");
         AppendLine("    }");
         AppendLine();
     }

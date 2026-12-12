@@ -705,6 +705,18 @@ internal static class QueryFeature
                     + "Declare it 'string?' and name the entity's columns"));
             }
 
+            if (property is { ByLabel: true, LabelSource: null } && (property.IsSort || property.IsFilter))
+            {
+                context.ReportDiagnostic(Diagnostic.Create(
+                    OptionSets.Diagnostics.OptionSetDiagnostics.ByLabelMemberHoldsNoOption,
+                    property.Location?.ToLocation(),
+                    property.IsSort ? "Sort" : "Filter",
+                    model.TypeName,
+                    property.PropertyName,
+                    property.EffectivePropertyPath,
+                    model.EntityTypeName));
+            }
+
             if (property.HasInertFilterGroup)
             {
                 context.ReportDiagnostic(Diagnostic.Create(

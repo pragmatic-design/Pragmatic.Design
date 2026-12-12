@@ -50,6 +50,7 @@ internal static class OptionSetFeature
         });
 
         RegisterLookupActive(context);
+        ByLabelPlacement.Register(context);
         return sets;
     }
 

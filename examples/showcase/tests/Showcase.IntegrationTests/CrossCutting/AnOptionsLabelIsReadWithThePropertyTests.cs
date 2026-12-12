@@ -42,9 +42,9 @@ public class AnOptionsLabelIsReadWithThePropertyTests(PostgresFixture fixture) :
         return category.PersistenceId;
     }
 
-    private async Task<string> CreatePropertyAsync(string? segment = null, Guid? categoryId = null)
+    private async Task<string> CreatePropertyAsync(string? segment = null, Guid? categoryId = null, string? code = null)
     {
-        var code = $"SGL{Guid.NewGuid():N}"[..12];
+        code ??= $"SGL{Guid.NewGuid():N}"[..12];
         var response = await PostAsync("/api/properties", new { code, name = "Labelled Property", city = "Rimini", country = "IT", starRating = 3, segment, categoryId });
         response.StatusCode.Should().Be(HttpStatusCode.Created, await response.Content.ReadAsStringAsync());
         return code;
@@ -59,6 +59,17 @@ public class AnOptionsLabelIsReadWithThePropertyTests(PostgresFixture fixture) :
         var items = JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement.GetProperty("items");
         items.GetArrayLength().Should().Be(1);
         return items[0].Clone();
+    }
+
+    /// <summary>The codes of the properties a request answers, in its order.</summary>
+    private async Task<List<string>> CodesAsync(string query, string culture)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, $"/api/properties/labels?{query}");
+        request.Headers.Add("Accept-Language", culture);
+        var response = await Client.SendAsync(request);
+        response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
+        var items = JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement.GetProperty("items");
+        return items.EnumerateArray().Select(i => i.GetProperty("code").GetString()!).ToList();
     }
 
     /// <summary>The member's value; null when the response leaves it out, as it does a null member.</summary>
@@ -93,6 +104,54 @@ public class AnOptionsLabelIsReadWithThePropertyTests(PostgresFixture fixture) :
         english.GetProperty("categoryId").GetGuid().Should().Be(category);
         Label(english, "categoryLabel").Should().Be("Glamping");
         Label(italian, "categoryLabel").Should().Be("Campeggio di lusso");
+    }
+
+    // The keys and labels are chosen so that no two of the three orders agree: by key a < b, in English the label of b first, in
+    // Italian the label of a first. A sort that orders by the key, or by the label in the wrong language, gives a wrong order.
+
+    [Fact]
+    public async Task ASortBySegmentLabel_OrdersByTheLabelInTheCallersLanguage()
+    {
+        var prefix = $"SLS{Guid.NewGuid():N}"[..10];
+        var a = $"a-{Guid.NewGuid():N}"[..20];
+        var b = $"b-{Guid.NewGuid():N}"[..20];
+        await AddOptionAsync(Client, a, new() { ["en"] = "Zenith", ["it"] = "Alba" });
+        await AddOptionAsync(Client, b, new() { ["en"] = "Aurora", ["it"] = "Zefiro" });
+        await CreatePropertyAsync(segment: a, code: prefix + "A");
+        await CreatePropertyAsync(segment: b, code: prefix + "B");
+
+        (await CodesAsync($"code={prefix}&segmentLabelSort=0", "en")).Should().Equal(prefix + "B", prefix + "A");
+        (await CodesAsync($"code={prefix}&segmentLabelSort=0", "it")).Should().Equal(prefix + "A", prefix + "B");
+        (await CodesAsync($"code={prefix}&segmentLabelSort=1", "it")).Should().Equal(prefix + "B", prefix + "A");
+    }
+
+    [Fact]
+    public async Task ASortByCategoryLabel_OrdersByTheTitleInTheCallersLanguage()
+    {
+        var prefix = $"SLC{Guid.NewGuid():N}"[..10];
+        var a = await AddCategoryAsync(LocalizedString.From(("en", "Zenith"), ("it", "Alba")));
+        var b = await AddCategoryAsync(LocalizedString.From(("en", "Aurora"), ("it", "Zefiro")));
+        await CreatePropertyAsync(categoryId: a, code: prefix + "A");
+        await CreatePropertyAsync(categoryId: b, code: prefix + "B");
+
+        (await CodesAsync($"code={prefix}&categoryLabelSort=0", "en")).Should().Equal(prefix + "B", prefix + "A");
+        (await CodesAsync($"code={prefix}&categoryLabelSort=0", "it")).Should().Equal(prefix + "A", prefix + "B");
+    }
+
+    [Fact]
+    public async Task AFilterOnSegmentLabel_MatchesTheLabelInTheCallersLanguage()
+    {
+        var prefix = $"SLF{Guid.NewGuid():N}"[..10];
+        var a = $"a-{Guid.NewGuid():N}"[..20];
+        var b = $"b-{Guid.NewGuid():N}"[..20];
+        await AddOptionAsync(Client, a, new() { ["en"] = "Seaside", ["it"] = "Mare" });
+        await AddOptionAsync(Client, b, new() { ["en"] = "Mountain", ["it"] = "Montagna" });
+        await CreatePropertyAsync(segment: a, code: prefix + "A");
+        await CreatePropertyAsync(segment: b, code: prefix + "B");
+
+        (await CodesAsync($"code={prefix}&segmentLabel=Mare", "it")).Should().Equal(prefix + "A");
+        (await CodesAsync($"code={prefix}&segmentLabel=Mare", "en")).Should().BeEmpty("no English label contains 'Mare'");
+        (await CodesAsync($"code={prefix}&segmentLabel=Mount", "en")).Should().Equal(prefix + "B");
     }
 
     [Fact]

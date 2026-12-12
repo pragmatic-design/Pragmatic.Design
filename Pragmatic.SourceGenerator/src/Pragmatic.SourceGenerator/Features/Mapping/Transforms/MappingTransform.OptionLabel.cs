@@ -30,15 +30,9 @@ internal static partial class MappingTransform
 
         var memberName = attribute.ConstructorArguments.Length == 1 ? attribute.ConstructorArguments[0].Value as string : null;
         var member = sourceProperties.FirstOrDefault(p => string.Equals(p.Name, memberName, StringComparison.Ordinal));
-        var set = member is null ? null : OptionSetNaming.ClassOf(member.Type);
-        var tenantSet = member is null || set is not null ? null : TenantOptionReader.SetOf(member);
-        // A foreign key to a [Lookup(Label = …)]: a [Relation] generates it, so it is read from the declaration, not from the members.
-        var lookup = set is not null || tenantSet is not null || memberName is null ? null : LookupLabelReader.For(sourceSymbol, memberName);
-        var resolved = set is not null || tenantSet is not null || lookup is not null;
-
-        var table = tenantSet is not null
-            ? "global::" + TenantOptionReader.TableOf(sourceSymbol).FullTypeName
-            : lookup?.Lookup.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+        var source = memberName is null ? null : OptionLabelSources.Of(sourceSymbol, memberName);
+        var resolved = source is not null;
+        var table = source is { IsEnum: false } ? "global::" + source.Table : null;
         return new PropertyMappingModel
         {
             Location = PropertyLocation(targetProp),
@@ -51,14 +45,13 @@ internal static partial class MappingTransform
             SourceExpression = resolved ? $"entity.{memberName}" : null,
             SourcePropertyType = member?.Type.ToDisplayString(),
             SourceIsNullable = member?.Type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T },
-            SourceIsEnum = set is not null,
-            OptionLabelSet = set,
+            SourceIsEnum = source is { IsEnum: true },
+            OptionLabelSet = source?.OptionsClass,
             OptionLabelTable = table,
-            OptionLabelTableSet = tenantSet is null ? null : SymbolDisplay.FormatLiteral(tenantSet, quote: true),
-            // A lookup row is named by its persistence key, the column a [Relation]'s foreign key refers to.
-            OptionLabelTableKey = tenantSet is not null ? "Key" : lookup is not null ? "PersistenceId" : null,
-            OptionLabelTableLabel = tenantSet is not null ? "Label" : lookup?.Member,
-            OptionLabelTableLocalized = tenantSet is not null || lookup is { IsLocalized: true },
+            OptionLabelTableSet = source?.Set is { } set ? SymbolDisplay.FormatLiteral(set, quote: true) : null,
+            OptionLabelTableKey = source?.TableKey,
+            OptionLabelTableLabel = source?.TableLabel,
+            OptionLabelTableLocalized = source is { Localized: true },
             IsSqlTranslatable = false,
         };
     }

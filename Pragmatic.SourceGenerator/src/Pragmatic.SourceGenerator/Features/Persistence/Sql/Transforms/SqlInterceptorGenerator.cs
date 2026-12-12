@@ -269,6 +269,7 @@ internal static partial class SqlInterceptorGenerator
 
         var compiledPredicates = new List<CompiledPredicateModel>();
         EmitSpecifications(interceptors, compiledPredicates, compilation, Lookup, diagnostics); // Pragmatic's specifications, compiled where they are written
+        EmitOrderKeys(interceptors, compiledPredicates, compilation, Lookup, diagnostics); // and the computed keys of the orderings (a sort by label)
         EmitBulk(interceptors, plans, compilation, Lookup, diagnostics); // and the bulk writes of IBulkRepository, where they are called
 
         var declared = new List<DeclaredSectionModel>();

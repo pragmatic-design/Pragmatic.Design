@@ -17,8 +17,8 @@ internal sealed partial class PragmaticQuery
     private QueryOrderingModel SqlOrdering()
         => new(
             "ToSqlOrdering", $"global::Pragmatic.Persistence.Sql.Planning.SqlOrdering<{EntityName}>", "global::Pragmatic.Persistence.Sql.Planning.SqlOrderKey",
-            AppliedSorts.Select(s => new QuerySortModel(s.Name, s.Column.Replace('.', '_'), s.Direction, s.Nulls)).ToEquatableArray(),
-            Sorts.Select(s => s.Column).Append("PersistenceId").Distinct().Select(c => new OrderKeyModel(c.Replace('.', '_'), OrderKeyDialects(ColumnOf(Entity, c)).ToEquatableArray())).ToEquatableArray());
+            AppliedSorts.Select(s => new QuerySortModel(s.Name, s.Column.Replace('.', '_'), s.Direction, s.Nulls, LabelKeyOf(s.Name))).ToEquatableArray(),
+            Sorts.Where(s => LabelKeyOf(s.Name) is null).Select(s => s.Column).Append("PersistenceId").Distinct().Select(c => new OrderKeyModel(c.Replace('.', '_'), OrderKeyDialects(ColumnOf(Entity, c)).ToEquatableArray())).ToEquatableArray());
 
     /// <summary>The texts of an order key on the column <paramref name="column" /> of alias t, one per dialect.</summary>
     internal static IEnumerable<string> OrderKeyDialects(string column)

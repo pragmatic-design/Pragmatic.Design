@@ -15,6 +15,8 @@ internal sealed partial class LambdaTranslator
             return Fail(invocation, "the method could not be resolved");
         if (method.ContainingType.ToDisplayString() == "Pragmatic.Persistence.Sql.Sql")
             return Catalog(invocation, method, path); // before the capture test: Sql.Now() reads no parameter and is still SQL
+        if (method.Name == "Label" && method.ContainingType.ToDisplayString() == OptionLabelsType)
+            return OptionLabel(invocation); // the label of an option the row holds, read from its table
         if (method.GetAttributes().Any(a => a.AttributeClass?.Name == "SqlFunctionAttribute"))
             return Application(invocation, method, path);
         if (TryJsonKey(invocation, method, path, out var jsonKey))
