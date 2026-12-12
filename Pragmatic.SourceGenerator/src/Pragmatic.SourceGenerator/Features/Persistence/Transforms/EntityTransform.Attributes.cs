@@ -374,33 +374,6 @@ internal static partial class EntityTransform
     }
 
     /// <summary>
-    ///     Reads [Table("name", Schema = "schema")] from System.ComponentModel.DataAnnotations.Schema.
-    /// </summary>
-    private static (string? TableName, string? SchemaName) GetTableAttribute(INamedTypeSymbol typeSymbol)
-    {
-        var attr = typeSymbol.GetAttributes().FirstOrDefault(a =>
-            a.AttributeClass?.ToDisplayString() == "System.ComponentModel.DataAnnotations.Schema.TableAttribute");
-        if (attr is null)
-            return (null, null);
-
-        var tableName = attr.ConstructorArguments.Length > 0
-            ? attr.ConstructorArguments[0].Value as string
-            : null;
-
-        string? schemaName = null;
-        foreach (var named in attr.NamedArguments)
-        {
-            if (named.Key == "Schema")
-            {
-                schemaName = named.Value.Value as string;
-                break;
-            }
-        }
-
-        return (tableName, schemaName);
-    }
-
-    /// <summary>
     ///     Whether the type carries <c>[Entity]</c>.
     /// </summary>
     /// <remarks>

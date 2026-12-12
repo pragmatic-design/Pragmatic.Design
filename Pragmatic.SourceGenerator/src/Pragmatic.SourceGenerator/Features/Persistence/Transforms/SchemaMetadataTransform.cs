@@ -56,13 +56,14 @@ internal static partial class SchemaMetadataTransform
         // hierarchy of two derived types came out as three tables where TPH wants one, and the root's
         // table already had every column. Only derived types whose ROOT declares TPH are dropped; TPT
         // and TPC both do want a table per type.
+        var tables = new EntityTables(validEntities);
         var entityTables = validEntities
             .Where(e => !IsTphDerived(e, entities))
-            .Select(e => TransformEntity(e, provider, ctx))
+            .Select(e => TransformEntity(e, provider, ctx, tables))
             .ToList();
 
         // M2M implicit join tables (no explicit join entity)
-        var joinTables = BuildManyToManyJoinTables(validEntities, provider);
+        var joinTables = BuildManyToManyJoinTables(validEntities, provider, tables);
         entityTables.AddRange(joinTables);
 
         // The audit trail's tables when any entity in this database is [Audited] (dual-source with the
@@ -605,7 +606,7 @@ internal static partial class SchemaMetadataTransform
                || (nav.NavigationType == "OneToOne" && !nav.IsPrincipal));
 
     private static List<TableSchemaModel> BuildManyToManyJoinTables(
-        List<EntityMetadataModel> entities, EfCoreProvider provider)
+        List<EntityMetadataModel> entities, EfCoreProvider provider, EntityTables tables)
     {
         var joinTables = new List<TableSchemaModel>();
 
@@ -667,8 +668,8 @@ internal static partial class SchemaMetadataTransform
                     new ColumnSchemaModel(leftFk, pkType, false, true),
                     new ColumnSchemaModel(rightFk, pkType, false, true));
 
-                var leftTable = StringHelper.Pluralize(entity.TypeName);
-                var rightTable = StringHelper.Pluralize(rightSimple);
+                var leftTable = EntityTableName.Of(entity);
+                var rightTable = tables.Of(nav.TargetFullTypeName, rightSimple);
 
                 var indexes = ImmutableArray.Create(
                     new IndexSchemaModel($"IX_{joinTableName}_{rightFk}", ImmutableArray.Create(rightFk)));
@@ -822,10 +823,9 @@ internal static partial class SchemaMetadataTransform
             ImmutableArray<ForeignKeySchemaModel>.Empty);
     }
 
-    private static TableSchemaModel TransformEntity(EntityMetadataModel entity, EfCoreProvider provider, SchemaResolutionContext ctx)
+    private static TableSchemaModel TransformEntity(EntityMetadataModel entity, EfCoreProvider provider, SchemaResolutionContext ctx, EntityTables tables)
     {
-        // Use custom table name from [Table("name")] if present, otherwise Pluralize(TypeName)
-        var tableName = entity.CustomTableName ?? StringHelper.Pluralize(entity.TypeName);
+        var tableName = EntityTableName.Of(entity);
         var schemaName = entity.CustomSchemaName ?? provider switch
         {
             EfCoreProvider.PostgreSql => "public",
@@ -840,7 +840,7 @@ internal static partial class SchemaMetadataTransform
             AddTphDerivedColumns(derivedInfos, provider, columns);
 
         var indexes = BuildIndexes(entity, tableName, provider);
-        var foreignKeys = BuildForeignKeys(entity, tableName);
+        var foreignKeys = BuildForeignKeys(entity, tableName, tables);
         var checks = BuildCheckConstraints(entity, tableName);
 
         return new TableSchemaModel(tableName, schemaName, entity.FullTypeName,
@@ -1268,7 +1268,7 @@ internal static partial class SchemaMetadataTransform
     private static ImmutableArray<string> Stored(EntityMetadataModel entity, ImmutableArray<string> names)
         => names.Select(n => entity.Properties.FirstOrDefault(p => p.Name == n)?.StoredName ?? n).ToImmutableArray();
 
-    private static ImmutableArray<ForeignKeySchemaModel> BuildForeignKeys(EntityMetadataModel entity, string tableName)
+    private static ImmutableArray<ForeignKeySchemaModel> BuildForeignKeys(EntityMetadataModel entity, string tableName, EntityTables tables)
     {
         var fks = new List<ForeignKeySchemaModel>();
 
@@ -1286,10 +1286,7 @@ internal static partial class SchemaMetadataTransform
             if (nav.IsCrossBoundary(entity.BoundaryTypeFullName))
                 continue;
 
-            var targetSimpleName = nav.TargetTypeName.Contains('.')
-                ? nav.TargetTypeName.Substring(nav.TargetTypeName.LastIndexOf('.') + 1)
-                : nav.TargetTypeName;
-            var referencedTable = StringHelper.Pluralize(targetSimpleName);
+            var referencedTable = tables.Of(nav.TargetFullTypeName, nav.TargetTypeName);
             var fkName = $"FK_{tableName}_{nav.ForeignKeyProperty}_{referencedTable}";
             if (fks.Any(f => f.Name == fkName)) continue;
 

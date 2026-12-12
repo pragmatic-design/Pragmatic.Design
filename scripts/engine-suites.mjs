@@ -117,6 +117,7 @@ export const ALLOWED_FILE_EXCLUSIONS = {
   // TemporalRepositoryFormTests (#899), runs there, as do the history scope, the constraints and the database's refusals
   // (TemporalRelationTests) and the timeline (#898).
   [s('EntityPersistence/TemporalQueryExtensionsTests.cs')]: { engines: both, reason: EF_PROVIDER },
+  [s('EntityPersistence/EveryTableEfCoreQueriesIsInTheSchemaTests.cs')]: { engines: both, reason: EF_PROVIDER },
 
   // The job suites' store (#904): EF Core's over a DbContext of the test's own, the engine's over the Booking boundary's session. The
   // three suites that use it run on every engine.

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Pragmatic.SourceGen;
 using Pragmatic.SourceGenerator.Core;
 using Pragmatic.SourceGenerator.Features.Persistence.Models;
+using Pragmatic.SourceGenerator.Features.Persistence.Transforms;
 
 namespace Pragmatic.SourceGenerator.Features.Persistence.Templates;
 
@@ -112,8 +113,11 @@ internal sealed partial class EntityConfigurationTemplate : CSharpTemplate
 
         if (!isDerived)
         {
-            // Table name
-            AppendLine($"builder.ToTable(\"{StringHelper.Pluralize(_model.TypeName)}\");");
+            // The table the migration schema creates: the same rule, read from the same place.
+            var table = EntityTableName.Of(_model);
+            AppendLine(_model.CustomSchemaName is { } schema
+                ? $"builder.ToTable(\"{table}\", \"{schema}\");"
+                : $"builder.ToTable(\"{table}\");");
             AppendLine();
 
             // Primary key

@@ -16,8 +16,8 @@ namespace Showcase.IntegrationTests.EntityPersistence;
 /// <summary>
 ///     Tests TPH inheritance mapping for the Fee hierarchy, through the boundary's repositories.
 ///     Fee is the base type with [Inheritance(Tph, DiscriminatorColumn = "FeeType")].
-///     Derived types: ServiceFee, CancellationFee — each stored in the same "Fees" table
-///     with a "FeeType" discriminator column.
+///     Derived types: ServiceFee, CancellationFee — each stored in the same "fee_ledger" table (Fee's
+///     [Table]) with a "FeeType" discriminator column.
 ///     Since there are no HTTP endpoints for fees, tests write and read them through the repositories,
 ///     with the generated setters the module shows this assembly. The migrated table itself is read in
 ///     TheFeeHierarchyIsOneTableTests.

@@ -83,26 +83,26 @@ internal sealed class InheritanceMappingTemplate : CSharpTemplate
     }
 
     /// <remarks>
-    ///     The table name comes from <see cref="StringHelper.Pluralize" />, the same rule
-    ///     <c>EntityConfigurationTemplate</c> uses for a standalone entity. A bare <c>+ "s"</c> here
-    ///     would give one product two pluralisation rules that disagree: a <c>Category</c> of its own
-    ///     would land in <c>Categories</c>, the same type derived in a TPT hierarchy in
-    ///     <c>Categorys</c>.
+    ///     The table name is <see cref="DerivedTypeModel.TableName" />, which <c>EntityTableName</c> computes
+    ///     with the same rule as for a standalone entity and as the migration schema. A rule of its own
+    ///     here disagreed twice: a bare <c>+ "s"</c> put a derived <c>Category</c> in <c>Categorys</c>,
+    ///     and ignoring <c>[Table]</c> left EF Core querying a table the migrator never created.
     /// </remarks>
     private void RenderTptConfiguration()
     {
         foreach (var derived in _model.DerivedTypes)
-        {
-            AppendLine($"modelBuilder.Entity<{derived.FullTypeName}>().ToTable(\"{StringHelper.Pluralize(derived.TypeName)}\");");
-        }
+            RenderTable(derived);
     }
 
     private void RenderTpcConfiguration()
     {
         AppendLine($"modelBuilder.Entity<{_model.BaseFullTypeName}>().UseTpcMappingStrategy();");
         foreach (var derived in _model.DerivedTypes)
-        {
-            AppendLine($"modelBuilder.Entity<{derived.FullTypeName}>().ToTable(\"{StringHelper.Pluralize(derived.TypeName)}\");");
-        }
+            RenderTable(derived);
     }
+
+    private void RenderTable(DerivedTypeModel derived)
+        => AppendLine(derived.TableSchema is { } schema
+            ? $"modelBuilder.Entity<{derived.FullTypeName}>().ToTable(\"{derived.TableName}\", \"{schema}\");"
+            : $"modelBuilder.Entity<{derived.FullTypeName}>().ToTable(\"{derived.TableName}\");");
 }

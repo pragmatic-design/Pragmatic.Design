@@ -90,144 +90,6 @@
       "checkConstraints": []
     },
     {
-      "name": "Fees",
-      "schemaName": "public",
-      "columns": [
-        {
-          "name": "PersistenceId",
-          "sqlType": "uuid",
-          "isNullable": false,
-          "isPrimaryKey": true,
-          "defaultValue": null,
-          "renamedFrom": null
-        },
-        {
-          "name": "Amount",
-          "sqlType": "numeric(18,2)",
-          "isNullable": false,
-          "isPrimaryKey": false,
-          "defaultValue": null,
-          "renamedFrom": null
-        },
-        {
-          "name": "Currency",
-          "sqlType": "text",
-          "isNullable": false,
-          "isPrimaryKey": false,
-          "defaultValue": null,
-          "renamedFrom": null
-        },
-        {
-          "name": "Reason",
-          "sqlType": "text",
-          "isNullable": false,
-          "isPrimaryKey": false,
-          "defaultValue": null,
-          "renamedFrom": null
-        },
-        {
-          "name": "FeeType",
-          "sqlType": "text",
-          "isNullable": false,
-          "isPrimaryKey": false,
-          "defaultValue": null,
-          "renamedFrom": null
-        },
-        {
-          "name": "CreatedAt",
-          "sqlType": "timestamptz",
-          "isNullable": false,
-          "isPrimaryKey": false,
-          "defaultValue": null,
-          "renamedFrom": null
-        },
-        {
-          "name": "CreatedBy",
-          "sqlType": "text",
-          "isNullable": true,
-          "isPrimaryKey": false,
-          "defaultValue": null,
-          "renamedFrom": null
-        },
-        {
-          "name": "UpdatedAt",
-          "sqlType": "timestamptz",
-          "isNullable": true,
-          "isPrimaryKey": false,
-          "defaultValue": null,
-          "renamedFrom": null
-        },
-        {
-          "name": "UpdatedBy",
-          "sqlType": "text",
-          "isNullable": true,
-          "isPrimaryKey": false,
-          "defaultValue": null,
-          "renamedFrom": null
-        },
-        {
-          "name": "InvoiceId",
-          "sqlType": "uuid",
-          "isNullable": false,
-          "isPrimaryKey": false,
-          "defaultValue": null,
-          "renamedFrom": null
-        },
-        {
-          "name": "PenaltyRate",
-          "sqlType": "numeric(18,4)",
-          "isNullable": true,
-          "isPrimaryKey": false,
-          "defaultValue": null,
-          "renamedFrom": null
-        },
-        {
-          "name": "OriginalAmount",
-          "sqlType": "numeric(18,2)",
-          "isNullable": true,
-          "isPrimaryKey": false,
-          "defaultValue": null,
-          "renamedFrom": null
-        },
-        {
-          "name": "ServiceName",
-          "sqlType": "text",
-          "isNullable": true,
-          "isPrimaryKey": false,
-          "defaultValue": null,
-          "renamedFrom": null
-        },
-        {
-          "name": "ServiceDate",
-          "sqlType": "timestamptz",
-          "isNullable": true,
-          "isPrimaryKey": false,
-          "defaultValue": null,
-          "renamedFrom": null
-        }
-      ],
-      "indexes": [
-        {
-          "name": "IX_Fees_InvoiceId",
-          "columns": [
-            "InvoiceId"
-          ],
-          "isUnique": false,
-          "filter": null
-        }
-      ],
-      "foreignKeys": [
-        {
-          "name": "FK_Fees_InvoiceId_Invoices",
-          "column": "InvoiceId",
-          "referencedTable": "Invoices",
-          "referencedColumn": "PersistenceId",
-          "onDelete": 1
-        }
-      ],
-      "checkConstraints": []
-    },
-    {
       "name": "Invoices",
       "schemaName": "public",
       "columns": [
@@ -672,10 +534,148 @@
         }
       ],
       "checkConstraints": []
+    },
+    {
+      "name": "fee_ledger",
+      "schemaName": "public",
+      "columns": [
+        {
+          "name": "PersistenceId",
+          "sqlType": "uuid",
+          "isNullable": false,
+          "isPrimaryKey": true,
+          "defaultValue": null,
+          "renamedFrom": null
+        },
+        {
+          "name": "Amount",
+          "sqlType": "numeric(18,2)",
+          "isNullable": false,
+          "isPrimaryKey": false,
+          "defaultValue": null,
+          "renamedFrom": null
+        },
+        {
+          "name": "Currency",
+          "sqlType": "text",
+          "isNullable": false,
+          "isPrimaryKey": false,
+          "defaultValue": null,
+          "renamedFrom": null
+        },
+        {
+          "name": "Reason",
+          "sqlType": "text",
+          "isNullable": false,
+          "isPrimaryKey": false,
+          "defaultValue": null,
+          "renamedFrom": null
+        },
+        {
+          "name": "FeeType",
+          "sqlType": "text",
+          "isNullable": false,
+          "isPrimaryKey": false,
+          "defaultValue": null,
+          "renamedFrom": null
+        },
+        {
+          "name": "CreatedAt",
+          "sqlType": "timestamptz",
+          "isNullable": false,
+          "isPrimaryKey": false,
+          "defaultValue": null,
+          "renamedFrom": null
+        },
+        {
+          "name": "CreatedBy",
+          "sqlType": "text",
+          "isNullable": true,
+          "isPrimaryKey": false,
+          "defaultValue": null,
+          "renamedFrom": null
+        },
+        {
+          "name": "UpdatedAt",
+          "sqlType": "timestamptz",
+          "isNullable": true,
+          "isPrimaryKey": false,
+          "defaultValue": null,
+          "renamedFrom": null
+        },
+        {
+          "name": "UpdatedBy",
+          "sqlType": "text",
+          "isNullable": true,
+          "isPrimaryKey": false,
+          "defaultValue": null,
+          "renamedFrom": null
+        },
+        {
+          "name": "InvoiceId",
+          "sqlType": "uuid",
+          "isNullable": false,
+          "isPrimaryKey": false,
+          "defaultValue": null,
+          "renamedFrom": null
+        },
+        {
+          "name": "PenaltyRate",
+          "sqlType": "numeric(18,4)",
+          "isNullable": true,
+          "isPrimaryKey": false,
+          "defaultValue": null,
+          "renamedFrom": null
+        },
+        {
+          "name": "OriginalAmount",
+          "sqlType": "numeric(18,2)",
+          "isNullable": true,
+          "isPrimaryKey": false,
+          "defaultValue": null,
+          "renamedFrom": null
+        },
+        {
+          "name": "ServiceName",
+          "sqlType": "text",
+          "isNullable": true,
+          "isPrimaryKey": false,
+          "defaultValue": null,
+          "renamedFrom": null
+        },
+        {
+          "name": "ServiceDate",
+          "sqlType": "timestamptz",
+          "isNullable": true,
+          "isPrimaryKey": false,
+          "defaultValue": null,
+          "renamedFrom": null
+        }
+      ],
+      "indexes": [
+        {
+          "name": "IX_fee_ledger_InvoiceId",
+          "columns": [
+            "InvoiceId"
+          ],
+          "isUnique": false,
+          "filter": null
+        }
+      ],
+      "foreignKeys": [
+        {
+          "name": "FK_fee_ledger_InvoiceId_Invoices",
+          "column": "InvoiceId",
+          "referencedTable": "Invoices",
+          "referencedColumn": "PersistenceId",
+          "onDelete": 1
+        }
+      ],
+      "checkConstraints": []
     }
   ],
   "databaseName": "ShowcaseFinancialDatabase",
   "providerName": "PostgreSql",
   "configKey": "ConnectionStrings:Financial",
-  "hash": "d1da6af6d012"
+  "hash": "8d4a2367531d"
 }
