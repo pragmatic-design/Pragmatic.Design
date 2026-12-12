@@ -53,9 +53,6 @@ public sealed class TimeOffWebFactory(
         builder.UseSetting("TimeOff:FirstAdministrator:WorkEmail", TestAccounts.FirstAdministrator.WorkEmail);
         builder.UseSetting("TimeOff:FirstAdministrator:Password", TestAccounts.FirstAdministrator.Password);
 
-        // A host that fails to start must fail the test, not answer 503 from maintenance mode.
-        builder.UseSetting("Pragmatic:MaintenanceMode:EnableOnStartupFailure", "false");
-
         // The sign-in limit is per client address, and under TestServer there is none: every request of a
         // class shares one bucket, and a class signs in far more than a person does in a minute. Raised
         // for the suite; SigningInFromOneAddress measures it with a limit of its own.

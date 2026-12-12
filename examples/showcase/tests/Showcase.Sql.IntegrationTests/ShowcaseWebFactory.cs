@@ -41,7 +41,6 @@ public sealed class ShowcaseWebFactory(
                 ["ConnectionStrings:App"] = fixture.AppConnectionString,
                 ["ConnectionStrings:Financial"] = fixture.FinancialConnectionString,
                 ["DetailedErrors"] = "true",
-                ["Pragmatic:MaintenanceMode:EnableOnStartupFailure"] = "false",
                 ["Showcase:SeedDemoData"] = "false",
             };
 

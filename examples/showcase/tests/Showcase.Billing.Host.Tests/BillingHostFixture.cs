@@ -17,9 +17,8 @@ namespace Showcase.Billing.Host.Tests;
 ///         container validation is on, and an example nobody runs is an example nobody has seen work.
 ///     </para>
 ///     <para>
-///         ⚠️ Maintenance mode is switched off on purpose: the generated entry point runs database
-///         initialisation inside a <c>try</c> that serves 503 rather than crashing, so a host that did
-///         not start would still answer and a test looking only for a response would be green on it.
+///         A startup failure fails the fixture: under a test server the generated entry does not fall back
+///         to the maintenance page, so nothing here has to switch it off.
 ///     </para>
 /// </remarks>
 public sealed class BillingHostFixture : IAsyncLifetime
@@ -67,9 +66,7 @@ public sealed class BillingHostFixture : IAsyncLifetime
                     // Where Booking would be. Never called by these tests — what is under test is the
                     // composition, not the hop — but the remote boundary's typed HttpClient is
                     // configured from it at startup.
-                    ["Pragmatic:RemoteBoundaries:Showcase.Booking:BaseUrl"] = "http://booking.invalid",
-
-                    ["Pragmatic:MaintenanceMode:EnableOnStartupFailure"] = "false"
+                    ["Pragmatic:RemoteBoundaries:Showcase.Booking:BaseUrl"] = "http://booking.invalid"
                 }));
 
             // The EventLog provider fails without admin privileges on Windows.

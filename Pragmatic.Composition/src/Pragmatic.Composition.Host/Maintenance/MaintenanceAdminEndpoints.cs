@@ -1,7 +1,4 @@
-﻿using System.Net;
-using System.Security.Cryptography;
-using System.Text;
-using System.Text.Json;
+﻿using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -14,7 +11,8 @@ namespace Pragmatic.Composition.Hosting;
 
 /// <summary>
 ///     Admin endpoints for maintenance mode: status, SSE stream, health, panel, apply, restart.
-///     Auth: X-Maintenance-Key header or localhost-only when no key configured.
+///     Auth: the X-Maintenance-Key header when a key is configured; without one, loopback in Development only
+///     (<see cref="MaintenanceAdminAccess" />).
 /// </summary>
 public static class MaintenanceAdminEndpoints
 {
@@ -35,8 +33,9 @@ public static class MaintenanceAdminEndpoints
     /// <param name="options">Maintenance options supplying the admin path and auth configuration.</param>
     public static void Map(IEndpointRouteBuilder endpoints, MaintenanceModeOptions options)
     {
+        var isDevelopment = endpoints.ServiceProvider.GetRequiredService<IHostEnvironment>().IsDevelopment();
         var group = endpoints.MapGroup(options.AdminPath)
-            .AddEndpointFilter(CreateAuthFilter(options))
+            .AddEndpointFilter(CreateAuthFilter(options, isDevelopment))
             .ExcludeFromDescription();
 
         // RequestDelegate, not a handler Delegate: ASP.NET binds the latter through a reflection-based
@@ -62,48 +61,27 @@ public static class MaintenanceAdminEndpoints
     }
 
     private static Func<EndpointFilterInvocationContext, EndpointFilterDelegate, ValueTask<object?>> CreateAuthFilter(
-        MaintenanceModeOptions options)
+        MaintenanceModeOptions options, bool isDevelopment)
     {
         return async (context, next) =>
         {
             var httpContext = context.HttpContext;
 
-            if (options.AdminApiKey is not null)
-            {
-                var key = httpContext.Request.Headers["X-Maintenance-Key"].ToString();
-                if (!FixedTimeKeyEquals(key, options.AdminApiKey))
-                    return Results.Json(
-                        new MaintenanceErrorResponse("Invalid or missing X-Maintenance-Key"),
-                        MaintenanceAdminJsonContext.Default.MaintenanceErrorResponse,
-                        statusCode: 401);
-            }
-            else
-            {
-                // No API key configured — localhost only
-                var remoteIp = httpContext.Connection.RemoteIpAddress;
-                if (remoteIp is not null && !IPAddress.IsLoopback(remoteIp))
-                    return Results.Json(
-                        new MaintenanceErrorResponse("Admin endpoints restricted to localhost"),
-                        MaintenanceAdminJsonContext.Default.MaintenanceErrorResponse,
-                        statusCode: 403);
-            }
+            if (MaintenanceAdminAccess.HasWrongKey(httpContext, options))
+                return Results.Json(
+                    new MaintenanceErrorResponse($"Invalid or missing {MaintenanceAdminAccess.KeyHeader}"),
+                    MaintenanceAdminJsonContext.Default.MaintenanceErrorResponse,
+                    statusCode: 401);
+
+            if (!MaintenanceAdminAccess.Allows(httpContext, options, isDevelopment))
+                return Results.Json(
+                    new MaintenanceErrorResponse(
+                        $"Admin endpoints require {MaintenanceAdminAccess.KeyHeader}; without a key only loopback in Development is allowed"),
+                    MaintenanceAdminJsonContext.Default.MaintenanceErrorResponse,
+                    statusCode: 403);
 
             return await next(context).ConfigureAwait(false);
         };
-    }
-
-    /// <summary>
-    ///     Constant-time API-key comparison. Both inputs are SHA-256 hashed first so the comparison is
-    ///     timing-safe regardless of length (a raw <c>CryptographicOperations.FixedTimeEquals</c>
-    ///     would short-circuit on differing lengths and leak the key length).
-    /// </summary>
-    private static bool FixedTimeKeyEquals(string provided, string expected)
-    {
-        Span<byte> providedHash = stackalloc byte[32];
-        Span<byte> expectedHash = stackalloc byte[32];
-        SHA256.HashData(Encoding.UTF8.GetBytes(provided), providedHash);
-        SHA256.HashData(Encoding.UTF8.GetBytes(expected), expectedHash);
-        return CryptographicOperations.FixedTimeEquals(providedHash, expectedHash);
     }
 
     private static IResult HandleStatus(

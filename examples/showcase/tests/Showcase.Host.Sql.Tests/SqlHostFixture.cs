@@ -12,8 +12,8 @@ namespace Showcase.Host.Sql.Tests;
 ///     Catalog) and showcase_financial (Billing), as ShowcaseHostModule declares them.
 /// </summary>
 /// <remarks>
-///     ⚠️ Maintenance mode is off: the generated entry point runs the schema's migration inside a <c>try</c> that serves 503 rather than
-///     crashing, so a host whose migration failed would still answer, and a test looking only for a response would be green on it.
+///     A failed migration fails the fixture: under a test server the generated entry does not fall back to the maintenance page, so
+///     nothing here has to switch it off.
 /// </remarks>
 public sealed class SqlHostFixture : IAsyncLifetime
 {
@@ -73,7 +73,6 @@ public sealed class SqlHostFixture : IAsyncLifetime
             builder.UseSetting("ConnectionStrings:App", app);
             builder.UseSetting("ConnectionStrings:Financial", financial);
             builder.UseSetting("DetailedErrors", "true");
-            builder.UseSetting("Pragmatic:MaintenanceMode:EnableOnStartupFailure", "false");
             builder.UseSetting("Showcase:SeedDemoData", "false");
 
             // The EventLog provider fails without admin privileges on Windows.

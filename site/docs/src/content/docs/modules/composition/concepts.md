@@ -569,11 +569,16 @@ When the application fails to start and `MaintenanceModeOptions.EnableOnStartupF
 
 | Endpoint | Response |
 |----------|----------|
-| `/health` | 503 with status, error type, message |
-| `/maintenance` | 503 with full error details, stack trace (dev only), suggestions |
+| `/health` | 503 with status and the exception's short type name; its message in Development only |
+| `/maintenance` | 503 with the exception's short type name and suggestions; in Development also the message, the inner message, the full type names and the stack trace |
+| `/admin/maintenance/panel`, `POST /admin/maintenance/restart` | The panel and the restart verb, for an allowed caller (below); 403 for anyone else |
 | Any other path | 503 with pointer to `/health` and `/maintenance` |
 
-This ensures monitoring systems can detect the failure and operators can diagnose the issue without SSH access to the container.
+This ensures monitoring systems can detect the failure without SSH access to the container. The page is anonymous, so outside Development it says that the start failed and not why: a startup message carries what the start was reaching for, such as a path, a host name or part of a connection string. The full exception is in the log. `IncludeStackTrace = true` shows the exception's text in any environment.
+
+**Who may restart.** With `AdminApiKey` set, a request carrying it in `X-Maintenance-Key` (compared in constant time), from anywhere. Without a key, a caller on loopback, in Development only. Outside Development loopback is not a credential: behind a reverse proxy on the same machine every request arrives from it. A connection with no remote address is never allowed. The same rule protects the admin endpoints of a running host (`EnableAdminEndpoints`).
+
+**Never under a test server.** A host running under `WebApplicationFactory` does not fall back to the page: the failure propagates and fails the test. The page would be a second application on a real socket, which the test cannot reach, while the factory waits for the first one, so the test would hang. A factory that runs on Kestrel (`UseKestrel`) is not a test server and still needs `Pragmatic:MaintenanceMode:EnableOnStartupFailure = false`, as does a host started as a separate process.
 
 Maintenance mode is for a host that did not start. A `BackgroundService` that fails once the host is serving is not a startup failure: with the default `BackgroundServiceExceptionBehavior.StopHost` the host stops and the process ends. On .NET 10, `PragmaticApp.RunAsync` returns normally after logging the failure, so the process exits with code 0. On .NET 11, `RunAsync` throws the worker's exception, so the process exits with a non-zero code. In neither case does the host answer 503 for a startup that had succeeded. An orchestrator that restarts on exit restarts it either way.
 

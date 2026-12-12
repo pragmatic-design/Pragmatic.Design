@@ -74,9 +74,6 @@ public sealed class InvoicingWebFactory(
         // No Storage:Root: the disk store is replaced below, and app.UseStorage registers a factory,
         // so with the replacement in place it is never constructed and no folder is created.
 
-        // A host that fails to start must fail the test, not answer 503 from maintenance mode.
-        builder.UseSetting("Pragmatic:MaintenanceMode:EnableOnStartupFailure", "false");
-
         foreach (var (key, value) in settings ?? new Dictionary<string, string?>())
             builder.UseSetting(key, value);
 

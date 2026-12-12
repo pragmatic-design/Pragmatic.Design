@@ -179,8 +179,15 @@ Infrastructure topology choices (provider, transport, scheme) go here; domain wi
 (default `true`), and it is on without calling `UseMaintenanceMode()`. Turn it off with
 `UseMaintenanceMode(m => m.EnableOnStartupFailure = false)`, or from configuration with
 `Pragmatic:MaintenanceMode:EnableOnStartupFailure = false`; the configuration key can only switch it
-off, and `"false"` is the one value it reads. Tests should set it: otherwise a startup failure surfaces
-as a `503` on the first request instead of as the exception that caused it.
+off, and `"false"` is the one value it reads. Under `WebApplicationFactory` the host switches it off by
+itself, so the failure reaches the test as its exception; a factory on Kestrel (`UseKestrel`) or a host
+started as a separate process still has to set the key (not in 1.0.0-alpha.6: there every test factory
+sets it).
+
+The page is safe by default outside Development (not in 1.0.0-alpha.6): it does not show the
+exception's message (the log has it), and its restart verb and panel answer only to `AdminApiKey` in
+`X-Maintenance-Key`. Without a key, only a loopback caller in Development may restart; behind a reverse
+proxy every request is loopback, so elsewhere it is not trusted.
 
 ### 8. UsePackage: integrating a full-stack package
 

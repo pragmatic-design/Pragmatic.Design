@@ -6,31 +6,34 @@ namespace Pragmatic.Composition.Hosting;
 /// <param name="Status">Always "Unhealthy" here.</param>
 /// <param name="Description">What happened, in one line.</param>
 /// <param name="Error">The exception's type name.</param>
-/// <param name="Message">The exception's message.</param>
+/// <param name="Message">
+///     The exception's message, only when diagnostics are on (Development, or
+///     <c>MaintenanceModeOptions.IncludeStackTrace</c>): the endpoint is anonymous.
+/// </param>
 public sealed record StartupFailureHealthResponse(
     string Status,
     string Description,
     string Error,
-    string Message);
+    string? Message);
 
 /// <summary>An exception as the maintenance endpoint renders it.</summary>
 /// <param name="Type">
 ///     The fully-qualified name when diagnostics are on, the short name otherwise — the long form
 ///     leaks namespace and assembly structure to anyone who can reach the endpoint.
 /// </param>
-/// <param name="Message">The exception's message.</param>
+/// <param name="Message">The exception's message, only when diagnostics are on.</param>
 /// <param name="StackTrace">Only when diagnostics are on.</param>
 /// <param name="InnerException">The inner exception, rendered the same way.</param>
 public sealed record StartupFailureError(
     string? Type,
-    string Message,
+    string? Message,
     string? StackTrace,
     StartupFailureInnerError? InnerException);
 
 /// <summary>An inner exception, without a stack trace of its own.</summary>
 /// <param name="Type">Short or fully-qualified, by the same rule as the outer one.</param>
-/// <param name="Message">The exception's message.</param>
-public sealed record StartupFailureInnerError(string? Type, string Message);
+/// <param name="Message">The exception's message, only when diagnostics are on.</param>
+public sealed record StartupFailureInnerError(string? Type, string? Message);
 
 /// <summary>The maintenance shape reported after a failed start.</summary>
 /// <param name="Status">Always "Maintenance" here.</param>

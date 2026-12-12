@@ -145,9 +145,8 @@ internal sealed partial class PragmaticEntryTemplate : CSharpTemplate
         Comment("as the outermost middleware, before any business pipeline or endpoint runs.");
         AppendLine("app.UsePragmaticExceptionMapping();");
         AppendLine();
-        Comment("Maintenance mode opt-out: tests set Pragmatic:MaintenanceMode:EnableOnStartupFailure=false via config");
-        AppendLine("var maintenanceEnabled = pragmaticBuilder.Options.MaintenanceMode.EnableOnStartupFailure");
-        AppendLine("    && !string.Equals(builder.Configuration[\"Pragmatic:MaintenanceMode:EnableOnStartupFailure\"], \"false\", StringComparison.OrdinalIgnoreCase);");
+        Comment("Whether a startup failure falls back to the maintenance page: off by option, by configuration, and under a test server");
+        AppendLine("var maintenanceEnabled = global::Pragmatic.Composition.Hosting.MaintenanceOnStartupFailure.AppliesTo(app, pragmaticBuilder.Options.MaintenanceMode);");
         AppendLine();
         AppendLine("try");
         Block(() =>

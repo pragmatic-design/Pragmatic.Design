@@ -43,8 +43,6 @@ public sealed class ShowcaseWebFactory(
                 ["ConnectionStrings:App"] = fixture.AppConnectionString,
                 ["ConnectionStrings:Financial"] = fixture.FinancialConnectionString,
                 ["DetailedErrors"] = "true",
-                // Disable MaintenanceMode — let exceptions propagate to WebApplicationFactory
-                ["Pragmatic:MaintenanceMode:EnableOnStartupFailure"] = "false",
                 // No demo hotels: the suites count and search the rows they write themselves. The test
                 // of the seeding turns it on through extraConfig, which is applied after this.
                 ["Showcase:SeedDemoData"] = "false",

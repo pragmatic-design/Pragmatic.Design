@@ -47,7 +47,7 @@ The generated `PragmaticApp.RunAsync` executes startup in this order:
 7. **Map endpoints** (generated endpoint mapping)
 8. **Run the application**
 
-If startup fails and `MaintenanceModeOptions.EnableOnStartupFailure` is true (default), the application enters maintenance mode instead of crashing.
+If startup fails and `MaintenanceModeOptions.EnableOnStartupFailure` is true (default), the application enters maintenance mode instead of crashing, except under a test server, where the failure propagates to the test ([Maintenance Mode](/modules/composition/concepts/#maintenance-mode)).
 
 ## Order Ranges
 
