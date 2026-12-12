@@ -53,7 +53,8 @@ public class InheritanceMappingTemplateTests
                 {
                     TypeName = "CreditCardPayment",
                     FullTypeName = "global::Sales.CreditCardPayment",
-                    DiscriminatorValue = "CC"
+                    DiscriminatorValue = "CC",
+                    TableName = "CreditCardPayments"
                 })
         };
 
@@ -96,12 +97,14 @@ public class InheritanceMappingTemplateTests
                 new DerivedTypeModel
                 {
                     TypeName = "CreditCardPayment",
-                    FullTypeName = "global::Sales.CreditCardPayment"
+                    FullTypeName = "global::Sales.CreditCardPayment",
+                    TableName = "CreditCardPayments"
                 },
                 new DerivedTypeModel
                 {
                     TypeName = "BankTransferPayment",
-                    FullTypeName = "global::Sales.BankTransferPayment"
+                    FullTypeName = "global::Sales.BankTransferPayment",
+                    TableName = "BankTransferPayments"
                 })
         };
     }

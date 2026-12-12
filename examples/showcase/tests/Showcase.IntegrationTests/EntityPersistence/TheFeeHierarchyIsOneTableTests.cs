@@ -39,11 +39,12 @@ public class TheFeeHierarchyIsOneTableTests(PostgresFixture fixture) : Integrati
         var schema = await new PostgreSqlSchemaIntrospector().IntrospectAsync(connection);
         var tables = schema.Tables.Select(t => t.Name).ToList();
 
-        tables.Should().Contain("Fees", "the root's table is the hierarchy's table");
+        tables.Should().Contain("fee_ledger", "the root's table is the hierarchy's table, named by its [Table]");
+        tables.Should().NotContain("Fees", "the pluralised name is the one [Table] replaces");
         tables.Should().NotContain("ServiceFees", "TPH is one table");
         tables.Should().NotContain("CancellationFeses", "and one table for every derived type");
 
-        var fees = schema.Tables.First(t => t.Name == "Fees");
+        var fees = schema.Tables.First(t => t.Name == "fee_ledger");
         var columns = fees.Columns.Select(c => c.Name).ToList();
         columns.Should().Contain("FeeType", "the discriminator [Inheritance] named");
         columns.Should().Contain("ServiceName", "ServiceFee's own column, merged into the root's table");

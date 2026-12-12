@@ -331,7 +331,7 @@ internal static partial class EntityTransform
         var isLookup = HasAttribute(typeSymbol, LookupAttributeName);
         var (inheritanceStrategy, discriminatorColumn) = GetInheritanceInfo(typeSymbol);
         var (stateMachineProperty, initialStateExpression) = GetStateMachineInitialState(typeSymbol);
-        var (customTableName, customSchemaName) = GetTableAttribute(typeSymbol);
+        var (customTableName, customSchemaName) = EntityTableName.Declared(typeSymbol);
         var temporalInfo = GetTemporalRelationInfo(typeSymbol);
         var hasGenerateTimeline = HasAttribute(typeSymbol, GenerateTimelineAttributeName);
         var boundaryInfo = GetBoundaryInfo(typeSymbol);
@@ -481,7 +481,7 @@ internal static partial class EntityTransform
         var isLookup = HasAttribute(typeSymbol, LookupAttributeName);
         var (inheritanceStrategy, discriminatorColumn) = GetInheritanceInfo(typeSymbol);
         var (stateMachineProperty, initialStateExpression) = GetStateMachineInitialState(typeSymbol);
-        var (customTableName, customSchemaName) = GetTableAttribute(typeSymbol);
+        var (customTableName, customSchemaName) = EntityTableName.Declared(typeSymbol);
         var temporalInfo = GetTemporalRelationInfo(typeSymbol);
         var hasGenerateTimeline = HasAttribute(typeSymbol, GenerateTimelineAttributeName);
         var boundaryInfo = GetBoundaryInfo(typeSymbol);
@@ -629,7 +629,7 @@ internal static partial class EntityTransform
         var isLookup = HasAttribute(typeSymbol, LookupAttributeName);
         var (inheritanceStrategy, discriminatorColumn) = GetInheritanceInfo(typeSymbol);
         var (stateMachineProperty, initialStateExpression) = GetStateMachineInitialState(typeSymbol);
-        var (customTableName, customSchemaName) = GetTableAttribute(typeSymbol);
+        var (customTableName, customSchemaName) = EntityTableName.Declared(typeSymbol);
         var temporalInfo = GetTemporalRelationInfo(typeSymbol);
         var hasGenerateTimeline = HasAttribute(typeSymbol, GenerateTimelineAttributeName);
         var boundaryInfo = GetBoundaryInfo(typeSymbol);
