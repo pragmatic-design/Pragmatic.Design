@@ -446,6 +446,13 @@ this one's cache yet. The foreign key constraint answers for a key that names no
 An `Active` that names no readable `bool` property of the row is an error, `PRAG0647`: the check would be
 emitted nowhere, and every row would stay choosable.
 
+### Showing a row: `Label`
+
+`Label` names the property a row is shown by, a `string` or a `LocalizedString`:
+`[Lookup(Label = nameof(Category.Title))]`. A DTO member marked `[OptionLabel("CategoryId")]`, over the
+foreign key that names the row, then reads it in the query that reads the entity: see
+[The label on a DTO](#the-label-on-a-dto-optionlabel).
+
 ### Usage
 
 ```csharp
@@ -530,12 +537,17 @@ A DTO shows the label of an option, not its key, by naming the member that holds
 ```csharp
 [MapFrom<Property>]
 [GenerateProjection]
-public partial class PropertySegmentDto
+public partial class PropertyLabelsDto
 {
     public string? Segment { get; init; }
 
     [OptionLabel("Segment")]
     public string? SegmentLabel { get; init; }
+
+    public Guid? CategoryId { get; init; }
+
+    [OptionLabel("CategoryId")]
+    public string? CategoryLabel { get; init; }
 }
 ```
 
@@ -548,9 +560,13 @@ on the member:
 - a member marked `[TenantOptions]`: the label the caller's tenant wrote for the key in the boundary's
   option table, read by the query that reads the entity (a correlated subquery, under the table's tenant
   filter). A null key, or a key the tenant has not listed, reads null.
+- a foreign key to a lookup that names its label, `[Lookup(Label = nameof(Category.Title))]`: that member
+  of the row the key names, read by the same kind of subquery. A `LocalizedString` is read in the request's
+  language, a `string` as it is. A null key reads null. A `Label` that names no readable `string` or
+  `LocalizedString` property of the row is an error, `PRAG0653`.
 
-⚠️ **A tenant's label is read by the query, not in memory.** `FromEntity` on an entity already loaded
-leaves it null, since the option table is not in memory. An EF Core `DbContext` the generator registers
+⚠️ **A label from a table is read by the query, not in memory.** `FromEntity` on an entity already loaded
+leaves it null, since the table is not in memory. An EF Core `DbContext` the generator registers
 carries the interceptor that rewrites the read; a context built by hand needs
 `OptionTableQueryInterceptor.Instance` among its interceptors, or the query is refused with a message that
 names the table.

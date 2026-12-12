@@ -641,6 +641,14 @@
           "renamedFrom": null
         },
         {
+          "name": "Title",
+          "sqlType": "text",
+          "isNullable": false,
+          "isPrimaryKey": false,
+          "defaultValue": null,
+          "renamedFrom": null
+        },
+        {
           "name": "Level",
           "sqlType": "integer",
           "isNullable": false,
@@ -4308,5 +4316,5 @@
   "databaseName": "ShowcaseAppDatabase",
   "providerName": "PostgreSql",
   "configKey": "ConnectionStrings:App",
-  "hash": "b071b39b4535"
+  "hash": "3d0394929f02"
 }

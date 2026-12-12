@@ -33,7 +33,7 @@ export const ALLOWED_EXCLUSIONS = {
   'examples/showcase/src/Showcase.Booking/Reservations/Actions/GetReservationAction.cs': { engines: ['Documents'], reason: NO_NAVIGATION + ' (PRAG3111)' },
   'examples/showcase/src/Showcase.Billing/Invoices/Actions/DownloadInvoicePdfAction.cs': { engines: ['Documents'], reason: NO_NAVIGATION + ' (PRAG3111)' },
   'examples/showcase/src/Showcase.Host/Engine/ShowcaseEngine.EfCore.cs': { engines: ['Sql', 'Documents'], reason: HOST_WIRING },
-  'examples/showcase/src/Showcase.Catalog/Properties/Queries/SearchPropertySegmentsQuery.cs': { engines: ['Documents'], reason: NO_OPTION_LABEL },
+  'examples/showcase/src/Showcase.Catalog/Properties/Queries/SearchPropertyLabelsQuery.cs': { engines: ['Documents'], reason: NO_OPTION_LABEL },
 };
 
 /** The engine a module project is for, from its name (Showcase.Booking.Sql, Showcase.Booking.Documents); null for any other. */

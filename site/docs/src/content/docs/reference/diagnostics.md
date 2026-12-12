@@ -294,6 +294,7 @@ All of them are visible in the IDE (Rider, Visual Studio, VS Code) and in `dotne
 | `PRAG0649` | Error | The set `[TenantOptions]` names is empty or over 64 characters, which the option table's column cannot hold. Give it a short name. |
 | `PRAG0651` | Warning | A property type may need an EF Core value converter. Register a `ValueConverter`, or use a supported primitive. | Generator |
 | `PRAG0652` | Error | A `ProtectedValue` property, and `Pragmatic.Cryptography.EFCore` is not referenced: the generated configuration stores one through `ProtectedValueConverter`, which lives there. Add the reference, or store something else. | Generator |
+| `PRAG0653` | Error | `[Lookup(Label = …)]` names no readable `string` or `LocalizedString` property of the row: a DTO's `[OptionLabel]` over a key to the lookup would have nothing to read. Name the property a row is shown by. |
 | `PRAG0680` | Warning | An entity is created with `new` instead of the generated `Entity.Create()` factory. | Analyzer |
 | `PRAG0681` | Warning | An entity is produced via `default`. Use `Entity.Create()`. | Analyzer |
 | `PRAG0682` | Warning | An entity is produced via `Activator.CreateInstance`. Use `Entity.Create()`. | Analyzer |

@@ -44,7 +44,7 @@
 
   <ItemGroup>
     <!-- An option's label (#1134) is read on EF Core and the Sql engine only: the query this test reads through is left out here. -->
-    <Compile Remove="..\Showcase.IntegrationTests\CrossCutting\ASegmentsLabelIsReadWithThePropertyTests.cs" />
+    <Compile Remove="..\Showcase.IntegrationTests\CrossCutting\AnOptionsLabelIsReadWithThePropertyTests.cs" />
   </ItemGroup>
 
   <ItemGroup>

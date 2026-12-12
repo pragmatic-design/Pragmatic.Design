@@ -54,4 +54,11 @@ internal static class OptionSetDiagnostics
         "A [TenantOptions] set name must be 1 to 64 characters",
         "[TenantOptions] on '{0}.{1}': the set name '{2}' is empty or longer than 64 characters — name the list in 1 to 64 characters",
         "The option table stores the set's name in a column of 64 characters on every engine, and an empty name says nothing about which list a key comes from.");
+
+    /// <summary>PRAG0653: a <c>[Lookup(Label = …)]</c> that names no text property of the row, so no DTO could read a label from it.</summary>
+    public static readonly DiagnosticDescriptor LookupLabelNotText = DiagnosticFactory.Error(
+        "PRAG0653",
+        "A lookup's Label member must be a string or a LocalizedString property",
+        "[Lookup] on '{0}': Label names '{1}', which is not a readable string or LocalizedString property of '{0}' — name the property a row is shown by",
+        "A DTO member marked [OptionLabel] over a key to this lookup reads this member as the row's label; a name that is not text would give it nothing to read.");
 }

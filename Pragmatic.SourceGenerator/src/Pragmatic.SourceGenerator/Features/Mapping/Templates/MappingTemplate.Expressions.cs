@@ -42,16 +42,19 @@ internal sealed partial class MappingTemplate
             : $"{prop.OptionLabelSet}.Label({source}).Value";
 
     /// <summary>
-    ///     The label of a tenant's option, read in the projection by a subquery on the boundary's option table: the row of the member's set
-    ///     and key, its label read on the client in the request's culture. The engine puts its own table where
-    ///     <c>OptionLabels.Table</c> stands (EF Core's <c>OptionTableQueryInterceptor</c>), under the context's filters, the tenant's included.
+    ///     The label of an option whose label is in a table, read in the projection by a subquery: the row the member's value names (in the
+    ///     member's set, for a tenant's option table), its label read on the client in the request's culture when it is a
+    ///     <c>LocalizedString</c>. The engine puts its own table where <c>OptionLabels.Table</c> stands (EF Core's
+    ///     <c>OptionTableQueryInterceptor</c>), under the context's filters, the tenant's included.
     /// </summary>
     private static string OptionTableLabelExpression(PropertyMappingModel prop, string source)
     {
         const string labels = "global::Pragmatic.Persistence.OptionSets.OptionLabels";
         const string queryable = "global::System.Linq.Queryable";
-        var rows = $"{queryable}.Where({labels}.Table<{prop.OptionLabelTable}>(), option => option.Set == {prop.OptionLabelTableSet} && option.Key == {source})";
-        return $"{labels}.Read({queryable}.FirstOrDefault({queryable}.Select({rows}, option => option.Label)))";
+        var set = prop.OptionLabelTableSet is null ? "" : $"option.Set == {prop.OptionLabelTableSet} && ";
+        var rows = $"{queryable}.Where({labels}.Table<{prop.OptionLabelTable}>(), option => {set}option.{prop.OptionLabelTableKey} == {source})";
+        var label = $"{queryable}.FirstOrDefault({queryable}.Select({rows}, option => option.{prop.OptionLabelTableLabel}))";
+        return prop.OptionLabelTableLocalized ? $"{labels}.Read({label})" : label;
     }
 
     private string GenerateMappingExpression(PropertyMappingModel prop)

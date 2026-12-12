@@ -15,4 +15,11 @@ public sealed class LookupAttribute : Attribute
     ///     reference already holds is not choosing it, and passes.
     /// </summary>
     public string? Active { get; init; }
+
+    /// <summary>
+    ///     The property a DTO reads as a row's label, as <c>nameof(Category.Title)</c>: a <c>string</c>, or a <c>LocalizedString</c> read in
+    ///     the request's language. A DTO member marked <c>[OptionLabel("CategoryId")]</c>, over the foreign key that names the row, reads it
+    ///     in the query that reads the entity. Null when the lookup offers no label.
+    /// </summary>
+    public string? Label { get; init; }
 }

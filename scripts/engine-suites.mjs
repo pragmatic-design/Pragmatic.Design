@@ -88,9 +88,9 @@ export const ALLOWED_FILE_EXCLUSIONS = {
   },
   // POST /api/amenities/{id}/touch is CountAmenitiesAction, which injects the boundary's DbContext and counts through its entity set (#873).
   [s('CrossCutting/BoundaryKeyedServicesTests.cs')]: { engines: both, reason: EF_ONLY, follows: [catalog('Amenities/Actions/CountAmenitiesAction.cs')] },
-  // GET /api/properties/segments is SearchPropertySegmentsQuery, whose DTO reads the segment's label from the tenant's option table.
-  [s('CrossCutting/ASegmentsLabelIsReadWithThePropertyTests.cs')]: {
-    engines: ['Documents'], reason: NO_OPTION_LABEL, follows: [catalog('Properties/Queries/SearchPropertySegmentsQuery.cs')],
+  // GET /api/properties/labels is SearchPropertyLabelsQuery, whose DTO reads the labels of a property's segment and category from their tables.
+  [s('CrossCutting/AnOptionsLabelIsReadWithThePropertyTests.cs')]: {
+    engines: ['Documents'], reason: NO_OPTION_LABEL, follows: [catalog('Properties/Queries/SearchPropertyLabelsQuery.cs')],
   },
 
   // The set [ReadAccess] adds to the reading boundary's DbContext, and its tenant filter. On the engines the reader reads through the
