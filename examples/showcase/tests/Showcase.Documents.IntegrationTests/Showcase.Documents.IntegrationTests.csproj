@@ -43,6 +43,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- An option's label (#1134) is read on EF Core and the Sql engine only: the query this test reads through is left out here. -->
+    <Compile Remove="..\Showcase.IntegrationTests\CrossCutting\AnOptionsLabelIsReadWithThePropertyTests.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- Test code bound to PostgreSQL: the test reads or migrates the SQL database itself, through Npgsql or Pragmatic Migrations' SQL
          runner. This host keeps its rows in MongoDB, so there is no such database to read. -->
     <Compile Remove="..\Showcase.IntegrationTests\EntityPersistence\OneToOneUniquenessTests.cs" />

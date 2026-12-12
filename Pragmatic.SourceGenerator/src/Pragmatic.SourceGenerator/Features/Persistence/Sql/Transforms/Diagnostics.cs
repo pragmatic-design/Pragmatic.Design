@@ -335,6 +335,18 @@ internal static class Diagnostics
         DiagnosticSeverity.Warning,
         isEnabledByDefault: true);
 
+    /// <summary>
+    ///     An error: a computed ordering key (<c>SqlOrdering&lt;T&gt;.Then(e =&gt; …)</c>, what a declared query's <c>[Sort(ByLabel = true)]</c> writes)
+    ///     the Sql engine does not compile. The call has no other implementation: it would throw on the first read that sorts by it (#1134).
+    /// </summary>
+    public static readonly DiagnosticDescriptor OrderKeyNotCompiled = new(
+        "PRAG3042",
+        "A computed ordering key is not compiled for the Sql engine",
+        "The ordering key of {0} is not compiled for the Sql engine: {1}. The read that sorts by it would throw; order by a column, or by a key the engine translates.",
+        Category,
+        DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
     public static readonly DiagnosticDescriptor RuleReadsTheMoment = new(
         "PRAG3030",
         "A visibility rule of a Pragmatic entity reads a value of the moment",

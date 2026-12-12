@@ -1,5 +1,6 @@
 using Pragmatic.SourceGen;
 using Pragmatic.SourceGenerator.Core;
+using Pragmatic.SourceGenerator.Features.Persistence.OptionSets.Models;
 
 namespace Pragmatic.SourceGenerator.Features.Persistence.Models;
 
@@ -105,6 +106,18 @@ internal sealed record QueryPropertyModel
 
     /// <summary>For sort properties: where null keys go (<c>[Sort(Nulls = …)]</c>, #733): 0 the database's order, 1 first, 2 last.</summary>
     public int SortNulls { get; init; }
+
+    /// <summary>
+    ///     <c>[Sort(ByLabel = true)]</c> or <c>[Filter(ByLabel = true)]</c>: the sort or the filter compares the label of the option the entity's
+    ///     member holds, in the caller's language, not the member (#1134).
+    /// </summary>
+    public bool ByLabel { get; init; }
+
+    /// <summary>
+    ///     Where the label of <see cref="EffectivePropertyPath" /> comes from, when <see cref="ByLabel" />; null when the member holds no
+    ///     option, which <c>PRAG0654</c> reports.
+    /// </summary>
+    public OptionLabelSource? LabelSource { get; init; }
 
     /// <summary>
     ///     Whether this is the Page property (by convention).

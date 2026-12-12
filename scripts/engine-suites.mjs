@@ -51,6 +51,8 @@ const LIMIT_BEST_EFFORT = 'a per-entity limit is best effort on the documents en
   + 'with no serializable transaction, so concurrent adds can cross it';
 const NO_TRANSACTION = 'a transaction the test opens: the documents host\'s MongoDB is standalone and runs none, so the unit of work refuses it; '
   + 'what a commit and an abort report on that engine is tested on a replica set (DocCommitHooksTests)';
+const NO_OPTION_LABEL = 'an option\'s label is read on EF Core and the Sql engine (#1134); the documents engine is outside that work by owner '
+  + 'decision, and the query the test reads through is left out there';
 const COMPILED_AT_CALL ='a bulk write the test calls itself: the Sql engine compiles one where it is called, and the test assembly is not one its '
   + 'generator runs on; the bulk write is tested where it is compiled (Pragmatic.Persistence.Sql.Tests, BulkWritesTests), not a gap';
 
@@ -61,7 +63,7 @@ const COMPILED_AT_CALL ='a bulk write the test calls itself: the Sql engine comp
 const REAL_GAP = 'a real gap, which its issue implements on the engines: ';
 
 /** The reasons an exclusion gives, by name: what the coverage page (engine-coverage.mjs) sorts the exclusions by. */
-export const SUITE_REASONS = { REPLACED, REPLACED_FIXTURE, REPLACED_COMMITS, REPLACED_JOB_STORE, EF_ONLY, EF_PROVIDER, NO_NAVIGATION, TEST_ON_EF, TEST_ON_SQL, LIMIT_BEST_EFFORT, REAL_GAP, COPY_NAMESPACE, COMPILED_AT_CALL, NO_TRANSACTION };
+export const SUITE_REASONS = { REPLACED, REPLACED_FIXTURE, REPLACED_COMMITS, REPLACED_JOB_STORE, EF_ONLY, EF_PROVIDER, NO_NAVIGATION, TEST_ON_EF, TEST_ON_SQL, LIMIT_BEST_EFFORT, REAL_GAP, COPY_NAMESPACE, COMPILED_AT_CALL, NO_TRANSACTION, NO_OPTION_LABEL };
 
 const both = ['Sql', 'Documents'];
 const s = (path) => `${SUITE_DIR}/${path}`;
@@ -86,6 +88,10 @@ export const ALLOWED_FILE_EXCLUSIONS = {
   },
   // POST /api/amenities/{id}/touch is CountAmenitiesAction, which injects the boundary's DbContext and counts through its entity set (#873).
   [s('CrossCutting/BoundaryKeyedServicesTests.cs')]: { engines: both, reason: EF_ONLY, follows: [catalog('Amenities/Actions/CountAmenitiesAction.cs')] },
+  // GET /api/properties/labels is SearchPropertyLabelsQuery, whose DTO reads the labels of a property's segment and category from their tables.
+  [s('CrossCutting/AnOptionsLabelIsReadWithThePropertyTests.cs')]: {
+    engines: ['Documents'], reason: NO_OPTION_LABEL, follows: [catalog('Properties/Queries/SearchPropertyLabelsQuery.cs')],
+  },
 
   // The set [ReadAccess] adds to the reading boundary's DbContext, and its tenant filter. On the engines the reader reads through the
   // owning boundary's repository: there is no second set to filter.

@@ -1,0 +1,6 @@
+{
+  "shipment-state": {
+    "packed": "Packed",
+    "on-the-road": "On the road"
+  }
+}

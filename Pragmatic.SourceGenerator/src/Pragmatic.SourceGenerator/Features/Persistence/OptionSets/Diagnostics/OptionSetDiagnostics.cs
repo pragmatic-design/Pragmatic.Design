@@ -54,4 +54,28 @@ internal static class OptionSetDiagnostics
         "A [TenantOptions] set name must be 1 to 64 characters",
         "[TenantOptions] on '{0}.{1}': the set name '{2}' is empty or longer than 64 characters — name the list in 1 to 64 characters",
         "The option table stores the set's name in a column of 64 characters on every engine, and an empty name says nothing about which list a key comes from.");
+
+    /// <summary>PRAG0653: a <c>[Lookup(Label = …)]</c> that names no text property of the row, so no DTO could read a label from it.</summary>
+    public static readonly DiagnosticDescriptor LookupLabelNotText = DiagnosticFactory.Error(
+        "PRAG0653",
+        "A lookup's Label member must be a string or a LocalizedString property",
+        "[Lookup] on '{0}': Label names '{1}', which is not a readable string or LocalizedString property of '{0}' — name the property a row is shown by",
+        "A DTO member marked [OptionLabel] over a key to this lookup reads this member as the row's label; a name that is not text would give it nothing to read.");
+
+    /// <summary>PRAG0654: a <c>[Sort(ByLabel = true)]</c> or <c>[Filter(ByLabel = true)]</c> over a member that holds no option, so there is no label to compare.</summary>
+    public static readonly DiagnosticDescriptor ByLabelMemberHoldsNoOption = DiagnosticFactory.Error(
+        "PRAG0654",
+        "A sort or a filter by label must name a member that holds an option",
+        "[{0}(ByLabel = true)] on '{1}.{2}' names '{3}' of '{4}', which is not an enum marked [OptionSet], a member marked [TenantOptions], or a foreign key to a [Lookup] that names its Label — name the member that holds the option, or drop ByLabel",
+        "A label is the text of an option in the caller's language; the query computes it from the member's source, and a member that holds no option has none. Without this error the sort or the filter would compare nothing.");
+
+    /// <summary>
+    ///     PRAG0655: <c>ByLabel</c> on a <c>[Filter]</c> or <c>[Sort]</c> of a type that is not a <c>[Query]</c> — a filter object, a grid filter, a
+    ///     resource's override — whose generator does not compute the label, and would compare the text with the stored key.
+    /// </summary>
+    public static readonly DiagnosticDescriptor ByLabelOutsideAQuery = DiagnosticFactory.Error(
+        "PRAG0655",
+        "A sort or a filter by label is computed only on a [Query]",
+        "[{0}(ByLabel = true)] on '{1}.{2}': '{1}' is not a [Query], and only a [Query] computes an option's label — move the property to the query, or drop ByLabel",
+        "A filter object ([FilterDto]), a grid filter and a resource's override read [Filter] and [Sort] without ByLabel: there, the text the caller sends would be compared with the stored key, and match nothing.");
 }

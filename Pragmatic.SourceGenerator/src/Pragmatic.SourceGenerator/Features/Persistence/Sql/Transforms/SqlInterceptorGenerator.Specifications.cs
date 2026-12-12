@@ -76,7 +76,7 @@ internal static partial class SqlInterceptorGenerator
             return null;
         }
 
-        var translator = new LambdaTranslator(model, lookup, new EntityRow(entity, "t"), parameter);
+        var translator = new LambdaTranslator(model, lookup, new EntityRow(entity, "t"), parameter) { ComposedAtRuntime = true };
         var predicate = translator.Predicate(Body(lambda));
         if (predicate is null)
         {

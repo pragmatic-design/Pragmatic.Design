@@ -5,6 +5,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Pragmatic.SourceGen;
 using Pragmatic.SourceGenerator.Core;
 using Pragmatic.SourceGenerator.Features.Persistence.Models;
+using Pragmatic.SourceGenerator.Features.Persistence.OptionSets.Transforms;
 
 namespace Pragmatic.SourceGenerator.Features.Persistence.Transforms;
 
@@ -73,7 +74,7 @@ internal static class QueryTransform
         var baseQuery = GetBaseQueryType(targetSymbol);
 
         // Extract properties
-        var properties = ExtractProperties(targetSymbol, IdIsTheGeneratedAlias(entityType), ct);
+        var properties = ExtractProperties(targetSymbol, entityType, IdIsTheGeneratedAlias(entityType), ct);
 
         // Paged = true writes the two properties the author would otherwise repeat. They are added to
         // the model, not only to the emitted file, because every downstream reading of "does this page"
@@ -273,6 +274,7 @@ internal static class QueryTransform
 
     private static ImmutableArray<QueryPropertyModel> ExtractProperties(
         INamedTypeSymbol symbol,
+        ITypeSymbol entityType,
         bool idIsTheGeneratedAlias,
         CancellationToken ct)
     {
@@ -307,6 +309,10 @@ internal static class QueryTransform
                 && (model.IsFilter || model.IsSort)
                 && model.EffectivePropertyPath == "Id")
                 model = model with { MapTo = "PersistenceId" };
+
+            // The label's source is the entity's: a [Relation]'s foreign key is generated, so it is read from the declaration (#1134).
+            if (model.ByLabel && entityType is INamedTypeSymbol entity)
+                model = model with { LabelSource = OptionLabelSources.Of(entity, model.EffectivePropertyPath) };
 
             builder.Add(model);
         }
@@ -488,6 +494,7 @@ internal static class QueryTransform
         var operatorExplicit = false;
         string? mapTo = null;
         var ignoreCase = false;
+        var byLabel = false;
 
         if (filterAttr is not null)
         {
@@ -504,6 +511,9 @@ internal static class QueryTransform
                         break;
                     case "IgnoreCase" when arg.Value.Value is bool ignoreCaseValue:
                         ignoreCase = ignoreCaseValue;
+                        break;
+                    case "ByLabel" when arg.Value.Value is true:
+                        byLabel = true;
                         break;
                 }
             }
@@ -549,6 +559,9 @@ internal static class QueryTransform
                     case "Nulls" when arg.Value.Value is int nulls:
                         sortNulls = nulls;
                         break;
+                    case "ByLabel" when arg.Value.Value is true:
+                        byLabel = true;
+                        break;
                 }
             }
         }
@@ -574,6 +587,7 @@ internal static class QueryTransform
             DefaultSortDirection = defaultSortDirection,
             SortPriority = sortPriority,
             SortNulls = sortNulls,
+            ByLabel = byLabel,
             IsPageProperty = isPageProperty,
             IsPageSizeProperty = isPageSizeProperty,
             // Settable, because a get-only computed property is not an input the caller supplies and

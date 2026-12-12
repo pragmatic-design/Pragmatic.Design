@@ -24,6 +24,13 @@ internal static partial class I18nFeature
             .Select(static (pair, _) => TranslationKeyConstantCatalog.Of(
                 TranslationKeysTransform.ParseAll(pair.Left.AsImmutableArray(), pair.Right)));
 
+    /// <summary>Every translation of the compilation's files, by key, for a feature that writes a label into generated code.</summary>
+    internal static IncrementalValueProvider<TranslationCatalog> Catalog(IncrementalGeneratorInitializationContext context)
+        => TranslationFiles(context)
+            .Combine(Configuration(context))
+            .Select(static (pair, _) => TranslationCatalog.Of(
+                TranslationKeysTransform.ParseAll(pair.Left.AsImmutableArray(), pair.Right)));
+
     /// <summary>Every translation JSON file of the compilation, with its text.</summary>
     /// <remarks>
     ///     Wrapped in <c>EquatableArray</c>: a raw <c>ImmutableArray</c> compares by reference, so every

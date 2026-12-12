@@ -446,6 +446,13 @@ this one's cache yet. The foreign key constraint answers for a key that names no
 An `Active` that names no readable `bool` property of the row is an error, `PRAG0647`: the check would be
 emitted nowhere, and every row would stay choosable.
 
+### Showing a row: `Label`
+
+`Label` names the property a row is shown by, a `string` or a `LocalizedString`:
+`[Lookup(Label = nameof(Category.Title))]`. A DTO member marked `[OptionLabel("CategoryId")]`, over the
+foreign key that names the row, then reads it in the query that reads the entity: see
+[The label on a DTO](#the-label-on-a-dto-optionlabel).
+
 ### Usage
 
 ```csharp
@@ -522,6 +529,86 @@ a key the write would change: an update that sends back the key the row holds, o
 
 Refused at compile time: a member that is not a `string` (`PRAG0648`), and a set name that is empty or
 over 64 characters (`PRAG0649`).
+
+### The label on a DTO: `[OptionLabel]`
+
+A DTO shows the label of an option, not its key, by naming the member that holds the key:
+
+```csharp
+[MapFrom<Property>]
+[GenerateProjection]
+public partial class PropertyLabelsDto
+{
+    public string? Segment { get; init; }
+
+    [OptionLabel("Segment")]
+    public string? SegmentLabel { get; init; }
+
+    public Guid? CategoryId { get; init; }
+
+    [OptionLabel("CategoryId")]
+    public string? CategoryLabel { get; init; }
+}
+```
+
+The label is in the language of the request (`CultureInfo.CurrentUICulture`). Where it comes from depends
+on the member:
+
+- an enum marked `[OptionSet]`: the compilation's translation files, through the generated
+  `{Enum}Options.Label(value)`; a value with no translation reads its key. It is read in every path,
+  `FromEntity` included.
+- a member marked `[TenantOptions]`: the label the caller's tenant wrote for the key in the boundary's
+  option table, read by the query that reads the entity (a correlated subquery, under the table's tenant
+  filter). A null key, or a key the tenant has not listed, reads null.
+- a foreign key to a lookup that names its label, `[Lookup(Label = nameof(Category.Title))]`: that member
+  of the row the key names, read by the same kind of subquery. A `LocalizedString` is read in the request's
+  language, a `string` as it is. A null key reads null. A `Label` that names no readable `string` or
+  `LocalizedString` property of the row is an error, `PRAG0653`.
+
+⚠️ **A label from a table is read by the query, not in memory.** `FromEntity` on an entity already loaded
+leaves it null, since the table is not in memory. An EF Core `DbContext` the generator registers
+calls `UseOptionLabels()` on its options, which rewrites the read; a context built by hand calls it too,
+or the query is refused with a message that names the table.
+
+The label is read on EF Core and on the Sql engine. The documents engine refuses a query whose DTO reads
+one (`PRAG3108`).
+
+### Sorting and filtering by the label: `ByLabel`
+
+A query sorts or filters by what the caller reads, not by the key the row stores, by naming the member
+that holds the option and setting `ByLabel`:
+
+```csharp
+[Query<Property>]
+public partial class PropertiesBySegmentQuery
+{
+    [Filter(MapTo = "Segment", ByLabel = true)]          // the label contains the text
+    public string? SegmentLabel { get; init; }
+
+    [Sort(MapTo = "CategoryId", ByLabel = true)]         // ordered by the category's title
+    public SortDirection? CategorySort { get; init; }
+}
+```
+
+The label is the one `[OptionLabel]` reads, from the same three sources, computed by the database in the
+statement the query runs: an enum's labels are written into it as a `CASE` of its keys, a table's label
+is a correlated subquery. A filter matches the labels that contain the text (`Contains`, the default for
+a `string`). A row whose option has no label sorts as a null.
+
+⚠️ **The database reads a `LocalizedString` in three languages only**: the request's culture, its
+language, then `en` (`it-IT` → `it` → `en`). The application's own fallback chain, and a nearest culture
+it would pick, apply to a label read in memory and not here. An enum's labels are computed in memory
+before the statement runs, so they follow the chain.
+
+Refused at compile time: `ByLabel` over a member that holds no option (`PRAG0654`), and `ByLabel` on a
+`[Filter]` or `[Sort]` of a type that is not a `[Query]` — a `[FilterDto]`, a grid filter, a resource's
+override — whose generator does not compute the label (`PRAG0655`). On the Sql engine, a computed
+ordering key the engine cannot translate is refused where it is written (`PRAG3042`).
+
+Where it runs: the Sql engine on SQLite, PostgreSQL, SQL Server, MySQL and Oracle; EF Core on SQLite,
+PostgreSQL, SQL Server and Oracle (`UseOptionLabels()` translates the language of a label). On EF Core
+with MySQL, a sort or a filter by a table's label is refused by EF Core when the query runs. The
+documents engine refuses the query (`PRAG3108`).
 
 ---
 

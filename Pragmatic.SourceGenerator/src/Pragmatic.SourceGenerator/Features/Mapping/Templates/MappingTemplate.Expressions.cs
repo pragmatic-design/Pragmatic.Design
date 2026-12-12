@@ -32,8 +32,40 @@ internal sealed partial class MappingTemplate
     // Mapping Expression Generation
     // ═══════════════════════════════════════════════════════════════════════════
 
+    /// <summary>
+    ///     The label of the option <paramref name="source" /> holds, in the request's culture: <c>{Enum}Options.Label</c> read as its
+    ///     <c>.Value</c>, null for an empty member. The same text in <c>FromEntity</c> and in the projection, where it runs after the read.
+    /// </summary>
+    private static string OptionLabelExpression(PropertyMappingModel prop, string source)
+        => prop.SourceIsNullable
+            ? $"({source} == null ? null : {prop.OptionLabelSet}.Label({source}.Value).Value)"
+            : $"{prop.OptionLabelSet}.Label({source}).Value";
+
+    /// <summary>
+    ///     The label of an option whose label is in a table, read in the projection by a subquery: the row the member's value names (in the
+    ///     member's set, for a tenant's option table), its label read on the client in the request's culture when it is a
+    ///     <c>LocalizedString</c>. The engine puts its own table where <c>OptionLabels.Table</c> stands (EF Core's
+    ///     <c>OptionTableQueryInterceptor</c>), under the context's filters, the tenant's included.
+    /// </summary>
+    private static string OptionTableLabelExpression(PropertyMappingModel prop, string source)
+    {
+        const string labels = "global::Pragmatic.Persistence.OptionSets.OptionLabels";
+        const string queryable = "global::System.Linq.Queryable";
+        var set = prop.OptionLabelTableSet is null ? "" : $"option.Set == {prop.OptionLabelTableSet} && ";
+        var rows = $"{queryable}.Where({labels}.Table<{prop.OptionLabelTable}>(), option => {set}option.{prop.OptionLabelTableKey} == {source})";
+        var label = $"{queryable}.FirstOrDefault({queryable}.Select({rows}, option => option.{prop.OptionLabelTableLabel}))";
+        return prop.OptionLabelTableLocalized ? $"{labels}.Read({label})" : label;
+    }
+
     private string GenerateMappingExpression(PropertyMappingModel prop)
     {
+        if (prop is { OptionLabelSet: not null, SourceExpression: { } labelled })
+            return OptionLabelExpression(prop, labelled);
+
+        // A tenant's option has its label in a table, and FromEntity has no database to read it from: the projection reads it.
+        if (prop.OptionLabelTable is not null)
+            return "default!";
+
         // Converter (explicit converter takes precedence) — cached static instance, no per-call alloc.
         if (prop.HasConverter)
             return $"{ConverterFieldName(prop.ConverterType!)}.Convert({prop.SourceExpression})";
@@ -332,6 +364,12 @@ internal sealed partial class MappingTemplate
         // Collection projection - inline element mappings
         if (prop.CollectionKind != CollectionKind.None && prop.IsElementDto)
             return GenerateInlinedCollectionProjection(prop, expr);
+
+        // An option's label: computed on the client after the read, as the LocalizedString below is.
+        if (expr is not null && prop.OptionLabelSet is not null)
+            return OptionLabelExpression(prop, expr);
+        if (expr is not null && prop.OptionLabelTable is not null)
+            return OptionTableLabelExpression(prop, expr);
 
         // A LocalizedString read as a string. The implicit conversion, in an expression tree, is read by
         // EF Core as a cast to the column's provider type — the JSON of every translation — and never

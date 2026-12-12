@@ -18,9 +18,11 @@ export const ENGINE_PROJECTS_DIR = 'examples/showcase/engines';
 const EF_ONLY = 'EF Core only (#363): it reads through an IQueryable';
 const NO_NAVIGATION = 'refused by the documents engine by design (#479): a document keeps a relation as its key';
 const HOST_WIRING = 'the host\'s wiring on EF Core (#534), in place of which each engine host compiles its own ShowcaseEngine';
+const NO_OPTION_LABEL = 'an option\'s label is read on EF Core and the Sql engine (#1134); the documents engine is outside that work by owner decision, '
+  + 'and refuses a query whose DTO reads one (PRAG3108)';
 
 /** The reasons an exclusion gives, by name: what the coverage page (engine-coverage.mjs) sorts the exclusions by. */
-export const PROJECT_REASONS = { EF_ONLY, NO_NAVIGATION, HOST_WIRING };
+export const PROJECT_REASONS = { EF_ONLY, NO_NAVIGATION, HOST_WIRING, NO_OPTION_LABEL };
 
 /** The files a module project may leave out, the engines it may leave each out on, and why. Paths from the repository's root. */
 export const ALLOWED_EXCLUSIONS = {
@@ -31,6 +33,7 @@ export const ALLOWED_EXCLUSIONS = {
   'examples/showcase/src/Showcase.Booking/Reservations/Actions/GetReservationAction.cs': { engines: ['Documents'], reason: NO_NAVIGATION + ' (PRAG3111)' },
   'examples/showcase/src/Showcase.Billing/Invoices/Actions/DownloadInvoicePdfAction.cs': { engines: ['Documents'], reason: NO_NAVIGATION + ' (PRAG3111)' },
   'examples/showcase/src/Showcase.Host/Engine/ShowcaseEngine.EfCore.cs': { engines: ['Sql', 'Documents'], reason: HOST_WIRING },
+  'examples/showcase/src/Showcase.Catalog/Properties/Queries/SearchPropertyLabelsQuery.cs': { engines: ['Documents'], reason: NO_OPTION_LABEL },
 };
 
 /** The engine a module project is for, from its name (Showcase.Booking.Sql, Showcase.Booking.Documents); null for any other. */

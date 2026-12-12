@@ -26,6 +26,10 @@ internal static partial class MappingTransform
                 HasConflictingAttributes = AttributeAnalyzer.GetMapPropertyAttribute(targetProp) is not null
             };
 
+        // [OptionLabel]: the label of an option member, not a copy of a source member.
+        if (OptionLabelMapping(targetProp, sourceSymbol, sourceProperties) is { } optionLabel)
+            return optionLabel;
+
         // Check for [MapProperty]
         var mapPropertyAttr = AttributeAnalyzer.GetMapPropertyAttribute(targetProp);
         // Check for [MapConverter] - always check, even with [MapProperty]. Contract validity flows

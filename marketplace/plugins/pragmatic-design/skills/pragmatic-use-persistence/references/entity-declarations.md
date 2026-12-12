@@ -113,6 +113,15 @@ sets a key the tenant has not listed answers 422 `validation.option.unknown`, a 
 `validation.option.inactive`; keeping the held key passes. Not a string: **PRAG0648**; a set name empty
 or over 64 characters: **PRAG0649**.
 
+**An option's label, in the caller's language**: on a DTO, `[OptionLabel("Segment")] string? SegmentLabel`
+reads the label of the option the member holds: an `[OptionSet]` enum's from the translation files, a
+`[TenantOptions]` member's from the tenant's table, a foreign key's from the `[Lookup(Label = …)]` member
+of the row (**PRAG0653** if it is not text). On a `[Query]`, `[Sort(MapTo = "Segment", ByLabel = true)]`
+and `[Filter(MapTo = "Segment", ByLabel = true)]` order and match by that label, computed in the database.
+A `LocalizedString` is read there in the culture, its language, then `en` only — not the app's fallback
+chain. A member with no option: **PRAG0654**; `ByLabel` outside a `[Query]`: **PRAG0655**. A table's label
+is read by the query, never by `FromEntity`; a hand-built EF Core context calls `UseOptionLabels()`.
+
 **`[GenerateHierarchy]` on a self-referencing entity** generates `GetDescendants` /
 `GetAncestors` as recursive CTEs, so a tree query is one call and one round trip instead of a loop.
 

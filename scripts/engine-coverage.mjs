@@ -174,6 +174,8 @@ export function coveragePage(read, suiteFiles) {
   const onSql = files.filter(([, a]) => a.reason === SUITE_REASONS.TEST_ON_SQL).map(([path]) => path).sort();
   const replaced = files.filter(([, a]) => [SUITE_REASONS.REPLACED, SUITE_REASONS.REPLACED_FIXTURE, SUITE_REASONS.REPLACED_COMMITS, SUITE_REASONS.REPLACED_JOB_STORE].includes(a.reason));
   const wiring = modules.filter(([, a]) => a.reason === PROJECT_REASONS.HOST_WIRING).map(([path]) => path);
+  const noLabelModules = modules.filter(([, a]) => a.reason === PROJECT_REASONS.NO_OPTION_LABEL).map(([path]) => path).sort();
+  const noLabelFiles = files.filter(([, a]) => a.reason === SUITE_REASONS.NO_OPTION_LABEL).sort(([x], [y]) => x.localeCompare(y));
   add(
     '',
     '## 5. The smaller kinds',
@@ -204,6 +206,12 @@ export function coveragePage(read, suiteFiles) {
     '**The test reads or migrates PostgreSQL itself**, and the documents host has none:',
     '',
     ...onSql.map((path) => `- \`${suitePath(path)}\` (${engines(ALLOWED_FILE_EXCLUSIONS[path].engines)}), ${methodsOf(path)} test methods`),
+    '',
+    '**An option\'s label is read on EF Core and the Sql engine only** (#1134; the documents engine is outside that work by owner',
+    'decision): the documents engine refuses a query whose DTO reads one (PRAG3108), and the test reads through that query.',
+    '',
+    ...noLabelModules.map((path) => `- \`${path}\` (${engines(ALLOWED_EXCLUSIONS[path].engines)})`),
+    ...noLabelFiles.map(([path, a]) => `- \`${suitePath(path)}\` (${engines(a.engines)}), ${methodsOf(path)} test methods`),
     '',
     '**Infrastructure each engine replaces with its own**, not a gap: the host\'s wiring on EF Core, and the suite\'s web factory and fixture.',
     '',

@@ -93,10 +93,17 @@
     <EmbeddedResource Include="Entities.cs" LogicalName="Entities.cs" />
     <EmbeddedResource Include="OnSoftDeleteEntities.cs" LogicalName="OnSoftDeleteEntities.cs" />
     <EmbeddedResource Include="Shipment.cs" LogicalName="Shipment.cs" />
+    <EmbeddedResource Include="Carrier.cs" LogicalName="Carrier.cs" />
+    <EmbeddedResource Include="Parcel.cs" LogicalName="Parcel.cs" />
     <EmbeddedResource Include="..\Fixtures\Pragmatic.Persistence.Sql.ReferencedModule\Supplier.cs" LogicalName="ReferencedModule.Supplier.cs" />
     <EmbeddedResource Include="..\Fixtures\Pragmatic.Persistence.Sql.ReferencedModule\Part.cs" LogicalName="ReferencedModule.Part.cs" />
     <EmbeddedResource Include="..\Fixtures\Pragmatic.Persistence.Sql.ReferencedModule\ListedOnly.cs" LogicalName="ReferencedModule.ListedOnly.cs" />
     <EmbeddedResource Include="..\Fixtures\Pragmatic.Persistence.Sql.ReferencedModule\SupplierStatuses.cs" LogicalName="ReferencedModule.SupplierStatuses.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The labels of ShipmentState, which the generator writes into ShipmentStateOptions (AnOptionLabelIsReadInTheCallersLanguageTests). -->
+    <AdditionalFiles Include="translations\*.json" />
   </ItemGroup>
 
   <!-- The engine's namespaces the suite reads. Not its attributes: [Entity] here is Pragmatic's. -->

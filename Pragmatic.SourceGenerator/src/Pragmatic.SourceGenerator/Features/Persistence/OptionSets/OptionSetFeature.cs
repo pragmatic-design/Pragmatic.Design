@@ -2,6 +2,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Pragmatic.SourceGen;
 using Pragmatic.SourceGenerator.Core;
+using Pragmatic.SourceGenerator.Features.I18n;
 using Pragmatic.SourceGenerator.Features.Persistence.OptionSets.Diagnostics;
 using Pragmatic.SourceGenerator.Features.Persistence.OptionSets.Models;
 using Pragmatic.SourceGenerator.Features.Persistence.OptionSets.Templates;
@@ -23,7 +24,16 @@ internal static class OptionSetFeature
             .Where(static model => model is not null)
             .Select(static (model, _) => model!);
 
-        context.RegisterSourceOutputSafe(sets, static (ctx, model) =>
+        // The labels come from the translation files, joined here and not in the transform: a translation edited changes the class that
+        // carries the labels, not the option set every storage and write feature reads.
+        var labelled = sets
+            .Combine(I18nFeature.Catalog(context))
+            .Select(static (pair, _) => pair.Left with
+            {
+                Members = [.. pair.Left.Members.Select(m => m with { Label = pair.Right.Of(m.LabelKey) })],
+            });
+
+        context.RegisterSourceOutputSafe(labelled, static (ctx, model) =>
         {
             if (model.IsFlags)
                 ctx.ReportDiagnostic(Diagnostic.Create(OptionSetDiagnostics.FlagsEnum, model.Location?.ToLocation(), model.TypeName));
@@ -40,6 +50,7 @@ internal static class OptionSetFeature
         });
 
         RegisterLookupActive(context);
+        ByLabelPlacement.Register(context);
         return sets;
     }
 
@@ -62,5 +73,20 @@ internal static class OptionSetFeature
 
         context.RegisterSourceOutputSafe(problems, static (ctx, problem) =>
             ctx.ReportDiagnostic(Diagnostic.Create(OptionSetDiagnostics.LookupActiveNotABool, problem.Location?.ToLocation(), problem.TypeName, problem.Named)));
+
+        // Its Label member is what a DTO's [OptionLabel] over a key to it reads: one that is not text is refused here, where it is named.
+        var labels = context.SyntaxProvider
+            .ForAttributeWithMetadataName(
+                LookupActiveReader.LookupAttribute,
+                predicate: static (node, _) => node is ClassDeclarationSyntax,
+                transform: static (ctx, _) => ctx.TargetSymbol is INamedTypeSymbol type
+                                              && LookupLabelReader.Read(type) is { Named: { } named, IsText: false }
+                    ? new LookupLabelProblem(type.Name, named, LocationInfo.From(type.Locations.FirstOrDefault()))
+                    : null)
+            .Where(static problem => problem is not null)
+            .Select(static (problem, _) => problem!);
+
+        context.RegisterSourceOutputSafe(labels, static (ctx, problem) =>
+            ctx.ReportDiagnostic(Diagnostic.Create(OptionSetDiagnostics.LookupLabelNotText, problem.Location?.ToLocation(), problem.TypeName, problem.Named)));
     }
 }

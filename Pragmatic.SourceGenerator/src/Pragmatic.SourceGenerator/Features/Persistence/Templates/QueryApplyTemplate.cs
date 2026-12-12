@@ -1,6 +1,7 @@
 ﻿using Pragmatic.SourceGen;
 using Pragmatic.SourceGenerator.Core;
 using Pragmatic.SourceGenerator.Features.Persistence.Models;
+using Pragmatic.SourceGenerator.Features.Persistence.OptionSets.Templates;
 
 namespace Pragmatic.SourceGenerator.Features.Persistence.Templates;
 
@@ -387,8 +388,21 @@ internal sealed partial class QueryApplyTemplate : CSharpTemplate
 
     private void RenderFilterCondition(QueryPropertyModel prop)
     {
-        var entityPath = $"e.{prop.EffectivePropertyPath}";
+        // A filter by a label with no source is PRAG0654, an error: nothing is written for it.
+        if (prop is { ByLabel: true, LabelSource: null })
+            return;
+
+        // The member, or the label of the option it holds in the caller's language ([Filter(ByLabel = true)], #1134): a string? that a
+        // string operator dereferences, and that SQL compares as NULL when the row holds no option, which matches nothing.
+        var entityPath = prop.LabelSource is { } source ? $"({OptionLabelKey.Body(source, prop.PropertyName)})!" : $"e.{prop.EffectivePropertyPath}";
         var propAccess = $"this.{prop.PropertyName}";
+        void Where(string condition)
+        {
+            RenderLabelLocals(prop);
+            AppendLine(prop.LabelSource is null
+                ? $"query = query.Where(e => {condition});"
+                : $"query = query.Where({OptionLabelKey.Lambda(_model.EntityTypeFullName, "bool", condition)});");
+        }
 
         // Collection-of-scalars filter (In): skip when the collection is null OR empty, otherwise
         // an empty collection would filter out every row. Applies regardless of required-ness.
@@ -396,8 +410,7 @@ internal sealed partial class QueryApplyTemplate : CSharpTemplate
         {
             If($"{propAccess} != null && System.Linq.Enumerable.Any({propAccess})", () =>
             {
-                var condition = GenerateFilterExpression(entityPath, propAccess, prop);
-                AppendLine($"query = query.Where(e => {condition});");
+                Where(GenerateFilterExpression(entityPath, propAccess, prop));
             });
             return;
         }
@@ -405,8 +418,7 @@ internal sealed partial class QueryApplyTemplate : CSharpTemplate
         if (prop.IsAlwaysApplied)
         {
             // Required property: always apply
-            var condition = GenerateFilterExpression(entityPath, propAccess, prop);
-            AppendLine($"query = query.Where(e => {condition});");
+            Where(GenerateFilterExpression(entityPath, propAccess, prop));
         }
         else
         {
@@ -425,8 +437,7 @@ internal sealed partial class QueryApplyTemplate : CSharpTemplate
                 if (IsReferenceType(prop.PropertyType) && prop.PropertyType.EndsWith("?"))
                     valueAccess = $"{propAccess}!";
 
-                var condition = GenerateFilterExpression(entityPath, valueAccess, prop);
-                AppendLine($"query = query.Where(e => {condition});");
+                Where(GenerateFilterExpression(entityPath, valueAccess, prop));
             });
         }
     }
@@ -504,7 +515,9 @@ internal sealed partial class QueryApplyTemplate : CSharpTemplate
 
         foreach (var prop in sortProps)
         {
-            var entityPath = prop.EffectivePropertyPath;
+            // A sort by a label with no source is PRAG0654, an error: nothing is written for it.
+            if (prop is { ByLabel: true, LabelSource: null })
+                continue;
             var propAccess = $"this.{prop.PropertyName}";
 
             // Check if sort property has a value or has a default
@@ -517,55 +530,71 @@ internal sealed partial class QueryApplyTemplate : CSharpTemplate
             {
                 // Always apply with default fallback
                 AppendLine($"var {ToCamelCase(prop.PropertyName)}Dir = {propAccess} ?? {defaultDir};");
-                RenderSortApplication(entityPath, $"{ToCamelCase(prop.PropertyName)}Dir", prop.SortNulls);
+                RenderLabelLocals(prop);
+                RenderSortApplication(prop, $"{ToCamelCase(prop.PropertyName)}Dir");
             }
             else
             {
                 // Only apply if specified
                 If($"{propAccess} is not null", () =>
                 {
-                    RenderSortApplication(entityPath, $"{propAccess}.Value", prop.SortNulls);
+                    RenderLabelLocals(prop);
+                    RenderSortApplication(prop, $"{propAccess}.Value");
                 });
             }
         }
     }
 
-    private void RenderSortApplication(string entityPath, string directionExpr, int nulls)
+    private void RenderSortApplication(QueryPropertyModel prop, string directionExpr)
     {
+        // The key: the member, or the label of the option it holds in the caller's language ([Sort(ByLabel = true)], #1134).
+        var body = prop.LabelSource is { } source ? OptionLabelKey.Body(source, prop.PropertyName) : $"e.{prop.EffectivePropertyPath}";
+        string Key(string result, string of) => prop.LabelSource is null ? $"e => {of}" : OptionLabelKey.Lambda(_model.EntityTypeFullName, result, of);
+        var key = Key("string?", body);
+
         // [Sort(Nulls = …)] (#733): the rows without a value placed first, by their null-ness, whatever the direction; then the column.
         // EF Core translates the comparison on every provider, where NULLS FIRST/LAST is a dialect's.
-        if (nulls is 1 or 2)
+        if (prop.SortNulls is 1 or 2)
         {
-            var nullKey = nulls == 2 ? $"e.{entityPath} == null" : $"e.{entityPath} != null";
+            var nullKey = Key("bool", prop.SortNulls == 2 ? $"{body} == null" : $"{body} != null");
             If("isFirstSort", () =>
             {
-                AppendLine($"query = query.OrderBy(e => {nullKey});");
+                AppendLine($"query = query.OrderBy({nullKey});");
                 AppendLine("isFirstSort = false;");
             });
-            Else(() => { AppendLine($"query = ((IOrderedQueryable<global::{_model.EntityTypeFullName}>)query).ThenBy(e => {nullKey});"); });
+            Else(() => { AppendLine($"query = ((IOrderedQueryable<global::{_model.EntityTypeFullName}>)query).ThenBy({nullKey});"); });
         }
 
         If("isFirstSort", () =>
         {
             If($"{directionExpr} == SortDirection.Ascending", () =>
             {
-                AppendLine($"query = query.OrderBy(e => e.{entityPath});");
+                AppendLine($"query = query.OrderBy({key});");
             });
-            Else(() => { AppendLine($"query = query.OrderByDescending(e => e.{entityPath});"); });
+            Else(() => { AppendLine($"query = query.OrderByDescending({key});"); });
             AppendLine("isFirstSort = false;");
         });
         Else(() =>
         {
             If($"{directionExpr} == SortDirection.Ascending", () =>
             {
-                AppendLine($"query = ((IOrderedQueryable<global::{_model.EntityTypeFullName}>)query).ThenBy(e => e.{entityPath});");
+                AppendLine($"query = ((IOrderedQueryable<global::{_model.EntityTypeFullName}>)query).ThenBy({key});");
             });
             Else(() =>
             {
                 AppendLine(
-                    $"query = ((IOrderedQueryable<global::{_model.EntityTypeFullName}>)query).ThenByDescending(e => e.{entityPath});");
+                    $"query = ((IOrderedQueryable<global::{_model.EntityTypeFullName}>)query).ThenByDescending({key});");
             });
         });
+    }
+
+    /// <summary>The locals a key by label reads (an enum's labels in the caller's culture), before the sort or the filter that reads them.</summary>
+    private void RenderLabelLocals(QueryPropertyModel prop)
+    {
+        if (prop.LabelSource is not { } source)
+            return;
+        foreach (var (name, value) in OptionLabelKey.Locals(source, prop.PropertyName))
+            AppendLine($"var {name} = {value};");
     }
 
     private void RenderToSpecificationMethod()
@@ -612,16 +641,25 @@ internal sealed partial class QueryApplyTemplate : CSharpTemplate
 
     private void RenderSpecificationCondition(QueryPropertyModel prop)
     {
-        var entityPath = $"e.{prop.EffectivePropertyPath}";
+        if (prop is { ByLabel: true, LabelSource: null })
+            return;
+
+        // The same key Apply filters on: a label is compared in the query, and a specification evaluated in memory has no table to read it from.
+        var entityPath = prop.LabelSource is { } source ? $"({OptionLabelKey.Body(source, prop.PropertyName)})!" : $"e.{prop.EffectivePropertyPath}";
         var propAccess = $"this.{prop.PropertyName}";
+        void Where(string condition)
+        {
+            RenderLabelLocals(prop);
+            var predicate = prop.LabelSource is null ? $"e => {condition}" : OptionLabelKey.Lambda(_model.EntityTypeFullName, "bool", condition);
+            AppendLine($"spec = spec & Pragmatic.Specification.Spec<global::{_model.EntityTypeFullName}>.Where({predicate});");
+        }
 
         // Collection-of-scalars filter (In): skip when null OR empty.
         if (prop.IsCollection)
         {
             If($"{propAccess} != null && System.Linq.Enumerable.Any({propAccess})", () =>
             {
-                var condition = GenerateFilterExpression(entityPath, propAccess, prop);
-                AppendLine($"spec = spec & Pragmatic.Specification.Spec<global::{_model.EntityTypeFullName}>.Where(e => {condition});");
+                Where(GenerateFilterExpression(entityPath, propAccess, prop));
             });
             return;
         }
@@ -629,8 +667,7 @@ internal sealed partial class QueryApplyTemplate : CSharpTemplate
         if (prop.IsAlwaysApplied)
         {
             // Required property: always apply
-            var condition = GenerateFilterExpression(entityPath, propAccess, prop);
-            AppendLine($"spec = spec & Pragmatic.Specification.Spec<global::{_model.EntityTypeFullName}>.Where(e => {condition});");
+            Where(GenerateFilterExpression(entityPath, propAccess, prop));
         }
         else
         {
@@ -648,8 +685,7 @@ internal sealed partial class QueryApplyTemplate : CSharpTemplate
                 if (IsReferenceType(prop.PropertyType) && prop.PropertyType.EndsWith("?"))
                     valueAccess = $"{propAccess}!";
 
-                var condition = GenerateFilterExpression(entityPath, valueAccess, prop);
-                AppendLine($"spec = spec & Pragmatic.Specification.Spec<global::{_model.EntityTypeFullName}>.Where(e => {condition});");
+                Where(GenerateFilterExpression(entityPath, valueAccess, prop));
             });
         }
     }

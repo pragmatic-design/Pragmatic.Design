@@ -575,9 +575,38 @@ internal sealed record PropertyMappingModel
     /// </remarks>
     public bool IsComputedAfterTheRead =>
         !IsSqlTranslatable
-        && ((HasConverter && SourcePropertyType is not null) || (!string.IsNullOrEmpty(Format) && RequiresConversion))
+        && ((HasConverter && SourcePropertyType is not null) || (!string.IsNullOrEmpty(Format) && RequiresConversion) || OptionLabelSet is not null
+            || OptionLabelTable is not null)
         && SourceExpression is { } source && !source.Contains("?.")
         && !IsNestedDto && !IsElementDto && !IsDictionary && CollectionKind == CollectionKind.None;
+
+    /// <summary>
+    ///     For a property marked <c>[OptionLabel]</c>: the <c>{Enum}Options</c> class of the option member it reads, fully qualified, whose
+    ///     <c>Label</c> the mapping calls on the member's value and reads in the request's culture. Null for every other property.
+    /// </summary>
+    public string? OptionLabelSet { get; init; }
+
+    /// <summary>
+    ///     For a property marked <c>[OptionLabel]</c> whose label is in a table: the table's entity, fully qualified, which the projection reads
+    ///     the label from by a subquery. The boundary's option table for a <c>[TenantOptions]</c> member, the lookup for a foreign key to a
+    ///     <c>[Lookup(Label = …)]</c>. Null for every other property.
+    /// </summary>
+    public string? OptionLabelTable { get; init; }
+
+    /// <summary>
+    ///     The set the <c>[TenantOptions]</c> member names, as a C# string literal; with <see cref="OptionLabelTable" />. Null for a lookup,
+    ///     whose table holds one set.
+    /// </summary>
+    public string? OptionLabelTableSet { get; init; }
+
+    /// <summary>The table's member the source's value is matched with: <c>Key</c> in the option table, the key a foreign key names in a lookup.</summary>
+    public string? OptionLabelTableKey { get; init; }
+
+    /// <summary>The table's member read as the label: <c>Label</c> in the option table, the one a lookup's <c>Label</c> names.</summary>
+    public string? OptionLabelTableLabel { get; init; }
+
+    /// <summary>True when that member is a <c>LocalizedString</c>, read in the request's culture; false for a <c>string</c>.</summary>
+    public bool OptionLabelTableLocalized { get; init; }
 
     /// <summary>
     ///     The projection expression (if different from source expression).
