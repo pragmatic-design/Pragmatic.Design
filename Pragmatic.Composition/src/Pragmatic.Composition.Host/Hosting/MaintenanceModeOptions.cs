@@ -29,9 +29,14 @@ public sealed class MaintenanceModeOptions
     public string MaintenancePath { get; set; } = "/maintenance";
 
     /// <summary>
-    ///     Gets or sets whether to include stack traces in maintenance response.
-    ///     Default is false (only enabled automatically in Development).
+    ///     Gets or sets whether the startup-failure page shows the exception's text: message, inner message,
+    ///     full type names and stack trace. Unset, it follows the environment: on in Development, off elsewhere.
     /// </summary>
+    /// <remarks>
+    ///     The page is anonymous, and a startup message carries what the start was reaching for — a path, a
+    ///     host name, part of a connection string. Off, the page says the start failed and names the exception's
+    ///     short type, nothing more; the full exception is in the log.
+    /// </remarks>
     public bool? IncludeStackTrace { get; set; }
 
     /// <summary>
@@ -41,9 +46,14 @@ public sealed class MaintenanceModeOptions
     public string AdminPath { get; set; } = "/admin/maintenance";
 
     /// <summary>
-    ///     Gets or sets the API key for admin endpoints.
-    ///     Sent via X-Maintenance-Key header. If null, only localhost requests are allowed.
+    ///     Gets or sets the API key for the admin endpoints, sent in the <c>X-Maintenance-Key</c> header and
+    ///     compared in constant time. If null, only a loopback caller in Development is allowed: outside
+    ///     Development nothing restarts the host or opens the panel without a key.
     /// </summary>
+    /// <remarks>
+    ///     Loopback is not trusted outside Development because behind a reverse proxy on the same machine
+    ///     every request comes from it.
+    /// </remarks>
     public string? AdminApiKey { get; set; }
 
     /// <summary>

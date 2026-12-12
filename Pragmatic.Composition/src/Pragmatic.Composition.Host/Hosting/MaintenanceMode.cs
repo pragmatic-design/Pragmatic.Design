@@ -122,7 +122,7 @@ public sealed partial class MaintenanceMode
             "Unhealthy",
             "Application failed to start",
             _startupException.GetType().Name,
-            _startupException.Message);
+            IncludesDiagnostics ? _startupException.Message : null);
 
         await context.Response
             .WriteAsync(JsonSerializer.Serialize(response, StartupFailureJsonContext.Default.StartupFailureHealthResponse))
@@ -134,7 +134,7 @@ public sealed partial class MaintenanceMode
         context.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
         context.Response.ContentType = "application/json";
 
-        var includeStack = _options.IncludeStackTrace ?? _isDevelopment;
+        var includeStack = IncludesDiagnostics;
 
         // When diagnostics are NOT enabled (production default), expose only the short type
         // name. The fully-qualified name leaks internal namespace/assembly structure that an
@@ -144,14 +144,14 @@ public sealed partial class MaintenanceMode
             "Startup failure",
             new StartupFailureError(
                 includeStack ? _startupException.GetType().FullName : _startupException.GetType().Name,
-                _startupException.Message,
+                includeStack ? _startupException.Message : null,
                 includeStack ? _startupException.StackTrace : null,
                 _startupException.InnerException is not null
                     ? new StartupFailureInnerError(
                         includeStack
                             ? _startupException.InnerException.GetType().FullName
                             : _startupException.InnerException.GetType().Name,
-                        _startupException.InnerException.Message)
+                        includeStack ? _startupException.InnerException.Message : null)
                     : null),
             GetSuggestions());
 
@@ -179,25 +179,26 @@ public sealed partial class MaintenanceMode
             .ConfigureAwait(false);
     }
 
-    private static async Task HandlePanelEndpoint(HttpContext context)
+    /// <summary>
+    ///     Whether the exception's text — message, inner message, full type names, stack — goes into the answers.
+    ///     Every endpoint here is anonymous, and a startup message carries what the start was reaching for: a
+    ///     path, a host name, a fragment of a connection string.
+    /// </summary>
+    private bool IncludesDiagnostics => _options.IncludeStackTrace ?? _isDevelopment;
+
+    private async Task HandlePanelEndpoint(HttpContext context)
     {
+        if (!await AllowedOrRefusedAsync(context).ConfigureAwait(false))
+            return;
+
         context.Response.ContentType = "text/html";
         await context.Response.WriteAsync(MaintenancePanel.Html).ConfigureAwait(false);
     }
 
     private async Task HandleRestartEndpoint(HttpContext context)
     {
-        // Restrict to localhost or validated API key to prevent unauthenticated remote shutdown
-        if (!IsAuthorizedAdminRequest(context))
-        {
-            context.Response.StatusCode = StatusCodes.Status403Forbidden;
-            context.Response.ContentType = "application/json";
-            await context.Response.WriteAsync(
-                JsonSerializer.Serialize(
-                    new MaintenanceErrorResponse("Admin restart restricted to localhost or requires X-Maintenance-Key"),
-                    MaintenanceAdminJsonContext.Default.MaintenanceErrorResponse)).ConfigureAwait(false);
+        if (!await AllowedOrRefusedAsync(context).ConfigureAwait(false))
             return;
-        }
 
         var lifetime = context.RequestServices.GetRequiredService<IHostApplicationLifetime>();
         lifetime.StopApplication();
@@ -208,27 +209,23 @@ public sealed partial class MaintenanceMode
                 MaintenanceAdminJsonContext.Default.MaintenanceMessageResponse)).ConfigureAwait(false);
     }
 
-    private bool IsAuthorizedAdminRequest(HttpContext context)
+    /// <summary>Answers 403 and returns false unless <see cref="MaintenanceAdminAccess" /> allows the request.</summary>
+    /// <remarks>
+    ///     This pipeline is a bare <c>app.Run</c>: no forwarded headers, no authentication. What the rule can see
+    ///     is the key and the connection's own address, which is why loopback counts only in Development.
+    /// </remarks>
+    private async Task<bool> AllowedOrRefusedAsync(HttpContext context)
     {
-        // API key takes priority
-        if (_options.AdminApiKey is not null)
-        {
-            var key = context.Request.Headers["X-Maintenance-Key"].ToString();
-            return string.Equals(key, _options.AdminApiKey, StringComparison.Ordinal);
-        }
-
-        // Fallback: localhost-only (covers IPv4, IPv6 loopback and IPv4-mapped IPv6)
-        var remoteIp = context.Connection.RemoteIpAddress;
-        if (remoteIp is null)
-            return true; // in-process / unit test
-
-        if (System.Net.IPAddress.IsLoopback(remoteIp))
+        if (MaintenanceAdminAccess.Allows(context, _options, _isDevelopment))
             return true;
 
-        // Handle IPv4-mapped IPv6 loopback (::ffff:127.0.0.1)
-        if (remoteIp.IsIPv4MappedToIPv6)
-            return System.Net.IPAddress.IsLoopback(remoteIp.MapToIPv4());
-
+        context.Response.StatusCode = StatusCodes.Status403Forbidden;
+        context.Response.ContentType = "application/json";
+        await context.Response.WriteAsync(
+            JsonSerializer.Serialize(
+                new MaintenanceErrorResponse(
+                    $"Admin maintenance requires {MaintenanceAdminAccess.KeyHeader}; without a key only loopback in Development is allowed"),
+                MaintenanceAdminJsonContext.Default.MaintenanceErrorResponse)).ConfigureAwait(false);
         return false;
     }
 

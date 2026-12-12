@@ -70,9 +70,6 @@ public sealed class IntakeWebFactory(
         builder.UseSetting("Jwt:Issuer", TestTokens.Issuer);
         builder.UseSetting("Jwt:Audience", TestTokens.Audience);
 
-        // A host that fails to start must fail the test, not answer 503 from maintenance mode.
-        builder.UseSetting("Pragmatic:MaintenanceMode:EnableOnStartupFailure", "false");
-
         foreach (var (key, value) in settings ?? new Dictionary<string, string?>())
             builder.UseSetting(key, value);
 

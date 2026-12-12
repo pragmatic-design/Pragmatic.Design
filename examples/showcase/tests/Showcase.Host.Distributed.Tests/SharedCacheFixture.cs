@@ -127,8 +127,7 @@ public sealed class SharedCacheFixture : IAsyncLifetime
             {
                 ["ConnectionStrings:App"] = connectionString,
                 ["DetailedErrors"] = "true",
-                ["Pragmatic:RemoteBoundaries:Showcase.Billing:BaseUrl"] = "http://billing.invalid",
-                ["Pragmatic:MaintenanceMode:EnableOnStartupFailure"] = "false"
+                ["Pragmatic:RemoteBoundaries:Showcase.Billing:BaseUrl"] = "http://billing.invalid"
             };
 
             builder.ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(settings));

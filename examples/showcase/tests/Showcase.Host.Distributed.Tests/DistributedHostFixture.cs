@@ -22,12 +22,8 @@ namespace Showcase.Host.Distributed.Tests;
 ///         fixture that applied migrations would be asserting something this host does not do.
 ///     </para>
 ///     <para>
-///         ⚠️ <b>Maintenance mode is switched off on purpose.</b> The generated entry point runs database
-///         initialisation inside a <c>try</c> that, on failure, serves 503 instead of crashing — so a
-///         host that did not start would still answer, and a test that only looked for a response would
-///         be green on a broken host. Container validation happens earlier, at
-///         <c>builder.Build()</c>, and propagates either way; this setting makes the rest fail loudly
-///         too.
+///         A startup failure fails the fixture: under a test server the generated entry does not fall back
+///         to the maintenance page, so nothing here has to switch it off.
 ///     </para>
 /// </remarks>
 public sealed class DistributedHostFixture : IAsyncLifetime
@@ -77,10 +73,7 @@ public sealed class DistributedHostFixture : IAsyncLifetime
                     // The address the Billing host would be at. Never called by these tests — what is
                     // under test is the composition, not the hop — but the remote boundary's typed
                     // HttpClient is configured from it at startup.
-                    ["Pragmatic:RemoteBoundaries:Showcase.Billing:BaseUrl"] = "http://billing.invalid",
-
-                    // See the class remark: a startup failure must crash, not serve 503.
-                    ["Pragmatic:MaintenanceMode:EnableOnStartupFailure"] = "false"
+                    ["Pragmatic:RemoteBoundaries:Showcase.Billing:BaseUrl"] = "http://billing.invalid"
                 }));
 
             // The EventLog provider fails without admin privileges on Windows.

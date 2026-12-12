@@ -29,7 +29,6 @@ public sealed class VerifyWebFactory(
 
         builder.UseSetting("ConnectionStrings:Verify", connectionString);
         builder.UseSetting("Messaging:RabbitMq:ConnectionString", brokerConnectionString);
-        builder.UseSetting("Pragmatic:MaintenanceMode:EnableOnStartupFailure", "false");
 
         // Where an organisation with a database of its own lives in **this** service.
         builder.UseSetting("MultiTenancy:ConnectionStringTemplate", tenantConnectionStringTemplate);

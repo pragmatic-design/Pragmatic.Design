@@ -590,7 +590,9 @@ start **fails the test**. Without it, a startup failure (a migration that does n
 connection string) puts the host into maintenance mode: it keeps running and answers every request
 with `503`, so the test fails later and for the wrong reason, on a status code instead of the
 exception that caused it. The key can only switch the behaviour off; `"false"` (any casing) is the one
-value it reads.
+value it reads. After 1.0.0-alpha.6 the host switches maintenance mode off by itself under
+`WebApplicationFactory`, and the line can go (not in 1.0.0-alpha.6); it is still needed for a factory on
+Kestrel (`UseKestrel`) or a host started as a separate process.
 
 A test then injects `PostgresFixture` (via `[Collection(IntegrationCollection.Name)]`), creates a
 `{{App}}WebFactory`, and exercises the HTTP endpoints with `factory.CreateClient()`, through the typed

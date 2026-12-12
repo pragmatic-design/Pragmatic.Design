@@ -123,7 +123,7 @@ The application crashes or enters maintenance mode on startup.
 
 ### Checklist
 
-1. **Check `/maintenance` endpoint.** If maintenance mode is enabled (default), the application serves diagnostic info at `/maintenance` instead of crashing. Navigate to `http://localhost:{port}/maintenance` for error details.
+1. **Check the log, then `/maintenance`.** If maintenance mode is enabled (default), the application serves `/maintenance` instead of crashing, and logs the failure at Critical. In Development the page shows the exception's message and stack; elsewhere it shows only the exception's type, and the log has the rest.
 
 2. **Missing configuration.** Steps with `[RequiresConfig("path")]` cause fail-fast validation. The error message lists all missing keys:
 
@@ -326,7 +326,11 @@ await PragmaticApp.RunAsync(args, app =>
 
 ### Why does my application enter maintenance mode?
 
-Maintenance mode activates when startup fails and `MaintenanceModeOptions.EnableOnStartupFailure` is true (default). Check the `/maintenance` endpoint for error details. Common causes: missing configuration keys, database connection failures, DI resolution errors.
+Maintenance mode activates when startup fails and `MaintenanceModeOptions.EnableOnStartupFailure` is true (default), except under a test server. The Critical log entry names the failure; the `/maintenance` endpoint shows its message in Development only. Common causes: missing configuration keys, database connection failures, DI resolution errors.
+
+### Why does the restart endpoint answer 403?
+
+Outside Development the restart verb and the panel need `MaintenanceModeOptions.AdminApiKey`, sent in `X-Maintenance-Key`. Without a key, only a loopback caller in Development is allowed. Loopback is not trusted elsewhere, because behind a reverse proxy on the same machine every request comes from it.
 
 ### How do I add a custom middleware in the right place?
 
