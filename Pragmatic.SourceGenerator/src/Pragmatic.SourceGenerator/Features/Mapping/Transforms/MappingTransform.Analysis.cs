@@ -27,7 +27,7 @@ internal static partial class MappingTransform
             };
 
         // [OptionLabel]: the label of an option member, not a copy of a source member.
-        if (OptionLabelMapping(targetProp, sourceProperties) is { } optionLabel)
+        if (OptionLabelMapping(targetProp, sourceSymbol, sourceProperties) is { } optionLabel)
             return optionLabel;
 
         // Check for [MapProperty]

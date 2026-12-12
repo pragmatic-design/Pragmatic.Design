@@ -575,7 +575,8 @@ internal sealed record PropertyMappingModel
     /// </remarks>
     public bool IsComputedAfterTheRead =>
         !IsSqlTranslatable
-        && ((HasConverter && SourcePropertyType is not null) || (!string.IsNullOrEmpty(Format) && RequiresConversion) || OptionLabelSet is not null)
+        && ((HasConverter && SourcePropertyType is not null) || (!string.IsNullOrEmpty(Format) && RequiresConversion) || OptionLabelSet is not null
+            || OptionLabelTable is not null)
         && SourceExpression is { } source && !source.Contains("?.")
         && !IsNestedDto && !IsElementDto && !IsDictionary && CollectionKind == CollectionKind.None;
 
@@ -584,6 +585,15 @@ internal sealed record PropertyMappingModel
     ///     <c>Label</c> the mapping calls on the member's value and reads in the request's culture. Null for every other property.
     /// </summary>
     public string? OptionLabelSet { get; init; }
+
+    /// <summary>
+    ///     For a property marked <c>[OptionLabel]</c> over a <c>[TenantOptions]</c> member: the boundary's option table, fully qualified, which
+    ///     the projection reads the label from by a subquery. Null for every other property.
+    /// </summary>
+    public string? OptionLabelTable { get; init; }
+
+    /// <summary>The set the <c>[TenantOptions]</c> member names, as a C# string literal; with <see cref="OptionLabelTable" />.</summary>
+    public string? OptionLabelTableSet { get; init; }
 
     /// <summary>
     ///     The projection expression (if different from source expression).

@@ -1,8 +1,10 @@
 using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 using Pragmatic.SourceGenerator.Features.Mapping.Analysis;
 using Pragmatic.SourceGenerator.Features.Mapping.Models;
 using Pragmatic.SourceGenerator.Features.Persistence.OptionSets;
+using Pragmatic.SourceGenerator.Features.Persistence.OptionSets.Transforms;
 
 namespace Pragmatic.SourceGenerator.Features.Mapping.Transforms;
 
@@ -15,10 +17,12 @@ internal static partial class MappingTransform
     ///     marked; a mapping with no resolution when the member is not an option member of the source, which PRAG0303 then reports.
     /// </summary>
     /// <remarks>
-    ///     Read after the row, as a <c>LocalizedString</c> read as a <c>string</c> is: the label is the option set's, written into the
-    ///     generated <c>{Enum}Options</c> from the translation files, and its <c>.Value</c> is the request's culture with its fallback chain.
+    ///     An option set's label is read after the row, as a <c>LocalizedString</c> read as a <c>string</c> is: written into the generated
+    ///     <c>{Enum}Options</c> from the translation files, its <c>.Value</c> is the request's culture with its fallback chain. A tenant's
+    ///     option (<c>[TenantOptions]</c>) has its label in the boundary's option table, which the projection reads by a subquery and
+    ///     <c>FromEntity</c>, with no database to ask, does not read.
     /// </remarks>
-    private static PropertyMappingModel? OptionLabelMapping(IPropertySymbol targetProp, ImmutableArray<IPropertySymbol> sourceProperties)
+    private static PropertyMappingModel? OptionLabelMapping(IPropertySymbol targetProp, INamedTypeSymbol sourceSymbol, ImmutableArray<IPropertySymbol> sourceProperties)
     {
         var attribute = targetProp.GetAttributes().FirstOrDefault(a => a.AttributeClass?.ToDisplayString() == OptionLabelAttribute);
         if (attribute is null)
@@ -27,6 +31,8 @@ internal static partial class MappingTransform
         var memberName = attribute.ConstructorArguments.Length == 1 ? attribute.ConstructorArguments[0].Value as string : null;
         var member = sourceProperties.FirstOrDefault(p => string.Equals(p.Name, memberName, StringComparison.Ordinal));
         var set = member is null ? null : OptionSetNaming.ClassOf(member.Type);
+        var tenantSet = member is null || set is not null ? null : TenantOptionReader.SetOf(member);
+        var resolved = set is not null || tenantSet is not null;
 
         return new PropertyMappingModel
         {
@@ -36,12 +42,14 @@ internal static partial class MappingTransform
             IsNullable = targetProp.Type.NullableAnnotation == NullableAnnotation.Annotated,
             IsRequired = targetProp.IsRequired,
             IsInitOnly = PropertyAnalyzer.IsInitOnly(targetProp),
-            Resolution = set is null ? MappingResolution.None : MappingResolution.Explicit,
-            SourceExpression = set is null ? null : $"entity.{member!.Name}",
+            Resolution = resolved ? MappingResolution.Explicit : MappingResolution.None,
+            SourceExpression = resolved ? $"entity.{member!.Name}" : null,
             SourcePropertyType = member?.Type.ToDisplayString(),
             SourceIsNullable = member?.Type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T },
             SourceIsEnum = set is not null,
             OptionLabelSet = set,
+            OptionLabelTable = tenantSet is null ? null : "global::" + TenantOptionReader.TableOf(sourceSymbol).FullTypeName,
+            OptionLabelTableSet = tenantSet is null ? null : SymbolDisplay.FormatLiteral(tenantSet, quote: true),
             IsSqlTranslatable = false,
         };
     }

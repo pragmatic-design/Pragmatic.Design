@@ -41,10 +41,27 @@ internal sealed partial class MappingTemplate
             ? $"({source} == null ? null : {prop.OptionLabelSet}.Label({source}.Value).Value)"
             : $"{prop.OptionLabelSet}.Label({source}).Value";
 
+    /// <summary>
+    ///     The label of a tenant's option, read in the projection by a subquery on the boundary's option table: the row of the member's set
+    ///     and key, its label read on the client in the request's culture. The engine puts its own table where
+    ///     <c>OptionLabels.Table</c> stands (EF Core's <c>OptionTableQueryInterceptor</c>), under the context's filters, the tenant's included.
+    /// </summary>
+    private static string OptionTableLabelExpression(PropertyMappingModel prop, string source)
+    {
+        const string labels = "global::Pragmatic.Persistence.OptionSets.OptionLabels";
+        const string queryable = "global::System.Linq.Queryable";
+        var rows = $"{queryable}.Where({labels}.Table<{prop.OptionLabelTable}>(), option => option.Set == {prop.OptionLabelTableSet} && option.Key == {source})";
+        return $"{labels}.Read({queryable}.FirstOrDefault({queryable}.Select({rows}, option => option.Label)))";
+    }
+
     private string GenerateMappingExpression(PropertyMappingModel prop)
     {
         if (prop is { OptionLabelSet: not null, SourceExpression: { } labelled })
             return OptionLabelExpression(prop, labelled);
+
+        // A tenant's option has its label in a table, and FromEntity has no database to read it from: the projection reads it.
+        if (prop.OptionLabelTable is not null)
+            return "default!";
 
         // Converter (explicit converter takes precedence) — cached static instance, no per-call alloc.
         if (prop.HasConverter)
@@ -348,6 +365,8 @@ internal sealed partial class MappingTemplate
         // An option's label: computed on the client after the read, as the LocalizedString below is.
         if (expr is not null && prop.OptionLabelSet is not null)
             return OptionLabelExpression(prop, expr);
+        if (expr is not null && prop.OptionLabelTable is not null)
+            return OptionTableLabelExpression(prop, expr);
 
         // A LocalizedString read as a string. The implicit conversion, in an expression tree, is read by
         // EF Core as a cast to the column's provider type — the JSON of every translation — and never
