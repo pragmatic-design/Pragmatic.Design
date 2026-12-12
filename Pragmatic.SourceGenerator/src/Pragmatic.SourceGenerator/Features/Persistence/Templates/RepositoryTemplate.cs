@@ -1,6 +1,7 @@
 using Pragmatic.SourceGen;
 using Pragmatic.SourceGenerator.Core;
 using Pragmatic.SourceGenerator.Features.Persistence.Models;
+using Pragmatic.SourceGenerator.Features.Persistence.Transforms;
 
 namespace Pragmatic.SourceGenerator.Features.Persistence.Templates;
 
@@ -1212,56 +1213,25 @@ internal sealed partial class RepositoryTemplate : CSharpTemplate
     {
         Comment("Source-generated descriptor for bulk operations — zero reflection property access");
         AppendLine($"private static readonly global::Pragmatic.Persistence.EFCore.Bulk.BulkEntityDescriptor<{entityType}> _bulkDescriptor = new()");
+        var columns = BulkDescriptorColumns.Of(_model, _provider);
         Block(() =>
         {
             // Column roles array
             AppendLine("Columns = new (string, global::Pragmatic.Persistence.EFCore.Bulk.BulkColumnRole)[]");
             Block(() =>
             {
-                var auditProps = new HashSet<string> { "CreatedAt", "CreatedBy" };
-                var updateOnlyProps = new HashSet<string> { "UpdatedAt", "UpdatedBy" };
-                var softDeleteProps = new HashSet<string> { "IsDeleted", "DeletedAt", "DeletedBy" };
-                var concurrencyProps = new HashSet<string> { "RowVersion" };
-
-                foreach (var prop in _model.Properties)
-                {
-                    string role;
-                    if (prop.Name == "PersistenceId")
-                        role = "global::Pragmatic.Persistence.EFCore.Bulk.BulkColumnRole.Key";
-                    else if (prop.IsLogicKey)
-                        role = "global::Pragmatic.Persistence.EFCore.Bulk.BulkColumnRole.LogicKey";
-                    else if (_model.IsAuditable && auditProps.Contains(prop.Name))
-                        role = "global::Pragmatic.Persistence.EFCore.Bulk.BulkColumnRole.InsertOnly";
-                    else if (_model.IsAuditable && updateOnlyProps.Contains(prop.Name))
-                        role = "global::Pragmatic.Persistence.EFCore.Bulk.BulkColumnRole.UpdateOnly";
-                    else if (_model.IsSoftDelete && softDeleteProps.Contains(prop.Name))
-                        role = "global::Pragmatic.Persistence.EFCore.Bulk.BulkColumnRole.SoftDelete";
-                    else if (_model.IsConcurrencyAware && _provider != EfCoreProvider.PostgreSql && concurrencyProps.Contains(prop.Name))
-                        role = "global::Pragmatic.Persistence.EFCore.Bulk.BulkColumnRole.Computed";
-                    else
-                        role = "global::Pragmatic.Persistence.EFCore.Bulk.BulkColumnRole.Regular";
-
-                    AppendLine($"(\"{prop.Name}\", {role}),");
-                }
+                foreach (var column in columns)
+                    AppendLine($"(\"{column.Path}\", global::Pragmatic.Persistence.EFCore.Bulk.BulkColumnRole.{column.Role}),");
             });
             AppendLine(",");
 
-            // ReadValue delegate
+            // ReadValue delegate. The value goes out as the entity holds it: the executor converts it the way EF Core's model
+            // says the column stores it (an enum's number, an option set's key, a list's JSON).
             AppendLine($"ReadValue = static (entity, prop) => prop switch");
             Block(() =>
             {
-                foreach (var prop in _model.Properties)
-                {
-                    // An enum is read as the int it is stored as — and a nullable one as a nullable int:
-                    // `(int)` on a Nullable<TEnum> is CS8629 in a file the author cannot edit, which is
-                    // what a column meaning "no value yet" would produce.
-                    if (prop.IsEnum)
-                        AppendLine($"\"{prop.Name}\" => ({(prop.IsNullable ? "int?" : "int")})entity.{prop.Name},");
-                    else if (prop.IsNullable)
-                        AppendLine($"\"{prop.Name}\" => (object?)entity.{prop.Name},");
-                    else
-                        AppendLine($"\"{prop.Name}\" => entity.{prop.Name},");
-                }
+                foreach (var column in columns)
+                    AppendLine($"\"{column.Path}\" => (object?){column.Read},");
                 AppendLine("_ => null,");
             });
             AppendLine(",");
@@ -1285,6 +1255,7 @@ internal sealed partial class RepositoryTemplate : CSharpTemplate
         DecreaseIndent();
         Block(() =>
         {
+            RenderBulkTenantStamp("entities");
             if (_model.IsAuditable || _model.IsSoftDelete)
             {
                 AppendLine("var now = _timeProvider.GetUtcNow();");
@@ -1309,6 +1280,32 @@ internal sealed partial class RepositoryTemplate : CSharpTemplate
         AppendLine($"    => BulkInsertAsync(entities, null, ct);");
     }
 
+    /// <summary>
+    ///     A bulk write skips SaveChanges and the TenantInterceptor with it, so a tenant row takes the tenant here, as the interceptor
+    ///     would give it: overwritten, so a row cannot be written for another tenant. The generator knows the entity is a tenant's; the
+    ///     executor used to look for a tenant context in EF Core's internal service provider, where there is none, and wrote the row
+    ///     with no tenant at all.
+    /// </summary>
+    /// <param name="entities">The list being written, or null for the single <c>entity</c> of an upsert.</param>
+    private void RenderBulkTenantStamp(string? entities)
+    {
+        if (!_model.IsTenantEntity)
+            return;
+
+        AppendLine("if (_tenantContext is { IsResolved: true, TenantId: { Length: > 0 } __tenantId })");
+        if (entities is null)
+        {
+            AppendLine("    ((global::Pragmatic.MultiTenancy.ITenantEntity)entity).TenantId = __tenantId;");
+            return;
+        }
+
+        Block(() =>
+        {
+            AppendLine($"foreach (var __entity in {entities})");
+            AppendLine("    ((global::Pragmatic.MultiTenancy.ITenantEntity)__entity).TenantId = __tenantId;");
+        });
+    }
+
     private void RenderBulkUpsertAsync(string entityType)
     {
         XmlSummary($"Upserts (insert-or-update) multiple {_model.TypeName} entities in batches using provider-specific SQL.");
@@ -1325,6 +1322,7 @@ internal sealed partial class RepositoryTemplate : CSharpTemplate
         DecreaseIndent();
         Block(() =>
         {
+            RenderBulkTenantStamp("entities");
             if (_model.IsAuditable || _model.IsSoftDelete)
             {
                 AppendLine("var now = _timeProvider.GetUtcNow();");
@@ -1365,6 +1363,7 @@ internal sealed partial class RepositoryTemplate : CSharpTemplate
         DecreaseIndent();
         Block(() =>
         {
+            RenderBulkTenantStamp(null);
             if (_model.IsAuditable || _model.IsSoftDelete)
             {
                 AppendLine("var now = _timeProvider.GetUtcNow();");

@@ -3,10 +3,8 @@ using System.Data.Common;
 using System.Diagnostics;
 using System.Text;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage;
-using Microsoft.Extensions.DependencyInjection;
-using Pragmatic.MultiTenancy;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Pragmatic.Persistence.EFCore.Diagnostics;
 using Pragmatic.Telemetry;
 using Pragmatic.Telemetry.Conventions;
@@ -28,10 +26,8 @@ public static partial class BulkExecutor
         if (templates.InsertColumns.Length == 0)
             return 0;
 
-        // The raw-ADO bulk path bypasses SaveChanges, so TenantInterceptor never runs.
-        // Stamp the ambient tenant onto ITenantEntity rows here (mirroring the interceptor)
-        // so multi-tenant rows are not persisted with an empty TenantId.
-        ApplyTenantId(db, entities);
+        // The raw-ADO bulk path bypasses SaveChanges, so TenantInterceptor never runs: the generated repository, which is handed the
+        // tenant context, gives a tenant row its tenant before calling here.
 
         var entityName = typeof(T).Name;
         using var activity = PersistenceDiagnostics.ActivitySource.StartActivity($"BulkInsert.{entityName}");
@@ -86,7 +82,7 @@ public static partial class BulkExecutor
                         var sb = new StringBuilder(
                             templates.InsertSqlPrefix.Length + batchSize * templates.InsertColumns.Length * 10);
                         sb.Append(templates.InsertSqlPrefix);
-                        AppendValueRows(sb, cmd, templates.InsertColumns, entities, descriptor, offset, batchSize,
+                        AppendValueRows(sb, cmd, templates.InsertColumns, templates.Converters, entities, descriptor, offset, batchSize,
                             auditTimestamp, auditUserId);
 
                         cmd.CommandText = sb.ToString();
@@ -147,6 +143,7 @@ public static partial class BulkExecutor
         StringBuilder sb,
         DbCommand cmd,
         (string PropertyName, string ColumnName, BulkColumnRole Role)[] insertColumns,
+        IReadOnlyDictionary<string, ValueConverter> converters,
         IReadOnlyList<T> entities,
         BulkEntityDescriptor<T> descriptor,
         int offset,
@@ -169,6 +166,11 @@ public static partial class BulkExecutor
                 sb.Append(paramName);
 
                 var value = ResolveInsertValue(entity, insertColumns[col], descriptor, auditTimestamp, auditUserId);
+
+                // The value as the column stores it, converted the way EF Core's own save would.
+                if (value is not null && converters.TryGetValue(insertColumns[col].PropertyName, out var converter))
+                    value = converter.ConvertToProvider(value);
+
                 AddParameter(cmd, paramName, value);
             }
 
@@ -176,36 +178,6 @@ public static partial class BulkExecutor
         }
     }
 
-    /// <summary>
-    ///     Stamps the current tenant onto <see cref="ITenantEntity"/> rows whose TenantId is empty,
-    ///     mirroring <c>TenantInterceptor</c> for the raw-ADO bulk path that bypasses SaveChanges.
-    ///     No-op when <typeparamref name="T"/> is not tenant-scoped, no DI is reachable, or no tenant
-    ///     is resolved (single-tenant / system context) — matching the interceptor's behaviour.
-    /// </summary>
-    private static void ApplyTenantId<T>(DbContext db, IReadOnlyList<T> entities) where T : class
-    {
-        if (!typeof(ITenantEntity).IsAssignableFrom(typeof(T)))
-            return;
-
-        // Resolve the scoped ITenantContext from the DbContext's application service provider
-        // (present when registered via AddDbContext; null for a manually constructed context).
-        var services = db.GetInfrastructure().GetService<IServiceProvider>();
-        var tenantContext = services?.GetService<ITenantContext>();
-        if (tenantContext is not { IsResolved: true })
-            return;
-
-        var tenantId = tenantContext.TenantId;
-        if (string.IsNullOrEmpty(tenantId))
-            return;
-
-        foreach (var entity in entities)
-        {
-            // entity is ITenantEntity by the type check above. Overwrite, not stamp-if-empty, so a
-            // pre-set (wrong/other) TenantId cannot be bulk-inserted for another tenant —
-            // mirrors the change-tracker interceptor.
-            ((ITenantEntity)entity).TenantId = tenantId;
-        }
-    }
 
     private static object? ResolveInsertValue<T>(
         T entity,

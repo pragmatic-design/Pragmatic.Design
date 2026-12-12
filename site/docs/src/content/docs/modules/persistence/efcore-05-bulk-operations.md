@@ -108,15 +108,26 @@ private static readonly BulkEntityDescriptor<Order> _bulkDescriptor = new()
     ],
     ReadValue = static (entity, prop) => prop switch
     {
-        "PersistenceId" => entity.PersistenceId,
-        "OrderNumber" => entity.OrderNumber,
-        "Total" => entity.Total,
+        "PersistenceId" => (object?)entity.PersistenceId,
+        "OrderNumber" => (object?)entity.OrderNumber,
+        "Total" => (object?)entity.Total,
         _ => null
     }
 };
 ```
 
 That descriptor is what allows bulk operations to avoid runtime reflection.
+
+It names every column the generator knows the entity maps, not only the properties the entity declares: the
+`PersistenceId` key, the audit and soft-delete columns, the owner and the access scopes, the foreign keys a relation
+generates, and one column per member of a `[ValueObject]` (`"Support.Email"`). Values go out as the entity holds
+them; the executor converts each one with the converter EF Core's model gives its column, so an enum is written as
+its number, an option set as its key and a list as its JSON, as a tracked save would write them.
+
+On the first bulk write of an entity type the executor holds the descriptor to the table EF Core maps. A column EF
+Core would write and the descriptor does not name (an owned type, a TPH discriminator, a foreign key EF Core keeps
+as a shadow property) is refused with an `InvalidOperationException` naming it, before any row is written, rather
+than written without it. Write those rows through the unit of work.
 
 ## Column roles
 
@@ -155,6 +166,8 @@ Keep provider-specific behavior covered by targeted tests, especially around ups
 - Bulk operations bypass EF Core change tracking.
 - Interceptors do not run in the same way they do for normal tracked writes.
 - Audit/soft-delete metadata is handled by the generated bulk descriptor and bulk executor, not by normal tracked-save behavior.
+- The tenant interceptor does not run: the generated repository gives a tenant entity the current tenant before the write,
+  overwriting any other, as the interceptor would.
 
 ## Related guides
 
