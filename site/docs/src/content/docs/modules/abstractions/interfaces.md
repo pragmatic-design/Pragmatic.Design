@@ -1259,7 +1259,8 @@ public sealed class TelemetryOptions
     public bool Tracing { get; set; } = true;
     public bool Metrics { get; set; } = true;
     public bool Logging { get; set; } = true;
-    public bool UseOtlpExporter { get; set; }       // Default false; console in Development
+    public bool UseOtlpExporter { get; set; }       // Default false
+    public bool ConsoleExporter { get; set; }       // Default false; OTel's console exporters in Development without OTLP
     public string? ServiceName { get; set; }         // Null = assembly name
     public double SamplingRatio { get; set; } = 0.1; // 10% in production, always 1.0 in dev
 }

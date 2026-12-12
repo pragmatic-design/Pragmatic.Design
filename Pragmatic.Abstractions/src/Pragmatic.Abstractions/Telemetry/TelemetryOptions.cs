@@ -31,10 +31,16 @@ public sealed class TelemetryOptions
 
     /// <summary>
     ///     Enable OTLP exporter for production environments.
-    ///     When false and in Development, a console exporter is used instead.
     ///     Default: false.
     /// </summary>
     public bool UseOtlpExporter { get; set; }
+
+    /// <summary>
+    ///     In Development without <see cref="UseOtlpExporter" />, also write traces, metrics and log records to the console through
+    ///     OpenTelemetry's console exporters. Default: false: the console logging provider already writes every log entry, and the
+    ///     exporters printed each one a second time, beside a span dump per request and a periodic dump of the meters.
+    /// </summary>
+    public bool ConsoleExporter { get; set; }
 
     /// <summary>
     ///     Override the service name used in OTel resource.
@@ -85,6 +91,7 @@ public sealed class TelemetryOptions
         Metrics = ReadBool(section, nameof(Metrics)) ?? Metrics;
         Logging = ReadBool(section, nameof(Logging)) ?? Logging;
         UseOtlpExporter = ReadBool(section, nameof(UseOtlpExporter)) ?? UseOtlpExporter;
+        ConsoleExporter = ReadBool(section, nameof(ConsoleExporter)) ?? ConsoleExporter;
         ServiceName = section[nameof(ServiceName)] ?? ServiceName;
 
         if (section[nameof(SamplingRatio)] is { } ratio)

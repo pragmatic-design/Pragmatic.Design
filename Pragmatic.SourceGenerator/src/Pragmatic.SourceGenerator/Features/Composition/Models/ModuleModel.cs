@@ -163,6 +163,13 @@ internal sealed record DiscoveredModuleInfo
     public string? DocumentSchemaTypeName { get; init; }
 
     /// <summary>
+    ///     The session the Sql or documents engine persists the boundary through, fully qualified
+    ///     (<c>global::Pragmatic.Persistence.Sql.SqlSession</c>), read off the <c>{Boundary}Persistence</c> class the engine wrote in the
+    ///     boundary's assembly: the application registers it keyed by the boundary's type. Null when no engine persists the boundary.
+    /// </summary>
+    public string? EngineSessionTypeName { get; init; }
+
+    /// <summary>
     ///     Whether the boundary's assembly declares <c>{Module}BoundaryExtensions</c> beside the boundary: the registration of
     ///     <c>I{Module}Actions</c>, which the module's generator writes when the boundary has operations of any kind.
     /// </summary>

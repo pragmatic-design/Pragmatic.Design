@@ -12,6 +12,9 @@ public sealed class ControlPlaneHealthCheck(
     IHostStatus hostStatus,
     IHostHealthAggregator? healthAggregator = null) : IHealthCheck
 {
+    /// <summary>The data key under which the result carries every contributor's report, by name.</summary>
+    public const string ContributorsKey = "contributors";
+
     /// <summary>
     ///     Evaluates host health by combining the host lifecycle state with aggregated contributor health,
     ///     reporting the worst of the two.
@@ -54,6 +57,9 @@ public sealed class ControlPlaneHealthCheck(
         {
             var report = await healthAggregator.GetReportAsync(ct).ConfigureAwait(false);
             contributorStatus = report.OverallStatus;
+
+            // The reports themselves, for the endpoint's writer (HostHealthResponseWriter), beside the flat keys below.
+            data[ContributorsKey] = report.Contributors;
 
             foreach (var (name, contributorReport) in report.Contributors)
             {

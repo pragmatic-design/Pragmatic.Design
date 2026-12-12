@@ -28,23 +28,24 @@ public sealed class TheTelemetrySectionIsReadWithoutReflectionTests
             ["Telemetry:Metrics"] = "false",
             ["Telemetry:Logging"] = "false",
             ["Telemetry:UseOtlpExporter"] = "true",
+            ["Telemetry:ConsoleExporter"] = "true",
             ["Telemetry:ServiceName"] = "orders",
             ["Telemetry:SamplingRatio"] = "0.25",
         });
 
-        ReadByBoth(section).Should().Be(("False|False|False|False|True|orders|0.25", "False|False|False|False|True|orders|0.25"));
+        ReadByBoth(section).Should().Be(("False|False|False|False|True|True|orders|0.25", "False|False|False|False|True|True|orders|0.25"));
     }
 
     [Fact]
     public void AnEmptySection_LeavesTheDefaults()
-        => ReadByBoth(Section([])).Should().Be(("True|True|True|True|False||0.1", "True|True|True|True|False||0.1"));
+        => ReadByBoth(Section([])).Should().Be(("True|True|True|True|False|False||0.1", "True|True|True|True|False|False||0.1"));
 
     [Fact]
     public void KeysInAnotherCase_AreRead()
     {
         var section = Section(new() { ["telemetry:tracing"] = "FALSE", ["TELEMETRY:SERVICENAME"] = "billing" });
 
-        ReadByBoth(section).Should().Be(("True|False|True|True|False|billing|0.1", "True|False|True|True|False|billing|0.1"));
+        ReadByBoth(section).Should().Be(("True|False|True|True|False|False|billing|0.1", "True|False|True|True|False|False|billing|0.1"));
     }
 
     [Fact]
@@ -76,6 +77,6 @@ public sealed class TheTelemetrySectionIsReadWithoutReflectionTests
     }
 
     private static string Line(TelemetryOptions o)
-        => string.Join('|', o.Enabled, o.Tracing, o.Metrics, o.Logging, o.UseOtlpExporter, o.ServiceName,
+        => string.Join('|', o.Enabled, o.Tracing, o.Metrics, o.Logging, o.UseOtlpExporter, o.ConsoleExporter, o.ServiceName,
             o.SamplingRatio.ToString(System.Globalization.CultureInfo.InvariantCulture));
 }

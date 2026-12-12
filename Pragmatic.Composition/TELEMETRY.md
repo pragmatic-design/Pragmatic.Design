@@ -21,6 +21,7 @@ await PragmaticApp.RunAsync(args);
     "Metrics": true,
     "Logging": true,
     "UseOtlpExporter": false,
+    "ConsoleExporter": false,
     "ServiceName": "my-service",
     "SamplingRatio": 0.1
   }
@@ -138,8 +139,11 @@ await PragmaticApp.RunAsync(args, app =>
 
 | Environment | Exporter | Configuration |
 |---|---|---|
-| Development | Console | Default when `UseOtlpExporter = false` |
-| Production | OTLP | Set `UseOtlpExporter = true` |
+| Any | OTLP | Set `UseOtlpExporter = true` |
+| Development | Console | Only with `ConsoleExporter = true` and no OTLP |
+
+Without either, a Development host writes no telemetry to the console: its logging provider already writes each log there
+once, and the console exporters printed it a second time, beside a span per request and a periodic dump of the meters.
 
 OTLP endpoint is configured via standard environment variable:
 ```bash

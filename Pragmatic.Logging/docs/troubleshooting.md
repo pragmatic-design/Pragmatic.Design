@@ -45,6 +45,10 @@ builder.Logging.ClearProviders();
 builder.Services.AddPragmaticLogging(pragmatic => pragmatic.AddConsole());
 ```
 
+On a generated host, the second copy arriving as a multi-line `LogRecord.Timestamp:` block is OpenTelemetry's console
+exporter, which writes only when `Telemetry:ConsoleExporter` is `true`. Set it back to `false` (the default) to see each
+entry once.
+
 ---
 
 ## Context Properties Not Appearing in Log Output

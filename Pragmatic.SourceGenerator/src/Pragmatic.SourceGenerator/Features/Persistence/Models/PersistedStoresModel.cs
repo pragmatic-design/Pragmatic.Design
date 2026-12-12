@@ -100,6 +100,26 @@ internal sealed record PersistedStoresModel
         ImmutableArray<EntityMetadataModel> entities, Core.DetectedFeatures features)
         => features.HasPrivacyEngines ? EngineBoundariesHolding(entities, features, static e => e.IsDataSubject) : EquatableArray<EngineBoundaryModel>.Empty;
 
+    /// <summary>
+    ///     Every boundary the Sql and documents engines persist, those of the referenced modules included, ordered by name: each has
+    ///     its session registered keyed by its type, which is what the host's database health check opens.
+    /// </summary>
+    public EquatableArray<EngineBoundaryModel> EngineBoundaries { get; init; } = EquatableArray<EngineBoundaryModel>.Empty;
+
+    /// <summary>The engines' boundaries among <paramref name="entities" />, for <see cref="EngineBoundaries" />. Empty outside a host.</summary>
+    public static EquatableArray<EngineBoundaryModel> EnginePersistedBoundaries(
+        ImmutableArray<EntityMetadataModel> entities, Core.DetectedFeatures features)
+        => EngineBoundariesHolding(entities, features, static _ => true);
+
+    /// <summary>The engine that persists <paramref name="boundaryType" /> (fully qualified, with or without <c>global::</c>), or null.</summary>
+    public string? EngineOf(string? boundaryType)
+    {
+        if (boundaryType is null)
+            return null;
+        var name = "global::" + StripGlobal(boundaryType);
+        return EngineBoundaries.AsImmutableArray().FirstOrDefault(b => b.BoundaryType == name)?.Engine;
+    }
+
     private static EquatableArray<EngineBoundaryModel> EngineBoundariesHolding(
         ImmutableArray<EntityMetadataModel> entities, Core.DetectedFeatures features, Func<EntityMetadataModel, bool> holds)
     {

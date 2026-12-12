@@ -264,10 +264,15 @@ public sealed class PragmaticSourceGenerator : IIncrementalGenerator
         // The engines' boundaries that hold [DataSubject] entities, for the subject registry's place, by the same count.
         var subjectEngineBoundaries = entityModels.Combine(features)
             .Select(static (pair, _) => Features.Persistence.Models.PersistedStoresModel.EngineSubjectBoundaries(pair.Left, pair.Right));
+        // And every boundary an engine persists, whose session the host's database health check opens.
+        var engineBoundaries = entityModels.Combine(features)
+            .Select(static (pair, _) => Features.Persistence.Models.PersistedStoresModel.EnginePersistedBoundaries(pair.Left, pair.Right));
         var storesWithSchemas = persistedStores.Combine(schemaDatabases).Combine(auditedEngineBoundaries).Combine(subjectEngineBoundaries)
-            .Select(static (pair, _) => pair.Left.Left.Left with
+            .Combine(engineBoundaries)
+            .Select(static (pair, _) => pair.Left.Left.Left.Left with
             {
-                SchemaDatabases = pair.Left.Left.Right, AuditedEngineBoundaries = pair.Left.Right, SubjectEngineBoundaries = pair.Right,
+                SchemaDatabases = pair.Left.Left.Left.Right, AuditedEngineBoundaries = pair.Left.Left.Right, SubjectEngineBoundaries = pair.Left.Right,
+                EngineBoundaries = pair.Right,
             });
 
         // The jobs go on the other channel: JobsFeature registers each of them itself, and what was
