@@ -20,8 +20,8 @@ relations kept as keys are revisited with that goal, rather than kept as exclusi
 
 | Engine | Test methods run | Of the EF Core suite's | Files left out | Single tests left out |
 |---|---|---|---|---|
-| Sql | **689** | 702 | 12 | 1 |
-| Documents | **620** | 702 | 21 | 41 |
+| Sql | **689** | 703 | 13 | 1 |
+| Documents | **620** | 703 | 22 | 41 |
 
 ## 1. Not measured: the test is bound to EF Core
 
@@ -104,6 +104,7 @@ no serializable transaction, so concurrent adds can cross it.
 - `CrossCutting/LocalizedFieldProjectionTests.cs` (both), 1 test methods
 - `CrossCutting/ReadAccessSetTests.cs` (both), 1 test methods
 - `DomainActions/BoundaryDbConnectionTests.cs` (both), 2 test methods
+- `EntityPersistence/EveryTableEfCoreQueriesIsInTheSchemaTests.cs` (both), 1 test methods
 - `EntityPersistence/TemporalQueryExtensionsTests.cs` (both), 4 test methods
 
 **The test names a type the generator puts in the assembly's namespace**, and an engine copy of a module is another assembly:

@@ -26,4 +26,10 @@ internal sealed record DerivedTypeModel
     public required string TypeName { get; init; }
     public required string FullTypeName { get; init; }
     public string? DiscriminatorValue { get; init; }
+
+    /// <summary>The table a TPT or TPC hierarchy stores this type in: its <c>[Table]</c>, otherwise its name pluralised.</summary>
+    public required string TableName { get; init; }
+
+    /// <summary>The schema its <c>[Table]</c> names, or null for the database's default.</summary>
+    public string? TableSchema { get; init; }
 }

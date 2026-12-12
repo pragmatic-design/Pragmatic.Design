@@ -116,11 +116,14 @@ internal static class InheritanceMappingTransform
                         }
                     }
 
+                    var (table, schema) = EntityTableName.Of(member);
                     builder.Add(new DerivedTypeModel
                     {
                         TypeName = member.Name,
                         FullTypeName = $"global::{member.ToDisplayString()}",
-                        DiscriminatorValue = discriminatorValue
+                        DiscriminatorValue = discriminatorValue,
+                        TableName = table,
+                        TableSchema = schema
                     });
                 }
             }
