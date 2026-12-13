@@ -129,13 +129,76 @@ public class AuthContractTestTemplateTests
             "the control: the authorization pair is still generated for it");
     }
 
+    /// <summary>
+    ///     The control for the sign-in contract below: an endpoint marked <c>[AllowAnonymous]</c> answers anybody, so
+    ///     no generated test may say otherwise.
+    /// </summary>
     [Fact]
     public void AnonymousEndpoint_GeneratesNoAuthTests()
     {
-        var source = Render(Endpoint("HealthCheck", "Get", "/health", permission: null));
+        var source = Render(Endpoint("HealthCheck", "Get", "/health", permission: null) with { AllowsAnonymous = true });
 
         source.Should().NotContain("HealthCheck_WithoutRequiredPermission_IsRejected");
         source.Should().NotContain("HealthCheck_WithRequiredPermission_IsReachable");
+        source.Should().NotContain("HealthCheck_Anonymous_IsUnauthorized");
+    }
+
+    /// <summary>
+    ///     An endpoint that declares no permission still refuses somebody: every route requires a signed-in caller
+    ///     unless it is marked <c>[AllowAnonymous]</c>, so the anonymous caller must get 401.
+    /// </summary>
+    /// <remarks>
+    ///     ⚠️ Without it, a change that makes such an endpoint anonymous passes every generated test: it had none.
+    /// </remarks>
+    [Fact]
+    public void ASignInOnlyEndpoint_GeneratesTheAnonymousCallerIsUnauthorizedTest()
+    {
+        var source = Render(Endpoint("GetProfile", "Get", "/api/profile", permission: null));
+
+        source.Should().Contain("GetProfile_Anonymous_IsUnauthorized");
+        source.Should().Contain("global::Pragmatic.Testing.PragmaticTestIdentity.AsAnonymous(request);");
+        source.Should().Contain("global::Pragmatic.Testing.PragmaticHttpAssertions.ShouldBeUnauthorized(response);");
+        source.Should().NotContain("GetProfile_WithoutRequiredPermission_IsRejected",
+            "the permission pair still has no caller to refuse");
+    }
+
+    /// <summary>
+    ///     The anonymous request is handed to the application like every other, and says it is anonymous.
+    /// </summary>
+    /// <remarks>
+    ///     ⚠️ Both halves were measured on the showcase. Not handing it over lost what only the application knows and
+    ///     that has nothing to do with identity: the reservation's create wants an API version, and without one it is
+    ///     400 before authentication runs. Handing it over unmarked lets a hook that gives every request a signed token
+    ///     sign this one in, and the contract would fail against an application that is right.
+    /// </remarks>
+    [Fact]
+    public void TheAnonymousRequest_IsHandedToTheApplication_MarkedAnonymous()
+    {
+        var source = Render(Endpoint("GetProfile", "Get", "/api/profile", permission: null));
+
+        source.Should().Contain(
+            "global::Pragmatic.Testing.PragmaticContractHost.Prepare(request, \"GetProfile\", Boundary, anonymous: true);");
+    }
+
+    /// <summary>
+    ///     On a route that runs in no tenant, the anonymous request names none: the tenant middleware refuses one there
+    ///     with 400, and it runs before authentication.
+    /// </summary>
+    [Fact]
+    public void OnANoTenantRoute_TheAnonymousRequestNamesNoTenant()
+    {
+        var source = Render(Endpoint("DescribeScope", "Get", "/api/scope", permission: null) with { RunsInNoTenant = true });
+
+        source.Should().Contain("global::Pragmatic.Testing.PragmaticTestIdentity.WithoutTenant(request);");
+    }
+
+    /// <summary>The control: on a tenant's route the tenant stays, or the request is 400 for the missing tenant.</summary>
+    [Fact]
+    public void OnATenantsRoute_TheAnonymousRequestKeepsTheTenant()
+    {
+        var source = Render(Endpoint("GetProfile", "Get", "/api/profile", permission: null));
+
+        source.Should().NotContain("WithoutTenant");
     }
 
     [Fact]

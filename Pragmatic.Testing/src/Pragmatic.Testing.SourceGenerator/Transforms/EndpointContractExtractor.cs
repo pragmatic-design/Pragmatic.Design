@@ -16,6 +16,11 @@ internal static class EndpointContractExtractor
     private const string RequirePermissionAttributeName = "RequirePermissionAttribute";
     private const string RequireAnyPermissionAttributeName = "RequireAnyPermissionAttribute";
 
+    /// <summary>Pragmatic's <c>[AllowAnonymous]</c> and ASP.NET Core's share the simple name, and the endpoints generator honours both.</summary>
+    private const string AllowAnonymousAttributeName = "AllowAnonymousAttribute";
+
+    private const string NoTenantAttributeName = "NoTenantAttribute";
+
     /// <summary>The generic <c>[Query&lt;TEntity, TResult&gt;]</c>, whose simple name carries the arity.</summary>
     private const string QueryAttributeName = "QueryAttribute";
 
@@ -36,7 +41,9 @@ internal static class EndpointContractExtractor
             HttpMethod = verb,
             Route = CombineRoute(groupRoutePrefix, route),
             Permission = ReadPermission(endpointType),
-            AnswersWithACollection = AnswersWithACollection(endpointType)
+            AnswersWithACollection = AnswersWithACollection(endpointType),
+            AllowsAnonymous = endpointType.GetAttributes().Any(a => a.AttributeClass?.Name == AllowAnonymousAttributeName),
+            RunsInNoTenant = endpointType.GetAttributes().Any(a => a.AttributeClass?.Name == NoTenantAttributeName)
         };
     }
 

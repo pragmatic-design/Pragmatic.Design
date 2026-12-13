@@ -159,11 +159,19 @@ public sealed class ContractTestGenerator : IIncrementalGenerator
                 if (isGet && endpoint.Route.Contains("{") && !endpoint.AnswersWithACollection)
                     emitted.Add("not-found");
             }
+            else if (!endpoint.AllowsAnonymous)
+            {
+                // Every route requires a signed-in caller unless it says otherwise, so the anonymous caller is
+                // the one this endpoint refuses. Without the contract, a change that made it anonymous passed
+                // every generated test.
+                emitted.Add("sign-in");
+                declined.Add(
+                    "authorization: it declares no permission, so no signed-in caller is refused and there is no "
+                    + "difference to measure between one that holds it and one that does not");
+            }
             else
             {
-                declined.Add(
-                    "authorization: it declares no permission, so there is no caller to refuse and no "
-                    + "difference to measure between one that holds it and one that does not");
+                declined.Add("authorization: it allows anonymous callers, so there is no caller to refuse");
             }
 
             var create = creates.FirstOrDefault(c => c.Boundary == endpoint.Boundary && c.OperationName == endpoint.ActionName);
@@ -292,7 +300,7 @@ public sealed class ContractTestGenerator : IIncrementalGenerator
         foreach (var boundary in contracts.Endpoints.GroupBy(m => m.Boundary))
         {
             var endpoints = boundary.ToList();
-            if (endpoints.Any(e => e.RequiresPermission))
+            if (endpoints.Any(e => e.RequiresPermission || !e.AllowsAnonymous))
                 AddSource(context, new AuthContractTestTemplate(boundary.Key, endpoints).RenderOutput());
         }
 

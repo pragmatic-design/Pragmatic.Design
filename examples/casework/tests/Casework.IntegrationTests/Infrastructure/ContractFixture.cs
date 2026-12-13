@@ -143,6 +143,10 @@ public sealed class ContractFixture : IAsyncLifetime
 
         PragmaticContractHost.PrepareRequest = contract =>
         {
+            // The sign-in contract's request reaches the host with no identity: a token would sign it in.
+            if (contract.Anonymous)
+                return;
+
             var request = contract.Message;
 
             // Read before removing: the isolation test says tenant-a on the create and tenant-b on the

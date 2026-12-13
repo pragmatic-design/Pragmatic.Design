@@ -7,15 +7,26 @@ Tests are grouped per boundary and land in `Pragmatic.Tests.Generated`.
 
 ## Authorization contracts
 
-**When you get them.** For every `[Endpoint]` that requires a permission.
+**When you get them.** For every `[Endpoint]` that requires a permission, and the sign-in contract for
+every one that requires only a signed-in caller: an endpoint without `[RequirePermission]` that is not
+marked `[AllowAnonymous]`.
 
 **What is generated.**
 
 | Test | Assertion |
 |------|-----------|
+| `{Action}_Anonymous_IsUnauthorized` | for an endpoint that declares no permission, an anonymous caller gets 401 |
 | `{Action}_WithoutRequiredPermission_IsRejected` | a caller holding **no** permission does not get through (4xx) |
 | `{Action}_WithRequiredPermission_IsReachable` | a caller holding exactly the required permission is not blocked by authorization, **and is answered differently** from a caller without it |
 | `{Action}_WithUnknownId_IsNotFound` | for a GET-by-id, an unknown id yields 404 |
+
+The anonymous caller is built with `AsAnonymous(request)`, which writes an empty user and an empty
+permission header for the same reason as below; on a `[NoTenant]` route `WithoutTenant(request)` drops
+the tenant too, since the tenant middleware answers 400 there before authentication runs. The request
+reaches `PrepareRequest` with `contract.Anonymous` set: add what the host needs that is not identity
+(an API version), and give it no token or role, or it is signed in and the contract fails. A bearer
+token in the shared client's `DefaultRequestHeaders.Authorization` cannot be removed by a request, so a
+fixture that keeps one there makes the sign-in contract fail: set the token per request instead.
 
 The unprivileged caller is built with `AsUser(request, "contract-noperm")`, which writes an **empty**
 permission header. That is deliberate: `HttpClient` copies its `DefaultRequestHeaders` onto any request
@@ -130,12 +141,13 @@ public void NoOperationIsLeftWithoutAContract()
     => ContractCoverage.Uncovered.Should().BeEmpty();
 ```
 
-⚠️ **The commonest reason for "nothing" is no permission.** An authorization contract asserts that a
-caller *without* the permission is refused and one *with* it gets further; an operation that declares
-no `[RequirePermission]` refuses nobody, so there is nothing to assert and none is emitted. That is
-correct, and it is also how four operations of a real application turned out to be callable by any
-authenticated user; nobody had noticed, because the generated suite looked complete. The
-other reasons are stated per row: a POST whose route carries a parameter acts on a resource that
+⚠️ **An operation with no permission gets only the sign-in contract.** The permission pair asserts
+that a caller *without* the permission is refused and one *with* it gets further; an operation that
+declares no `[RequirePermission]` refuses no signed-in caller, so the pair is declined and the row says
+why. What it does refuse is the anonymous caller, and that is contracted (`sign-in`). Four operations
+of a real application turned out to be callable by any authenticated user this way; nobody had
+noticed, because the generated suite looked complete. An `[AllowAnonymous]` operation refuses nobody
+and gets nothing. The other reasons are stated per row: a POST whose route carries a parameter acts on a resource that
 already exists, a multipart body answers 415 to a JSON one, and a command's success is not a
 generatable contract because a synthesised body may not meet preconditions the generator cannot read.
 

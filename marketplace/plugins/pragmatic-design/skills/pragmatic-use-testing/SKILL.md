@@ -170,9 +170,15 @@ illegal → 409, for operations declaring `[TransitionsTo<TState>]`), and a type
 - **A read gets no CRUD contract**: nothing generated checks a query's 200 or a `Single = true`
   query's 404, and with no permission either a query is listed in `ContractCoverage.Uncovered`. Those
   are hand-written tests.
-- An operation with **no `[RequirePermission]`** gets no authorization contract: nothing refuses it.
-  Read `ContractCoverage.Operations` and pin `ContractCoverage.Uncovered` in a test of your own: the
-  generated suite reports what it wrote, never what it skipped.
+- An operation with **no `[RequirePermission]`** still refuses the anonymous caller, since every route
+  requires sign-in unless it is `[AllowAnonymous]`: it gets `{Action}_Anonymous_IsUnauthorized` (401),
+  listed as `sign-in` in `ContractCoverage` (not in `1.0.0-alpha.6`, where it got nothing). It gets no
+  permission pair, since no signed-in caller is refused. That request reaches `PrepareRequest` with
+  `contract.Anonymous` set: a hook that adds a token or a role returns early for it, or signs it in. A
+  bearer token in the shared client's `DefaultRequestHeaders` signs it in too: set it per request.
+  An `[AllowAnonymous]` operation gets nothing. Read `ContractCoverage.Operations` and pin
+  `ContractCoverage.Uncovered` in a test of your own: the generated suite reports what it wrote, never
+  what it skipped.
 - An endpoint whose body is still `throw Behavior.Pending()` is skipped until implemented.
 - Several services: `PragmaticContractHost.UseClientFor("Intake", intakeClient)` per boundary; a
   boundary with no client is then an error, not a fallback.

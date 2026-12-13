@@ -147,9 +147,13 @@ public static class PragmaticContractHost
     ///     to — which is what an application of several services needs to pick a signing key or a role
     ///     table, and the one thing the request does not carry.
     /// </summary>
-    public static HttpRequestMessage Prepare(HttpRequestMessage request, string operation, string boundary)
+    /// <param name="request">The request the generated test built.</param>
+    /// <param name="operation">The generated test's name for the operation.</param>
+    /// <param name="boundary">The boundary the generated class belongs to.</param>
+    /// <param name="anonymous">True for the request of a sign-in contract: see <see cref="ContractRequest.Anonymous" />.</param>
+    public static HttpRequestMessage Prepare(HttpRequestMessage request, string operation, string boundary, bool anonymous = false)
     {
-        PrepareRequest?.Invoke(new ContractRequest(boundary, operation, request));
+        PrepareRequest?.Invoke(new ContractRequest(boundary, operation, request) { Anonymous = anonymous });
         return request;
     }
 
