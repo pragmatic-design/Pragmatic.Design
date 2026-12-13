@@ -109,7 +109,7 @@ This is where a newcomer loses the most build cycles: rewriting a member that al
 | setters | `SetOrderNumber(...)`, one per `private set` property | `CS0111` |
 | identity | `Id`, `PersistenceId` (equality stays reference-based) | `CS0111` |
 | permissions | `SalesPermissions.Order.Read/Create/Update/Delete` | `CS0102` |
-| repository | `IRepository<Order>`; `GetByOrderNumberAsync` from `[LogicKey]` on the concrete `Order.Repository` | n/a |
+| repository | `IRepository<Order>`; `GetByOrderNumberAsync` from `[LogicKey]`, an extension on `IReadRepository<Order>` | n/a |
 | audit / soft delete | `CreatedAt`, `UpdatedBy`, `IsDeleted`… | `CS0111` |
 
 Two rules that surprise people:

@@ -72,6 +72,10 @@ caller goes through.
 `Pragmatic.Audit.EFCore` referenced, the host registers `AuditDbContext` and `AddAuditTrail()` on the
 entity's database, whose migration creates the trail's tables.
 
+> ⚠️ **The four option paragraphs that follow are not in 1.0.0-alpha.6**: `[OptionSet]`, `[Option]`,
+> `[Lookup(Active = …, Label = …)]` (`[Lookup]` has no properties there), `[TenantOptions]`, `[OptionLabel]`, `ByLabel` and PRAG0643–PRAG0655 come after that
+> release. In it an enum is stored as its number.
+
 **`[OptionSet]` on an enum: stored and sent by a key, not by its number.** A plain enum is stored as
 its number, so reordering or renumbering its members silently reinterprets every row already written.
 An option set is stored as a text key (column of 64) on EF Core, the Sql engine and the documents

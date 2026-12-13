@@ -87,7 +87,9 @@ The analyzer generates a concrete repository class per entity. Beyond the interf
 | `SaveChangesAsync(ct)` | always, but the return type is `Result<int, ConcurrencyError>` on a `[ConcurrencyAware]` entity and `Task<int>` on any other |
 | `GetBy{LogicKey}Async(...)`, or `GetBy{A}And{B}Async(...)` for a composite one | only with `[LogicKey]` |
 
-Those methods are available on the generated concrete repository type, not on `IRepository<TEntity>`.
+Those methods are available on the generated concrete repository type, not on `IRepository<TEntity>`, with one
+exception: `GetBy{LogicKey}Async` is also generated as an extension on `IReadRepository<TEntity>` (in
+`{Entity}Specifications`), so an action or a mutation, which can only inject the interface, reaches it too.
 
 ## What the generated repository looks like
 
@@ -122,8 +124,10 @@ public partial class Order
     public void RemoveRange(IEnumerable<Order> entities);
     public void Update(Order entity);
 
-    // Concrete-repository-only helpers
+    // From [LogicKey]; also an extension on IReadRepository<Order>
     public Task<Order?> GetByOrderNumberAsync(string key, CancellationToken ct = default);
+
+    // Concrete-repository-only helpers
     public Task<Order?> GetByIdAsync(
         Guid id,
         Func<IQueryable<Order>, IQueryable<Order>> includes,
@@ -147,7 +151,8 @@ public partial class Order
 |------|--------|
 | Stable CRUD/specification access | `IRepository<TEntity>` |
 | Read-only stable access | `IReadRepository<TEntity>` |
-| Logic-key helper or include overload | `Order.Repository` (nested concrete type) |
+| Logic-key helper | `IRepository<TEntity>`: `GetBy{LogicKey}Async` is an extension on `IReadRepository<TEntity>` |
+| Include overload | `Order.Repository` (nested concrete type), from a service that is not an operation: in an action a concrete field is PRAG0419 and is not injected |
 | Bulk methods | `Order.Repository` (nested concrete type) |
 
 ## Using the stable interface
@@ -285,7 +290,7 @@ Important:
 - repositories are registered `Scoped` and unkeyed: the concrete `Order.Repository`, and
   `IRepository<Order>` / `IReadRepository<Order>` resolving to the same instance
 - `IUnitOfWork` is registered keyed by boundary
-- logic-key helpers live on the generated repository class, not on the interface
+- logic-key helpers live on the generated repository class and, as extensions, on `IReadRepository<TEntity>`
 
 ## Specifications
 

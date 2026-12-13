@@ -147,6 +147,11 @@ public sealed class ContractAppFixture : IAsyncLifetime
 public sealed class ContractTestCollection : ICollectionFixture<ContractAppFixture>;
 ```
 
+⚠️ **This is xUnit v2** (`xunit` 2.9.x, the version Pragmatic's own suites run on), where `IAsyncLifetime`
+returns `Task`. On xUnit v3 (`xunit.v3`) both members return `ValueTask` and `DisposeAsync` comes from
+`IAsyncDisposable`; change the two signatures and nothing else. The generated contract tests only name
+`Xunit.Fact` and `Xunit.Collection`, which both versions have, but they are tested on v2 only.
+
 `PragmaticContractHost.Client` is any `HttpClient`, not only a `WebApplicationFactory`'s: the client of
 the built host running as its own process (the restart recipe's `ServiceProcess`) runs them too, so one
 test project can hold the restart tests and the contract tests. Its fixture is section 7 of

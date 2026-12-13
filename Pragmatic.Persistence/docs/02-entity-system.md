@@ -274,7 +274,8 @@ What it gives you:
 
 1. A unique index in the generated EF Core configuration, **partial** when the entity is
    `[SoftDelete]`, so a deleted row does not stop you re-using the same SKU.
-2. A generated lookup on the concrete repository class: `GetBySkuAsync(sku, ct)`.
+2. A generated lookup, `GetBySkuAsync(sku, ct)`, on the concrete repository class and as an extension on
+   `IReadRepository<Product>`.
 
 Two `[LogicKey]` properties make **one composite key**, and the lookup names both parts:
 
@@ -345,13 +346,15 @@ a property at once is `PRAG0637`. Writing the key by hand to put the attribute o
 
 Important nuance:
 
-- `GetBySkuAsync(...)` is generated on `Product.Repository` (nested class)
-- it is not part of the stable `IRepository<Product>` abstraction
+- `GetBySkuAsync(...)` is generated on `Product.Repository` (nested class) and, as an extension, on
+  `IReadRepository<Product>`, in `ProductSpecifications`
+- it is not a member of the `IRepository<Product>` interface itself
 
 That distinction matters for dependency injection:
 
-- inject `IRepository<TEntity>` for stable CRUD/specification behavior
-- inject the concrete repository when you need logic-key helpers
+- inject `IRepository<TEntity>` for stable CRUD/specification behavior and for the logic-key helpers
+- an action or a mutation cannot inject the concrete repository: a field of a concrete type is PRAG0419 and
+  is not injected
 
 ## `[GeneratedValue]`
 
@@ -500,7 +503,9 @@ This is still the most common onboarding mistake.
 
 ### Expecting interface injection to expose convenience helpers
 
-Stable interfaces intentionally stay small. If you need `GetBySkuAsync(...)`, inject the concrete generated repository.
+Stable interfaces intentionally stay small. `GetBySkuAsync(...)` still reaches them, as an extension on
+`IReadRepository<T>`; the include overload of `GetByIdAsync` and the bulk methods do not, and need the concrete
+generated repository, from a service that is not an operation.
 
 ### Adding business formatting before defining business rules
 

@@ -136,6 +136,13 @@ Both are in **[references/cross-boundary.md](references/cross-boundary.md)**:
 loses the invoker's permission check, validation, unit of work and audit entry. Inject the generated
 `I{Boundary}Actions` (or `I{Boundary}InternalActions` from your own module).
 
+⚠️ **The facade is for a trusted caller only**: an action, a mutation, a composite, an event or message
+handler, a job. It runs every operation as an internal call, and authorization skips internal calls: the
+caller's permission was checked at that entry point. Injected anywhere else (a hand-written endpoint, a
+controller, a plain service) it runs the operation **without** asking for any permission, and that is
+**PRAG0441**. There, inject the invoker of the one operation you need:
+`IMutationInvoker<TMutation, TEntity>` or `IDomainActionInvoker<TAction, TReturn>`, which checks the caller.
+
 ### 2. Mutation
 
 ```csharp
@@ -430,6 +437,8 @@ without being asked. Authentication is described in `Program.cs` with `app.Descr
 | **PRAG0409** | Error | `[Mutation]` does not inherit `Mutation<TEntity>` | Change base class |
 | **PRAG0410** | Error | `Mode` cannot be determined | Add `Mode = ...` or rename with a prefix |
 | **PRAG0414** | Warning | Mutation property without `SetXxx()` on the entity | Add setter or `[MapIgnore]` |
+| **PRAG0419** | Warning | Field of a concrete type (e.g. `Order.Repository`): not injected | Depend on an interface (`IRepository<Order>`), or mark the type `[Service]` |
+| **PRAG0441** | Warning | `I{Boundary}Actions` injected outside an action, mutation, handler or job: no permission is checked | Inject `IMutationInvoker<,>` / `IDomainActionInvoker<,>`, or move the call into an action |
 | **PRAG0500** | Error | `[Endpoint]` not `partial` | Add `partial` |
 | **PRAG0502** | Error | Missing route | Specify the route |
 | **PRAG0504** | Warning | Route param without property | Add property or fix the route |

@@ -133,7 +133,8 @@ A `required` string is checked as **non-empty**: `""` is refused with `validatio
 attribute on the property runs. So `[NotWhiteSpace]` on a `required` string answers only for a value of
 spaces, with `validation.notwhitespace`; a test that sends `""` sees the first key, not the second.
 Over HTTP a `required` member left out of the body answers the same 422: `validation.required` (or the
-`[Required(MessageKey)]` key) under the member's wire name, a value type included, never a 400.
+`[Required(MessageKey)]` key) under the member's wire name, a value type included, never a 400. (Not in
+1.0.0-alpha.6: there a missing member answers 400 with the deserializer's text, naming a generated `…Body` type.)
 
 ```csharp
 public partial class CreateUserRequest

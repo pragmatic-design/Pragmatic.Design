@@ -172,8 +172,6 @@ Use the stable abstractions when the behavior under test is part of the shared c
 
 Use the generated concrete repository when the behavior is only exposed there:
 
-- `GetBySkuAsync(...)`
-- `GetByOrderNumberAsync(...)`
 - include overloads
 - bulk methods
 
@@ -256,7 +254,7 @@ Do not mark the feature as fully tested if only the template tests pass.
 | CRUD via stable repository | SQLite integration |
 | Auditing with `ICurrentUser` and `TimeProvider` | SQLite integration |
 | Soft-delete and filter toggling | SQLite integration |
-| Logic-key helper methods | SQLite integration against concrete repository |
+| Logic-key helper methods | SQLite integration, through `IRepository<T>` as an operation calls them |
 | Include overloads | SQLite integration |
 | Bulk insert/update/delete/upsert | SQLite plus provider-specific Docker tests |
 | Migrations | Real provider migration test on the provider you ship |

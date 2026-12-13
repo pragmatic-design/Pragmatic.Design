@@ -80,6 +80,7 @@ import { nativeNameMismatch, packageId, packagesWrittenSince, packedSince } from
 import { zipEntries } from './package-markdown-links.mjs';
 import { REQUIRED_TARGETS, targetProblems } from './package-targets.mjs';
 import { comparisonDependencies, nuspecOf } from './comparison-libraries.mjs';
+import { GENERATED_FILE as LICENCE_TABLE_GENERATED, TABLE_FILE as LICENCE_TABLE_FILE, renderTable as renderLicenceTable, tableSection as licenceTableSection } from './package-licences.mjs';
 import { skillCoverage, BUDGET as SKILL_BUDGET } from './skill-coverage.mjs';
 import { silentDrops, BUDGET as SILENT_BUDGET } from './silent-drops.mjs';
 import { hostProvidedContracts, BUDGET as CONTRACTS_BUDGET } from './host-provided-contracts.mjs';
@@ -671,6 +672,49 @@ function onlyPragmaticPackagesArePacked() {
     return false;
   }
   console.log(`${ok('ok')} ${dim(`(${ids.length} packages)`)}`);
+  return true;
+}
+
+/**
+ * The skills' table of each package's licence and dependencies is the one this build's packages declare (#1167).
+ *
+ * Read from the packed .nuspec files, as a consumer restores them. The table the build implies is written to
+ * artifacts/build, so `node scripts/package-licences.mjs --write` can copy it into the skills.
+ */
+function packageLicenceTableInSync() {
+  process.stdout.write('  the skills\' licence and dependency table matches the packages … ');
+  const files = packagesWrittenSince('artifacts/build/package', lastBuildStartedAt)
+    .filter((file) => !file.endsWith('.symbols.nupkg'));
+  if (files.length === 0) {
+    console.log(bad('FAIL — the build packed nothing, so there is nothing to compare'));
+    return false;
+  }
+  let table;
+  try {
+    table = renderLicenceTable(new Map(files.map((file) => [packageId(basename(file)), nuspecOf(readFileSync(file))])));
+  } catch (error) {
+    console.log(bad(`FAIL — ${error.message}`));
+    return false;
+  }
+  writeFileSync(LICENCE_TABLE_GENERATED, `${table}\n`);
+
+  let published;
+  try {
+    published = licenceTableSection(readFileSync(LICENCE_TABLE_FILE, 'utf8'));
+  } catch (error) {
+    console.log(bad(`FAIL — ${error.message}`));
+    return false;
+  }
+  if (published !== table) {
+    const expected = new Set(table.split('\n'));
+    const actual = new Set(published.split('\n'));
+    console.log(bad('FAIL — the table differs from what the packages declare'));
+    for (const line of [...expected].filter((l) => !actual.has(l)).slice(0, 10)) console.log(`    + ${line}`);
+    for (const line of [...actual].filter((l) => !expected.has(l)).slice(0, 10)) console.log(`    - ${line}`);
+    console.log(`    Run node scripts/package-licences.mjs --write, which copies ${LICENCE_TABLE_GENERATED} into ${LICENCE_TABLE_FILE}.`);
+    return false;
+  }
+  console.log(`${ok('ok')} ${dim(`(${files.length} packages)`)}`);
   return true;
 }
 
@@ -2816,6 +2860,7 @@ if (tier === 'verify') {
   good = sourceChecks()
     && buildSolution({ clean: true })
     && onlyPragmaticPackagesArePacked()
+    && packageLicenceTableInSync()
     && noReflectionJsonInGeneratedCode() && generatedCodeReadsTheSameOnCSharp15() && trimWarningRatchet() && undeclaredReflectionRatchet();
   if (good) {
     // After the build, so the restore the scan needs has already happened. Its result is ANDed rather
@@ -2947,6 +2992,7 @@ function sourceChecks() {
     && nodeTestCases('scripts/test-counts.test.mjs', 'every target of a test project is counted')
     && nodeTestCases('scripts/package-targets.test.mjs', 'the package-targets check refuses a package on one target')
     && nodeTestCases('scripts/comparison-libraries.test.mjs', 'no shipped package depends on a comparison library')
+    && nodeTestCases('scripts/package-licences.test.mjs', 'the licence table is read from the packages and refuses a licence it cannot name')
     && contractsRatchetReadsWhatItClaims()
     && suiteRunnerOverlaps()
     && silentDropRuleHolds()

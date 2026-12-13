@@ -20,8 +20,8 @@ difference.
 
 ```xml
 <PackageReference Include="Pragmatic.Migrations" Version="1.0.0-alpha.6" />
-<!-- plus the driver, in the HOST project -->
-<PackageReference Include="Npgsql" Version="9.*" />
+<!-- plus the driver, in the HOST project: the major EF Core's provider requires (Npgsql.EntityFrameworkCore.PostgreSQL 10 needs Npgsql 10) -->
+<PackageReference Include="Npgsql" Version="10.0.*" />
 ```
 
 The host must reference the database driver (`Npgsql` / `Microsoft.Data.SqlClient` /
