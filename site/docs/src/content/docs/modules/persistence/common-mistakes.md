@@ -247,43 +247,39 @@ public partial class Invoice { /* ... */ }
 
 ---
 
-## 9. Expecting IRepository to Expose Logic Key Helpers
+## 9. Injecting the Concrete Repository for a Logic Key Helper
 
 **Wrong:**
 
 ```csharp
-public class OrderService(IRepository<Order> orders)
+[DomainAction]
+public partial class MarkOrderPaidAction : DomainAction<bool, NotFoundError>
 {
-    public Task<Order?> GetByNumber(string number, CancellationToken ct)
-        => orders.GetByOrderNumberAsync(number, ct);  // Does not compile!
+    private Order.Repository _orders = null!;   // PRAG0419: a concrete type, NOT injected
+    // ...
 }
 ```
 
-**Compile result:** `IRepository<Order>` does not have `GetByOrderNumberAsync`. This method exists only on the generated concrete repository `Order.Repository`.
+**Result:** **PRAG0419**. The generator cannot tell a field of a concrete type that is an injected service
+from plain state, so it does not inject it, and the action reads a null repository at run time.
 
 **Right:**
 
 ```csharp
-public class OrderService(Order.Repository orders)
+[DomainAction]
+public partial class MarkOrderPaidAction : DomainAction<bool, NotFoundError>
 {
-    public Task<Order?> GetByNumber(string number, CancellationToken ct)
-        => orders.GetByOrderNumberAsync(number, ct);  // Works
+    private IRepository<Order> _orders = null!;
+    // ...
+    // var order = await _orders.GetByOrderNumberAsync(number, ct);
 }
 ```
 
-Or, if you want to keep the stable interface for other operations:
-
-```csharp
-public class OrderService(
-    IRepository<Order> orders,       // Stable CRUD
-    Order.Repository orderRepo)            // Concrete for LogicKey
-{
-    // Use orders for Add/Remove/Find
-    // Use orderRepo for GetByOrderNumberAsync
-}
-```
-
-**Why:** The stable `IRepository<T>` interface intentionally stays small -- `GetByIdAsync`, `FindAsync`, `CountAsync`, `ExistsAsync`, `Add`, `Remove`, `Update`. Logic key helpers, include overloads, and bulk methods are on the concrete generated repository because they are entity-specific. This separation keeps the interface stable across all entities while allowing per-entity convenience methods on the concrete type.
+**Why:** `GetBy{LogicKey}Async` is generated as an extension on `IReadRepository<T>`, in the entity's
+`{Entity}Specifications` class, precisely so that an operation reaches it through the interface it may
+inject. Bring the entity's namespace into scope to call it. The concrete `{Entity}.Repository` keeps the
+members that are entity-specific and have no interface form (the `includes` overload of `GetByIdAsync`,
+the bulk methods); reach for it only from a service that is not an operation.
 
 ---
 

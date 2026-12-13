@@ -93,6 +93,13 @@ when the skills name more than one version or the two manifests disagree. `set` 
 one, while the skills or the published docs still say something is not in the current version ("not in
 1.0.0-alpha.3"): remove those notes first, since the release is what makes them false.
 
+The public skills repository (`pragmatic-design/skills`) is published from the release tag, never from
+`main`. The tag still names the previous version, since `set` needs the tag to exist: in a worktree of
+`nuget-v<version>`, run `set <version>` (removing the notes it lists, as on `main`), and mirror that
+`marketplace/plugins/pragmatic-design`. An installed skill then describes the packages a consumer can restore. Between releases the skills on `main`
+describe `main`, and everything the last release lacks carries a "not in <version>" note: write it with the
+change, in the same commit, or a reader of `main` is told about code they cannot restore.
+
 ## Conventions worth knowing before your first change
 
 - Attributes are generic: `[MapFrom<Order>]`, never `[MapFrom(typeof(Order))]`.

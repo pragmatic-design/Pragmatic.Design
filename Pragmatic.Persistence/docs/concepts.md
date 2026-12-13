@@ -311,7 +311,7 @@ public partial class Product : IEntity
 }
 ```
 
-`[LogicKey]` generates a unique index in EF Core configuration and a `GetBySkuAsync()` method on the concrete repository. `[GeneratedValue("ORD-{YYYY}{MM}-{SEQ:5}")]` generates formatted business keys with date and sequence placeholders, under a create mutation only, and with the gaps a database sequence leaves. Both limits are spelled out in [Entity System](02-entity-system.md#generatedvalue).
+`[LogicKey]` generates a unique index in EF Core configuration and a `GetBySkuAsync()` lookup, on the concrete repository and as an extension on `IReadRepository<T>`. `[GeneratedValue("ORD-{YYYY}{MM}-{SEQ:5}")]` generates formatted business keys with date and sequence placeholders, under a create mutation only, and with the gaps a database sequence leaves. Both limits are spelled out in [Entity System](02-entity-system.md#generatedvalue).
 
 ### State Machines
 

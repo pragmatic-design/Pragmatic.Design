@@ -231,7 +231,8 @@ defaults; declaring both the option and the properties is **PRAG0727**.
 
 A page is always read in an order: the `[Sort]` defaults the query declares, and the entity's key when
 no sort applies. A paged query with no `[Sort]` pages by the key and says so with **PRAG0746** (info);
-add a `[Sort]` with a `DefaultDirection` to page in another order.
+add a `[Sort]` with a `DefaultDirection` to page in another order. (Paging by the key, and PRAG0746,
+are not in 1.0.0-alpha.6: there a paged query with no `[Sort]` pages in no declared order, so declare one.)
 
 ⚠️ **When the rule already exists as a `Specification<T>`, this class is the long way round.**
 `[Query]` on the static member derives the query from it; the class form is for a read that composes

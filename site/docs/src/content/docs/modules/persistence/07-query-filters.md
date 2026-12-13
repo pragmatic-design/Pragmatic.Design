@@ -597,7 +597,7 @@ If a screen or endpoint always needs raw data, that is often a modeling smell. R
 
 ### Assuming interface methods expose everything
 
-Filters affect repository reads, but helper methods like `GetBySkuAsync(...)` still live on the concrete generated repository, not on `IRepository<TEntity>`.
+Filters affect repository reads, and helper methods like `GetBySkuAsync(...)` apply them too, whether called on the concrete generated repository or, as the extension on `IReadRepository<TEntity>`, on the interface.
 
 ## Testing guidance
 

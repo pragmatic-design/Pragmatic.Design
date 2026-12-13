@@ -729,3 +729,6 @@ sends traces, metrics and logs to a collector instead.
 
 `GET /health` answers for the host and for each database it composes, `Database.{Name}`, without a line
 of the application's: `503` and `"Unhealthy"` against the database that does not answer.
+
+Neither paragraph, nor `Telemetry:ConsoleExporter`, is in 1.0.0-alpha.6: there the console
+exporters run in Development (each log printed twice), and `/health` checks no database.

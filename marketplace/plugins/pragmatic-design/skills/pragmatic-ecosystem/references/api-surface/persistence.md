@@ -93,8 +93,9 @@ public sealed class EntityAttribute : Attribute;
 
 - **Target**: property.
 - **Generates**: a unique DB index (**partial** when the entity is `[SoftDelete]`, so a deleted row
-  does not block re-inserting the same code) and a `GetBy{Property}Async(value, ct)` method on the
-  **concrete** repository (`{Entity}.Repository`), not on `IRepository<T>`.
+  does not block re-inserting the same code) and a `GetBy{Property}Async(value, ct)` extension on
+  `IReadRepository<T>`, so an operation calls it on the `IRepository<T>` it injects (the concrete
+  `{Entity}.Repository` has it too, but an action cannot inject a concrete type: PRAG0419).
   ```csharp
   [LogicKey] public string Code { get; private set; }
   // → await repo.GetByCodeAsync("ABC123", ct)
@@ -276,7 +277,8 @@ For what a format cannot express:
 - **Generates**: `ILookupCache<T, TId>` with in-memory cache; implicit navigations on entities that have a FK `{Type}Id`.
 - **On every engine**: EF Core, Sql and documents. The cache, its startup preload and its reload after a committed write are
   `Pragmatic.Persistence.Caching`'s, referenced by each engine's package; only the loader's read is the engine's. A Pragmatic host
-  registers it from the module's metadata, with nothing to call.
+  registers it from the module's metadata, with nothing to call. (Not in 1.0.0-alpha.6: there the lookup cache is
+  EF Core's only.)
 
 ## `[Inheritance(InheritanceStrategy.TPH | TPT | TPC, DiscriminatorColumn = "Type")]`
 
@@ -388,9 +390,10 @@ public partial class GetMyBalancesQuery
 - **`[Filterable(Operators = FilterOps.String|Range|...)]`** on the property.
 - **Generates**:
   - `LoadAsync(IReadRepository<T>, ct)`: the page and its total through `IReadRepository<T>.PageAsync`. It is the
-    same call on EF Core, the Sql engine and the documents engine, so write this one;
+    same call on EF Core, the Sql engine and the documents engine, so write this one (not in 1.0.0-alpha.6: there
+    use `Apply` on EF Core);
   - `ToSpecification()`: the filters alone;
-  - `ToOrdering()`: the sorts, as an `Ordering<T>`;
+  - `ToOrdering()`: the sorts, as an `Ordering<T>` (not in 1.0.0-alpha.6);
   - `Apply(IQueryable<T>)`: filters, sort and page on an `IQueryable`. It is EF Core's alone, and refused on an engine.
 - **On EF Core, with `Apply`**: count with `query.Where(filter.ToSpecification().ToExpression()).CountAsync()`. `Apply`
   already pages, so counting its result counts one page, and paging it again empties every page after the first.
@@ -399,6 +402,8 @@ public partial class GetMyBalancesQuery
   through a navigation has none: it is reported (`PRAG3034`/`PRAG3109`) and an ordering naming it is refused.
 
 ## `IReadRepository<T>.PageAsync(spec, ordering, page, pageSize, ct)`
+
+Not in 1.0.0-alpha.6, nor is `Ordering<T>`.
 
 - A page of the rows a specification matches, in an `Ordering<T>`, with the total. It runs inside the same filters
   as `FindAsync`.
@@ -499,7 +504,7 @@ For a front-end grid (DevExpress, PrimeNG) that sends its filter/sort/group stat
   For DevExpress it generates `Apply(IQueryable<T>, DevExpressLoadOptions)` (EF Core only) and
   `LoadAsync(IReadRepository<T>, DevExpressLoadOptions, ct)`, the page and its total through `PageAsync`,
   which compiles on every engine. `Skip` must be a multiple of a positive `Take`: anything else is refused
-  (`GridFilterRejection.NotAPage`, a 400).
+  (`GridFilterRejection.NotAPage`, a 400). The `LoadAsync` overload and `NotAPage` are not in 1.0.0-alpha.6.
 - `[GridField("customerName", Property = "Customer.Name", Filterable, Sortable, Groupable,
   AllowedOperators = …)]` maps a JSON field to a property path; `[GridExclude("Secret")]` takes back a
   property `[Filterable]` exposed.
@@ -546,8 +551,8 @@ public interface IRepository<TEntity> : IReadRepository<TEntity>
 One type argument: `IRepository<Order>`. The transaction commit is done by the
 generated invoker via `IUnitOfWork`; repositories do not expose `SaveChangesAsync`. Bulk operations
 live in `Pragmatic.Persistence.EFCore` extensions. For each `[LogicKey] public TKey Code { get; }` a
-`GetByCodeAsync(TKey, CancellationToken)` lookup is generated on the **concrete** `{Entity}.Repository`
-(see `[LogicKey]` above), not on `IRepository<T>`.
+`GetByCodeAsync(TKey, CancellationToken)` lookup is generated as an extension on `IReadRepository<T>`
+(see `[LogicKey]` above), so it is called on the `IRepository<T>` an operation injects.
 
 ## UnitOfWork
 

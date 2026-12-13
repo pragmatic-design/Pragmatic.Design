@@ -160,7 +160,7 @@ public partial class Product : IEntity
 }
 
 public sealed class ProductService(
-    Product.Repository products,          // the concrete type: FindBySku needs it
+    IRepository<Product> products,
     IServiceProvider services)
 {
     public async Task<Guid> CreateProduct(string sku, string name, decimal price, CancellationToken ct)
@@ -179,9 +179,9 @@ public sealed class ProductService(
 }
 ```
 
-Why the concrete repository in the example: `GetBySkuAsync(...)` is generated on
-`Product.Repository`, not on `IRepository<Product>`; the stable interface stays intentionally
-smaller. Injecting the interface and calling `GetBySkuAsync` on it does not compile.
+`GetBySkuAsync(...)` comes from `[LogicKey]`: it is generated as an extension on `IReadRepository<Product>`, in
+`ProductSpecifications`, so it is called on the interface. An action or a mutation can only inject the interface: a
+field of the concrete `Product.Repository` is **PRAG0419** and is not injected.
 
 Use `IRepository<T>` / `IReadRepository<T>` when you want your application code to depend only on the stable contract surface.
 

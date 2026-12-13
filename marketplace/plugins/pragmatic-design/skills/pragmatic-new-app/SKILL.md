@@ -145,7 +145,9 @@ dotnet test <test-project> --no-restore -v minimal
 
 The first `dotnet run`, in Development, prints each log once. `Telemetry:ConsoleExporter=true` adds
 OpenTelemetry's console exporters (see "Build & run" in the solution template). `GET /health` names
-each database the host composes and answers `503` when one does not answer.
+each database the host composes and answers `503` when one does not answer. Neither is in 1.0.0-alpha.6:
+there each log is printed twice in Development, and `/health` answers the bare status without checking a
+database.
 
 Two checks that the defaults are in, before calling the application done:
 
@@ -157,6 +159,6 @@ Two checks that the defaults are in, before calling the application done:
   missing, or the file's culture is not the one the request is answered in.
   A body that leaves out a `required` member answers the same `422`, `validation.required` under the
   member's name, as one that sends it empty. A `400` naming a `…Body` type means the packages predate
-  that.
+  that: it is not in 1.0.0-alpha.6.
 
 For analyzer/package validation, follow the consumer flow in `../pragmatic-ecosystem/references/verification.md`.
