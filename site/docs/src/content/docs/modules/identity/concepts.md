@@ -151,6 +151,7 @@ ICurrentUser available                 Inject anywhere in request scope
   |
   +-- .Id                              From UserIdClaimType (default: nameidentifier URI)
   +-- .DisplayName                     From DisplayNameClaimType
+  +-- .Email                           From EmailClaimType (default: email)
   +-- .TenantId                        From TenantClaimType (default: tenant_id)
   +-- .Kind                            User if authenticated, Anonymous if not
   +-- .Claims                          All claims, normalized to short keys
@@ -171,10 +172,11 @@ public interface ICurrentUser
 {
     string Id { get; }                          // User identifier (empty for anonymous)
     string? DisplayName { get; }                // Human-readable name
+    string? Email => null;                      // E-mail address; null when the token carries none
     bool IsAuthenticated { get; }               // Whether authenticated
     PrincipalKind Kind { get; }                 // Anonymous | User | Service | System
     string? TenantId { get; }                   // Multi-tenant identifier
-    string? ImpersonatedBy { get; }             // Impersonator user ID (if applicable)
+    IDelegationContext? Delegation => null;     // Who acts for the subject, if anyone
 
     IReadOnlyDictionary<string, IReadOnlyList<string>> Claims { get; }  // All claims, multi-valued
 
@@ -190,7 +192,7 @@ The interface uses **property composition** to separate three distinct concerns 
 ```
 ICurrentUser
   |
-  +-- Core identity: Id, DisplayName, IsAuthenticated, Kind, TenantId, ImpersonatedBy
+  +-- Core identity: Id, DisplayName, Email, IsAuthenticated, Kind, TenantId, Delegation
   |
   +-- .Authorization (IUserAuthorization)
   |     Roles, Permissions, Groups, Scopes
@@ -265,6 +267,12 @@ public enum PrincipalKind
 
 Custom claims that are not in the normalization map pass through unchanged. A JWT claim `department` is accessible as `Claims["department"]`.
 
+The display name is renamed to `name` only from the WS-* URI. A short claim chosen as
+`DisplayNameClaimType` — `preferred_username` under Keycloak, `nickname` through `OidcOptions.NameClaim` —
+keeps its own key: filed under `name`, it shared one list with the token's own `name` claim, and
+`Claims["name"]` held the username and the full name with no way to tell them apart.
+`ICurrentUser.DisplayName` reads the configured claim either way.
+
 ### Configuring Claim Types
 
 If your identity provider uses non-standard claim types, configure `IdentityOptions`:
@@ -274,6 +282,7 @@ services.AddPragmaticIdentity(opts =>
 {
     opts.UserIdClaimType = "sub";                    // Default: XML namespace URI
     opts.DisplayNameClaimType = "preferred_username"; // Default: XML namespace URI
+    opts.EmailClaimType = "mail";                    // Default: "email"
     opts.RoleClaimType = "roles";                    // Default: Microsoft role URI
     opts.PermissionClaimType = "permissions";         // Default: "permission"
     opts.TenantClaimType = "org_id";                 // Default: "tenant_id"

@@ -56,7 +56,13 @@ public static class PragmaticBuilderOidcExtensions
         // JwtBearer never produces from the provider's name claim, so User.Identity.Name would follow
         // the option and ICurrentUser.DisplayName would stay null. Configure, so an application that
         // wants another claim registers its own after this one and wins.
-        builder.Services.Configure<IdentityOptions>(o => o.DisplayNameClaimType = options.NameClaim);
+        // JwtBearer renames email to the WS-* URI on the way in, as it does sub and role, so the
+        // default "email" would read nothing from a bearer token.
+        builder.Services.Configure<IdentityOptions>(o =>
+        {
+            o.DisplayNameClaimType = options.NameClaim;
+            o.EmailClaimType = ClaimTypes.Email;
+        });
 
         builder.Services.AddAuthentication(authOptions =>
         {

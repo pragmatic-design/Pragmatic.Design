@@ -24,7 +24,7 @@ public sealed class JwtTokenGenerator(IOptions<JwtOptions> options) : IAccessTok
     {
         ArgumentNullException.ThrowIfNull(claims);
         return Generate(claims.Subject, claims.DisplayName, claims.TenantId, claims.Roles, claims.Permissions,
-            claims.SecurityStamp, claims.ExternalIdentityKey);
+            claims.SecurityStamp, claims.ExternalIdentityKey, claims.Email);
     }
 
     /// <summary>
@@ -60,6 +60,7 @@ public sealed class JwtTokenGenerator(IOptions<JwtOptions> options) : IAccessTok
     ///     provider — a locally signed-in user is that case — so the reader does not have to recompose
     ///     the key from <c>iss</c> and get a different one.
     /// </param>
+    /// <param name="email">Optional. The caller's address, written to the <c>email</c> claim.</param>
     /// <returns>An <see cref="AccessToken" /> carrying the token and its expiration.</returns>
     public AccessToken Generate(
         string subject,
@@ -68,7 +69,8 @@ public sealed class JwtTokenGenerator(IOptions<JwtOptions> options) : IAccessTok
         IEnumerable<string>? roles = null,
         IEnumerable<string>? permissions = null,
         string? securityStamp = null,
-        string? externalIdentityKey = null)
+        string? externalIdentityKey = null,
+        string? email = null)
     {
         var opts = options.Value;
         if (Encoding.UTF8.GetByteCount(opts.SigningKey) < 32)
@@ -91,6 +93,9 @@ public sealed class JwtTokenGenerator(IOptions<JwtOptions> options) : IAccessTok
 
         if (displayName is not null)
             claims.Add(new Claim(NameClaimType, displayName));
+
+        if (email is not null)
+            claims.Add(new Claim(JwtRegisteredClaimNames.Email, email));
 
         if (tenantId is not null)
             claims.Add(new Claim("tenant_id", tenantId));

@@ -122,6 +122,7 @@ public sealed class UserClaims(IReadRepository<AppUser> users) : IUserClaimsCont
         claims.DisplayName = user.DisplayName;
         claims.Roles.Add(user.Role.ToString());      // roles, not permissions: the host maps them per request
         // claims.Subject = a pseudonym, so ownership and the audit trail never record an email
+        // claims.Email = null, for the same reason (not in 1.0.0-alpha.6, whose token carries no address)
     }
 }
 
@@ -139,6 +140,10 @@ the stamp yourself whenever what the token claims stops being true (a role chang
 (`pragmatic-use-authorization`), so changing what a role may do needs no new token.
 
 A module that must sign a token itself depends on `IAccessTokenIssuer`, never on `JwtTokenGenerator`.
+
+`ICurrentUser.Email` is the address the token carries, under every scheme: the local token writes the
+account's, and OIDC and Keycloak read the provider's `email` claim (not in `1.0.0-alpha.6`, where the
+address was only in `Claims`, under the WS-* URI JwtBearer renames `email` to).
 
 ## External providers
 
@@ -159,7 +164,9 @@ app.UseKeycloakAuthentication(k =>
 });
 ```
 
-Keycloak maps `realm_access` roles and `preferred_username`; with a confidential client it registers
+Keycloak maps `realm_access` roles and `preferred_username`: `DisplayName` is the username, and
+`Claims["name"]` is the provider's full name, with the username under `Claims["preferred_username"]`
+(not in `1.0.0-alpha.6`, where both values were filed under `name`). With a confidential client it registers
 `IKeycloakAdminClient` for provisioning users and synchronising roles. `AllowedRoles` and `RolePrefix`
 narrow the realm roles mapped (left empty they mean every one); `MapRealmRoles = false` maps none, for an
 application whose roles come from Authorization.Management or another store. There is no just-in-time

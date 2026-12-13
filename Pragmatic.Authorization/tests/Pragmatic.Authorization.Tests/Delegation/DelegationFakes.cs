@@ -50,6 +50,7 @@ internal sealed class FakeCurrentUser(string id, IDelegationContext? delegation)
 {
     public string Id { get; } = id;
     public string? DisplayName => "Test";
+    public string? Email => "test@example.com";
     public bool IsAuthenticated => true;
     public PrincipalKind Kind => PrincipalKind.User;
     public string? TenantId => "t-1";

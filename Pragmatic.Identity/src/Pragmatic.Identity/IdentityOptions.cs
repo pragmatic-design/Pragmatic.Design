@@ -19,6 +19,12 @@ public sealed class IdentityOptions
     public string DisplayNameClaimType { get; set; } = "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name";
 
     /// <summary>
+    ///     Claim type used for the user's e-mail address, read into <c>ICurrentUser.Email</c>.
+    ///     Default: <c>email</c>, the OpenID Connect standard claim.
+    /// </summary>
+    public string EmailClaimType { get; set; } = "email";
+
+    /// <summary>
     ///     Claim type used for user roles.
     ///     Default: <c>http://schemas.microsoft.com/ws/2008/06/identity/claims/role</c>
     /// </summary>

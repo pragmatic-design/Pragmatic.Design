@@ -41,6 +41,9 @@ public sealed class AmbientDelegatedUser(ICurrentUser inner) : ICurrentUser
     public string? DisplayName => inner.DisplayName;
 
     /// <inheritdoc />
+    public string? Email => inner.Email;
+
+    /// <inheritdoc />
     public PrincipalKind Kind => inner.Kind;
 
     /// <inheritdoc />

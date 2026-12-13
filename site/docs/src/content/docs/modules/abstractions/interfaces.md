@@ -217,11 +217,12 @@ public interface ICurrentUser
 {
     string Id { get; }                                        // Empty for anonymous users
     string? DisplayName { get; }                              // Null for anonymous
+    string? Email => null;                                    // Null for anonymous, or when the token carries none
     bool IsAuthenticated { get; }
     PrincipalKind Kind { get; }                               // Anonymous, User, Service, System
     string? TenantId { get; }                                 // Null when not applicable
     IReadOnlyDictionary<string, IReadOnlyList<string>> Claims { get; }  // Multi-valued claims
-    string? ImpersonatedBy { get; }                           // Impersonator user ID, if any
+    IDelegationContext? Delegation => null;                   // Who acts for the subject, if anyone
     IUserAuthorization Authorization { get; }                 // Roles, permissions, groups, scopes
     IAuthenticationContext Authentication { get; }            // Scheme, issuer, MFA, expiry
 }

@@ -60,7 +60,13 @@ public static class PragmaticBuilderKeycloakExtensions
         // URI, which JwtBearer never produces from a Keycloak token: ASP.NET Core called the caller by
         // their username and Pragmatic called them nothing. Configure, so an application
         // that wants another claim registers its own after this one and wins.
-        builder.Services.Configure<IdentityOptions>(o => o.DisplayNameClaimType = NameClaimType);
+        // JwtBearer renames email to the WS-* URI on the way in, as it does sub and role, so the
+        // default "email" would read nothing from a bearer token.
+        builder.Services.Configure<IdentityOptions>(o =>
+        {
+            o.DisplayNameClaimType = NameClaimType;
+            o.EmailClaimType = ClaimTypes.Email;
+        });
 
         builder.Services.AddAuthentication(authOptions =>
         {

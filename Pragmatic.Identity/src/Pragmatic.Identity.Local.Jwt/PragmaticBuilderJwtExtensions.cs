@@ -140,7 +140,13 @@ public static class PragmaticBuilderJwtExtensions
         // leaves name alone, so the default left DisplayName null for every bearer caller.
         // Configure, not an assignment: an application that names another claim registers its own
         // Configure after this one, and wins.
-        builder.Services.Configure<IdentityOptions>(o => o.DisplayNameClaimType = JwtTokenGenerator.NameClaimType);
+        // The generator writes email, and JwtBearer renames it to the WS-* URI on the way in, as it
+        // does sub and role: the default "email" would read nothing.
+        builder.Services.Configure<IdentityOptions>(o =>
+        {
+            o.DisplayNameClaimType = JwtTokenGenerator.NameClaimType;
+            o.EmailClaimType = ClaimTypes.Email;
+        });
 
         builder.Services.AddAuthentication(authOptions =>
         {

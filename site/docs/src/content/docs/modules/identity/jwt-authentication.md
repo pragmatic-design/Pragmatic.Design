@@ -185,6 +185,7 @@ When a request arrives with a valid JWT, the claims are mapped as follows:
 |-----------|----------------------|-------|
 | `sub` | `Id` | Via `IdentityOptions.UserIdClaimType`; JwtBearer renames `sub` to the default URI on the way in |
 | `name` | `DisplayName` | Via `IdentityOptions.DisplayNameClaimType`, which `UseJwtAuthentication()` sets to `name` |
+| `email` | `Email` | Via `IdentityOptions.EmailClaimType`; JwtBearer renames `email` to `ClaimTypes.Email`, which the three entry points set it to |
 | `role` | `Authorization.Roles` | Multi-valued; via `IdentityOptions.RoleClaimType`; JwtBearer renames `role` to the default URI |
 | `permission` | Direct in `Claims["permission"]` | Also fed to `CachedPermissionResolver` |
 | `tenant_id` | `TenantId` | Via `IdentityOptions.TenantClaimType` |
@@ -201,7 +202,7 @@ When a request arrives with a valid JWT, the claims are mapped as follows:
 | Claim type (`IdentityOptions` default) | Normalized To |
 |---|---|
 | `http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier` | `sub` |
-| `http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name` | `name` |
+| `http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name` | `name` (only this URI: a short display-name claim such as `preferred_username` keeps its key) |
 | `http://schemas.microsoft.com/ws/2008/06/identity/claims/role` | `role` |
 | Custom `permission` claim type | `permission` |
 | Custom `tenant_id` claim type | `tenant_id` |
@@ -215,6 +216,11 @@ This normalization ensures that `ICurrentUser.Claims` uses consistent short keys
 > `OidcOptions.NameClaim`). `User.Identity.Name` and `ICurrentUser.DisplayName` therefore read the same
 > claim. An application that wants another claim registers its own `Configure<IdentityOptions>` after
 > the entry point, and it wins.
+>
+> `email` is renamed too, to `ClaimTypes.Email`. The three entry points set
+> `IdentityOptions.EmailClaimType` to that URI, so `ICurrentUser.Email` reads it; the default `email`
+> is for a principal that was not built by JwtBearer. `UseJwtAuthentication()` writes the account's
+> address into the token: set `SignInClaims.Email` to `null` in a sign-in contributor to keep it out.
 
 ## Token Validation
 

@@ -35,6 +35,17 @@ public interface ICurrentUser
     string? DisplayName { get; }
 
     /// <summary>
+    ///     The user's e-mail address, read from the claim <c>IdentityOptions.EmailClaimType</c> names.
+    ///     Null for anonymous users, and when the token carries none.
+    /// </summary>
+    /// <remarks>
+    ///     Default <c>null</c>, as <see cref="Delegation" /> is: an implementation with no address to give
+    ///     keeps compiling and keeps meaning what it meant. Every accessor that reads a principal, and every
+    ///     decorator over one, overrides it.
+    /// </remarks>
+    string? Email => null;
+
+    /// <summary>
     ///     Whether the user has been authenticated.
     /// </summary>
     bool IsAuthenticated { get; }

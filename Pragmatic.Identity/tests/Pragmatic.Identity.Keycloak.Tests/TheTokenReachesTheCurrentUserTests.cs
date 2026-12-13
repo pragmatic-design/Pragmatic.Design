@@ -45,22 +45,48 @@ public class TheTokenReachesTheCurrentUserTests
     [Fact]
     public async Task TheNameTheIdentityCarries_IsTheDisplayName()
     {
-        var (id, displayName, identityName) = await AuthenticateAsync();
+        var (user, identityName) = await AuthenticateAsync();
 
-        displayName.Should().Be(identityName, "the name Pragmatic reads is the name ASP.NET Core reads");
-        displayName.Should().Be("grace");
+        user.DisplayName.Should().Be(identityName, "the name Pragmatic reads is the name ASP.NET Core reads");
+        user.DisplayName.Should().Be("grace");
+    }
+
+    /// <summary>
+    ///     The username and the full name are two claims, and each keeps its own key: the display-name
+    ///     claim used to be filed under <c>name</c>, beside the token's own <c>name</c>, and a reader of
+    ///     <c>Claims["name"]</c> got both with no way to tell them apart.
+    /// </summary>
+    [Fact]
+    public async Task TheUsernameAndTheFullName_StayTwoClaims()
+    {
+        var (user, _) = await AuthenticateAsync();
+
+        user.Claims["name"].Should().Equal("Grace Hopper");
+        user.Claims["preferred_username"].Should().Equal("grace");
+    }
+
+    [Fact]
+    public async Task TheAddressTheTokenCarries_IsTheEmail()
+    {
+        var (user, _) = await AuthenticateAsync();
+
+        user.Email.Should().Be("grace@example.com");
     }
 
     /// <summary>The control: the token is accepted and the subject arrives, today and after.</summary>
     [Fact]
     public async Task TheSubject_IsTheId()
     {
-        var (id, _, _) = await AuthenticateAsync();
+        var (user, _) = await AuthenticateAsync();
 
-        id.Should().Be("kc-1");
+        user.Id.Should().Be("kc-1");
     }
 
-    private static async Task<(string Id, string? DisplayName, string? IdentityName)> AuthenticateAsync()
+    /// <summary>What the current user said, read while the request's context is the ambient one.</summary>
+    private sealed record Seen(
+        string Id, string? DisplayName, string? Email, IReadOnlyDictionary<string, IReadOnlyList<string>> Claims);
+
+    private static async Task<(Seen User, string? IdentityName)> AuthenticateAsync()
     {
         var builder = new FakeBuilder();
         builder.Services.AddLogging();
@@ -93,6 +119,7 @@ public class TheTokenReachesTheCurrentUserTests
                 new Claim("sub", "kc-1"),
                 new Claim("preferred_username", "grace"),
                 new Claim("name", "Grace Hopper"),
+                new Claim("email", "grace@example.com"),
             ]),
             Expires = TimeProvider.System.GetUtcNow().UtcDateTime.AddMinutes(5),
             SigningCredentials = new SigningCredentials(Key, SecurityAlgorithms.HmacSha256),
@@ -110,7 +137,7 @@ public class TheTokenReachesTheCurrentUserTests
         scope.ServiceProvider.GetRequiredService<IHttpContextAccessor>().HttpContext = context;
         var user = scope.ServiceProvider.GetRequiredService<ICurrentUser>();
 
-        return (user.Id, user.DisplayName, context.User.Identity?.Name);
+        return (new Seen(user.Id, user.DisplayName, user.Email, user.Claims), context.User.Identity?.Name);
     }
 
     private sealed class FakeBuilder : IPragmaticBuilder
