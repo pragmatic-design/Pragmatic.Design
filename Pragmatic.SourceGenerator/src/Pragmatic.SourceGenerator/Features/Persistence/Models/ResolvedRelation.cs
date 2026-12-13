@@ -24,4 +24,6 @@ internal sealed record ResolvedRelation(
     string ForeignKeyName,
     bool IsRequired,
     string OnDelete,
-    string? OnSoftDelete = null);
+    string? OnSoftDelete = null,
+    string? PrincipalKey = null,
+    string? PrincipalKeyType = null);

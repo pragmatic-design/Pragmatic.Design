@@ -1,0 +1,42 @@
+﻿-- Pragmatic Migrations — PostgreSql
+-- Changes: 6
+
+-- CREATE TABLE Countries
+CREATE TABLE IF NOT EXISTS "public"."Countries" (
+    "PersistenceId" uuid NOT NULL,
+    "Code" text NOT NULL,
+    "Name" text NOT NULL,
+    "IsDeleted" boolean NOT NULL DEFAULT false,
+    "DeletedAt" timestamptz NULL,
+    "DeletedBy" text NULL,
+    CONSTRAINT "PK_Countries" PRIMARY KEY ("PersistenceId")
+);
+
+-- CREATE TABLE Addresses
+CREATE TABLE IF NOT EXISTS "public"."Addresses" (
+    "PersistenceId" uuid NOT NULL,
+    "Street" text NOT NULL,
+    "CountryCode" text NOT NULL,
+    CONSTRAINT "PK_Addresses" PRIMARY KEY ("PersistenceId")
+);
+
+-- ADD INDEX IX_Countries_Code ON Countries
+CREATE UNIQUE INDEX IF NOT EXISTS "IX_Countries_Code" ON "public"."Countries" ("Code");
+
+-- ADD INDEX IX_Countries_IsDeleted ON Countries
+CREATE INDEX IF NOT EXISTS "IX_Countries_IsDeleted" ON "public"."Countries" ("IsDeleted");
+
+-- ADD INDEX IX_Addresses_CountryCode ON Addresses
+CREATE INDEX IF NOT EXISTS "IX_Addresses_CountryCode" ON "public"."Addresses" ("CountryCode");
+
+-- ADD FK FK_Addresses_CountryCode_Countries ON Addresses
+DO $$ BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.table_constraints
+        WHERE constraint_name = 'FK_Addresses_CountryCode_Countries' AND table_schema = 'public' AND table_name = 'Addresses'
+    ) THEN
+        ALTER TABLE "public"."Addresses" ADD CONSTRAINT "FK_Addresses_CountryCode_Countries"
+            FOREIGN KEY ("CountryCode") REFERENCES "public"."Countries" ("Code")
+            ON DELETE NO ACTION;
+    END IF;
+END $$;

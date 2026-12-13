@@ -176,7 +176,8 @@ internal static partial class SqlInterceptorGenerator
             navigation.Required,
             navigation.Target.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
             lookup(navigation.Target)?.Construct("r", "d", static i => "o + " + i),
-            navigation.IsComposite ? navigation.ForeignKeys.Select(fk => entity.Column(fk)?.Column ?? fk).ToEquatableArray() : EquatableArray<string>.Empty); // one per key column of the target
+            navigation.IsComposite ? navigation.ForeignKeys.Select(fk => entity.Column(fk)?.Column ?? fk).ToEquatableArray() : EquatableArray<string>.Empty, // one per key column of the target
+            navigation.TargetKey is null ? null : lookup(navigation.Target)?.ReferencedColumn(navigation) ?? navigation.TargetKey);
 
     /// <summary>
     ///     A collection: a many-to-many side carries the join table and its child column, its child key being the child's own key (the links

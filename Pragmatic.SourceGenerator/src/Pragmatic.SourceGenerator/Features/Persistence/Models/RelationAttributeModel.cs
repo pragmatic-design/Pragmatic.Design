@@ -48,6 +48,19 @@ internal sealed record RelationAttributeModel
     public string? OnSoftDelete { get; init; }
 
     /// <summary>
+    ///     The target's <c>[LogicKey]</c> property a <c>ToLogicKey</c> relation points at; null for the technical key.
+    /// </summary>
+    public string? PrincipalKeyProperty { get; init; }
+
+    /// <summary>The type of <see cref="PrincipalKeyProperty" />, as the foreign key is typed; null for the technical key.</summary>
+    public string? PrincipalKeyType { get; init; }
+
+    /// <summary>
+    ///     Whether the declaration says <c>ToLogicKey = true</c>, whether or not the target has a key it can point at.
+    /// </summary>
+    public bool ToLogicKey { get; init; }
+
+    /// <summary>
     ///     Whether this relationship is required.
     /// </summary>
     public bool IsRequired { get; init; } = true;

@@ -478,6 +478,8 @@ internal sealed class PersistenceMetadataTemplate : CSharpTemplate
                 builder.Property("inverseProperty", nav.InverseProperty);
             if (nav.ForeignKeyProperty is not null)
                 builder.Property("foreignKeyProperty", nav.ForeignKeyProperty);
+            if (nav.PrincipalKeyProperty is not null)
+                builder.Property("principalKeyProperty", nav.PrincipalKeyProperty);
             if (nav.OnDelete != "NoAction")
                 builder.Property("onDelete", nav.OnDelete);
             if (nav.OnSoftDelete is not null)
@@ -538,6 +540,14 @@ internal sealed class PersistenceMetadataTemplate : CSharpTemplate
                 builder.Property("inverseProperty", rel.InverseProperty);
             if (rel.ForeignKeyProperty is not null)
                 builder.Property("foreignKeyProperty", rel.ForeignKeyProperty);
+            // The key a ToLogicKey relation holds: the host rebuilds the graph from these declarations, and without it names and types the
+            // key as the target's id.
+            if (rel.ToLogicKey)
+                builder.Property("toLogicKey", true);
+            if (rel.PrincipalKeyProperty is not null)
+                builder.Property("principalKeyProperty", rel.PrincipalKeyProperty);
+            if (rel.PrincipalKeyType is not null)
+                builder.Property("principalKeyType", rel.PrincipalKeyType);
             if (rel.OnDelete != "NoAction")
                 builder.Property("onDelete", rel.OnDelete);
             if (rel.OnSoftDelete is not null)

@@ -124,7 +124,11 @@ internal sealed partial class EntityModel
     public string JoinOn(NavigationModel navigation, EntityModel target, string parentAlias, string alias)
         => navigation.Principal
             ? $"{alias}.\"{target.Column(navigation.ForeignKey)?.Column ?? navigation.ForeignKey}\" = {parentAlias}.\"{KeyColumn}\""
-            : string.Join(" AND ", navigation.ForeignKeys.Select((fk, i) => $"{alias}.\"{(navigation.IsComposite ? target.Keys[i].Column : target.KeyColumn)}\" = {parentAlias}.\"{Column(fk)?.Column ?? fk}\""));
+            : string.Join(" AND ", navigation.ForeignKeys.Select((fk, i) => $"{alias}.\"{(navigation.IsComposite ? target.Keys[i].Column : target.ReferencedColumn(navigation))}\" = {parentAlias}.\"{Column(fk)?.Column ?? fk}\""));
+
+    /// <summary>The column of this entity a navigation to it joins on: the column of its <see cref="NavigationModel.TargetKey" />, else its key.</summary>
+    public string ReferencedColumn(NavigationModel navigation)
+        => navigation.TargetKey is { } targetKey ? Column(targetKey)?.Column ?? targetKey : KeyColumn;
 
     /// <summary>True for a type that admits null: <c>Nullable&lt;T&gt;</c>, or a reference type annotated <c>?</c>.</summary>
     public static bool IsNullable(ITypeSymbol type)
@@ -207,12 +211,14 @@ internal sealed partial class EntityModel
 
             if (IsEntity(property.Type))
             {
-                var key = properties.FirstOrDefault(p => p.Name == property.Name + "Id");
+                // A ToLogicKey relation holds the target's logic key, under {Navigation}{LogicKey} (#1174).
+                var logicKeyReference = PragmaticRelations.LogicKeyReference(type, property.Name, (INamedTypeSymbol)property.Type);
+                var key = properties.FirstOrDefault(p => p.Name == (logicKeyReference?.KeyProperty ?? property.Name + "Id"));
                 // Towards a composite key: one {Navigation}{KeyProperty} per key property of the target, in the target's key order.
                 var targetKeys = key is null ? ((INamedTypeSymbol)property.Type).GetMembers().OfType<IPropertySymbol>().Where(p => p.GetAttributes().Any(a => a.AttributeClass?.Name == "KeyAttribute")).ToList() : [];
                 var composite = targetKeys.Count > 1 ? targetKeys.Select(k => properties.FirstOrDefault(p => p.Name == property.Name + k.Name)).ToList() : null;
                 if (key is not null)
-                    navigations.Add(new NavigationModel(property.Name, (INamedTypeSymbol)property.Type, key.Name, required: !IsNullable(key.Type)));
+                    navigations.Add(new NavigationModel(property.Name, (INamedTypeSymbol)property.Type, key.Name, required: !IsNullable(key.Type)) { TargetKey = logicKeyReference?.TargetKey });
                 else if (composite is not null && composite.All(p => p is not null))
                     navigations.Add(new NavigationModel(property.Name, (INamedTypeSymbol)property.Type, composite[0]!.Name, required: composite.All(p => !IsNullable(p!.Type)), composite.Select(p => p!.Name).ToArray()));
                 else if (PragmaticRelations.PrincipalKey(type, property.Name, (INamedTypeSymbol)property.Type) is { } dependentKey

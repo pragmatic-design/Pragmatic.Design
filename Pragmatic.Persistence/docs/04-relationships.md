@@ -102,6 +102,44 @@ the **delete behaviour is not**, so the choice is not purely stylistic. See
 
 If you declare both, the SG detects they refer to the same relationship and generates a single FK + configuration.
 
+### Many-to-One on the logic key
+
+"An Address is in a country, and stores the country's code." The technical key stays a Guid; the
+relation names the target's `[LogicKey]` instead of it:
+
+```csharp
+[Entity]
+public partial class Country : IEntity
+{
+    [LogicKey] public string Code { get; private set; } = "";
+}
+
+[Entity]
+[Relation.ManyToOne<Country>(ToLogicKey = true)]
+public partial class Address : IEntity { /* ... */ }
+```
+
+What gets generated:
+- On `Address`: `public string CountryCode { get; private set; }`, named `{Navigation}{LogicKey}` and
+  typed as the key, plus `internal void SetCountryCode(...)`
+- EF Core config: `HasOne` / `WithMany` / `HasForeignKey(e => e.CountryCode)` / `HasPrincipalKey(e => e.Code)`
+- Schema: the foreign key references `Countries.Code`, and the code's unique index is an alternate key
+
+The database checks the code: a row whose code no country has is refused on insert. The same holds on
+the Sql engine, whose joins and constraint use the code. The documents engine stores the code and indexes
+it, with no constraint, as for an id; a query mapped in memory that reads the navigation is **PRAG3108**,
+since it reads a related document by its key. `.WithNavigation("Country", ToLogicKey = true)` is the same
+with a name.
+
+⚠️ **The alternate key is unique for every row.** A `[LogicKey]` on a `[SoftDelete]` entity is otherwise
+unique among the live rows only, so a deleted country's code could be reused. Once a relation refers to
+it, it cannot: a foreign key points at a key unique for every row, deleted ones included.
+
+The target must be a single, non-nullable, property-form `[LogicKey]`, unique across tenants
+(`Scope = UniquenessScope.Global`) on a tenant entity, and the relation must be in the same boundary,
+not a self-reference, not to a `[Lookup]` and without `OnSoftDelete`. Anything else is **PRAG0657**,
+which names the reason. A composite logic key is out of scope.
+
 ### Many-to-Many
 
 "An Order can have many Tags, and a Tag can be on many Orders."
@@ -148,6 +186,7 @@ public partial class Order { /* ... */ }
 | `OnDelete` | `ManyToOne`, `OneToOne`, `OneToMany` | What a **physical** delete does. See [Delete Behavior](#delete-behavior) |
 | `OnSoftDelete` | `ManyToOne`, `OneToOne`, `OneToMany` | What a **soft** delete does, when declared. See [Soft delete and the referrers](#soft-delete-and-the-referrers) |
 | `Required` | `ManyToOne` | Defaults to `true`. `false` makes the FK nullable and the join a `LEFT JOIN` |
+| `ToLogicKey` | `ManyToOne` | Refers to the target's `[LogicKey]` instead of its id. See [Many-to-One on the logic key](#many-to-one-on-the-logic-key) |
 | `IsPrincipal` | `OneToOne` | Which side owns the relationship |
 | `JoinTable` | `ManyToMany` | Names the auto-generated join table |
 

@@ -73,6 +73,12 @@ internal static partial class DocQueries
             return null;
         }
 
+        if (PragmaticRelations.LogicKeyReference(query.Entity, navigation, reference.Target) is { } logicKey)
+        {
+            why = $"{navigation} refers to {reference.Target.Name}.{logicKey.TargetKey} (ToLogicKey), and the documents engine reads a related document by its key";
+            return null;
+        }
+
         if (model.Field(reference.ForeignKey) is not { } foreignKey)
         {
             why = $"{query.Entity.Name} has no field {reference.ForeignKey} holding the key of {navigation}";

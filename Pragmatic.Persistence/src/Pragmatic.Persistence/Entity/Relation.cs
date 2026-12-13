@@ -160,6 +160,15 @@ public static class Relation
         where TRelated : class
     {
         /// <summary>
+        ///     Points at the target's <c>[LogicKey]</c> instead of its technical key.
+        /// </summary>
+        /// <remarks>
+        ///     The foreign key is <c>{Navigation}{LogicKey}</c> (<c>CountryCode</c>), typed as the logic key, and the database
+        ///     checks it against that column, which becomes an alternate key: unique for every row, a soft-deleted one included.
+        /// </remarks>
+        public bool ToLogicKey { get; set; }
+
+        /// <summary>
         ///     Explicit navigation configuration for many-to-one relationship.
         /// </summary>
         [AttributeUsage(AttributeTargets.Class, AllowMultiple = true, Inherited = false)]
@@ -194,6 +203,15 @@ public static class Relation
             ///     Whether the relationship is required. Defaults to based on FK nullability.
             /// </summary>
             public bool Required { get; set; } = true;
+
+            /// <summary>
+            ///     Points at the target's <c>[LogicKey]</c> instead of its technical key.
+            /// </summary>
+            /// <remarks>
+            ///     The foreign key is <c>{Navigation}{LogicKey}</c> unless <see cref="ForeignKey" /> names it, typed as the logic
+            ///     key, and the database checks it against that column, which becomes an alternate key.
+            /// </remarks>
+            public bool ToLogicKey { get; set; }
 
             /// <summary>
             ///     What a physical delete of the target does to this entity.

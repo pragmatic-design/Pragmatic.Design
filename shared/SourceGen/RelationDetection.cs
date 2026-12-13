@@ -174,6 +174,10 @@ internal static class RelationDetection
             }
         }
 
+        // Both forms carry it: [Relation.ManyToOne<T>(ToLogicKey = true)] and the WithNavigation variant.
+        var toLogicKey = relationType == "ManyToOne"
+                         && attr.NamedArguments.Any(kvp => kvp.Key == "ToLogicKey" && kvp.Value.Value is true);
+
         return new RelationInfo(
             RelationType: relationType,
             TargetType: targetType,
@@ -188,8 +192,38 @@ internal static class RelationDetection
             JoinTable: joinTable,
             LeftKey: leftKey,
             RightKey: rightKey,
-            OnSoftDelete: onSoftDelete);
+            OnSoftDelete: onSoftDelete,
+            ToLogicKey: toLogicKey,
+            PrincipalKey: toLogicKey ? LogicKeyProperty(targetType) : null);
     }
+
+    /// <summary>
+    ///     The one property <paramref name="type" /> marks <c>[LogicKey]</c>, the key a <c>ToLogicKey</c> relation points at; null when the
+    ///     key is not a single property (none, a composite, or the class form, which may name a generated key).
+    /// </summary>
+    public static IPropertySymbol? LogicKeyProperty(INamedTypeSymbol type)
+    {
+        if (type.GetAttributes().Any(IsLogicKey))
+            return null;
+
+        IPropertySymbol? found = null;
+        for (var current = type; current is not null; current = current.BaseType)
+        {
+            foreach (var property in current.GetMembers().OfType<IPropertySymbol>())
+            {
+                if (!property.GetAttributes().Any(IsLogicKey))
+                    continue;
+                if (found is not null)
+                    return null;
+                found = property;
+            }
+        }
+
+        return found;
+    }
+
+    private static bool IsLogicKey(AttributeData attribute)
+        => attribute.AttributeClass?.ToDisplayString() == "Pragmatic.Persistence.Entity.LogicKeyAttribute";
 
     /// <summary>
     ///     Determines the relation type from a type symbol that is a direct child of Relation.
@@ -279,4 +313,6 @@ internal sealed record RelationInfo(
     string? JoinTable,
     string? LeftKey = null,
     string? RightKey = null,
-    string? OnSoftDelete = null);
+    string? OnSoftDelete = null,
+    bool ToLogicKey = false,
+    IPropertySymbol? PrincipalKey = null);

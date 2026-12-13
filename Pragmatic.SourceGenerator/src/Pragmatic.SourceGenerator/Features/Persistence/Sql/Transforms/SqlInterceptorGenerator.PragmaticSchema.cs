@@ -249,7 +249,10 @@ internal static partial class SqlInterceptorGenerator
             if (logicKey.Count > 0)
             {
                 var names = logicKey.Select(p => entity.Column(p.Name)?.Column ?? p.Name).ToList();
-                Index(tenant && !logicKey.Any(p => p.IsGlobal) ? names.Prepend("TenantId").ToArray() : names.ToArray(), true, softDelete ? live : null);
+                // An alternate key a ToLogicKey relation refers to (#1174) is unique for every row: a foreign key needs one, and the code of a
+                // soft-deleted row a referrer still holds stays taken.
+                var referenced = PragmaticRelations.IsLogicKeyReferenced(entity.Type, entities.Select(e => e.Type));
+                Index(tenant && !logicKey.Any(p => p.IsGlobal) ? names.Prepend("TenantId").ToArray() : names.ToArray(), true, softDelete && !referenced ? live : null);
             }
 
             foreach (var unique in entity.Type.GetAttributes().Where(a => a.AttributeClass?.ToDisplayString() == "Pragmatic.Persistence.Entity.UniqueAttribute"))
@@ -285,7 +288,7 @@ internal static partial class SqlInterceptorGenerator
                 Index([column], PragmaticRelations.IsOneToOneDependent(entity.Type, navigation.Property, navigation.Target)); // a one-to-one's key is unique, as EF Core indexes it
                 if (!Holds(navigation.Target) || lookup(navigation.Target) is not { } target)
                     continue; // another engine's, boundary's or database's row: the key without the constraint, as Pragmatic skips a cross-boundary one
-                foreignKeys.Add(ForeignKey($"FK_{entity.Table}_{column}_{target.Table}", column, target.Table, target.KeyColumn, PragmaticRelations.OnDelete(entity.Type, navigation.Property, navigation.Target)));
+                foreignKeys.Add(ForeignKey($"FK_{entity.Table}_{column}_{target.Table}", column, target.Table, target.ReferencedColumn(navigation), PragmaticRelations.OnDelete(entity.Type, navigation.Property, navigation.Target)));
             }
 
             // A reference to a [Lookup] entity has its key and no navigation member, and keeps the index and the constraint EF Core configures.

@@ -450,6 +450,10 @@ internal sealed partial class EntityConfigurationTemplate : CSharpTemplate
         if (!string.IsNullOrEmpty(nav.ForeignKeyProperty))
             AppendLine($".HasForeignKey(e => e.{nav.ForeignKeyProperty})");
 
+        // ToLogicKey: the key the column holds is the target's logic key, which EF Core makes an alternate key.
+        if (nav.PrincipalKeyProperty is { } principalKey)
+            AppendLine($".HasPrincipalKey(e => e.{principalKey})");
+
         if (nav.IsRequired)
             AppendLine(".IsRequired()");
 

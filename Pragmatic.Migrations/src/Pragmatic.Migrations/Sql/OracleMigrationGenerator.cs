@@ -86,15 +86,50 @@ public sealed class OracleMigrationGenerator : SqlGeneratorBase
         return $"CREATE {unique}INDEX IF NOT EXISTS {QuoteIdentifier(idx.Name)} ON {Table(change.TableName)} ({cols})";
     }
 
-    protected override string GenerateDropIndex(DropIndex change) =>
-        $"DROP INDEX IF EXISTS {QuoteIdentifier(change.IndexName)}";
+    /// <remarks>
+    ///     An index a unique constraint stands on cannot be dropped (ORA-02429): the constraint <see cref="GenerateAddForeignKey" /> declared
+    ///     over it goes first. Dropping the constraint keeps an index it did not create.
+    /// </remarks>
+    protected override string GenerateDropIndex(DropIndex change)
+    {
+        var drop = $"DROP INDEX IF EXISTS {QuoteIdentifier(change.IndexName)}";
+        var sb = new StringBuilder();
+        sb.AppendLine("BEGIN");
+        sb.AppendLine($"    FOR c IN (SELECT table_name, constraint_name FROM user_constraints WHERE index_name = '{change.IndexName.Replace("'", "''")}' AND constraint_type = 'U') LOOP");
+        sb.AppendLine("        EXECUTE IMMEDIATE 'ALTER TABLE \"' || c.table_name || '\" DROP CONSTRAINT \"' || c.constraint_name || '\"';");
+        sb.AppendLine("    END LOOP;");
+        sb.AppendLine($"    EXECUTE IMMEDIATE '{Literal(drop)}';");
+        sb.Append("END;");
+        return sb.ToString();
+    }
 
+    /// <remarks>
+    ///     Oracle refers only to a primary key or a unique constraint (ORA-02270), and a unique index is neither. A key that is not the
+    ///     referenced table's primary key (a relation to its logic key) gets a unique constraint first, unless one of that column alone
+    ///     exists: Oracle stands it on the unique index the schema declares for the column, so the schema the introspector reads is
+    ///     unchanged.
+    /// </remarks>
     protected override string GenerateAddForeignKey(AddForeignKey change)
     {
         var fk = change.ForeignKey;
-        return $"ALTER TABLE {Table(change.TableName)} ADD CONSTRAINT {QuoteIdentifier(fk.Name)} " +
-               $"FOREIGN KEY ({QuoteIdentifier(fk.Column)}) REFERENCES {Table(fk.ReferencedTable)} ({QuoteIdentifier(fk.ReferencedColumn)})" +
-               OnDelete(fk.OnDelete);
+        var add = $"ALTER TABLE {Table(change.TableName)} ADD CONSTRAINT {QuoteIdentifier(fk.Name)} " +
+                  $"FOREIGN KEY ({QuoteIdentifier(fk.Column)}) REFERENCES {Table(fk.ReferencedTable)} ({QuoteIdentifier(fk.ReferencedColumn)})" +
+                  OnDelete(fk.OnDelete);
+        var unique = $"ALTER TABLE {Table(fk.ReferencedTable)} ADD CONSTRAINT {QuoteIdentifier($"AK_{fk.ReferencedTable}_{fk.ReferencedColumn}")} UNIQUE ({QuoteIdentifier(fk.ReferencedColumn)})";
+        var table = fk.ReferencedTable.Replace("'", "''");
+        var column = fk.ReferencedColumn.Replace("'", "''");
+        var sb = new StringBuilder();
+        sb.AppendLine("DECLARE n NUMBER;");
+        sb.AppendLine("BEGIN");
+        sb.AppendLine($"    SELECT COUNT(*) INTO n FROM user_constraints c WHERE c.table_name = '{table}' AND c.constraint_type IN ('P', 'U')");
+        sb.AppendLine("        AND (SELECT COUNT(*) FROM user_cons_columns cc WHERE cc.constraint_name = c.constraint_name) = 1");
+        sb.AppendLine($"        AND EXISTS (SELECT 1 FROM user_cons_columns cc WHERE cc.constraint_name = c.constraint_name AND cc.column_name = '{column}');");
+        sb.AppendLine("    IF n = 0 THEN");
+        sb.AppendLine($"        EXECUTE IMMEDIATE '{Literal(unique)}';");
+        sb.AppendLine("    END IF;");
+        sb.AppendLine($"    EXECUTE IMMEDIATE '{Literal(add)}';");
+        sb.Append("END;");
+        return sb.ToString();
     }
 
     /// <summary>Oracle writes CASCADE and SET NULL; NO ACTION is what it does without the clause, and it has no RESTRICT.</summary>

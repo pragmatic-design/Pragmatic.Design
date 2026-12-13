@@ -65,6 +65,7 @@ internal static partial class SchemaMetadataTransform
         // M2M implicit join tables (no explicit join entity)
         var joinTables = BuildManyToManyJoinTables(validEntities, provider, tables);
         entityTables.AddRange(joinTables);
+        entityTables = WithLogicKeyTargets(entityTables, validEntities, tables);
 
         // The audit trail's tables when any entity in this database is [Audited] (dual-source with the
         // EF config). Both, always together: an entry whose segment row is missing cannot be sealed.

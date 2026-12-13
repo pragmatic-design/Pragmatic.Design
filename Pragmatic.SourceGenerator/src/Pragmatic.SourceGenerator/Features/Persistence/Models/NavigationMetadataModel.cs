@@ -31,6 +31,12 @@ internal sealed record NavigationMetadataModel
     public string? ForeignKeyProperty { get; init; }
 
     /// <summary>
+    ///     The target's property the foreign key holds, when it is the target's <c>[LogicKey]</c> (<c>ToLogicKey</c>); null for the
+    ///     technical key.
+    /// </summary>
+    public string? PrincipalKeyProperty { get; init; }
+
+    /// <summary>
     ///     The delete behavior (NoAction, Cascade, SetNull, Restrict).
     /// </summary>
     public string OnDelete { get; init; } = "NoAction";

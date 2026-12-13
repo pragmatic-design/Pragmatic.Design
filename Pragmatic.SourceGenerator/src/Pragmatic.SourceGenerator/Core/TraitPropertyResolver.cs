@@ -520,14 +520,16 @@ internal static partial class TraitPropertyResolver
             if (!RelationAttributeReader.OwnsForeignKey(kind) || target is null)
                 continue;
 
-            var targetIdType = GetEntityIdType(target);
+            var principalKey = PrincipalKeyOf(attr, kind, target);
+            var targetIdType = KeyTypeOf(principalKey, target);
             if (targetIdType is null)
                 continue;
 
             var fkName = RelationForeignKeyNaming.Name(
                 GetStringArgument(attr, "ForeignKey"),
                 ReadNavigationName(attr),
-                target.Name);
+                target.Name,
+                principalKey?.Name);
 
             // A hand-declared foreign key wins: the generator skips it, so predicting it would
             // announce a duplicate.
@@ -571,14 +573,16 @@ internal static partial class TraitPropertyResolver
             if (navigation is not null && (ReadNavigationName(attr) ?? target.Name) != navigation)
                 continue;
 
-            var targetIdType = GetEntityIdType(target);
+            var principalKey = PrincipalKeyOf(attr, kind, target);
+            var targetIdType = KeyTypeOf(principalKey, target);
             if (targetIdType is null)
                 continue;
 
             var fkName = RelationForeignKeyNaming.Name(
                 GetStringArgument(attr, "ForeignKey"),
                 ReadNavigationName(attr),
-                target.Name);
+                target.Name,
+                principalKey?.Name);
             var isRequired = GetBoolArgument(attr, "Required") ?? true;
             return new VirtualProperty(fkName, RelationForeignKeyNaming.Type(targetIdType, isRequired));
         }

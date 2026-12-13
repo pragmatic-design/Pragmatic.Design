@@ -51,6 +51,7 @@ internal static partial class RelationValidator
         ValidateInverses(entity, relations, diagnostics);
         ValidateJoinEntityKeys(entity, relations, diagnostics);
         ValidateOnSoftDelete(entity, relations, diagnostics);
+        ValidateToLogicKey(entity, relations, diagnostics);
 
         return diagnostics.ToImmutable();
     }

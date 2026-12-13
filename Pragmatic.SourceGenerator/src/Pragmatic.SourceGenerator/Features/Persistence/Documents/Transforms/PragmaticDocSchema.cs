@@ -141,10 +141,13 @@ internal static class PragmaticDocSchema
         // A hierarchy's root: its derived types' reads match on the discriminator (#539).
         if (model.Inheritance is { IsRoot: true } inheritance)
             Index([inheritance.Discriminator]);
-        // The references are the shape's members: read on the model's type, the entity as the shaped compilation has it.
+        // The references are the shape's members: read on the model's type, the entity as the shaped compilation has it. The key is the one the
+        // relation names: {Navigation}Id, its ForeignKey, or {Navigation}{LogicKey} towards a logic key (#1174).
+        var declaredKeys = Sql.Transforms.PragmaticRelations.References(model.Type, "ManyToOne", "OneToOne").ToList();
         foreach (var reference in model.Type.GetMembers().OfType<IPropertySymbol>().Where(p => DocModel.IsPragmatic(p.Type)).OrderBy(p => p.Name, StringComparer.Ordinal))
         {
-            if (model.Field(reference.Name + "Id") is { } key)
+            var keyName = declaredKeys.FirstOrDefault(r => r.Navigation == reference.Name).ForeignKey ?? reference.Name + "Id";
+            if (model.Field(keyName) is { } key)
                 Index([key.Name]); // a reference's key, named after it (PragmaticRelations): the relation a document keeps
         }
 

@@ -382,6 +382,12 @@ Multiple relations to the same type? `WithNavigation("UniqueName")` disambiguate
 **PRAG0612** (warning), and two navigations with one name are **PRAG0615**.
 Cross-boundary? FK only, no navigation, and nothing reports it, so plan for it.
 
+A natural key as the reference (not in 1.0.0-alpha.6): `[Relation.ManyToOne<Country>(ToLogicKey = true)]`
+stores `CountryCode`, typed as the target's single `[LogicKey]`, with the database's foreign key on it
+(EF Core `HasPrincipalKey`, the Sql engine's joins and constraint). That key becomes unique for every
+row, soft-deleted ones included. A shape it cannot stand for (composite or nullable key, a tenant's key
+not `Scope = UniquenessScope.Global`, `[Lookup]`, self, another boundary, `OnSoftDelete`) is **PRAG0657**.
+
 ### 12. Declarations on the entity that generate more than a column
 
 `[Invariant]` (a rule about the whole aggregate; at least `internal`, **PRAG0463**; `MessageKey` for

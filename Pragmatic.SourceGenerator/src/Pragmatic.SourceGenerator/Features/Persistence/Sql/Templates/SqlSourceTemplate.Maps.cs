@@ -113,7 +113,12 @@ internal sealed partial class SqlSourceTemplate
         var readAt = navigation.TargetConstruct is null
             ? "static (r, o, d) => throw new global::System.InvalidOperationException(\"" + navigation.TargetType + " is not an [Entity] the generator could read\")"
             : $"static (r, o, d) => {navigation.TargetConstruct}";
-        var composite = navigation.ForeignKeyColumns.Count == 0 ? "" : $" {{ ForeignKeyColumns = {Strings(navigation.ForeignKeyColumns)} }}";
+        var initializers = new List<string>();
+        if (navigation.ForeignKeyColumns.Count > 0)
+            initializers.Add($"ForeignKeyColumns = {Strings(navigation.ForeignKeyColumns)}");
+        if (navigation.ReferencedColumn is { } referenced)
+            initializers.Add($"ReferencedColumns = [{Literal(referenced)}]");
+        var composite = initializers.Count == 0 ? "" : $" {{ {string.Join(", ", initializers)} }}";
         return $"new {Sql}.Schema.SqlNavigation(\"{navigation.Property}\", \"{navigation.JoinColumn}\", {Bool(navigation.Required)}, typeof({navigation.TargetType}), {readAt}, static e => (({navigation.OwnerType})e).{navigation.Property}, static (e, v) => (({navigation.OwnerType})e).{navigation.Property} = ({navigation.TargetType})v!){composite}";
     }
 

@@ -45,6 +45,9 @@ internal static class RelationTransform
                 OnSoftDelete = info.OnSoftDelete,
                 IsRequired = info.IsRequired,
                 IsPrincipal = info.IsPrincipal,
+                ToLogicKey = info.ToLogicKey,
+                PrincipalKeyProperty = info.PrincipalKey?.Name,
+                PrincipalKeyType = info.PrincipalKey?.Type.WithNullableAnnotation(NullableAnnotation.None).ToDisplayString(),
                 JoinTable = info.JoinTable,
                 JoinEntityTypeName = info.JoinEntityType?.ToDisplayString(),
                 JoinLeftKey = info.LeftKey ?? InferJoinKey(info.JoinEntityType, typeSymbol),
@@ -100,8 +103,8 @@ internal static class RelationTransform
     {
         return info.RelationType switch
         {
-            // ManyToOne: FK on this entity, named after the navigation
-            "ManyToOne" => (info.NavigationName ?? info.TargetType.Name) + "Id",
+            // ManyToOne: FK on this entity, named after the navigation and the key it holds
+            "ManyToOne" => (info.NavigationName ?? info.TargetType.Name) + RelationForeignKeyNaming.KeySuffix(info.PrincipalKey?.Name),
             // OneToOne: FK on this entity (dependent side)
             "OneToOne" => (info.NavigationName ?? info.TargetType.Name) + "Id",
             // OneToMany: FK goes on the child entity, named after the inverse or this entity

@@ -54,12 +54,16 @@ public sealed class OracleSchemaIntrospector : ISchemaIntrospector
                 primaryKeys.Contains((r.GetString(0), r.GetString(1))),
                 DefaultOf(r.IsDBNull(8) ? null : r.GetString(8)))), ct).ConfigureAwait(false), wanted);
 
+        // A constraint's own index is not one the schema declares, and is left out; a unique index the schema declares keeps its place when
+        // the generator stands a unique constraint on it for a foreign key (OracleMigrationGenerator.GenerateAddForeignKey): Oracle names
+        // the index it creates for a constraint after the constraint, and leaves an existing one its name.
         var indexRows = await ReadAsync(connection, """
             SELECT i.TABLE_NAME, i.INDEX_NAME, i.UNIQUENESS, c.COLUMN_NAME
             FROM USER_INDEXES i
             JOIN USER_IND_COLUMNS c ON c.INDEX_NAME = i.INDEX_NAME
             WHERE i.INDEX_TYPE = 'NORMAL'
-              AND i.INDEX_NAME NOT IN (SELECT INDEX_NAME FROM USER_CONSTRAINTS WHERE INDEX_NAME IS NOT NULL AND CONSTRAINT_TYPE IN ('P', 'U'))
+              AND i.INDEX_NAME NOT IN (SELECT INDEX_NAME FROM USER_CONSTRAINTS WHERE INDEX_NAME IS NOT NULL
+                                       AND (CONSTRAINT_TYPE = 'P' OR (CONSTRAINT_TYPE = 'U' AND INDEX_NAME = CONSTRAINT_NAME)))
             ORDER BY i.TABLE_NAME, i.INDEX_NAME, c.COLUMN_POSITION
             """, r => (Table: r.GetString(0), Index: r.GetString(1), Unique: r.GetString(2) == "UNIQUE", Column: r.GetString(3)), ct).ConfigureAwait(false);
         var indexes = Group(indexRows
