@@ -35,10 +35,11 @@ internal static class DocOwnedCodec
         var pending = new Queue<DocModel>(models);
         while (pending.Count > 0)
         {
-            foreach (var field in pending.Dequeue().Fields.Where(f => f.Owned))
+            var holder = pending.Dequeue();
+            foreach (var field in holder.Fields.Where(f => f.Owned))
             {
                 var type = field.Embedded!;
-                if (!seen.Add(type) || DocModel.Read(type, diagnostics) is not { } owned)
+                if (!seen.Add(type) || DocModel.Read(type, diagnostics, holder.SnakeCase) is not { } owned)
                     continue;
                 if (Model(owned, field, diagnostics) is { } codec)
                     codecs.Add(codec);

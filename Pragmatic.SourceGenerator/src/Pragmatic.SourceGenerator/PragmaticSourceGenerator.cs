@@ -44,8 +44,14 @@ public sealed class PragmaticSourceGenerator : IIncrementalGenerator
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
         // Detect which features are available — ONCE per compilation.
+        // The naming convention is a build property, not a reference: it joins the snapshot here so every feature reads it from one place.
+        var snakeCaseNames = context.AnalyzerConfigOptionsProvider.Select(static (provider, _) =>
+            provider.GlobalOptions.TryGetValue($"build_property.{DetectedFeatures.NamingConventionProperty}", out var value)
+            && value.Trim().Equals("SnakeCase", StringComparison.OrdinalIgnoreCase));
         var features = context.CompilationProvider
-            .Select(static (compilation, _) => FeatureDetector.Detect(compilation));
+            .Select(static (compilation, _) => FeatureDetector.Detect(compilation))
+            .Combine(snakeCaseNames)
+            .Select(static (pair, _) => pair.Right ? pair.Left with { SnakeCaseNames = true } : pair.Left);
 
         // What the consumer can express — its language version, the platform APIs it can see — also once per
         // compilation, and value-equatable so a change that leaves it the same re-renders nothing (#834).
@@ -302,7 +308,7 @@ public sealed class PragmaticSourceGenerator : IIncrementalGenerator
 
         // The documents engine's: the [Document] types' readers and writers and the chains on DocQuery<T>, guarded the same way (the
         // engine's runtime referenced), with the same shape for Pragmatic's entities.
-        Features.Persistence.Documents.DocumentsFeature.Register(context, bindingSources);
+        Features.Persistence.Documents.DocumentsFeature.Register(context, bindingSources, features);
     }
 
     private static IncrementalValueProvider<EquatableArray<Features.Composition.Models.MetadataEntry>> Combine(

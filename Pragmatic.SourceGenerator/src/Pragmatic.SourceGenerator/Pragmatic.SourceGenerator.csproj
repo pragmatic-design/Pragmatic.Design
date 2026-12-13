@@ -35,6 +35,9 @@
   <ItemGroup>
     <Compile Include="..\..\..\shared\Contracts\ReservedWireNames.cs" Link="Shared\ReservedWireNames.cs" />
     <Compile Include="..\..\..\shared\Contracts\SensitiveGridFieldNames.cs" Link="Shared\SensitiveGridFieldNames.cs" />
+    <!-- The snake_case rule of PragmaticNamingConvention, which the EF Core runtime applies to its model: one rule for the schema the
+         generator writes and the names EF Core queries. -->
+    <Compile Include="..\..\..\shared\Contracts\SnakeCaseNames.cs" Link="Shared\SnakeCaseNames.cs" />
   </ItemGroup>
 
   <!-- The Sql engine's dialect rules (quoting, paging) and its typed catalog's rendering are the runtime's, linked: the SQL the generator

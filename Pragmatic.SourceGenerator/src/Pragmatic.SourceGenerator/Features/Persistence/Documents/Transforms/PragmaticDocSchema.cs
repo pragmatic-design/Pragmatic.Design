@@ -100,6 +100,10 @@ internal static class PragmaticDocSchema
     {
         var softDelete = PragmaticShape.Has(entity, "SoftDeleteAttribute") && model.Field("IsDeleted") is not null;
         var tenant = entity.AllInterfaces.Any(i => i.ToDisplayString() == "Pragmatic.MultiTenancy.ITenantEntity") && model.Field("TenantId") is not null;
+        // The shape's members by their fields, which the naming convention may have renamed (tenant_id, is_deleted).
+        string FieldOf(string property) => model.Field(property)?.Name ?? property;
+        var tenantField = FieldOf("TenantId");
+        var liveField = FieldOf("IsDeleted");
         var indexes = new List<(string Name, string[] Fields, bool Unique, string? Live, string? Null)>();
         void Index(string[] fields, bool unique = false, string? live = null)
         {
@@ -114,7 +118,7 @@ internal static class PragmaticDocSchema
         if (logicKey.Count > 0)
         {
             var fields = logicKey.Select(p => model.Field(p.Name)?.Name ?? p.Name).ToArray();
-            Index(tenant && !logicKey.Any(p => p.IsGlobal) ? fields.Prepend("TenantId").ToArray() : fields, true, softDelete ? "IsDeleted" : null);
+            Index(tenant && !logicKey.Any(p => p.IsGlobal) ? fields.Prepend(tenantField).ToArray() : fields, true, softDelete ? liveField : null);
         }
 
         foreach (var unique in entity.GetAttributes().Where(a => a.AttributeClass?.ToDisplayString() == "Pragmatic.Persistence.Entity.UniqueAttribute"))
@@ -123,7 +127,7 @@ internal static class PragmaticDocSchema
                 .Where(n => n is not null).Select(n => model.Field(n!)?.Name ?? n!).ToList();
             var global = unique.NamedArguments.Any(n => n.Key == "Scope" && n.Value.Value is { } scope && n.Value.Type is INamedTypeSymbol kind
                                                         && kind.GetMembers().OfType<IFieldSymbol>().FirstOrDefault(f => Equals(f.ConstantValue, scope))?.Name == "Global");
-            Index(tenant && !global ? fields.Prepend("TenantId").ToArray() : fields.ToArray(), true, softDelete ? "IsDeleted" : null);
+            Index(tenant && !global ? fields.Prepend(tenantField).ToArray() : fields.ToArray(), true, softDelete ? liveField : null);
         }
 
         // MaxActive = 1: one open stretch per parent, the Sql engine's IX_{Table}_{ParentKey}_Active, so a write past the mutation's check (the
@@ -133,11 +137,11 @@ internal static class PragmaticDocSchema
             indexes.Add(($"IX_{model.Collection}_{parentField.Name}_Active", [parentField.Name], true, null, validTo));
 
         if (softDelete)
-            Index(["IsDeleted"]);
+            Index([liveField]);
         if (PragmaticShape.Has(entity, "HasOwnerAttribute") && model.Field("OwnerId") is not null)
-            Index(["OwnerId"]);
+            Index([FieldOf("OwnerId")]);
         if (tenant)
-            Index(["TenantId"]);
+            Index([tenantField]);
         // A hierarchy's root: its derived types' reads match on the discriminator (#539).
         if (model.Inheritance is { IsRoot: true } inheritance)
             Index([inheritance.Discriminator]);

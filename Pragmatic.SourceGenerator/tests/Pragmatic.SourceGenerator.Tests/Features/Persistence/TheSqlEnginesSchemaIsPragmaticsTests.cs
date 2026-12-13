@@ -265,9 +265,9 @@ public partial class TheSqlEnginesSchemaIsPragmaticsTests(ITestOutputHelper outp
     };
 
     /// <summary>The schema EF Core's branch describes for <paramref name="entities" /> on <paramref name="provider" />.</summary>
-    private static SchemaVersion EfCoreSchema(string provider, string entities)
+    private static SchemaVersion EfCoreSchema(string provider, string entities, IReadOnlyDictionary<string, string>? buildProperties = null)
     {
-        var (generated, _) = Run([entities, EfCoreGate, Host, ProviderProbe(provider)], []);
+        var (generated, _) = Run([entities, EfCoreGate, Host, ProviderProbe(provider)], [], buildProperties);
         return Read(Generated(generated, "_Infra.Persistence.SchemaMetadata.g.cs"), "DefaultSchema", "Current");
     }
 
@@ -276,8 +276,12 @@ public partial class TheSqlEnginesSchemaIsPragmaticsTests(ITestOutputHelper outp
     ///     database schema, typed for the driver the compilation references (a type of the name the generator probes).
     /// </summary>
     private static (SchemaVersion Schema, ImmutableArray<Diagnostic> Diagnostics) SqlSchema(string dialect, string entities, params string[] packages)
+        => SqlSchema(dialect, entities, null, packages);
+
+    /// <summary>As <see cref="SqlSchema(string, string, string[])" />, with the build properties a project would expose to the generator.</summary>
+    private static (SchemaVersion Schema, ImmutableArray<Diagnostic> Diagnostics) SqlSchema(string dialect, string entities, IReadOnlyDictionary<string, string>? buildProperties, params string[] packages)
     {
-        var (generated, diagnostics) = Run([entities, Host, SqlBridge, DriverProbe(dialect), ProtectedValueConverter, LocalizedStringConverter, .. packages], [typeof(global::Pragmatic.Persistence.Sql.SqlSession)]);
+        var (generated, diagnostics) = Run([entities, Host, SqlBridge, DriverProbe(dialect), ProtectedValueConverter, LocalizedStringConverter, .. packages], [typeof(global::Pragmatic.Persistence.Sql.SqlSession)], buildProperties);
         return (Read(Generated(generated, "_Infra.Persistence.SchemaMetadata.g.cs"), "DefaultSchema", "Current"), diagnostics);
     }
 
@@ -326,7 +330,7 @@ public partial class TheSqlEnginesSchemaIsPragmaticsTests(ITestOutputHelper outp
            ?? throw new InvalidOperationException($"The generator emitted no {hint}: " + string.Join(", ", output.SyntaxTrees.Select(t => Path.GetFileName(t.FilePath))));
 
     /// <summary><paramref name="sources" /> compiled as a host and run through the generator.</summary>
-    private static (Compilation Output, ImmutableArray<Diagnostic> Diagnostics) Run(string[] sources, Type[] runtime)
+    private static (Compilation Output, ImmutableArray<Diagnostic> Diagnostics) Run(string[] sources, Type[] runtime, IReadOnlyDictionary<string, string>? buildProperties = null)
     {
         var parseOptions = new CSharpParseOptions(LanguageVersion.Latest)
             .WithFeatures([new KeyValuePair<string, string>("InterceptorsNamespaces", "Pragmatic.Persistence.Sql.Generated")]);
@@ -342,7 +346,9 @@ public partial class TheSqlEnginesSchemaIsPragmaticsTests(ITestOutputHelper outp
                 // A column's length is Pragmatic.Validation's [MaxLength].
                 typeof(global::Pragmatic.Validation.Attributes.MaxLengthAttribute)])),
             new CSharpCompilationOptions(OutputKind.ConsoleApplication, nullableContextOptions: NullableContextOptions.Enable));
-        CSharpGeneratorDriver.Create(new PragmaticSourceGenerator()).WithUpdatedParseOptions(parseOptions)
+        CSharpGeneratorDriver.Create([new PragmaticSourceGenerator().AsSourceGenerator()],
+                optionsProvider: buildProperties is null ? null : new Pragmatic.SourceGen.Testing.InMemoryBuildProperties(buildProperties))
+            .WithUpdatedParseOptions(parseOptions)
             .RunGeneratorsAndUpdateCompilation(compilation, out var generated, out var diagnostics);
         return (generated, diagnostics);
     }

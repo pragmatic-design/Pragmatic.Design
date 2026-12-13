@@ -154,7 +154,8 @@ internal static class DbContextFeature
                 // The package gates the set, so an [EnableJobPersistence] without Pragmatic.Jobs.EFCore
                 // maps nothing rather than naming a type this compilation has not got (PRAG2508).
                 dbCtxInput.Right.HasJobsEFCore ? jobBoundaries : EquatableArray<string>.Empty,
-                dbCtxInput.Right.HasNotificationsEFCore ? notificationBoundaries : EquatableArray<string>.Empty);
+                dbCtxInput.Right.HasNotificationsEFCore ? notificationBoundaries : EquatableArray<string>.Empty,
+                dbCtxInput.Right.SnakeCaseNames);
         });
 
         // PRAG0706 — [ReadAccess] whose target entity is owned by a boundary on another database.
@@ -176,6 +177,15 @@ internal static class DbContextFeature
             // reader does not have is ignored in the model whether the databases are split or not.
             ReadAccessNavigationValidator.Validate(ctx, entities, readAccess);
         });
+
+        // PRAG0656 — a module built under another naming convention. Host-only, and on every engine: the Sql and documents engines name
+        // their tables in the module's compilation too.
+        var moduleConventionsProvider = compilationProvider
+            .Select(static (compilation, ct) => NamingConventionCheck.ReadModules(compilation, ct))
+            .Combine(features);
+
+        context.RegisterSourceOutputSafe(moduleConventionsProvider, static (ctx, pair) =>
+            NamingConventionCheck.Report(ctx, pair.Left, pair.Right));
 
         // DbContext registration extensions (host-mode DI)
         var entitiesWithFeatures = allEntitiesProvider.Combine(features).Combine(outboxBoundariesProvider)
@@ -270,7 +280,8 @@ internal static class DbContextFeature
                 features.HasPrivacyEFCore,
                 features.HasCryptographyEFCore,
                 features.HasJobsEFCore ? jobBoundaries : EquatableArray<string>.Empty,
-                features.HasNotificationsEFCore ? notificationBoundaries : EquatableArray<string>.Empty);
+                features.HasNotificationsEFCore ? notificationBoundaries : EquatableArray<string>.Empty,
+                features.SnakeCaseNames);
         });
 
         // Diagnostic (fires in the boundary library where [EnableEventOutbox] is authored): the attribute is a
@@ -538,7 +549,8 @@ internal static class DbContextFeature
         bool hasPrivacyEFCore = false,
         bool hasCryptographyEFCore = false,
         EquatableArray<string> jobBoundaries = default,
-        EquatableArray<string> notificationBoundaries = default)
+        EquatableArray<string> notificationBoundaries = default,
+        bool snakeCaseNames = false)
     {
         var entities = input.Item1.Input.Entities;
         var outboxBoundarySet = outboxBoundaries.AsImmutableArray();
@@ -558,7 +570,7 @@ internal static class DbContextFeature
 
         // Generate EntityConfigurations at host level (internal sealed).
         // Only the host knows the database provider, so configs are always generated here.
-        GenerateEntityConfigurations(context, entities);
+        GenerateEntityConfigurations(context, entities, snakeCaseNames);
 
         var entityLookup = entities
             .Where(e => e.IsValid)
@@ -603,6 +615,7 @@ internal static class DbContextFeature
             var entityModels = directEntities.Select(e => new DbContextEntityModel
             {
                 FullTypeName = e.FullTypeName,
+                IsFromImportedPackage = e.IsFromImportedPackage,
                 TypeName = e.TypeName,
                 DbSetName = StringHelper.Pluralize(e.TypeName),
                 ConfigurationTypeName = $"{e.TypeName}EntityConfig",
@@ -650,6 +663,7 @@ internal static class DbContextFeature
                 ReadAccessEntities = readAccessEntities,
                 InheritanceConfigurationTypes = inheritanceConfigs,
                 HasI18nEFCore = hasI18nEFCore,
+                SnakeCaseNames = snakeCaseNames,
                 HasPrivacyEFCore = hasPrivacyEFCore,
                 HasCryptographyEFCore = hasCryptographyEFCore,
                 EfCoreProvider = efCoreProvider,
@@ -678,7 +692,7 @@ internal static class DbContextFeature
         {
             var allEntities = entities.Where(e => e.IsValid).ToImmutableArray();
             GenerateMigrationDbContexts(context, allEntities, topology, hasI18nEFCore, efCoreProvider,
-                assemblyName, traitEntities, hasPrivacyEFCore, hasCryptographyEFCore);
+                assemblyName, traitEntities, hasPrivacyEFCore, hasCryptographyEFCore, snakeCaseNames);
         }
     }
 
@@ -691,7 +705,8 @@ internal static class DbContextFeature
         string? assemblyName = null,
         EquatableArray<Traits.Models.TraitEntityInfo> traitEntities = default,
         bool hasPrivacyEFCore = false,
-        bool hasCryptographyEFCore = false)
+        bool hasCryptographyEFCore = false,
+        bool snakeCaseNames = false)
     {
         if (allEntities.Length == 0)
             return;
@@ -751,7 +766,7 @@ internal static class DbContextFeature
 
                 EmitMigrationDbContext(context, kvp.Value, rootNs, efCoreProvider,
                     $"{assignment.DatabaseClassName}MigrationDbContext", assignment.DatabaseClassName, hasI18nEFCore,
-                    groupTraits, hasPrivacyEFCore, hasCryptographyEFCore);
+                    groupTraits, hasPrivacyEFCore, hasCryptographyEFCore, snakeCaseNames);
             }
 
             // Whatever no database group claimed goes where its parent went: an entity without a
@@ -763,12 +778,12 @@ internal static class DbContextFeature
 
             if (unassigned.Count > 0 || orphanTraits.Length > 0)
                 EmitMigrationDbContext(context, unassigned, rootNs, efCoreProvider, "MigrationDbContext", "Migration",
-                    hasI18nEFCore, orphanTraits, hasPrivacyEFCore, hasCryptographyEFCore);
+                    hasI18nEFCore, orphanTraits, hasPrivacyEFCore, hasCryptographyEFCore, snakeCaseNames);
         }
         else
         {
             EmitMigrationDbContext(context, allEntities, rootNs, efCoreProvider, "MigrationDbContext", "Migration", hasI18nEFCore,
-                traitEntities, hasPrivacyEFCore, hasCryptographyEFCore);
+                traitEntities, hasPrivacyEFCore, hasCryptographyEFCore, snakeCaseNames);
         }
     }
 
@@ -803,12 +818,14 @@ internal static class DbContextFeature
         string ns, EfCoreProvider efCoreProvider, string className, string boundaryName, bool hasI18nEFCore,
         EquatableArray<Traits.Models.TraitEntityInfo> traitEntities = default,
         bool hasPrivacyEFCore = false,
-        bool hasCryptographyEFCore = false)
+        bool hasCryptographyEFCore = false,
+        bool snakeCaseNames = false)
     {
         var entityList = entities.ToList();
         var entityModels = entityList.Select(e => new DbContextEntityModel
         {
             FullTypeName = e.FullTypeName,
+            IsFromImportedPackage = e.IsFromImportedPackage,
             TypeName = e.TypeName,
             DbSetName = StringHelper.Pluralize(e.TypeName),
             ConfigurationTypeName = $"{e.TypeName}EntityConfig",
@@ -850,6 +867,7 @@ internal static class DbContextFeature
             BoundaryName = boundaryName,
             IsMigrationContext = true,
             HasI18nEFCore = hasI18nEFCore,
+            SnakeCaseNames = snakeCaseNames,
             HasPrivacyEFCore = hasPrivacyEFCore,
                 HasCryptographyEFCore = hasCryptographyEFCore,
             EfCoreProvider = efCoreProvider,
@@ -943,6 +961,7 @@ internal static class DbContextFeature
                     Entities = directEntities.Select(e => new DbContextEntityModel
                     {
                         FullTypeName = e.FullTypeName,
+                        IsFromImportedPackage = e.IsFromImportedPackage,
                         TypeName = e.TypeName,
                         DbSetName = StringHelper.Pluralize(e.TypeName),
                         ConfigurationTypeName = $"{e.TypeName}EntityConfig",
@@ -971,7 +990,8 @@ internal static class DbContextFeature
     /// </summary>
     private static void GenerateEntityConfigurations(
         SourceProductionContext context,
-        ImmutableArray<EntityMetadataModel> entities)
+        ImmutableArray<EntityMetadataModel> entities,
+        bool snakeCaseNames)
     {
         var generatedConfigs = new HashSet<string>();
         foreach (var entity in entities)
@@ -981,7 +1001,7 @@ internal static class DbContextFeature
             if (!generatedConfigs.Add(entity.FullTypeName))
                 continue;
 
-            var template = new EntityConfigurationTemplate(entity);
+            var template = new EntityConfigurationTemplate(entity, snakeCaseNames);
             var artifact = template.RenderOutput();
             if (!artifact.IsEmpty)
                 context.AddSource(artifact);
@@ -1009,6 +1029,7 @@ internal static class DbContextFeature
             builder.Add(new DbContextEntityModel
             {
                 FullTypeName = entity.FullTypeName,
+                IsFromImportedPackage = entity.IsFromImportedPackage,
                 TypeName = entity.TypeName,
                 DbSetName = StringHelper.Pluralize(entity.TypeName),
                 ConfigurationTypeName = $"{entity.TypeName}EntityConfig",
@@ -1399,7 +1420,8 @@ internal static class DbContextFeature
         bool hasPrivacyEFCore = false,
         bool hasCryptographyEFCore = false,
         EquatableArray<string> jobBoundaries = default,
-        EquatableArray<string> notificationBoundaries = default)
+        EquatableArray<string> notificationBoundaries = default,
+        bool snakeCaseNames = false)
     {
         var entities = input.Item1.Input.Entities;
         var topology = input.Topology;
@@ -1499,7 +1521,7 @@ internal static class DbContextFeature
                     .FirstOrDefault(a => a.DatabaseClassName == kvp.Key)?.ConfigKey;
                 schemas.Add(SchemaMetadataTransform.Transform(kvp.Value.ToImmutableArray(), efCoreProvider, kvp.Key, rootNs, schemaContext,
                     configKey, HasOutbox(kvp.Value), HasSaga(kvp.Value), HasMessagingOutbox(kvp.Value), HasBatch(kvp.Value),
-                    hasPrivacyEFCore, hasCryptographyEFCore, HasJobs(kvp.Value), HasNotifications(kvp.Value)));
+                    hasPrivacyEFCore, hasCryptographyEFCore, HasJobs(kvp.Value), HasNotifications(kvp.Value), snakeCaseNames));
             }
         }
         else
@@ -1509,7 +1531,8 @@ internal static class DbContextFeature
                 hasEventOutbox: HasOutbox(validEntities), hasSagaPersistence: HasSaga(validEntities),
                 hasMessagingOutbox: HasMessagingOutbox(validEntities), hasBatchProgress: HasBatch(validEntities),
                 hasPrivacyEFCore: hasPrivacyEFCore, hasCryptographyEFCore: hasCryptographyEFCore,
-                hasJobPersistence: HasJobs(validEntities), hasNotificationStore: HasNotifications(validEntities)));
+                hasJobPersistence: HasJobs(validEntities), hasNotificationStore: HasNotifications(validEntities),
+                snakeCaseNames: snakeCaseNames));
         }
 
         return schemas.ToEquatableArray();

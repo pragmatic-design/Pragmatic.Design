@@ -8,7 +8,7 @@ namespace Pragmatic.SourceGenerator.Features.Persistence.Templates;
 ///     Template for generating a boundary-specific DbContext.
 ///     Generated in HOST project by reading entity metadata from referenced assemblies.
 /// </summary>
-internal sealed class BoundaryDbContextTemplate : CSharpTemplate
+internal sealed partial class BoundaryDbContextTemplate : CSharpTemplate
 {
     private readonly BoundaryDbContextModel _model;
 
@@ -492,6 +492,11 @@ internal sealed class BoundaryDbContextTemplate : CSharpTemplate
                     AppendLine("modelBuilder.ApplyPragmaticInternationalization();");
                 }
 
+                // After every generated configuration, so the columns EF Core derived from all of them exist; before the application's
+                // part, so a name it sets is the last word. Only this context's own entities: a package's tables keep their names.
+                if (_model.SnakeCaseNames)
+                    RenderSnakeCaseNames();
+
                 // Last, so the application's part sees the whole generated model and can override it.
                 AppendLine();
                 Comment("The application's part of this context: runs after every generated configuration");
@@ -502,8 +507,7 @@ internal sealed class BoundaryDbContextTemplate : CSharpTemplate
             new MethodModifiers { IsOverride = true });
 
         // OnModelCreating is an override, so a partial class of this context cannot add to it; this is
-        // the seam that can. The EF-scaffolding convention: free when nobody implements it.
-        AppendLine();
+        // the seam that can. The EF-scaffolding convention: free when nobody implements it.        AppendLine();
         XmlSummary("Adds to the model after every generated configuration. Implement it in a partial class of this context.");
         XmlParam("modelBuilder", "The model builder.");
         AppendLine("partial void OnModelCreatingPartial(ModelBuilder modelBuilder);");

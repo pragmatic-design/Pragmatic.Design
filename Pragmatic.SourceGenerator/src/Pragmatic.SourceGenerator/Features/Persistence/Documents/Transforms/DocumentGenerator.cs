@@ -35,7 +35,9 @@ internal static partial class DocumentGenerator
     /// <summary>The documents engine's generation, registered by <c>PragmaticSourceGenerator</c>.</summary>
     /// <param name="context">The generator's context.</param>
     /// <param name="shapeSources">The entities' shape files as Persistence emits them: the members a chain over a Pragmatic entity is bound against.</param>
-    internal static void Register(IncrementalGeneratorInitializationContext context, IncrementalValueProvider<EquatableArray<ShapeSourceModel>> shapeSources)
+    /// <param name="features">The solution's naming convention among them: a Pragmatic entity's collection and fields follow it.</param>
+    internal static void Register(IncrementalGeneratorInitializationContext context, IncrementalValueProvider<EquatableArray<ShapeSourceModel>> shapeSources,
+        IncrementalValueProvider<DetectedFeatures> features)
     {
         var documents = context.SyntaxProvider.ForAttributeWithMetadataName(DocModel.DocumentAttribute, static (node, _) => node is ClassDeclarationSyntax, static (ctx, _) => (INamedTypeSymbol)ctx.TargetSymbol);
         var embedded = context.SyntaxProvider.ForAttributeWithMetadataName(DocModel.EmbeddedAttribute, static (node, _) => node is ClassDeclarationSyntax, static (ctx, _) => (INamedTypeSymbol)ctx.TargetSymbol);
@@ -46,12 +48,13 @@ internal static partial class DocumentGenerator
             static (node, _) => node is InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax },
             static (ctx, ct) => UsesDocuments(ctx.SemanticModel.Compilation) ? DocCall.TryCreate(ctx, ct) : null);
         // With Pragmatic's entities the chains are bound again on a compilation that has their shape (DocumentGenerator.Pragmatic).
-        var combined = calls.Where(static c => c is not null).Collect().Combine(context.CompilationProvider).Combine(shapeSources);
+        var combined = calls.Where(static c => c is not null).Collect().Combine(context.CompilationProvider).Combine(shapeSources)
+            .Combine(features.Select(static (f, _) => f.SnakeCaseNames));
         context.RegisterSourceOutput(combined, static (spc, found) =>
         {
-            var ((sites, compilation), shape) = found;
-            var shaped = UsesDocuments(compilation) ? WithPragmaticShape(spc, compilation, shape) : null;
-            EmitInterceptors(spc, shaped is not { } s ? sites! : BindAgain(s.Written, s.Shadow, spc.CancellationToken), shaped?.Shadow, compilation);
+            var (((sites, compilation), shape), snakeCase) = found;
+            var shaped = UsesDocuments(compilation) ? WithPragmaticShape(spc, compilation, shape, snakeCase) : null;
+            EmitInterceptors(spc, shaped is not { } s ? sites! : BindAgain(s.Written, s.Shadow, spc.CancellationToken), shaped?.Shadow, compilation, snakeCase);
         });
     }
 
@@ -76,7 +79,7 @@ internal static partial class DocumentGenerator
     ///     entities, their shape) and from <paramref name="compilation" /> otherwise: an assembly with the engine's own [Document] types only (a
     ///     module's collections) filters them by specifications too.
     /// </summary>
-    private static void EmitInterceptors(SourceProductionContext spc, ImmutableArray<DocCall> calls, Compilation? shadow, Compilation compilation)
+    private static void EmitInterceptors(SourceProductionContext spc, ImmutableArray<DocCall> calls, Compilation? shadow, Compilation compilation, bool snakeCase)
     {
         if (calls.IsEmpty && shadow is null && !UsesDocuments(compilation))
             return;
@@ -85,7 +88,7 @@ internal static partial class DocumentGenerator
         DocModel? Model(INamedTypeSymbol type)
         {
             if (!models.TryGetValue(type, out var model))
-                models[type] = model = DocModel.Read(type, new List<Diagnostic>()); // a type's own problems are reported where it is declared
+                models[type] = model = DocModel.Read(type, new List<Diagnostic>(), snakeCase); // a type's own problems are reported where it is declared
             return model;
         }
 

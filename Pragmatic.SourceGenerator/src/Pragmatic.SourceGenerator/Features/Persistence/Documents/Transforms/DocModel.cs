@@ -150,6 +150,12 @@ internal sealed class DocModel
     /// <summary>The hierarchy a Pragmatic entity is in (<c>[Inheritance]</c> on its root); null outside one.</summary>
     public DocInheritanceTree? Inheritance { get; private init; }
 
+    /// <summary>
+    ///     True when the model was read under the snake_case naming convention (<c>PragmaticNamingConvention</c>): a Pragmatic entity's collection
+    ///     and the fields derived from its members are in snake_case. The models read from this one (a parent, a reference, an owned type) follow it.
+    /// </summary>
+    public bool SnakeCase { get; private init; }
+
     /// <summary>A Pragmatic <c>[Entity]</c>: its reads carry the caller's filter families.</summary>
     public bool IsPragmaticEntity => IsPragmatic(Type);
 
@@ -192,22 +198,26 @@ internal sealed class DocModel
 
     /// <summary>
     ///     The model of a [Document], [Embedded] or owned type, its unsupported properties reported; null when it is none of them, or has no key
-    ///     (a document). An owned type is a field only of a Pragmatic entity, or of another owned type.
+    ///     (a document). An owned type is a field only of a Pragmatic entity, or of another owned type. Under <paramref name="snakeCase" /> a
+    ///     Pragmatic entity's and an owned type's derived names are in snake_case; the engine's own <c>[Document]</c> and <c>[Embedded]</c> types,
+    ///     a <c>[Document]</c>'s collection, a <c>[Column]</c> member and the <c>_id</c> and <c>_v</c> fields keep theirs.
     /// </summary>
-    public static DocModel? Read(INamedTypeSymbol type, List<Diagnostic> diagnostics)
+    public static DocModel? Read(INamedTypeSymbol type, List<Diagnostic> diagnostics, bool snakeCase = false)
     {
         var document = type.GetAttributes().FirstOrDefault(a => a.AttributeClass?.ToDisplayString() == DocumentAttribute);
         var pragmatic = IsPragmatic(type);
         var owned = document is null && !pragmatic && IsOwnedType(type);
         if (document is null && !pragmatic && !IsEmbeddedType(type) && !owned)
             return null;
+        // An owned type follows its owner, which read it under the convention (an identity record of a package, in the application's entity).
+        var snake = owned ? snakeCase : pragmatic && EntityModel.ConventionApplies(type, snakeCase);
         // A Pragmatic entity's collection is its table's name (Pragmatic's plural), unless a [Document] next to it names one.
         var collection = document is null
-            ? pragmatic ? PragmaticNames.Pluralize(type.Name) : null
-            : document.ConstructorArguments.FirstOrDefault().Value as string ?? (pragmatic ? PragmaticNames.Pluralize(type.Name) : type.Name);
+            ? pragmatic ? EntityModel.ConventionName(PragmaticNames.Pluralize(type.Name), snake) : null
+            : document.ConstructorArguments.FirstOrDefault().Value as string ?? (pragmatic ? EntityModel.ConventionName(PragmaticNames.Pluralize(type.Name), snake) : type.Name);
         // A hierarchy is one collection, its root's (#539).
-        var inheritance = pragmatic ? DocInheritanceTree.Of(type) : null;
-        if (inheritance is { IsRoot: false } && Read(inheritance.Root, []) is { Collection: { } rootCollection })
+        var inheritance = pragmatic ? DocInheritanceTree.Of(type, snake) : null;
+        if (inheritance is { IsRoot: false } && Read(inheritance.Root, [], snakeCase) is { Collection: { } rootCollection })
             collection = rootCollection;
         var where = type.Locations.FirstOrDefault() ?? Location.None;
         var fields = new List<DocField>();
@@ -220,7 +230,7 @@ internal sealed class DocModel
             // Pragmatic's shape: the key PersistenceId, the row version of a [ConcurrencyAware] entity (owner's decision of 2026-10-22: _v).
             var isKey = pragmatic ? property.Name == "PersistenceId" : property.GetAttributes().Any(a => a.AttributeClass?.ToDisplayString() == "Pragmatic.Persistence.Documents.Attributes.KeyAttribute");
             var isVersion = pragmatic ? versioned && property.Name == "RowVersion" : property.GetAttributes().Any(a => a.AttributeClass?.ToDisplayString() == "Pragmatic.Persistence.Documents.Attributes.VersionAttribute");
-            var field = FieldOf(property, isKey ? "_id" : isVersion ? "_v" : property.Name, pragmatic || owned, out var reason);
+            var field = FieldOf(property, isKey ? "_id" : isVersion ? "_v" : FieldName(property, snake), pragmatic || owned, out var reason);
             if (field is null)
             {
                 diagnostics.Add(Diagnostic.Create(DocDiagnostics.UnsupportedMember, property.Locations.FirstOrDefault() ?? where, type.Name, property.Name, property.Type.ToDisplayString(), reason));
@@ -263,8 +273,15 @@ internal sealed class DocModel
             return null;
         }
 
-        return ok ? new DocModel(type, collection, fields, partitionKey) { Inheritance = inheritance } : null;
+        return ok ? new DocModel(type, collection, fields, partitionKey) { Inheritance = inheritance, SnakeCase = snakeCase } : null;
     }
+
+    /// <summary>
+    ///     A member's field: its name, in snake_case under the convention unless it declares a <c>[Column]</c>, which the convention leaves as it
+    ///     was (this engine has always stored that member under its own name).
+    /// </summary>
+    private static string FieldName(IPropertySymbol property, bool snake)
+        => snake && !property.GetAttributes().Any(a => a.AttributeClass?.Name == "ColumnAttribute") ? EntityModel.ConventionName(property.Name, true) : property.Name;
 
     /// <summary>
     ///     The public instance properties with a getter and a setter, base types' first. A Pragmatic entity's setter may be its shape's private or

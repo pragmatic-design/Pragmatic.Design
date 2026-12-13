@@ -15,6 +15,7 @@ internal sealed class PersistenceMetadataTemplate : CSharpTemplate
     private readonly ImmutableArray<EntityMetadataModel> _efCoreEntities;
     private readonly ImmutableArray<EntityMetadataModel> _lookups;
     private readonly bool _indent;
+    private readonly string? _namingConvention;
 
     /// <param name="entities">Every entity the module persists, whichever engine stores it: the host learns the module's entities here.</param>
     /// <param name="indent">Whether the JSON is indented.</param>
@@ -26,17 +27,26 @@ internal sealed class PersistenceMetadataTemplate : CSharpTemplate
     ///     Which of them an engine this compilation references persists; all of them when null. The lookup caches are registered for those,
     ///     on every engine (#881), as <c>AdvancedFeature</c> emits them.
     /// </param>
+    /// <param name="namingConvention">
+    ///     The module's <c>PragmaticNamingConvention</c>, or null for the default: the host compares it with its own, since the names the
+    ///     module's engines and inheritance mapping wrote are the ones its database has to have.
+    /// </param>
     public PersistenceMetadataTemplate(
         ImmutableArray<EntityMetadataModel> entities,
         bool indent,
         System.Func<EntityMetadataModel, bool>? isEfCore = null,
-        System.Func<EntityMetadataModel, bool>? hasEngine = null)
+        System.Func<EntityMetadataModel, bool>? hasEngine = null,
+        string? namingConvention = null)
     {
         _entities = entities;
+        _namingConvention = namingConvention;
         _efCoreEntities = isEfCore is null ? entities : entities.Where(isEfCore).ToImmutableArray();
         _lookups = (hasEngine is null ? entities : entities.Where(hasEngine)).Where(e => e is { IsLookup: true, IsFromReference: false }).ToImmutableArray();
         _indent = indent;
     }
+
+    /// <summary>The root property that carries the module's naming convention, read back by <c>NamingConventionCheck</c>.</summary>
+    public const string NamingConventionProperty = "namingConvention";
 
     protected override string? GeneratorName => "Pragmatic.SourceGenerator/Persistence";
 
@@ -72,6 +82,10 @@ internal sealed class PersistenceMetadataTemplate : CSharpTemplate
 
         builder.StartObject();
         builder.Property("generator", "Pragmatic.Persistence.EFCore.SourceGenerator");
+
+        // Written only when set, so a module on the default convention describes itself exactly as before.
+        if (_namingConvention is not null)
+            builder.Property(NamingConventionProperty, _namingConvention);
 
         // The query-filter registration, so the host calls it. The repositories stay inline — the
         // host builds those from the payload below — but the filters live in a generated method that,

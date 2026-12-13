@@ -146,14 +146,14 @@ internal sealed partial class EntityModel
     ///     compilation (the derived types of a hierarchy root are found among them); <paramref name="compilation" /> types the discriminator;
     ///     <paramref name="schema" /> is the committed snapshot's index list, the truth about the indexes of the tables it knows.
     /// </summary>
-    public static EntityModel? Read(INamedTypeSymbol type, List<Diagnostic> diagnostics, IReadOnlyList<INamedTypeSymbol>? entities = null, Compilation? compilation = null, SchemaIndexes? schema = null)
+    public static EntityModel? Read(INamedTypeSymbol type, List<Diagnostic> diagnostics, IReadOnlyList<INamedTypeSymbol>? entities = null, Compilation? compilation = null, SchemaIndexes? schema = null, bool snakeCase = false)
     {
         // A hierarchy: the root carries [Inheritance], the derived types share its table (the root's name, or its [Table]).
         var root = HierarchyRootOf(type);
         var tpc = root is not null && IsTpc(root);
         var tableOwner = root is null || tpc ? type : root; // TPC: each type its own table (the root's is the view over them)
         var tableAttribute = tableOwner.GetAttributes().FirstOrDefault(a => a.AttributeClass?.Name == "TableAttribute");
-        var table = tableAttribute is { ConstructorArguments.Length: > 0 } && tableAttribute.ConstructorArguments[0].Value is string named ? named : Pluralize(tableOwner.Name);
+        var table = tableAttribute is { ConstructorArguments.Length: > 0 } && tableAttribute.ConstructorArguments[0].Value is string named ? named : ConventionName(Pluralize(tableOwner.Name), snakeCase);
         var readOnly = tableAttribute?.NamedArguments.FirstOrDefault(n => n.Key == "ReadOnly").Value.Value is true;
         var small = tableAttribute?.NamedArguments.FirstOrDefault(n => n.Key == "Small").Value.Value is true
             || type.GetAttributes().Any(a => a.AttributeClass?.Name == "LookupAttribute"); // the repository's [Lookup]: a small, cached table, read whole on purpose
@@ -183,7 +183,7 @@ internal sealed partial class EntityModel
                 {
                     if (member.GetAttributes().Any(a => a.AttributeClass?.Name == "NotMappedAttribute"))
                         continue;
-                    var flattened = TryColumn(member, ownedType, diagnostics, owner: property.Name, optionalOwner: optional);
+                    var flattened = TryColumn(member, ownedType, diagnostics, owner: property.Name, optionalOwner: optional, snakeCase);
                     if (flattened is null)
                         return null;
                     members.Add(flattened);
@@ -243,7 +243,8 @@ internal sealed partial class EntityModel
                 // A Pragmatic entity's many-to-many: Persistence's shape declares the collection, the relation names the join table.
                 if (PragmaticShape.IsPragmaticEntity(type) && PragmaticRelations.ManyToMany(type, property.Name, child) is { } pragmaticLink)
                 {
-                    collections.Add(new CollectionModel(property.Name, child, pragmaticLink.ThisKey, pragmaticLink.Table, pragmaticLink.OtherKey));
+                    collections.Add(new CollectionModel(property.Name, child, ConventionName(pragmaticLink.ThisKey, snakeCase),
+                        pragmaticLink.TableDeclared ? pragmaticLink.Table : ConventionName(pragmaticLink.Table, snakeCase), ConventionName(pragmaticLink.OtherKey, snakeCase)));
                     continue;
                 }
 
@@ -254,7 +255,7 @@ internal sealed partial class EntityModel
                 continue;
             }
 
-            var plain = TryColumn(property, type, diagnostics, owner: null, optionalOwner: false);
+            var plain = TryColumn(property, type, diagnostics, owner: null, optionalOwner: false, snakeCase);
             if (plain is null)
                 return null;
             if (!Core.StoredProperty.HasPublicSetter(property))
@@ -279,7 +280,7 @@ internal sealed partial class EntityModel
         List<DerivedModel>? derived = null;
         string? fixedPredicate = null;
         string? discriminatorPredicate = null;
-        if (root is not null && !AddHierarchy(type, root, entities, compilation, columns, diagnostics, out derived, out fixedPredicate, out discriminatorPredicate))
+        if (root is not null && !AddHierarchy(type, root, entities, compilation, columns, diagnostics, snakeCase, out derived, out fixedPredicate, out discriminatorPredicate))
             return null;
         if (schema is not null && schema.HasTable(table))
         {
@@ -289,9 +290,9 @@ internal sealed partial class EntityModel
         }
 
         var tpt = root is not null && IsTpt(root); // table per type: read through the view, written to the root's table and the type's own
-        var model = new EntityModel(type, tpt ? TptView(table) : table, columns, navigations, collections, rules, version, identity, owned, derived, fixedPredicate) { ReadOnly = readOnly, Small = small, Tpc = tpc, DiscriminatorPredicate = discriminatorPredicate, Aliases = AliasesOf(type, columns) };
+        var model = new EntityModel(type, tpt ? TptView(table, snakeCase) : table, columns, navigations, collections, rules, version, identity, owned, derived, fixedPredicate) { ReadOnly = readOnly, Small = small, Tpc = tpc, DiscriminatorPredicate = discriminatorPredicate, Aliases = AliasesOf(type, columns), SnakeCase = snakeCase };
         if (tpt)
-            (model.Tpt, model.WriteTable, model.PartTable) = (true, table, SymbolEqualityComparer.Default.Equals(type, root) ? null : OwnTable(type));
+            (model.Tpt, model.WriteTable, model.PartTable) = (true, table, SymbolEqualityComparer.Default.Equals(type, root) ? null : OwnTable(type, snakeCase));
         model.FindRollUpParents(type, entities);
         model.MarkFullText(); // [FullText] columns: the entity's table and key, which the native full-text entries name
         if (!model.ReadStamps(diagnostics)) // [SoftDelete], [Auditable]: the columns the writer fills

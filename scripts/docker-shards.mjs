@@ -26,6 +26,9 @@ export const DOCKER_SHARDS = [
     // Two boundaries on two engines (SQLite in process, one standalone MongoDB), not yet measured on the runner. Here because this shard
     // was the lightest (15m 57s against 15m 59s and 16m 04s, the pull request of the documents engine's bridge, 2026-10-24).
     'Pragmatic.Persistence.Boundaries.Tests',
+    // One host under the snake_case naming convention, a boundary on each engine (one PostgreSQL, one standalone MongoDB): 8s on a developer
+    // machine (2026-12-13), not yet measured on the runner. Here beside the boundaries suite, which has the same shape.
+    'Pragmatic.Persistence.NamingConvention.Tests',
   ],
   // ~403 s
   [

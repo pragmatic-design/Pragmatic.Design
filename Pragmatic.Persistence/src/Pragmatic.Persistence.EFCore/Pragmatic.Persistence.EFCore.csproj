@@ -20,6 +20,12 @@
     <InternalsVisibleTo Include="Pragmatic.Persistence.EFCore.Samples" />
   </ItemGroup>
 
+  <!-- The snake_case rule of PragmaticNamingConvention, shared with the generator as source: the generator names the schema's columns
+       and SnakeCaseModelNames names EF Core's, and one rule is what keeps the two the same. -->
+  <ItemGroup>
+    <Compile Include="..\..\..\shared\Contracts\SnakeCaseNames.cs" Link="Shared\SnakeCaseNames.cs" />
+  </ItemGroup>
+
   <!-- Dependencies -->
   <ItemGroup>
     <ProjectReference Include="..\Pragmatic.Persistence\Pragmatic.Persistence.csproj" />

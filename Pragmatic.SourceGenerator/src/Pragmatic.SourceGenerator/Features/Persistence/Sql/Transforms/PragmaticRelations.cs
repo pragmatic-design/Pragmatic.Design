@@ -37,7 +37,7 @@ internal static class PragmaticRelations
     /// <summary>
     ///     The join table and columns of <paramref name="entity" />'s many-to-many collection <paramref name="property" /> of
     ///     <paramref name="other" />, as Pragmatic names them (<c>JoinTableNaming</c>, <c>JoinColumnNaming</c>): the table the relation
-    ///     says, else the two names in ordinal order; the columns each side's name and <c>Id</c>. Null when no
+    ///     says (<c>TableDeclared</c>), else the two names in ordinal order; the columns each side's name and <c>Id</c>. Null when no
     ///     <c>[Relation.ManyToMany&lt;T&gt;]</c> on either side makes that collection.
     /// </summary>
     /// <remarks>
@@ -45,7 +45,7 @@ internal static class PragmaticRelations
     ///     relation, as EF Core's configuration does. A collection declared on one side gets its inverse on the other unless that
     ///     side declares the relation itself.
     /// </remarks>
-    public static (string Table, string ThisKey, string OtherKey)? ManyToMany(INamedTypeSymbol entity, string property, INamedTypeSymbol other)
+    public static (string Table, string ThisKey, string OtherKey, bool TableDeclared)? ManyToMany(INamedTypeSymbol entity, string property, INamedTypeSymbol other)
     {
         var all = Declarations(entity).Concat(SymbolEqualityComparer.Default.Equals(entity, other) ? [] : Declarations(other)).ToList();
         foreach (var relation in all.Where(d => d.Kind == "ManyToMany"))
@@ -56,10 +56,10 @@ internal static class PragmaticRelations
             var table = relation.JoinTable ?? (string.CompareOrdinal(owner.Name, target.Name) <= 0 ? owner.Name + target.Name : target.Name + owner.Name);
             var (left, right) = owner.Name != target.Name ? (owner.Name + "Id", target.Name + "Id") : ((relation.Inverse ?? "Inverse") + "Id", name + "Id");
             if (SymbolEqualityComparer.Default.Equals(owner, entity) && SymbolEqualityComparer.Default.Equals(target, other) && name == property)
-                return (table, left, right);
+                return (table, left, right, relation.JoinTable is not null);
             if (SymbolEqualityComparer.Default.Equals(owner, other) && SymbolEqualityComparer.Default.Equals(target, entity)
                 && (relation.Inverse ?? PragmaticNames.Pluralize(owner.Name)) == property && Counterpart(all, entity, other, "ManyToMany", null) is null)
-                return (table, right, left);
+                return (table, right, left, relation.JoinTable is not null);
         }
 
         return null;

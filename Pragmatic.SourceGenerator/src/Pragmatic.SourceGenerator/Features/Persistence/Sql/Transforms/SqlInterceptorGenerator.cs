@@ -119,7 +119,9 @@ internal static partial class SqlInterceptorGenerator
         var schemas = context.AdditionalTextsProvider.Where(static text => text.Path.EndsWith(".schema.json", StringComparison.OrdinalIgnoreCase)).Select(static (text, ct) => (text.Path, text.GetText(ct)?.ToString())).Collect();
 
         var combined = calls.Where(static c => c is not null).Collect().Combine(entities.Collect()).Combine(queries.Collect()).Combine(dtos.Collect()).Combine(functions.Collect()).Combine(context.CompilationProvider).Combine(census).Combine(committed).Combine(schemas).Combine(shapeSources.Combine(engineReads));
-        context.RegisterSourceOutput(combined, static (spc, all) => { var (source, (shape, reads)) = all; Emit(spc, source.Left.Left.Left.Left.Left.Left.Left.Left!, source.Left.Left.Left.Left.Left.Left.Left.Right, source.Left.Left.Left.Left.Left.Left.Right, source.Left.Left.Left.Left.Left.Right, source.Left.Left.Left.Left.Right, source.Left.Left.Left.Right, source.Left.Left.Right, source.Left.Right.FirstOrDefault(), source.Right, shape, reads); });
+        // The solution's naming convention (PragmaticNamingConvention): the names the engine derives follow it, as EF Core's model and the schema do.
+        var snakeCaseNames = features.Select(static (f, _) => f.SnakeCaseNames);
+        context.RegisterSourceOutput(combined.Combine(snakeCaseNames), static (spc, all) => { var ((source, (shape, reads)), snakeCase) = all; Emit(spc, source.Left.Left.Left.Left.Left.Left.Left.Left!, source.Left.Left.Left.Left.Left.Left.Left.Right, source.Left.Left.Left.Left.Left.Left.Right, source.Left.Left.Left.Left.Left.Right, source.Left.Left.Left.Left.Right, source.Left.Left.Left.Right, source.Left.Left.Right, source.Left.Right.FirstOrDefault(), source.Right, shape, reads, snakeCase); });
 
         context.RegisterSourceOutput(context.CompilationProvider.Combine(features), static (spc, pair) => ReportSagaUniquenessLeftOut(spc, pair.Left, pair.Right));
         context.RegisterSourceOutput(context.CompilationProvider.Combine(features), static (spc, pair) => ReportOpenStretchUniquenessLeftOut(spc, pair.Left, pair.Right));
@@ -182,25 +184,25 @@ internal static partial class SqlInterceptorGenerator
     internal static bool TakesArg(IMethodSymbol method) => method.OriginalDefinition.TypeParameters.Any(t => t.Name == "TArg");
 
     private static void Emit(SourceProductionContext spc, ImmutableArray<CallSite?> calls, ImmutableArray<INamedTypeSymbol> entityTypes, ImmutableArray<IMethodSymbol> queries, ImmutableArray<INamedTypeSymbol> dtos, ImmutableArray<IMethodSymbol> functionMethods, Compilation compilation, bool census, string? committedCensus, ImmutableArray<(string Path, string? Text)> snapshots, EquatableArray<ShapeSourceModel> shapeSources,
-        EquatableArray<EngineReadModel> engineReads)
+        EquatableArray<EngineReadModel> engineReads, bool snakeCase)
     {
         if (!UsesSql(compilation))
             return;
         var input = new HashSet<SyntaxTree>(compilation.SyntaxTrees); // the trees a diagnostic may be reported in: not the ones added below
         spc.AddSource(new Templates.VisibilityRuleSourcesTemplate(RuleSources.Declared(compilation)).RenderOutput()); // this assembly's rules, for a module reading its entities
-        WithPragmaticShape(spc, shapeSources, engineReads, ref compilation, ref calls, ref entityTypes, ref queries, ref dtos, ref functionMethods); // Pragmatic's entities without EF Core: their shape, the chains bound on it
+        WithPragmaticShape(spc, shapeSources, engineReads, ref compilation, ref calls, ref entityTypes, ref queries, ref dtos, ref functionMethods, snakeCase); // Pragmatic's entities without EF Core: their shape, the chains bound on it
         var diagnostics = new List<Diagnostic>();
         var censusEntries = new List<CensusEntry>(); // every translated terminal and [Query], for the census file
         var functions = ReadFunctions(functionMethods, compilation, diagnostics); // the application's [SqlFunction]s: implemented and registered below
         var schema = ReadSchema(snapshots, diagnostics);
         var entities = new Dictionary<INamedTypeSymbol, EntityModel?>(SymbolEqualityComparer.Default);
         foreach (var type in entityTypes)
-            entities[type] = EntityModel.Read(type, diagnostics, entityTypes, compilation, schema);
+            entities[type] = EntityModel.Read(type, diagnostics, entityTypes, compilation, schema, EntityModel.ConventionApplies(type, snakeCase));
         EntityModel? Lookup(INamedTypeSymbol type)
         {
             // An [Entity], or a [MapFrom] DTO as the rows of a hand-written statement (its properties the columns, no table).
             if (!entities.TryGetValue(type, out var model))
-                entities[type] = model = EntityModel.IsEntity(type) ? EntityModel.Read(type, diagnostics, entityTypes, compilation, schema) : EntityModel.IsDeclaredDto(type) ? EntityModel.ForRaw(type, diagnostics) : null;
+                entities[type] = model = EntityModel.IsEntity(type) ? EntityModel.Read(type, diagnostics, entityTypes, compilation, schema, EntityModel.ConventionApplies(type, snakeCase)) : EntityModel.IsDeclaredDto(type) ? EntityModel.ForRaw(type, diagnostics) : null;
             return model;
         }
 

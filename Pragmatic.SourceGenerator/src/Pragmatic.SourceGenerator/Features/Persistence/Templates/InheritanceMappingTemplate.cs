@@ -11,8 +11,15 @@ namespace Pragmatic.SourceGenerator.Features.Persistence.Templates;
 internal sealed class InheritanceMappingTemplate : CSharpTemplate
 {
     private readonly InheritanceMappingModel _model;
+    private readonly bool _snakeCase;
 
-    public InheritanceMappingTemplate(InheritanceMappingModel model) => _model = model;
+    /// <param name="model">The hierarchy.</param>
+    /// <param name="snakeCase">Whether this compilation's <c>PragmaticNamingConvention</c> is <c>SnakeCase</c>.</param>
+    public InheritanceMappingTemplate(InheritanceMappingModel model, bool snakeCase = false)
+    {
+        _model = model;
+        _snakeCase = snakeCase;
+    }
 
     protected override string? GeneratorName => "Pragmatic.SourceGenerator/Persistence";
     protected override string? SourceInfo => $"{_model.BaseTypeName} Inheritance ({_model.Strategy}) from {_model.Namespace}";
@@ -80,6 +87,11 @@ internal sealed class InheritanceMappingTemplate : CSharpTemplate
         }
 
         AppendLine("    ;");
+
+        // A declared discriminator column is a name someone wrote: named explicitly, it is one the context's snake_case pass leaves alone,
+        // as the migration schema does.
+        if (_snakeCase && _model.DiscriminatorColumnDeclared)
+            AppendLine($"modelBuilder.Entity<{_model.BaseFullTypeName}>().Property<string>(\"{_model.DiscriminatorColumn}\").HasColumnName(\"{_model.DiscriminatorColumn}\");");
     }
 
     /// <remarks>
@@ -102,7 +114,10 @@ internal sealed class InheritanceMappingTemplate : CSharpTemplate
     }
 
     private void RenderTable(DerivedTypeModel derived)
-        => AppendLine(derived.TableSchema is { } schema
-            ? $"modelBuilder.Entity<{derived.FullTypeName}>().ToTable(\"{derived.TableName}\", \"{schema}\");"
-            : $"modelBuilder.Entity<{derived.FullTypeName}>().ToTable(\"{derived.TableName}\");");
+    {
+        var table = _snakeCase ? derived.SnakeCaseTableName : derived.TableName;
+        AppendLine(derived.TableSchema is { } schema
+            ? $"modelBuilder.Entity<{derived.FullTypeName}>().ToTable(\"{table}\", \"{schema}\");"
+            : $"modelBuilder.Entity<{derived.FullTypeName}>().ToTable(\"{table}\");");
+    }
 }

@@ -54,7 +54,8 @@ public class InheritanceMappingTemplateTests
                     TypeName = "CreditCardPayment",
                     FullTypeName = "global::Sales.CreditCardPayment",
                     DiscriminatorValue = "CC",
-                    TableName = "CreditCardPayments"
+                    TableName = "CreditCardPayments",
+                    SnakeCaseTableName = "credi_ar_ayments"
                 })
         };
 
@@ -98,13 +99,15 @@ public class InheritanceMappingTemplateTests
                 {
                     TypeName = "CreditCardPayment",
                     FullTypeName = "global::Sales.CreditCardPayment",
-                    TableName = "CreditCardPayments"
+                    TableName = "CreditCardPayments",
+                    SnakeCaseTableName = "credi_ar_ayments"
                 },
                 new DerivedTypeModel
                 {
                     TypeName = "BankTransferPayment",
                     FullTypeName = "global::Sales.BankTransferPayment",
-                    TableName = "BankTransferPayments"
+                    TableName = "BankTransferPayments",
+                    SnakeCaseTableName = "ban_ransfe_ayments"
                 })
         };
     }

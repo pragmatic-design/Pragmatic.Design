@@ -154,7 +154,7 @@ internal static partial class DocQueries
 
             if (i == segments.Length - 1)
                 return field;
-            if (field.Kind != DocKind.Embedded || field.Embedded is null || DocModel.Read(field.Embedded, []) is not { } inner)
+            if (field.Kind != DocKind.Embedded || field.Embedded is null || DocModel.Read(field.Embedded, [], current.SnakeCase) is not { } inner)
             {
                 problem = $"{segments[i]} is not an embedded or owned field, so {segments[i + 1]} is not a member of it";
                 return null;

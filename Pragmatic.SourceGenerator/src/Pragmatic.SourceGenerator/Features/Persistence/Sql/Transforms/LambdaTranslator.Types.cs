@@ -102,7 +102,7 @@ internal sealed partial class LambdaTranslator
             return Fail(where, $"{type.Name} is not a derived type of a hierarchy: 'is {type.Name}' has no discriminator to test");
         if (entity.Tpc && !entity.IsHierarchyRoot)
             return Fail(where, $"the rows of {entity.Type.Name} are all of that type (a table per concrete type): 'is {type.Name}' is a test on the root's rows");
-        var discriminator = entity.Columns.FirstOrDefault(c => c.IsDiscriminator)?.Column ?? "Discriminator";
+        var discriminator = entity.Columns.FirstOrDefault(c => c.IsDiscriminator)?.Column ?? EntityModel.ConventionName("Discriminator", entity.SnakeCase);
         var test = discriminatorPredicate.Replace("t.\"", alias + ".\"");
         if (!negated)
             return test;

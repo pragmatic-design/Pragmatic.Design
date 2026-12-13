@@ -155,6 +155,15 @@ public partial class SalesDbContext
 
 ⚠️ The hook changes the model **EF holds in memory**, not the database: `Pragmatic.Migrations` builds the schema from the generated schema, which reads the declarations, not this method. A value conversion or a query-side setting belongs here; an index, a column or a table added here is not migrated: a unique index is declared with `[Unique]`, a table with an `[Entity]`. The migration context (`{Database}MigrationDbContext`) has its own hook and is not affected by this one.
 
+**snake_case names** (not in 1.0.0-alpha.6): set the property once for the solution, never in one project.
+
+```xml
+<!-- Directory.Build.props -->
+<PragmaticNamingConvention>SnakeCase</PragmaticNamingConvention>
+```
+
+Every table, column, key and index the generator derives becomes snake_case on all three engines and in the migrated schema (`OrderLine.CustomerId` → `order_lines.customer_id`); a documents collection and its fields too. `[Table]` and `[Column]` stay as written, and a package's tables (outbox, audit trail, jobs, a `[UsePackage]` entity) keep their names. A module built under a different convention is **PRAG0656** in the host. ⚠️ On an existing database, switching renames nothing: the migrator plans every old table as a breaking `DROP TABLE` beside a new, empty one.
+
 ### 4. Migrations
 
 `Pragmatic.Migrations` replaces EF Migrations:

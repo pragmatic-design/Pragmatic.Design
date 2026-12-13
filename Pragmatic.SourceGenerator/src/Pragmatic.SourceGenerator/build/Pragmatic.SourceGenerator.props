@@ -22,6 +22,9 @@
     <!-- Read by PRAG2408: a [LoggerMessage] that binds to Microsoft's attribute here means the alias below
          did not arrive. -->
     <CompilerVisibleProperty Include="PragmaticLogCallSites" />
+    <!-- SnakeCase names derived tables and columns in snake_case. Set once for the solution, in Directory.Build.props: every module
+         records the convention it was built with, and the host refuses one that disagrees. -->
+    <CompilerVisibleProperty Include="PragmaticNamingConvention" />
   </ItemGroup>
 
   <!--

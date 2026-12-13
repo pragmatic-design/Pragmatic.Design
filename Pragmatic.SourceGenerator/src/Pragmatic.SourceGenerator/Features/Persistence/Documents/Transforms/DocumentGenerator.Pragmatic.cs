@@ -26,7 +26,7 @@ internal static partial class DocumentGenerator
     ///     The compilation with the shape and the documents engine's sources, and the trees whose chains are bound and intercepted (the source's and
     ///     the repositories'); null when there is no Pragmatic entity the documents engine serves.
     /// </summary>
-    private static (Compilation Shadow, List<SyntaxTree> Written)? WithPragmaticShape(SourceProductionContext spc, Compilation compilation, EquatableArray<ShapeSourceModel> shapeSources)
+    private static (Compilation Shadow, List<SyntaxTree> Written)? WithPragmaticShape(SourceProductionContext spc, Compilation compilation, EquatableArray<ShapeSourceModel> shapeSources, bool snakeCase)
     {
         // The entities' shape is what Persistence emits for every engine a compilation references; with none, nobody declares it.
         if (shapeSources.IsDefaultOrEmpty)
@@ -65,7 +65,7 @@ internal static partial class DocumentGenerator
             var models = new Dictionary<string, DocModel>();
             foreach (var entity in entities)
             {
-                if (shaped.GetTypeByMetadataName(entity.ToDisplayString()) is { } type && DocModel.Read(type, []) is { } read)
+                if (shaped.GetTypeByMetadataName(entity.ToDisplayString()) is { } type && DocModel.Read(type, [], snakeCase) is { } read)
                     models[entity.ToDisplayString()] = read; // its diagnostics are reported once, below
             }
 
@@ -134,7 +134,7 @@ internal static partial class DocumentGenerator
         var documents = new List<DocModel>();
         foreach (var entity in entities)
         {
-            if (shadow.GetTypeByMetadataName(entity.ToDisplayString()) is not { } shapedEntity || DocModel.Read(shapedEntity, diagnostics) is not { } model)
+            if (shadow.GetTypeByMetadataName(entity.ToDisplayString()) is not { } shapedEntity || DocModel.Read(shapedEntity, diagnostics, snakeCase) is not { } model)
                 continue;
             documents.Add(model);
             var hint = VirtualFolderHints.ForType(entity.Name, "Document", entity.ContainingNamespace.ToDisplayString());

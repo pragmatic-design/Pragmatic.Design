@@ -74,6 +74,12 @@ internal sealed record BoundaryDbContextModel
     public bool HasI18nEFCore { get; init; }
 
     /// <summary>
+    ///     The host sets <c>PragmaticNamingConvention</c> to <c>SnakeCase</c>: OnModelCreating renames the columns EF Core derived for
+    ///     this context's own entities, after every configuration (<c>SnakeCaseModelNames.Apply</c>).
+    /// </summary>
+    public bool SnakeCaseNames { get; init; }
+
+    /// <summary>
     ///     The detected EF Core provider for this compilation.
     ///     Used to generate provider-specific concurrency configuration.
     /// </summary>

@@ -123,6 +123,37 @@ services.AddSingleton<ICommitObserver, LookupReloader>();
   means for and the mutation's check holds (a temporal relation's on Cosmos DB) is reported as `MutationOnly`, and
   does not stop it.
 
+## Naming convention
+
+By default a table is the type's name pluralised (`OrderLines`) and a column is the property's name (`CustomerId`).
+`PragmaticNamingConvention` set to `SnakeCase` makes every name the generator derives snake_case, on the three
+engines and in the schema the migrator applies: `order_lines.customer_id`, `IX_order_lines_customer_id`, and on the
+documents engine the collection and the fields. Pluralising comes first, then the case: `OrderLine` is `order_lines`.
+
+```xml
+<!-- Directory.Build.props: once for the solution -->
+<PropertyGroup>
+  <PragmaticNamingConvention>SnakeCase</PragmaticNamingConvention>
+</PropertyGroup>
+```
+
+- **A name you write is kept as written.** `[Table("Sales")]` and `[Column("SKU")]` stay as declared. The documents
+  engine reads no `[Column]`, so such a member keeps its property name as its field
+  (`Sku`). `_id`, `_v` and a `[Document("name")]` collection are not renamed.
+- **A package's tables keep their names.** The outbox, the audit trail, the job store, an entity a
+  `[UsePackage]` brings in: a type follows the convention of the project that declares it, so a package compiled
+  without the property keeps its names under either convention.
+- **One convention per solution.** A module names some of its tables in its own build, and the host names the rest;
+  a module built under another convention is **PRAG0656** in the host. Set the property in
+  `Directory.Build.props`, not in one project.
+- ⚠️ **On an existing database, switching changes every name, and the migrator renames nothing.** It compares the
+  new schema with the database and plans the difference: each old table a `DROP TABLE` (a breaking change) beside a
+  new, empty one. Switch on a new database, or move the data yourself.
+
+On EF Core the tables, keys and indexes the generator configures are renamed when it writes the configuration;
+the columns EF Core derives on its own (a property no attribute names, a shadow foreign key) are renamed in the
+generated `OnModelCreating`, before `OnModelCreatingPartial`.
+
 ## What is the same
 
 These work on every engine, from the same declarations:

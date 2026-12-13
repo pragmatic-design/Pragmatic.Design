@@ -33,16 +33,25 @@ internal static partial class SchemaMetadataTransform
 
     private const string LiveRowsInTSql = "\"IsDeleted\" = 0";
 
+    /// <summary>The same filter under the snake_case naming convention, which renamed its column before this pass reads it.</summary>
+    private const string SnakeCaseLiveRows = "\"is_deleted\" = false";
+
+    private const string SnakeCaseLiveRowsInTSql = "\"is_deleted\" = 0";
+
     /// <summary>
     ///     <paramref name="table" /> with every index filtered on the live rows written in T-SQL: with <c>false</c> the index fails to create on
     ///     SQL Server, and the migration with it, as the soft-delete column's <c>false</c> default did.
     /// </summary>
     private static TableSchemaModel WithTSqlFilters(TableSchemaModel table)
     {
-        if (!table.Indexes.Any(i => i.Filter == LiveRows))
+        if (!table.Indexes.Any(i => InTSql(i.Filter) is not null))
             return table;
 
-        var indexes = table.Indexes.Select(i => i.Filter == LiveRows ? i with { Filter = LiveRowsInTSql } : i);
+        var indexes = table.Indexes.Select(i => InTSql(i.Filter) is { } filter ? i with { Filter = filter } : i);
         return table with { Indexes = indexes.ToImmutableArray() };
     }
+
+    /// <summary>The live rows' filter in T-SQL, under either convention; null for any other filter.</summary>
+    private static string? InTSql(string? filter)
+        => filter switch { LiveRows => LiveRowsInTSql, SnakeCaseLiveRows => SnakeCaseLiveRowsInTSql, _ => null };
 }

@@ -28,6 +28,12 @@ internal sealed record DbContextEntityModel
     public required string ConfigurationTypeName { get; init; }
 
     /// <summary>
+    ///     The entity belongs to an imported package (<c>[UsePackage]</c>): it keeps its names under the naming convention, as the package's
+    ///     own rows do on the other engines.
+    /// </summary>
+    public bool IsFromImportedPackage { get; init; }
+
+    /// <summary>
     ///     Whether this entity is abstract (no DbSet, but needs configuration for TPH).
     /// </summary>
     public bool IsAbstract { get; init; }
