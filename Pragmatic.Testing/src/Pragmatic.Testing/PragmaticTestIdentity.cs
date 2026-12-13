@@ -92,6 +92,43 @@ public static class PragmaticTestIdentity
         return request;
     }
 
+    /// <summary>
+    ///     Makes a single request anonymous: no user, whatever identity the client carries by default.
+    /// </summary>
+    /// <remarks>
+    ///     <para>
+    ///         The user and permission headers are written empty rather than left out, for the reason
+    ///         <see cref="AsUser(HttpRequestMessage, string, string?, string?, string[], string[], string[])" /> writes an
+    ///         empty permission: <see cref="HttpClient" /> copies its <c>DefaultRequestHeaders</c> onto a request that
+    ///         lacks them, so an omitted <c>X-User-Id</c> would sign the request in as the fixture's user. An empty one is
+    ///         read as no user.
+    ///     </para>
+    ///     <para>
+    ///         ⚠️ A bearer token in the client's <c>DefaultRequestHeaders.Authorization</c> is not removed: a request
+    ///         cannot unset a default. A fixture whose shared client carries one makes this request signed in, and so
+    ///         does a <c>PrepareRequest</c> that signs every request without reading <c>ContractRequest.Anonymous</c>.
+    ///     </para>
+    /// </remarks>
+    public static HttpRequestMessage AsAnonymous(this HttpRequestMessage request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        request.Headers.TryAddWithoutValidation(UserIdHeader, string.Empty);
+        request.Headers.TryAddWithoutValidation(PermissionsHeader, string.Empty);
+        return request;
+    }
+
+    /// <summary>Makes a single request name no tenant, whatever tenant the client carries by default.</summary>
+    /// <remarks>
+    ///     Written empty rather than left out, as <see cref="AsAnonymous" /> writes the user: an omitted header would be
+    ///     the client's default. An empty one resolves to no tenant.
+    /// </remarks>
+    public static HttpRequestMessage WithoutTenant(this HttpRequestMessage request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        request.Headers.TryAddWithoutValidation(TenantIdHeader, string.Empty);
+        return request;
+    }
+
     private static void Apply(
         Action<string, string> add,
         string userId,

@@ -34,6 +34,7 @@ public class TheCoverageReportSaysWhatWasNotEmittedTests
             {
                 public EndpointAttribute(HttpVerb method, string route) { }
             }
+            public sealed class AllowAnonymousAttribute : System.Attribute { }
         }
         namespace Pragmatic.Authorization
         {
@@ -69,18 +70,16 @@ public class TheCoverageReportSaysWhatWasNotEmittedTests
     }
 
     /// <summary>
-    ///     ⚠️ The row this whole file exists for: an operation with no permission is covered by
-    ///     <b>nothing</b>, and the report says why instead of leaving it out.
+    ///     An operation with no permission still requires a signed-in caller, so it gets the contract that the
+    ///     anonymous caller is refused, and the report says why the permission pair is not there.
     /// </summary>
     /// <remarks>
-    ///     This is what three of Casework's operations were, and what the issue read as "the generator
-    ///     does not emit contracts for mutations and queries". It does — measured on Invoicing, where
-    ///     <c>UpdateDraftInvoiceMutation</c> has both halves of its pair. What those three had in common
-    ///     was no <c>[RequirePermission]</c> at all, and an authorization contract on an operation nothing
-    ///     refuses would assert a falsehood.
+    ///     The permission pair would assert a falsehood: nothing tells a signed-in caller with the permission
+    ///     from one without it. The anonymous caller is the one this operation refuses, and before the sign-in
+    ///     contract a change that made the operation anonymous passed every generated test.
     /// </remarks>
     [Fact]
-    public void AnOperationWithNoPermission_IsReportedAsUncovered_WithTheReason()
+    public void AnOperationWithNoPermission_GetsTheSignInContract_AndSaysWhyNotThePair()
     {
         var report = Generate("""
             namespace App.Billing.Writes
@@ -91,9 +90,30 @@ public class TheCoverageReportSaysWhatWasNotEmittedTests
             """);
 
         report.Should().Contain("\"UpdateInvoice\"");
-        report.Should().Contain("[]", "nothing was emitted for it");
+        report.Should().Contain("[\"sign-in\"]", "the anonymous caller is refused, and that is contracted");
         report.Should().Contain("it declares no permission",
-            "and the report says why, which is the only place that fact exists");
+            "and the report says why the pair is not, which is the only place that fact exists");
+    }
+
+    /// <summary>
+    ///     The control: an operation marked <c>[AllowAnonymous]</c> refuses nobody, so it gets no contract at
+    ///     all, and the report says so.
+    /// </summary>
+    [Fact]
+    public void AnAnonymousOperation_IsReportedAsUncovered_WithTheReason()
+    {
+        var report = Generate("""
+            namespace App.Billing.Reads
+            {
+                [Pragmatic.Endpoints.Attributes.Endpoint(Pragmatic.Endpoints.Attributes.HttpVerb.Get, "/api/rates")]
+                [Pragmatic.Endpoints.Attributes.AllowAnonymous]
+                public class ListRatesEndpoint { }
+            }
+            """);
+
+        report.Should().Contain("\"ListRates\"");
+        report.Should().NotContain("sign-in");
+        report.Should().Contain("it allows anonymous callers");
     }
 
     /// <summary>

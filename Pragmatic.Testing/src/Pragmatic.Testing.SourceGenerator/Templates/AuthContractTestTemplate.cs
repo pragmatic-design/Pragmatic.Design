@@ -60,12 +60,18 @@ internal sealed class AuthContractTestTemplate : CSharpTemplate
         var first = true;
         foreach (var endpoint in _endpoints)
         {
-            if (!endpoint.RequiresPermission)
+            if (!endpoint.RequiresPermission && endpoint.AllowsAnonymous)
                 continue;
 
             if (!first)
                 AppendLine();
             first = false;
+
+            if (!endpoint.RequiresPermission)
+            {
+                RenderAnonymousIsUnauthorized(endpoint);
+                continue;
+            }
 
             var isGet = string.Equals(endpoint.HttpMethod, "Get", System.StringComparison.OrdinalIgnoreCase);
             var hasRouteParam = endpoint.Route.Contains("{");
@@ -140,6 +146,38 @@ internal sealed class AuthContractTestTemplate : CSharpTemplate
         // Authorization passed AND it made a difference: the same request without the permission was
         // answered differently. Identical statuses mean nothing was measured.
         AppendLine($"{Assert}.ShouldBeAuthorizedUnlike(response, deniedResponse);");
+        DecreaseIndent();
+        AppendLine("}");
+    }
+
+    /// <summary>
+    ///     The contract of an endpoint that declares no permission: every route requires a signed-in caller unless it is
+    ///     marked <c>[AllowAnonymous]</c>, so an anonymous request is 401.
+    /// </summary>
+    /// <remarks>
+    ///     <para>
+    ///         ⚠️ Handed to <c>PragmaticContractHost.Prepare</c> marked anonymous. Measured on the showcase, both ways
+    ///         wrong: not handed over, it lost the API version only the application knows, and was 400 before
+    ///         authentication ran; handed over unmarked, a hook that signs every request signs this one in.
+    ///     </para>
+    ///     <para>
+    ///         On a <c>[NoTenant]</c> route the request names no tenant: the tenant middleware refuses one there with
+    ///         400, and it runs before authentication.
+    ///     </para>
+    /// </remarks>
+    private void RenderAnonymousIsUnauthorized(EndpointContractModel endpoint)
+    {
+        AppendLine($"[{Fact}]");
+        AppendLine($"public async {Task} {endpoint.ActionName}_Anonymous_IsUnauthorized()");
+        AppendLine("{");
+        IncreaseIndent();
+        AppendLine($"using var request = new {Request}({Verb}.{endpoint.HttpMethod}, {RandomizedRoute(endpoint.Route)});");
+        AppendLine($"{Identity}.AsAnonymous(request);");
+        if (endpoint.RunsInNoTenant)
+            AppendLine($"{Identity}.WithoutTenant(request);");
+        AppendLine($"{HOST}.Prepare(request, \"{endpoint.ActionName}\", Boundary, anonymous: true);");
+        AppendLine("var response = await Client.SendAsync(request);");
+        AppendLine($"{Assert}.ShouldBeUnauthorized(response);");
         DecreaseIndent();
         AppendLine("}");
     }

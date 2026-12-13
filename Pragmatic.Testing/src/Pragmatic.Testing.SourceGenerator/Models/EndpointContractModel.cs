@@ -27,5 +27,14 @@ internal sealed record EndpointContractModel
     /// </remarks>
     public bool AnswersWithACollection { get; init; }
 
+    /// <summary>Whether the endpoint is marked <c>[AllowAnonymous]</c>: the one way out of the sign-in every route requires by default.</summary>
+    public bool AllowsAnonymous { get; init; }
+
+    /// <summary>
+    ///     Whether the endpoint is marked <c>[NoTenant]</c>. The tenant middleware refuses a request that names a tenant there
+    ///     with 400, before authentication runs, so a request that must reach authentication names none.
+    /// </summary>
+    public bool RunsInNoTenant { get; init; }
+
     public bool RequiresPermission => !string.IsNullOrEmpty(Permission);
 }
