@@ -113,12 +113,10 @@ internal static partial class EntityTransform
                 hasScopedEntityInterface = true;
         }
 
-        // Also check base type interfaces (e.g., DomainEventSource implements IEntity)
+        // Also check base type interfaces (e.g., DomainEventSource implements IEntity), and an IEntity written but
+        // unresolved: the same answer the operations and traits get, so the two cannot disagree about one class.
         if (!hasEntityInterface)
-        {
-            hasEntityInterface = typeSymbol.AllInterfaces.Any(i =>
-                i.ToDisplayString() == "Pragmatic.Persistence.Entity.IEntity");
-        }
+            hasEntityInterface = Actions.Transforms.EntityTypeHelpers.DeclaresEntityInterface(typeSymbol);
 
         return new ManualTraitInfo
         {

@@ -23,6 +23,26 @@ internal static partial class PersistenceDiagnostics
     // make the codebase claim a diagnostic it does not emit. The cross-database [ReadAccess] hazard is
     // reported by PRAG0706 (ReadAccessDiagnostics), where the topology is known.
 
+    /// <summary>PRAG0605: <c>[Entity]</c> on a class that does not implement <c>IEntity</c>.</summary>
+    /// <remarks>
+    ///     <para>
+    ///         The generated code assumes the interface: repositories, configurations and engines constrain on it.
+    ///         Without this, the author's first entity failed to compile in generated files they never opened.
+    ///     </para>
+    ///     <para>
+    ///         Reported rather than supplied. A generator cannot see its own output, so every transform that asks
+    ///         the symbol whether it implements <c>IEntity</c> would still read "no", and the same type would be
+    ///         an entity to some features and not to others. The entity is left out of generation, so this is
+    ///         the one error the author sees.
+    ///     </para>
+    /// </remarks>
+    public static readonly DiagnosticDescriptor EntityWithoutEntityInterface = DiagnosticFactory.Error(
+        "PRAG0605",
+        "[Entity] on a class that does not implement IEntity",
+        "'{0}' is marked [Entity] but does not implement IEntity: add ': IEntity' to its declaration",
+        "The generated persistence code constrains on IEntity, which the generator cannot add for you: it does "
+        + "not see its own output, so the rest of the generation would still treat the class as no entity.");
+
     // =========================================================================
     // Warnings (PRAG0650-0699)
     // =========================================================================

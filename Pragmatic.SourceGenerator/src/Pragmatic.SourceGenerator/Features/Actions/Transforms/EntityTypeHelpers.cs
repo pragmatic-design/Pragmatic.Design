@@ -7,44 +7,49 @@ internal static class EntityTypeHelpers
     private const string EntityAttributes = "Pragmatic.Persistence.Entity";
 
     /// <summary>
-    ///     The type of the entity's identifier.
+    ///     The type of the entity's identifier, or null when the type is not an entity.
     /// </summary>
     /// <remarks>
     ///     <para>
-    ///         <c>IEntity</c> is accepted too because an entity from a referenced assembly
-    ///         carries it: the partial that adds it was compiled there.
+    ///         An entity is a type that implements <c>IEntity</c>: the generator does not add the interface, so the
+    ///         author's declaration carries it, here and in a referenced assembly alike. A type marked
+    ///         <c>[Entity]</c> without it is PRAG0605, and left out of generation everywhere: answering "entity" for
+    ///         it here would have the operations, endpoints and traits that name it generate against members the
+    ///         persistence code no longer writes.
     ///     </para>
     ///     <para>
-    ///         In the compilation that declares the entity it is not there yet — the generator adds it
-    ///         — so reading only the interface would answer null for every entity whose author has not
-    ///         also written <c>: IEntity</c> by hand. The consequence would be silent and total:
-    ///         <c>LoadEntityAsync</c> generated as <c>Task.FromResult&lt;TEntity?&gt;(null)</c>, so
-    ///         the operation matches nothing on every call, and <c>PRAG0435</c> standing down precisely
-    ///         because it has no id type to check against. Falling back to the presence of
-    ///         <c>[Entity]</c> answers it — the same reason the soft-delete cascade reads
-    ///         <c>[SoftDelete]</c> and not <c>ISoftDelete</c>.
+    ///         ⚠️ It reads no identifier: every entity is keyed by a <c>Guid</c>. A null answer is "not an entity",
+    ///         not "unknown key type", and for a real entity it would generate <c>LoadEntityAsync</c> as
+    ///         <c>Task.FromResult&lt;TEntity?&gt;(null)</c>, matching nothing, with <c>PRAG0435</c> standing down.
+    ///         That cannot reach a build now: the only entity it answers null for is one PRAG0605 already fails.
     ///     </para>
     /// </remarks>
     public static ITypeSymbol? GetEntityKeyType(ITypeSymbol entityType, Compilation compilation)
-    {
-        var isEntity = IsEntity(entityType)
-                       || entityType.AllInterfaces.Any(i => i.Name == "IEntity");
-
-        return isEntity ? compilation.GetTypeByMetadataName("System.Guid") : null;
-    }
+        => DeclaresEntityInterface(entityType)
+            ? compilation.GetTypeByMetadataName("System.Guid")
+            : null;
 
     /// <summary>
-    ///     Whether the type — or a base of it — is marked <c>[Entity]</c>.
+    ///     Whether the type implements <c>IEntity</c>, or names it in its base list without it resolving.
     /// </summary>
     /// <remarks>
-    ///     ⚠️ It reads no identifier out of the attribute: every entity is keyed by a <c>Guid</c>. What
-    ///     it answers is the question the caller actually needs answered — is this an entity — because
-    ///     <see cref="GetEntityKeyType" /> returning null is not "unknown key type", it is "not an
-    ///     entity", and the difference is load-bearing: a null answer for a real entity would generate
-    ///     <c>LoadEntityAsync</c> as <c>Task.FromResult&lt;TEntity?&gt;(null)</c>, matching nothing on
-    ///     every call, with <c>PRAG0435</c> standing down because it has no type to check.
+    ///     An unresolved name first in a base list is taken for the base class, an error type, so it is not among the
+    ///     interfaces. The compiler already reports it (a missing <c>using</c> is a CS0246 on that line), and PRAG0605
+    ///     would ask the author for the very thing they wrote.
     /// </remarks>
-    private static bool IsEntity(ITypeSymbol entityType)
+    public static bool DeclaresEntityInterface(ITypeSymbol type)
+        => type.AllInterfaces.Any(i => i.Name == "IEntity")
+           || type.BaseType is { TypeKind: TypeKind.Error, Name: "IEntity" };
+
+    /// <summary>
+    ///     Whether the type — or a base of it — is marked <c>[Entity]</c>, whether or not it implements
+    ///     <c>IEntity</c>.
+    /// </summary>
+    /// <remarks>
+    ///     For a check that must stand down where PRAG0605 already speaks: a trait on a class marked <c>[Entity]</c>
+    ///     without the interface is that class's one error, not a second one saying it is no entity.
+    /// </remarks>
+    public static bool IsMarkedEntity(ITypeSymbol entityType)
     {
         for (var current = entityType as INamedTypeSymbol; current is not null; current = current.BaseType)
         {

@@ -21,7 +21,7 @@ You declare relationships as attributes **on the entity class** (not on individu
 [BelongsTo<BillingBoundary>]
 [Relation.OneToMany<LineItem>]
 [Relation.ManyToOne<Customer>]
-public partial class Order
+public partial class Order : IEntity
 {
     public string OrderNumber { get; private set; } = "";
     public decimal Total { get; private set; }
@@ -70,7 +70,7 @@ builder.HasOne(e => e.Customer)
 ```csharp
 [Entity]
 [Relation.OneToMany<LineItem>]
-public partial class Order { /* ... */ }
+public partial class Order : IEntity { /* ... */ }
 ```
 
 What gets generated:
@@ -85,7 +85,7 @@ What gets generated:
 ```csharp
 [Entity]
 [Relation.ManyToOne<Order>]
-public partial class LineItem { /* ... */ }
+public partial class LineItem : IEntity { /* ... */ }
 ```
 
 What gets generated:
@@ -122,7 +122,7 @@ public partial class Order { /* ... */ }
 [Entity]
 [Relation.ManyToOne<Order>]
 [Relation.ManyToOne<Tag>]
-public partial class OrderTag { /* ... */ }
+public partial class OrderTag : IEntity { /* ... */ }
 ```
 
 What gets generated:
@@ -175,7 +175,7 @@ by hand: a property typed as a navigation, or a `{Entity}Id` scalar, is **PRAG06
 [Entity]
 [Relation.ManyToOne<Reservation>]
 [Relation.ManyToOne<Guest>]
-public partial class Invoice
+public partial class Invoice : IEntity
 {
     // ReservationId, GuestId, Reservation and Guest are generated: nothing to write here.
 }

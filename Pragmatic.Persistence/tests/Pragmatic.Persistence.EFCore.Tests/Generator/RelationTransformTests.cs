@@ -24,13 +24,13 @@ public class RelationTransformTests
 
             [Entity]
             [Relation.OneToMany<Child>]
-            public partial class Parent
+            public partial class Parent : IEntity
             {
                 public System.Guid PersistenceId { get; set; }
             }
 
             [Entity]
-            public partial class Child
+            public partial class Child : IEntity
             {
                 public System.Guid PersistenceId { get; set; }
             }
@@ -59,14 +59,14 @@ public class RelationTransformTests
             namespace TestApp;
 
             [Entity]
-            public partial class Target
+            public partial class Target : IEntity
             {
                 public System.Guid PersistenceId { get; set; }
             }
 
             [Entity]
             [Relation.ManyToOne<Target>]
-            public partial class Owner
+            public partial class Owner : IEntity
             {
                 public System.Guid PersistenceId { get; set; }
             }
@@ -90,13 +90,13 @@ public class RelationTransformTests
 
             [Entity]
             [Relation.OneToMany<OrderLine>.WithNavigation("Lines")]
-            public partial class Order
+            public partial class Order : IEntity
             {
                 public System.Guid PersistenceId { get; set; }
             }
 
             [Entity]
-            public partial class OrderLine
+            public partial class OrderLine : IEntity
             {
                 public System.Guid PersistenceId { get; set; }
             }
@@ -121,13 +121,13 @@ public class RelationTransformTests
 
             [Entity]
             [Relation.OneToMany<Item>.WithNavigation("Items", Inverse = "ParentOrder")]
-            public partial class Order
+            public partial class Order : IEntity
             {
                 public System.Guid PersistenceId { get; set; }
             }
 
             [Entity]
-            public partial class Item
+            public partial class Item : IEntity
             {
                 public System.Guid PersistenceId { get; set; }
             }
@@ -156,7 +156,7 @@ public class RelationTransformTests
 
             [Entity]
             [BelongsTo<BoundaryA>]
-            public partial class External
+            public partial class External : IEntity
             {
                 public System.Guid PersistenceId { get; set; }
             }
@@ -164,7 +164,7 @@ public class RelationTransformTests
             [Entity]
             [BelongsTo<BoundaryB>]
             [Relation.ManyToOne<External>]
-            public partial class Local
+            public partial class Local : IEntity
             {
                 public System.Guid PersistenceId { get; set; }
             }
@@ -191,14 +191,14 @@ public class RelationTransformTests
 
             [Entity]
             [Relation.ManyToMany<Tag>]
-            public partial class Post
+            public partial class Post : IEntity
             {
                 public System.Guid PersistenceId { get; set; }
             }
 
             [Entity]
             [Relation.ManyToMany<Post>]
-            public partial class Tag
+            public partial class Tag : IEntity
             {
                 public System.Guid PersistenceId { get; set; }
             }
@@ -225,13 +225,13 @@ public class RelationTransformTests
 
             [Entity]
             [Relation.OneToMany<LineItem>]
-            public partial class Invoice
+            public partial class Invoice : IEntity
             {
                 public System.Guid PersistenceId { get; set; }
             }
 
             [Entity]
-            public partial class LineItem
+            public partial class LineItem : IEntity
             {
                 public System.Guid PersistenceId { get; set; }
                 public System.Guid InvoiceId { get; private set; }
@@ -258,13 +258,13 @@ public class RelationTransformTests
 
             [Entity]
             [Relation.OneToMany<Detail>]
-            public partial class Master
+            public partial class Master : IEntity
             {
                 public System.Guid PersistenceId { get; set; }
             }
 
             [Entity]
-            public partial class Detail
+            public partial class Detail : IEntity
             {
                 public System.Guid PersistenceId { get; set; }
                 public System.Guid MasterId { get; private set; }
@@ -297,19 +297,19 @@ public class RelationTransformTests
             [Entity]
             [Relation.OneToMany<LineItem>]
             [Relation.OneToMany<Payment>]
-            public partial class Order
+            public partial class Order : IEntity
             {
                 public System.Guid PersistenceId { get; set; }
             }
 
             [Entity]
-            public partial class LineItem
+            public partial class LineItem : IEntity
             {
                 public System.Guid PersistenceId { get; set; }
             }
 
             [Entity]
-            public partial class Payment
+            public partial class Payment : IEntity
             {
                 public System.Guid PersistenceId { get; set; }
             }
@@ -332,7 +332,7 @@ public class RelationTransformTests
             namespace TestApp;
 
             [Entity]
-            public partial class Simple
+            public partial class Simple : IEntity
             {
                 public System.Guid PersistenceId { get; set; }
                 public string Name { get; set; } = "";
@@ -355,14 +355,14 @@ public class RelationTransformTests
 
             [Entity]
             [Relation.ManyToMany<Tag>.WithNavigation("Tags", Inverse = "Posts", JoinTable = "PostTags")]
-            public partial class Post
+            public partial class Post : IEntity
             {
                 public System.Guid PersistenceId { get; set; }
             }
 
             [Entity]
             [Relation.ManyToMany<Post>.WithNavigation("Posts", Inverse = "Tags")]
-            public partial class Tag
+            public partial class Tag : IEntity
             {
                 public System.Guid PersistenceId { get; set; }
             }
@@ -390,20 +390,20 @@ public class RelationTransformTests
 
             [Entity]
             [Relation.ManyToMany<Tag, PostTag>.WithNavigation("Tags")]
-            public partial class Post
+            public partial class Post : IEntity
             {
                 public System.Guid PersistenceId { get; set; }
             }
 
             [Entity]
             [Relation.ManyToMany<Post, PostTag>.WithNavigation("Posts")]
-            public partial class Tag
+            public partial class Tag : IEntity
             {
                 public System.Guid PersistenceId { get; set; }
             }
 
             [Entity]
-            public partial class PostTag
+            public partial class PostTag : IEntity
             {
                 public System.Guid PersistenceId { get; set; }
                 public bool IsPrimary { get; set; }
@@ -431,14 +431,14 @@ public class RelationTransformTests
 
             [Entity]
             [Relation.OneToOne<Principal>.WithNavigation("Principal", Inverse = "Dependent")]
-            public partial class Dependent
+            public partial class Dependent : IEntity
             {
                 public System.Guid PersistenceId { get; set; }
             }
 
             [Entity]
             [Relation.OneToOne<Dependent>.WithNavigation("Dependent", Inverse = "Principal", IsPrincipal = true)]
-            public partial class Principal
+            public partial class Principal : IEntity
             {
                 public System.Guid PersistenceId { get; set; }
             }
@@ -467,14 +467,14 @@ public class RelationTransformTests
 
             [Entity]
             [Relation.OneToOne<Detail>.WithNavigation("Detail", Inverse = "Header", IsPrincipal = true)]
-            public partial class Header
+            public partial class Header : IEntity
             {
                 public System.Guid PersistenceId { get; set; }
             }
 
             [Entity]
             [Relation.OneToOne<Header>.WithNavigation("Header", Inverse = "Detail")]
-            public partial class Detail
+            public partial class Detail : IEntity
             {
                 public System.Guid PersistenceId { get; set; }
             }
@@ -506,7 +506,7 @@ public class RelationTransformTests
             namespace TestApp;
 
             [Entity]
-            public partial class User
+            public partial class User : IEntity
             {
                 public System.Guid PersistenceId { get; set; }
             }
@@ -514,7 +514,7 @@ public class RelationTransformTests
             [Entity]
             [Relation.ManyToOne<User>.WithNavigation("CreatedBy", ForeignKey = "CreatedById")]
             [Relation.ManyToOne<User>.WithNavigation("AssignedTo", ForeignKey = "AssignedToId")]
-            public partial class Task
+            public partial class Task : IEntity
             {
                 public System.Guid PersistenceId { get; set; }
             }
@@ -551,14 +551,14 @@ public class RelationTransformTests
             namespace TestApp;
 
             [Entity]
-            public partial class Category
+            public partial class Category : IEntity
             {
                 public System.Guid PersistenceId { get; set; }
             }
 
             [Entity]
             [Relation.ManyToOne<Category>.WithNavigation("Category", Required = false)]
-            public partial class Product
+            public partial class Product : IEntity
             {
                 public System.Guid PersistenceId { get; set; }
             }

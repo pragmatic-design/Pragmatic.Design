@@ -553,7 +553,7 @@ and the attribute must be placed on a `string` property.
 **How to fix**:
 ```csharp
 [Entity]
-public partial class Amenity
+public partial class Amenity : IEntity
 {
     [Autocomplete]  // must be string
     public string Name { get; set; }

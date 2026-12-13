@@ -212,7 +212,11 @@ internal static class TraitCompilationHarness
                      "System.Runtime.dll", "netstandard.dll", "System.Collections.dll",
                      "System.Linq.dll", "System.Linq.Expressions.dll", "System.Linq.Queryable.dll",
                      "System.Threading.dll", "System.Threading.Tasks.dll",
+                     // The generated endpoint registration adds its rate-limiting policies.
+                     "System.Threading.RateLimiting.dll",
                      "System.ComponentModel.dll", "System.ComponentModel.TypeConverter.dll",
+                     // An entity's generated setters validate through System.ComponentModel.DataAnnotations.
+                     "System.ComponentModel.Annotations.dll",
                      "System.Private.CoreLib.dll", "System.Private.Uri.dll",
                      "System.Diagnostics.DiagnosticSource.dll",
                      "System.Memory.dll", "System.ObjectModel.dll",

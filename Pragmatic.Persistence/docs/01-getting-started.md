@@ -61,7 +61,7 @@ Every generated persistence type must be declared as `partial`.
 
 ```csharp
 [Entity]
-public partial class Order
+public partial class Order : IEntity
 {
     public string Name { get; private set; } = "";
 }
@@ -81,7 +81,7 @@ Given an entity like this:
 [Auditable]
 [SoftDelete]
 [BelongsTo<SalesBoundary>]
-public partial class Order
+public partial class Order : IEntity
 {
     [LogicKey]
     public string OrderNumber { get; private set; } = "";
@@ -120,7 +120,7 @@ public sealed class SalesBoundary;
 
 [Entity]
 [BelongsTo<SalesBoundary>]
-public partial class Order
+public partial class Order : IEntity
 {
     public decimal Total { get; private set; }
 }
@@ -151,7 +151,7 @@ public sealed class StoreBoundary;
 
 [Entity]
 [BelongsTo<StoreBoundary>]
-public partial class Product
+public partial class Product : IEntity
 {
     [LogicKey]
     public string Sku { get; private set; } = "";

@@ -36,14 +36,14 @@ public class TheSqlEngineBindsOnTheEntitysShapeTests
             [Entity]
             [BelongsTo<CatalogBoundary>]
             [SoftDelete]
-            public partial class Product
+            public partial class Product : IEntity
             {
                 public string Name { get; private set; } = "";
             }
 
             [Entity]
             [BelongsTo<BillingBoundary>]
-            public partial class Invoice
+            public partial class Invoice : IEntity
             {
                 public string Number { get; private set; } = "";
             }

@@ -99,7 +99,7 @@ Fixed:
 
 ```csharp
 [Entity]
-public partial class Order
+public partial class Order : IEntity
 {
     public decimal Total { get; private set; }
 }

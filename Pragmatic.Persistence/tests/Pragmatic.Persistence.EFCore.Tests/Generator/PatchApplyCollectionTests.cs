@@ -44,7 +44,7 @@ public class PatchApplyCollectionTests
 
         [Entity]
         [BelongsTo<SalesBoundary>]
-        public partial class Order
+        public partial class Order : IEntity
         {
             public string Reference { get; set; } = "";
             public ICollection<OrderLine> Lines { get; set; } = new List<OrderLine>();
@@ -56,7 +56,7 @@ public class PatchApplyCollectionTests
 
         [Entity]
         [BelongsTo<SalesBoundary>]
-        public partial class OrderLine
+        public partial class OrderLine : IEntity
         {
             public string Description { get; set; } = "";
             {{lineEntityExtra}}
@@ -414,7 +414,7 @@ public class PatchApplyCollectionTests
 
         [Entity]
         [BelongsTo<SalesBoundary>]
-        public partial class Order
+        public partial class Order : IEntity
         {
             public string Reference { get; set; } = "";
             public ICollection<OrderLine> Lines { get; set; } = new List<OrderLine>();
@@ -422,7 +422,7 @@ public class PatchApplyCollectionTests
 
         [Entity]
         [BelongsTo<SalesBoundary>]
-        public partial class OrderLine
+        public partial class OrderLine : IEntity
         {
             public string Description { get; set; } = "";
             public ICollection<Allocation> Allocations { get; set; } = new List<Allocation>();
@@ -430,7 +430,7 @@ public class PatchApplyCollectionTests
 
         [Entity]
         [BelongsTo<SalesBoundary>]
-        public partial class Allocation
+        public partial class Allocation : IEntity
         {
             public string Code { get; set; } = "";
         }
@@ -472,7 +472,7 @@ public class PatchApplyCollectionTests
 
         [Entity]
         [BelongsTo<SalesBoundary>]
-        public partial class Order
+        public partial class Order : IEntity
         {
             public string Reference { get; set; } = "";
             public Address? ShippingAddress { get; set; }
@@ -480,7 +480,7 @@ public class PatchApplyCollectionTests
 
         [Entity]
         [BelongsTo<SalesBoundary>]
-        public partial class Address
+        public partial class Address : IEntity
         {
             public string City { get; set; } = "";
         }

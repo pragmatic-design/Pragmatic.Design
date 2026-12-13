@@ -25,7 +25,11 @@ public class EntityMetadataModelEqualityTests
     /// <summary>
     ///     Excluded on purpose: a position never changes the generated output (see the property's own remarks).
     /// </summary>
-    private static readonly HashSet<string> NotCompared = [nameof(EntityMetadataModel.DeclarationLocation)];
+    private static readonly HashSet<string> NotCompared =
+    [
+        nameof(EntityMetadataModel.DeclarationLocation),
+        nameof(EntityMetadataModel.EntityAttributeLocation)
+    ];
 
     public static TheoryData<string> SettableProperties()
     {

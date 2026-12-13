@@ -109,7 +109,7 @@ public class RaisesOnAnEntityMethodTests
             namespace MyApp
             {
                 [Pragmatic.Persistence.Entity.Entity]
-                public partial class Drug
+                public partial class Drug : IEntity
                 {
                     public System.Guid Id { get; set; }
 

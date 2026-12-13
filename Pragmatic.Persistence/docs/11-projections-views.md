@@ -18,7 +18,7 @@ Mark a property with `[Projectable]` and the source generator produces a corresp
 
 ```csharp
 [Entity]
-public partial class Invoice
+public partial class Invoice : IEntity
 {
     public DateTimeOffset DueDate { get; private set; }
     public DateTimeOffset? PaidAt { get; private set; }
@@ -183,7 +183,7 @@ You have a boolean condition ("is overdue", "is active", "has outstanding balanc
 
 ```csharp
 [Entity]
-public partial class Invoice
+public partial class Invoice : IEntity
 {
     public DateTimeOffset DueDate { get; private set; }
     public DateTimeOffset? PaidAt { get; private set; }
@@ -243,7 +243,7 @@ specification and the extension take the same parameters:
 
 ```csharp
 [Entity]
-public partial class Employee
+public partial class Employee : IEntity
 {
     [ComputedFilter]
     public bool IsAwayOn(DateOnly day)
@@ -502,7 +502,7 @@ These three features compose naturally because they all produce the same artifac
 ```csharp
 // Entity with computed properties
 [Entity]
-public partial class Invoice
+public partial class Invoice : IEntity
 {
     public decimal Subtotal { get; private set; }
     public decimal TaxRate { get; private set; }

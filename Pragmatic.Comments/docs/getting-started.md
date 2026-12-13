@@ -27,7 +27,7 @@ using Pragmatic.Persistence.Entity;
 [Resource("reservations")]
 [HasComments]
 [BelongsTo<BookingBoundary>]
-public partial class Reservation
+public partial class Reservation : IEntity
 {
     public string ReservationNumber { get; private set; } = "";
     public Guid GuestId { get; private set; }

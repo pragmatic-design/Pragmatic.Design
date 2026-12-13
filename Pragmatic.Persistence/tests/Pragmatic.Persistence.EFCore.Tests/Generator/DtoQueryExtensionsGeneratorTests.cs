@@ -29,7 +29,7 @@ public class DtoQueryExtensionsGeneratorTests
 
             [Entity]
             [BelongsTo<SalesBoundary>]
-            public partial class Order
+            public partial class Order : IEntity
             {
                 public System.Guid PersistenceId { get; set; }
                 public string Name { get; set; } = "";
@@ -39,7 +39,7 @@ public class DtoQueryExtensionsGeneratorTests
 
             [Entity]
             [BelongsTo<SalesBoundary>]
-            public partial class Customer
+            public partial class Customer : IEntity
             {
                 public System.Guid PersistenceId { get; set; }
             }
@@ -77,7 +77,7 @@ public class DtoQueryExtensionsGeneratorTests
 
             [Entity]
             [BelongsTo<SalesBoundary>]
-            public partial class Order
+            public partial class Order : IEntity
             {
                 public System.Guid PersistenceId { get; set; }
                 public string Name { get; set; } = "";
@@ -87,7 +87,7 @@ public class DtoQueryExtensionsGeneratorTests
 
             [Entity]
             [BelongsTo<SalesBoundary>]
-            public partial class Customer
+            public partial class Customer : IEntity
             {
                 public System.Guid PersistenceId { get; set; }
             }
@@ -125,7 +125,7 @@ public class DtoQueryExtensionsGeneratorTests
 
             [Entity]
             [BelongsTo<SimpleBoundary>]
-            public partial class Product
+            public partial class Product : IEntity
             {
                 public System.Guid PersistenceId { get; set; }
                 public string Name { get; set; } = "";
@@ -160,7 +160,7 @@ public class DtoQueryExtensionsGeneratorTests
 
             [Entity]
             [BelongsTo<SimpleBoundary>]
-            public partial class Product
+            public partial class Product : IEntity
             {
                 public System.Guid PersistenceId { get; set; }
                 public string Name { get; set; } = "";
@@ -194,7 +194,7 @@ public class DtoQueryExtensionsGeneratorTests
 
             [Entity]
             [BelongsTo<SimpleBoundary>]
-            public partial class Product
+            public partial class Product : IEntity
             {
                 public System.Guid PersistenceId { get; set; }
                 public string Name { get; set; } = "";
@@ -228,7 +228,7 @@ public class DtoQueryExtensionsGeneratorTests
 
             [Entity]
             [BelongsTo<SalesBoundary>]
-            public partial class Order
+            public partial class Order : IEntity
             {
                 public System.Guid PersistenceId { get; set; }
                 public string Name { get; set; } = "";
@@ -238,7 +238,7 @@ public class DtoQueryExtensionsGeneratorTests
 
             [Entity]
             [BelongsTo<SalesBoundary>]
-            public partial class Customer
+            public partial class Customer : IEntity
             {
                 public System.Guid PersistenceId { get; set; }
             }
@@ -283,7 +283,7 @@ public class DtoQueryExtensionsGeneratorTests
 
             [Entity]
             [BelongsTo<SalesBoundary>]
-            public partial class Order
+            public partial class Order : IEntity
             {
                 public System.Guid PersistenceId { get; set; }
                 public string Name { get; set; } = "";
@@ -293,7 +293,7 @@ public class DtoQueryExtensionsGeneratorTests
 
             [Entity]
             [BelongsTo<SalesBoundary>]
-            public partial class Customer
+            public partial class Customer : IEntity
             {
                 public System.Guid PersistenceId { get; set; }
             }
@@ -332,7 +332,7 @@ public class DtoQueryExtensionsGeneratorTests
 
             [Entity]
             [BelongsTo<SalesBoundary>]
-            public partial class Order
+            public partial class Order : IEntity
             {
                 public System.Guid PersistenceId { get; set; }
                 public string Name { get; set; } = "";
@@ -366,7 +366,7 @@ public class DtoQueryExtensionsGeneratorTests
 
             [Entity]
             [BelongsTo<TestBoundary>]
-            public partial class Product
+            public partial class Product : IEntity
             {
                 public System.Guid PersistenceId { get; set; }
                 public string Name { get; set; } = "";

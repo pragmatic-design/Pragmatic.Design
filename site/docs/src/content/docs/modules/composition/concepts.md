@@ -257,7 +257,7 @@ Entities and actions declare which boundary they belong to using `[BelongsTo<T>]
 ```csharp
 [Entity]
 [BelongsTo<BookingBoundary>]
-public partial class Reservation { /* ... */ }
+public partial class Reservation : IEntity { /* ... */ }
 ```
 
 This enables the SG to route entity configurations, repositories, and actions to the correct DbContext and registration group.

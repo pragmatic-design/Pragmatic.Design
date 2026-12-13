@@ -252,6 +252,7 @@ All of them are visible in the IDE (Rider, Visual Studio, VS Code) and in `dotne
 |----|----------|-----------------|--------|
 | `PRAG0600` | Error | A type carrying a Pragmatic persistence attribute (`[Entity]`, `[Repository]`, …) is not `partial`. | Analyzer |
 | `PRAG0602` | Error | A `[Database]` context type is not `partial`. | Analyzer |
+| `PRAG0605` | Error | A class is marked `[Entity]` but does not implement `IEntity`. Add `: IEntity` to its declaration: the generator does not add it, and leaves the class out of generation until it is there. |
 | `PRAG0610` | Error | The two ends of a relation name the generated navigation differently, and one member cannot have both names. Drop the `Inverse`, or make the two agree. |
 | `PRAG0611` | Error | `OnDelete` is set on the dependent side while the other end declares the collection that owns the relationship. Move the value to the owning side, where it is read. |
 | `PRAG0612` | Warning | An entity declares more than one relation to the same target and this one leaves its navigation to the convention, which cannot tell them apart. Name it with `[Relation.*<T>.WithNavigation("…")]`. |

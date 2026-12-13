@@ -230,7 +230,7 @@ public class IntegrationIncrementalityTests
         {
             [Pragmatic.Persistence.Entity.Entity]
             [Pragmatic.Persistence.Entity.Resource("products", Capabilities = 63)]
-            public partial class Product
+            public partial class Product : IEntity
             {
                 public System.Guid Id { get; set; }
                 public string Name { get; set; } = "";

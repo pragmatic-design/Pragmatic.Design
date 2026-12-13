@@ -10,8 +10,8 @@ What each diagnostic means and how to fix it is on the [diagnostics reference](.
 
 | | |
 |---|---|
-| Declared descriptors | **509** |
-| Distinct IDs | **509** |
+| Declared descriptors | **510** |
+| Distinct IDs | **510** |
 | Collisions | **0** |
 | IDs outside the declared ranges | **0** |
 
@@ -226,12 +226,13 @@ What each diagnostic means and how to fix it is on the [diagnostics reference](.
 
 *First free after the last used:* `PRAG0557`.
 
-### Persistence.EFCore: 57 in use · range `PRAG0600`–`PRAG0699`
+### Persistence.EFCore: 58 in use · range `PRAG0600`–`PRAG0699`
 
 | ID | Symbol | Severity | Title |
 |---|---|---|---|
 | `PRAG0600` | `Prag0600` | Error | Type must be partial |
 | `PRAG0602` | `Prag0602` | Error | Database context must be partial |
+| `PRAG0605` | `EntityWithoutEntityInterface` | Error | [Entity] on a class that does not implement IEntity |
 | `PRAG0610` | `InverseContradictsTheDeclaredName` | Error | The two ends name the same navigation differently |
 | `PRAG0611` | `DeleteBehaviourNotOwned` | Error | The delete behaviour belongs on the side that owns the relationship |
 | `PRAG0612` | `AmbiguousRelation` | Warning | Ambiguous relation |
@@ -288,7 +289,7 @@ What each diagnostic means and how to fix it is on the [diagnostics reference](.
 | `PRAG0688` | `BulkUpdateSkipsInterceptors` | Warning | Bulk update skips the interceptors the entity declares |
 | `PRAG0690` | `InstantsAreNotNormalisedToUtc` | Warning | Stored instants are not normalised to UTC |
 
-*Free inside the used span:* `PRAG0601`, `PRAG0603`, `PRAG0604`, `PRAG0605`, `PRAG0606`, `PRAG0607`, `PRAG0608`, `PRAG0609`, `PRAG0650`, `PRAG0656`, `PRAG0657`, `PRAG0658`, `PRAG0659`, `PRAG0660`, `PRAG0661`, `PRAG0662`, `PRAG0663`, `PRAG0664`, `PRAG0665`, `PRAG0666`, `PRAG0667`, `PRAG0668`, `PRAG0669`, `PRAG0670`, `PRAG0671`, `PRAG0672`, `PRAG0673`, `PRAG0674`, `PRAG0675`, `PRAG0676`, `PRAG0677`, `PRAG0678`, `PRAG0679`, `PRAG0689`.
+*Free inside the used span:* `PRAG0601`, `PRAG0603`, `PRAG0604`, `PRAG0606`, `PRAG0607`, `PRAG0608`, `PRAG0609`, `PRAG0650`, `PRAG0656`, `PRAG0657`, `PRAG0658`, `PRAG0659`, `PRAG0660`, `PRAG0661`, `PRAG0662`, `PRAG0663`, `PRAG0664`, `PRAG0665`, `PRAG0666`, `PRAG0667`, `PRAG0668`, `PRAG0669`, `PRAG0670`, `PRAG0671`, `PRAG0672`, `PRAG0673`, `PRAG0674`, `PRAG0675`, `PRAG0676`, `PRAG0677`, `PRAG0678`, `PRAG0679`, `PRAG0689`.
 
 *First free after the last used:* `PRAG0691`.
 

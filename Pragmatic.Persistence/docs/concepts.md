@@ -148,7 +148,7 @@ The same Order entity:
 [BelongsTo<SalesBoundary>]
 [Relation.OneToMany<LineItem>]
 [Relation.ManyToOne<Customer>]
-public partial class Order
+public partial class Order : IEntity
 {
     [LogicKey]
     public string OrderNumber { get; private set; } = "";
@@ -240,7 +240,7 @@ Every entity starts with `[Entity]` on a `partial class`:
 ```csharp
 [Entity]
 [BelongsTo<SalesBoundary>]
-public partial class Order
+public partial class Order : IEntity
 {
     public string OrderNumber { get; private set; } = "";
     public decimal Total { get; private set; }
@@ -291,7 +291,7 @@ Traits compose freely. An entity can have all of them:
 [SoftDelete]
 [ConcurrencyAware]
 [BelongsTo<BillingBoundary>]
-public partial class Invoice
+public partial class Invoice : IEntity
 {
     public decimal Total { get; private set; }
 }
@@ -303,7 +303,7 @@ Pragmatic separates the technical identifier (`PersistenceId`) from human-facing
 
 ```csharp
 [Entity]
-public partial class Product
+public partial class Product : IEntity
 {
     [LogicKey]
     public string Sku { get; private set; } = "";  // Business key: unique index generated
@@ -336,7 +336,7 @@ public enum OrderStatus
 
 [Entity]
 [StateMachine<OrderStatus>]
-public partial class Order
+public partial class Order : IEntity
 {
     public OrderStatus Status { get; private set; }   // yours to declare
 }
@@ -410,11 +410,11 @@ public class BookingBoundary;
 // Assign entities
 [Entity]
 [BelongsTo<BillingBoundary>]
-public partial class Invoice { /* ... */ }
+public partial class Invoice : IEntity { /* ... */ }
 
 [Entity]
 [BelongsTo<BookingBoundary>]
-public partial class Reservation { /* ... */ }
+public partial class Reservation : IEntity { /* ... */ }
 ```
 
 ### Why Boundaries Exist

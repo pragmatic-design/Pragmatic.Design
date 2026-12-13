@@ -64,7 +64,7 @@ The SG reads every class decorated with `[Entity]` and produces a `SchemaVersion
 ```csharp
 // In Showcase.Booking module
 [Entity]
-public partial class Reservation
+public partial class Reservation : IEntity
 {
     public string GuestName { get; set; } = "";
     public DateOnly CheckIn { get; set; }

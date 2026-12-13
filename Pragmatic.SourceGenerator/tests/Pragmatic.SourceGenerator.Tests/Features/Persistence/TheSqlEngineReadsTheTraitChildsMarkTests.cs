@@ -25,7 +25,7 @@ public class TheSqlEngineReadsTheTraitChildsMarkTests
         {
             [Entity]
             [HasOwner]
-            public partial class Review
+            public partial class Review : IEntity
             {
                 public string Text { get; set; } = "";
             }
@@ -33,7 +33,7 @@ public class TheSqlEngineReadsTheTraitChildsMarkTests
             [Entity]
             /*MARK*/
             [Relation.ManyToOne<Review>]
-            public partial class ReviewComment
+            public partial class ReviewComment : IEntity
             {
                 public string Text { get; set; } = "";
             }

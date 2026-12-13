@@ -65,11 +65,11 @@ public class BasicMappingGeneratorTests : MappingGeneratorTestBase
                      namespace TestApp.Entities
                      {
                          [Entity]
-                         public partial class Supplier { public string Name { get; set; } = ""; }
+                         public partial class Supplier : IEntity { public string Name { get; set; } = ""; }
 
                          [Entity]
                          [Relation.ManyToOne<Supplier>]
-                         public partial class Assignment
+                         public partial class Assignment : IEntity
                          {
                              public decimal Amount { get; set; }
                          }
@@ -116,15 +116,15 @@ public class BasicMappingGeneratorTests : MappingGeneratorTestBase
                      namespace TestApp.Entities
                      {
                          [Entity]
-                         public partial class Worksite { public string Address { get; set; } = ""; }
+                         public partial class Worksite : IEntity { public string Address { get; set; } = ""; }
 
                          [Entity]
                          [Relation.ManyToOne<Worksite>]
-                         public partial class WorkItem { public string Description { get; set; } = ""; }
+                         public partial class WorkItem : IEntity { public string Description { get; set; } = ""; }
 
                          [Entity]
                          [Relation.ManyToOne<WorkItem>]
-                         public partial class Assignment { public decimal Amount { get; set; } }
+                         public partial class Assignment : IEntity { public decimal Amount { get; set; } }
                      }
 
                      namespace TestApp.Dtos

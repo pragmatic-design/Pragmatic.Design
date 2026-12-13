@@ -317,7 +317,7 @@ public class MutationEndpointTests : EndpointsGeneratorTestBase
         namespace TestApp.Items;
 
         {{(entity ? "[Pragmatic.Persistence.Entity.Entity]" : "")}}
-        public partial class Item
+        public partial class Item{{(entity ? " : Pragmatic.Persistence.Entity.IEntity" : "")}}
         {
             public string Name { get; set; } = "";
         }

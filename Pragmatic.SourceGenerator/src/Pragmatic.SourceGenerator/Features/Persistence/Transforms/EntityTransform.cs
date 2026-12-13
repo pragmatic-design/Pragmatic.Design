@@ -427,6 +427,7 @@ internal static partial class EntityTransform
             AllSourceMemberNames = allSourceMemberNames,
             Accessibility = typeSymbol.DeclaredAccessibility.ToString().ToLowerInvariant(),
             DeclarationLocation = LocationInfo.From(typeSymbol.Locations.FirstOrDefault()),
+            EntityAttributeLocation = LocationInfo.From(entityAttr.ApplicationSyntaxReference?.GetSyntax(ct).GetLocation()),
             IsAbstract = typeSymbol.IsAbstract,
             IsLookup = isLookup,
             ReadAccessTypes = BoundaryOwnershipReader.ReadAccessTypesOf(typeSymbol),

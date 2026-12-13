@@ -18,6 +18,8 @@ public class TraitRequiresEntityTests
         namespace Pragmatic.Persistence.Entity
         {
             public sealed class EntityAttribute : System.Attribute { }
+
+            public interface IEntity { System.Guid PersistenceId { get; set; } }
         }
         namespace Pragmatic.Comments
         {
@@ -62,7 +64,7 @@ public class TraitRequiresEntityTests
             {
                 [Pragmatic.Persistence.Entity.Entity]
                 [Pragmatic.Comments.HasComments]
-                public partial class Order { public string Title { get; set; } = ""; }
+                public partial class Order : Pragmatic.Persistence.Entity.IEntity { public string Title { get; set; } = ""; }
             }
             """;
 
@@ -81,7 +83,7 @@ public class TraitRequiresEntityTests
             namespace Sales
             {
                 [Pragmatic.Persistence.Entity.Entity]
-                public partial class BaseOrder { }
+                public partial class BaseOrder : Pragmatic.Persistence.Entity.IEntity { }
 
                 [Pragmatic.Comments.HasComments]
                 public partial class SpecialOrder : BaseOrder { }
@@ -122,10 +124,6 @@ public class TraitRequiresEntityTests
     {
         var source = Shims + """
 
-            namespace Pragmatic.Persistence.Entity
-            {
-                public interface IEntity { System.Guid PersistenceId { get; set; } }
-            }
             namespace Sales
             {
                 [Pragmatic.Comments.HasComments]
@@ -154,7 +152,7 @@ public class TraitRequiresEntityTests
             {
                 [Pragmatic.Persistence.Entity.Entity]
                 [Pragmatic.Comments.HasComments]
-                public partial class Ticket { public string Comments { get; set; } = ""; }
+                public partial class Ticket : Pragmatic.Persistence.Entity.IEntity { public string Comments { get; set; } = ""; }
             }
             """;
 
@@ -175,7 +173,7 @@ public class TraitRequiresEntityTests
             {
                 [Pragmatic.Persistence.Entity.Entity]
                 [Pragmatic.Comments.HasComments]
-                public partial class Ticket { public string Title { get; set; } = ""; }
+                public partial class Ticket : Pragmatic.Persistence.Entity.IEntity { public string Title { get; set; } = ""; }
             }
             """;
 

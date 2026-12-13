@@ -34,6 +34,8 @@ public class SoftDeleteRequiredNavigationDiagnosticTests
             [System.AttributeUsage(System.AttributeTargets.Class)]
             public sealed class EntityAttribute : System.Attribute { }
 
+            public interface IEntity { }
+
             [System.AttributeUsage(System.AttributeTargets.Class)]
             public sealed class SoftDeleteAttribute : System.Attribute { public bool Cascade { get; set; } }
 
@@ -99,12 +101,12 @@ public class SoftDeleteRequiredNavigationDiagnosticTests
                 [Entity]
                 [SoftDelete]
                 [BelongsTo<SupportBoundary>]
-                public partial class Customer { public string Name { get; private set; } = ""; }
+                public partial class Customer : IEntity { public string Name { get; private set; } = ""; }
 
                 [Entity]
                 [BelongsTo<SupportBoundary>]
                 [Relation.ManyToOne<Customer>]
-                public partial class Ticket { public string Subject { get; private set; } = ""; }
+                public partial class Ticket : IEntity { public string Subject { get; private set; } = ""; }
             }
             """);
 
@@ -139,12 +141,12 @@ public class SoftDeleteRequiredNavigationDiagnosticTests
                 [Entity]
                 [SoftDelete]
                 [BelongsTo<SupportBoundary>]
-                public partial class Customer { public string Name { get; private set; } = ""; }
+                public partial class Customer : IEntity { public string Name { get; private set; } = ""; }
 
                 [Entity]
                 [BelongsTo<SupportBoundary>]
                 [Relation.ManyToOne<Customer>.WithNavigation("Customer", Required = false)]
-                public partial class Ticket { public string Subject { get; private set; } = ""; }
+                public partial class Ticket : IEntity { public string Subject { get; private set; } = ""; }
             }
             """);
 
@@ -171,11 +173,11 @@ public class SoftDeleteRequiredNavigationDiagnosticTests
                 [SoftDelete]
                 [BelongsTo<BillingBoundary>]
                 [Relation.OneToMany<LineItem>]
-                public partial class Invoice { public string Number { get; private set; } = ""; }
+                public partial class Invoice : IEntity { public string Number { get; private set; } = ""; }
 
                 [Entity]
                 [BelongsTo<BillingBoundary>]
-                public partial class LineItem { public string Description { get; private set; } = ""; }
+                public partial class LineItem : IEntity { public string Description { get; private set; } = ""; }
             }
             """);
 
@@ -201,7 +203,7 @@ public class SoftDeleteRequiredNavigationDiagnosticTests
                 [Entity]
                 [SoftDelete]
                 [BelongsTo<CatalogBoundary>]
-                public partial class Property { public string Code { get; private set; } = ""; }
+                public partial class Property : IEntity { public string Code { get; private set; } = ""; }
             }
 
             namespace Booking
@@ -213,7 +215,7 @@ public class SoftDeleteRequiredNavigationDiagnosticTests
                 [Entity]
                 [BelongsTo<BookingBoundary>]
                 [Relation.ManyToOne<Catalog.Property>]
-                public partial class Reservation { public string Reference { get; private set; } = ""; }
+                public partial class Reservation : IEntity { public string Reference { get; private set; } = ""; }
             }
             """);
 
@@ -234,12 +236,12 @@ public class SoftDeleteRequiredNavigationDiagnosticTests
 
                 [Entity]
                 [BelongsTo<SupportBoundary>]
-                public partial class Customer { public string Name { get; private set; } = ""; }
+                public partial class Customer : IEntity { public string Name { get; private set; } = ""; }
 
                 [Entity]
                 [BelongsTo<SupportBoundary>]
                 [Relation.ManyToOne<Customer>]
-                public partial class Ticket { public string Subject { get; private set; } = ""; }
+                public partial class Ticket : IEntity { public string Subject { get; private set; } = ""; }
             }
             """);
 
@@ -263,13 +265,13 @@ public class SoftDeleteRequiredNavigationDiagnosticTests
                 [Entity]
                 [SoftDelete]
                 [BelongsTo<SupportBoundary>]
-                public partial class Customer { public string Name { get; private set; } = ""; }
+                public partial class Customer : IEntity { public string Name { get; private set; } = ""; }
 
                 [Entity]
                 [SoftDelete]
                 [BelongsTo<SupportBoundary>]
                 [Relation.ManyToOne<Customer>]
-                public partial class Ticket { public string Subject { get; private set; } = ""; }
+                public partial class Ticket : IEntity { public string Subject { get; private set; } = ""; }
             }
             """);
 

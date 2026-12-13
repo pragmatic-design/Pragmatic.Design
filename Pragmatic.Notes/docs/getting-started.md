@@ -19,7 +19,7 @@ Typical companion packages:
 [Entity]
 [Resource("reservations")]
 [HasNotes(MaxLength = 4000, EditWindowMinutes = 60)]
-public partial class Reservation
+public partial class Reservation : IEntity
 {
     public string GuestName { get; set; } = "";
 }

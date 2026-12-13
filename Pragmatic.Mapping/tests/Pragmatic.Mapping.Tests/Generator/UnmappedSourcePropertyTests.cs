@@ -31,7 +31,7 @@ public class UnmappedSourcePropertyTests : MappingGeneratorTestBase
         namespace TestApp
         {
             [Entity]
-            public partial class OrderLine
+            public partial class OrderLine : IEntity
             {
                 public string Product { get; set; } = "";
             }
@@ -40,7 +40,7 @@ public class UnmappedSourcePropertyTests : MappingGeneratorTestBase
             // it is not a symbol on Order.
             [Entity]
             [Relation.OneToMany<OrderLine>.WithNavigation("Lines")]
-            public partial class Order
+            public partial class Order : IEntity
             {
                 public string Reference { get; set; } = "";
             }

@@ -25,7 +25,7 @@ All three levels integrate with `IPermissionBasedFilter<T>`: admin users with th
 [Entity]
 [Auditable]
 [HasOwner]
-public partial class Reservation { ... }
+public partial class Reservation : IEntity { ... }
 ```
 
 ### What gets generated
@@ -57,7 +57,7 @@ If you declare `OwnerId` yourself, the SG skips property generation but still ge
 ```csharp
 [Entity]
 [HasOwner]
-public partial class Document
+public partial class Document : IEntity
 {
     public string OwnerId { get; private set; } = ""; // Manual: SG skips this
 }
@@ -70,7 +70,7 @@ public partial class Document
 ```csharp
 [Entity]
 [HasAccessScopes]
-public partial class Invoice { ... }
+public partial class Invoice : IEntity { ... }
 ```
 
 ### What gets generated
@@ -157,7 +157,7 @@ When an entity has **both** attributes, a single `DataAccessFilter` replaces sep
 [Entity]
 [HasOwner]
 [HasAccessScopes]
-public partial class Guest { ... }
+public partial class Guest : IEntity { ... }
 ```
 
 Generated: `Guest.DataAccessFilter.g.cs` with **OR logic**:

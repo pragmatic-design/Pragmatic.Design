@@ -31,7 +31,7 @@ public partial class Reservation { ... }
 ```csharp
 [Entity]
 [HasComments]
-public partial class Reservation { ... }
+public partial class Reservation : IEntity { ... }
 ```
 
 **Why:** `[HasComments]` requires `[Entity]` to determine the parent's Id type for the FK.
@@ -49,7 +49,7 @@ public class Reservation { ... }  // Not partial!
 ```csharp
 [Entity]
 [HasComments]
-public partial class Reservation { ... }
+public partial class Reservation : IEntity { ... }
 ```
 
 **Why:** The SG adds a `Comments` navigation property via a partial class file. Without `partial`, the compilation fails.

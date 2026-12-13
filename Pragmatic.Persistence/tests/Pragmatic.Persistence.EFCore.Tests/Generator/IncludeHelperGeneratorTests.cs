@@ -37,7 +37,7 @@ public class IncludeHelperGeneratorTests
             [BelongsTo<CatalogBoundary>]
             [Relation.ManyToOne<RoomType>.WithNavigation("RoomType")]
             [Relation.OneToMany<Amenity>.WithNavigation("Amenities")]
-            public partial class Property
+            public partial class Property : IEntity
             {
                 public System.Guid PersistenceId { get; set; }
                 public string Name { get; set; } = "";
@@ -45,7 +45,7 @@ public class IncludeHelperGeneratorTests
 
             [Entity]
             [BelongsTo<CatalogBoundary>]
-            public partial class RoomType
+            public partial class RoomType : IEntity
             {
                 public System.Guid PersistenceId { get; set; }
                 public string Name { get; set; } = "";
@@ -53,7 +53,7 @@ public class IncludeHelperGeneratorTests
 
             [Entity]
             [BelongsTo<CatalogBoundary>]
-            public partial class Amenity
+            public partial class Amenity : IEntity
             {
                 public System.Guid PersistenceId { get; set; }
                 public string Name { get; set; } = "";
@@ -94,7 +94,7 @@ public class IncludeHelperGeneratorTests
             [Relation.ManyToOne<Customer>.WithNavigation("Customer")]
             [Relation.OneToMany<LineItem>.WithNavigation("Lines")]
             [Relation.OneToMany<Payment>.WithNavigation("Payments")]
-            public partial class Order
+            public partial class Order : IEntity
             {
                 public System.Guid PersistenceId { get; set; }
                 public string OrderNumber { get; set; } = "";
@@ -102,7 +102,7 @@ public class IncludeHelperGeneratorTests
 
             [Entity]
             [BelongsTo<SalesBoundary>]
-            public partial class Customer
+            public partial class Customer : IEntity
             {
                 public System.Guid PersistenceId { get; set; }
                 public string Name { get; set; } = "";
@@ -110,14 +110,14 @@ public class IncludeHelperGeneratorTests
 
             [Entity]
             [BelongsTo<SalesBoundary>]
-            public partial class LineItem
+            public partial class LineItem : IEntity
             {
                 public System.Guid PersistenceId { get; set; }
             }
 
             [Entity]
             [BelongsTo<SalesBoundary>]
-            public partial class Payment
+            public partial class Payment : IEntity
             {
                 public System.Guid PersistenceId { get; set; }
             }
@@ -162,7 +162,7 @@ public class IncludeHelperGeneratorTests
             [BelongsTo<SalesBoundary>]
             [Relation.ManyToOne<Customer>.WithNavigation("Customer")]
             [Relation.OneToMany<LineItem>.WithNavigation("Lines")]
-            public partial class Order
+            public partial class Order : IEntity
             {
                 public System.Guid PersistenceId { get; set; }
                 public string OrderNumber { get; set; } = "";
@@ -170,14 +170,14 @@ public class IncludeHelperGeneratorTests
 
             [Entity]
             [BelongsTo<SalesBoundary>]
-            public partial class Customer
+            public partial class Customer : IEntity
             {
                 public System.Guid PersistenceId { get; set; }
             }
 
             [Entity]
             [BelongsTo<SalesBoundary>]
-            public partial class LineItem
+            public partial class LineItem : IEntity
             {
                 public System.Guid PersistenceId { get; set; }
             }
@@ -236,7 +236,7 @@ public class IncludeHelperGeneratorTests
             [Entity]
             [BelongsTo<SalesBoundary>]
             [Relation.ManyToOne<Customer>.WithNavigation("Customer")]
-            public partial class Order
+            public partial class Order : IEntity
             {
                 public System.Guid PersistenceId { get; set; }
                 public string OrderNumber { get; set; } = "";
@@ -244,7 +244,7 @@ public class IncludeHelperGeneratorTests
 
             [Entity]
             [BelongsTo<SalesBoundary>]
-            public partial class Customer
+            public partial class Customer : IEntity
             {
                 public System.Guid PersistenceId { get; set; }
                 public string Name { get; set; } = "";
@@ -284,7 +284,7 @@ public class IncludeHelperGeneratorTests
 
             [Entity]
             [BelongsTo<SimpleBoundary>]
-            public partial class SimpleEntity
+            public partial class SimpleEntity : IEntity
             {
                 public System.Guid PersistenceId { get; set; }
                 public string Name { get; set; } = "";
@@ -325,7 +325,7 @@ public class IncludeHelperGeneratorTests
             [BelongsTo<SalesBoundary>]
             [Relation.ManyToOne<Customer>.WithNavigation("Customer")]
             [Relation.ManyToOne<Warehouse>.WithNavigation("Warehouse")]
-            public partial class Order
+            public partial class Order : IEntity
             {
                 public System.Guid PersistenceId { get; set; }
                 public string Name { get; set; } = "";
@@ -333,14 +333,14 @@ public class IncludeHelperGeneratorTests
 
             [Entity]
             [BelongsTo<SalesBoundary>]
-            public partial class Customer
+            public partial class Customer : IEntity
             {
                 public System.Guid PersistenceId { get; set; }
             }
 
             [Entity]
             [BelongsTo<InventoryBoundary>]
-            public partial class Warehouse
+            public partial class Warehouse : IEntity
             {
                 public System.Guid PersistenceId { get; set; }
             }
@@ -379,7 +379,7 @@ public class IncludeHelperGeneratorTests
             [Entity]
             [BelongsTo<CatalogBoundary>]
             [Relation.OneToMany<Amenity>.WithNavigation("Amenities")]
-            public partial class Property
+            public partial class Property : IEntity
             {
                 public System.Guid PersistenceId { get; set; }
                 public string Name { get; set; } = "";
@@ -387,7 +387,7 @@ public class IncludeHelperGeneratorTests
 
             [Entity]
             [BelongsTo<CatalogBoundary>]
-            public partial class Amenity
+            public partial class Amenity : IEntity
             {
                 public System.Guid PersistenceId { get; set; }
             }
@@ -422,14 +422,14 @@ public class IncludeHelperGeneratorTests
             [Entity]
             [BelongsTo<SalesBoundary>]
             [Relation.OneToMany<LineItem>.WithNavigation("Lines")]
-            public partial class Order
+            public partial class Order : IEntity
             {
                 public System.Guid PersistenceId { get; set; }
             }
 
             [Entity]
             [BelongsTo<SalesBoundary>]
-            public partial class LineItem
+            public partial class LineItem : IEntity
             {
                 public System.Guid PersistenceId { get; set; }
             }
@@ -465,28 +465,28 @@ public class IncludeHelperGeneratorTests
             [Relation.ManyToOne<Customer>.WithNavigation("Customer")]
             [Relation.OneToMany<LineItem>.WithNavigation("Lines")]
             [Relation.OneToMany<Payment>.WithNavigation("Payments")]
-            public partial class Order
+            public partial class Order : IEntity
             {
                 public System.Guid PersistenceId { get; set; }
             }
 
             [Entity]
             [BelongsTo<SalesBoundary>]
-            public partial class Customer
+            public partial class Customer : IEntity
             {
                 public System.Guid PersistenceId { get; set; }
             }
 
             [Entity]
             [BelongsTo<SalesBoundary>]
-            public partial class LineItem
+            public partial class LineItem : IEntity
             {
                 public System.Guid PersistenceId { get; set; }
             }
 
             [Entity]
             [BelongsTo<SalesBoundary>]
-            public partial class Payment
+            public partial class Payment : IEntity
             {
                 public System.Guid PersistenceId { get; set; }
             }
