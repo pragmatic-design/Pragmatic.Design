@@ -84,6 +84,12 @@ public sealed class PostgresFixture : IAsyncLifetime
 
     private ShowcaseWebFactory? _sharedHost;
 
+    /// <summary>
+    ///     Stops the server under a running host, as an outage would. Only for a fixture a test owns: the shared one serves every other
+    ///     test.
+    /// </summary>
+    public Task StopDatabaseAsync() => _mongo!.StopAsync();
+
     public async Task DisposeAsync()
     {
         if (_sharedHost is not null)

@@ -123,18 +123,19 @@ Two contracts, deliberately apart. `IHostHealthContributor` is what a component 
 `ContributorHealthReport` carrying the result. `IHostHealthAggregator` runs all registered
 contributors in parallel via `Task.WhenAll` and folds them into an `AggregatedHealthReport`.
 
-The host generator registers the **aggregator**. Contributors are registered by the module that owns
-them, at the point where that module is configured. `Pragmatic.Messaging` is the worked example:
-each transport extension (Channels, RabbitMQ, Kafka, Azure Service Bus, SQL) registers its
-`TransportHealthContributor`, and the outbox extension registers `OutboxHealthContributor`. To add
-your own, implement `IHostHealthContributor` and register it in DI the same way, from the extension
-method that configures your component.
+The host generator registers the **aggregator**, and one `DatabaseHealthContributor` per database the
+host composes (`Database.{Name}`): it opens the unit the repositories of that database use (the EF Core
+context, or the Sql or documents session) and asks it to answer, within five seconds. No application
+writes it. Other contributors are registered by the module that owns them, at the point where that
+module is configured. `Pragmatic.Messaging` is the worked example: each transport extension (Channels,
+RabbitMQ, Kafka, Azure Service Bus, SQL) registers its `TransportHealthContributor`, and the outbox
+extension registers `OutboxHealthContributor`. To add your own, implement `IHostHealthContributor` and
+register it in DI the same way, from the extension method that configures your component.
 
 The composed verdict is read by asking the aggregator: contributors fold into one report rather than
 into N independent checks. `Composition.Host` also ships `ControlPlaneHealthCheck`, an `IHealthCheck`
-that folds that aggregate together with the host lifecycle state; the generated host does not
-register it and maps no `/health` route, so an application that wants the aggregate over HTTP
-registers the check and maps the endpoint itself.
+that folds that aggregate together with the host lifecycle state; the generated host registers it and
+maps it at `/health` (see Composition's "The Health Endpoint").
 
 ## Events
 

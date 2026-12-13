@@ -584,6 +584,7 @@ internal sealed partial class PragmaticHostTemplate
                 }
 
                 RenderTrailContexts(dbGroup.Key, provider, configKey, inMemoryRootVar, dbSimpleName);
+                RenderDatabaseHealth(dbGroup, moduleByName, dbSimpleName);
                 AppendLine();
             }
 

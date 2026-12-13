@@ -500,6 +500,25 @@ The rule of thumb: if it is an **infrastructure decision** (auth strategy, loggi
 The host publishes the aggregated health of the process (`IHostStatus` plus every registered
 `IHostHealthContributor`) at `/health`, **by default**.
 
+Every database the host composes has a contributor of its own, generated: `Database.{Name}` opens the
+unit that database's repositories use (the EF Core context's `CanConnectAsync`, the Sql or documents
+session's `PingAsync`) and is `Unhealthy` when it does not answer within five seconds. A database per
+tenant is checked through the default connection, the one a request without a tenant opens; each
+tenant's database is not swept. The response names each contributor and its status:
+
+```json
+{
+  "status": "Unhealthy",
+  "contributors": {
+    "Database.ShowcaseAppDatabase": { "status": "Unhealthy", "message": "Database 'ShowcaseAppDatabase' is unreachable" },
+    "Database.ShowcaseFinancialDatabase": { "status": "Healthy", "message": "Database 'ShowcaseFinancialDatabase' answered in 3 ms" }
+  }
+}
+```
+
+A database's failure is reported by the exception's type, never its message: a provider's message can
+carry the server's address or the user, and the endpoint is read by whoever can reach it.
+
 ```csharp
 await PragmaticApp.RunAsync(args, app =>
 {
@@ -940,7 +959,9 @@ The generated `PragmaticApp.RunAsync` automatically configures OpenTelemetry wit
 - **Metrics**: ASP.NET Core metrics. All Pragmatic Meters registered.
 - **Logging**: OTel logging bridge with formatted messages and scopes.
 - **Sampling**: AlwaysOn in Development, ratio-based (default 10%) in production.
-- **Exporters**: Console in Development, OTLP when `TelemetryOptions.UseOtlpExporter = true`.
+- **Exporters**: OTLP when `TelemetryOptions.UseOtlpExporter = true`. In Development without it, none: the console
+  logging provider writes each log once. `TelemetryOptions.ConsoleExporter = true` adds OpenTelemetry's console exporters
+  for traces, metrics and logs there, which print each log a second time, a span per request and the meters periodically.
 
 Configure via `PragmaticOptions.Telemetry` or `appsettings.json`:
 

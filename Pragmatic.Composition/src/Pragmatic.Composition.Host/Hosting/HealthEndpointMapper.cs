@@ -53,7 +53,10 @@ public static class HealthEndpointMapper
             return;
         }
 
-        app.MapHealthChecks(options.Path)
+        app.MapHealthChecks(options.Path, new Microsoft.AspNetCore.Diagnostics.HealthChecks.HealthCheckOptions
+            {
+                ResponseWriter = HostHealthResponseWriter.WriteAsync,
+            })
             // A liveness probe carries no tenant header, and with RequireTenant — the default — the
             // request would be refused with 400 before reaching the check. Measured: 400 without the
             // header, 200 with it, on a host that had simply enabled this endpoint.

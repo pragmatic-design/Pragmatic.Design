@@ -722,8 +722,10 @@ dotnet test {{App}}.slnx          # Testcontainers needs Docker running
 dotnet run --project src/{{App}}.Host
 ```
 
-In Development the console also carries OpenTelemetry's console exporter: each log a second time as a
-multi-line `LogRecord.Timestamp:` … block, and a block per trace and metric. The host adds that exporter
-in Development when no OTLP exporter is configured; in Production it does not. `"Telemetry": {
-"Enabled": false }` in `appsettings.Development.json` (or `--Telemetry:Enabled=false` on the command
-line) leaves the usual one-line format; `"UseOtlpExporter": true` sends them to a collector instead.
+In Development the console carries each log once, from the logging provider. `"Telemetry": {
+"ConsoleExporter": true }` adds OpenTelemetry's console exporters too (each log a second time as a
+multi-line `LogRecord.Timestamp:` … block, and a block per trace and metric); `"UseOtlpExporter": true`
+sends traces, metrics and logs to a collector instead.
+
+`GET /health` answers for the host and for each database it composes, `Database.{Name}`, without a line
+of the application's: `503` and `"Unhealthy"` against the database that does not answer.

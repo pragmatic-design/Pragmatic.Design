@@ -138,13 +138,18 @@ public static class PragmaticTelemetry
         return services;
     }
 
+    // The console exporters only when asked for (TelemetryOptions.ConsoleExporter): the console logging provider already writes every
+    // log entry, and the exporters printed each one again, beside a span dump per request and a periodic dump of the meters.
+    private static bool WritesToTheConsole(TelemetryOptions options, bool isDevelopment)
+        => isDevelopment && options.ConsoleExporter;
+
     private static void ConfigureExporter(TracerProviderBuilder tracing, TelemetryOptions options, bool isDevelopment)
     {
         if (options.UseOtlpExporter)
         {
             tracing.AddOtlpExporter();
         }
-        else if (isDevelopment)
+        else if (WritesToTheConsole(options, isDevelopment))
         {
             tracing.AddConsoleExporter();
         }
@@ -156,7 +161,7 @@ public static class PragmaticTelemetry
         {
             metrics.AddOtlpExporter();
         }
-        else if (isDevelopment)
+        else if (WritesToTheConsole(options, isDevelopment))
         {
             metrics.AddConsoleExporter();
         }
@@ -168,7 +173,7 @@ public static class PragmaticTelemetry
         {
             logging.AddOtlpExporter();
         }
-        else if (isDevelopment)
+        else if (WritesToTheConsole(options, isDevelopment))
         {
             logging.AddConsoleExporter();
         }

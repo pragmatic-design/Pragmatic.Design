@@ -71,6 +71,7 @@ internal static partial class MetadataReader
     {
         string? boundaryTypeName = null;
         string? documentSchemaTypeName = null;
+        string? engineSessionTypeName = null;
         INamedTypeSymbol? boundarySymbol = null;
         var readAccessTypes = ImmutableArray<string>.Empty;
 
@@ -82,6 +83,7 @@ internal static partial class MetadataReader
                     {
                         boundaryTypeName = boundaryType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
                         documentSchemaTypeName = DocumentSchemaOf(boundaryType);
+                        engineSessionTypeName = EngineSessionOf(boundaryType);
                         boundarySymbol = boundaryType;
                     }
                     break;
@@ -108,6 +110,7 @@ internal static partial class MetadataReader
         return module with
         {
             DocumentSchemaTypeName = documentSchemaTypeName,
+            EngineSessionTypeName = engineSessionTypeName,
             HasBoundaryRegistration = boundarySymbol is not null && BoundaryRegistrationOf(boundarySymbol, module.Name) is not null
         };
     }
@@ -126,6 +129,24 @@ internal static partial class MetadataReader
     ///     The boundary's documents schema, fully qualified, when its assembly declares one: the persistence generator writes
     ///     <c>{Boundary}DocSchema</c> into the boundary's namespace for the documents engine's boundaries (<c>PragmaticDocSchema</c>).
     /// </summary>
+    /// <summary>
+    ///     The session an engine's <c>{Boundary}Persistence.Add{Boundary}Persistence</c> takes a factory of (<c>SqlSession</c> or
+    ///     <c>DocSession</c>), fully qualified: what the boundary's assembly says persists it. Null when no engine wrote the class.
+    /// </summary>
+    private static string? EngineSessionOf(INamedTypeSymbol boundary)
+    {
+        var ns = boundary.ContainingNamespace.IsGlobalNamespace ? "" : boundary.ContainingNamespace.ToDisplayString() + ".";
+        if (boundary.ContainingAssembly.GetTypeByMetadataName(ns + boundary.Name + "Persistence") is not { } persistence)
+            return null;
+
+        foreach (var member in persistence.GetMembers("Add" + boundary.Name + "Persistence"))
+            if (member is IMethodSymbol { Parameters.Length: 2 } add
+                && add.Parameters[1].Type is INamedTypeSymbol { TypeArguments.Length: > 0 } factory)
+                return factory.TypeArguments[factory.TypeArguments.Length - 1].ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+
+        return null;
+    }
+
     private static string? DocumentSchemaOf(INamedTypeSymbol boundary)
     {
         var ns = boundary.ContainingNamespace.IsGlobalNamespace ? "" : boundary.ContainingNamespace.ToDisplayString() + ".";
