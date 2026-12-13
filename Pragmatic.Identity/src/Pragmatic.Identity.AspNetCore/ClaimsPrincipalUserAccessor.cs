@@ -46,6 +46,10 @@ public sealed class ClaimsPrincipalUserAccessor(
         Principal?.FindFirst(Options.DisplayNameClaimType)?.Value;
 
     /// <inheritdoc />
+    public string? Email =>
+        Principal?.FindFirst(Options.EmailClaimType)?.Value;
+
+    /// <inheritdoc />
     public bool IsAuthenticated =>
         Principal?.Identity?.IsAuthenticated ?? false;
 
@@ -66,6 +70,11 @@ public sealed class ClaimsPrincipalUserAccessor(
     // Maps well-known long-form claim type URIs to their short names so that
     // consumers (GroupExpansionProvider, CachedPermissionResolver) can use short
     // keys like "role", "permission", "group", "scope" regardless of the underlying claim format.
+    //
+    // The display name is renamed only from the WS-* URI. Configured as a short claim
+    // (preferred_username, nickname) it is a claim of its own, and filing it under "name" put it in
+    // one list with the token's own name: a reader of Claims["name"] got the username and the full
+    // name with no way to tell them apart. DisplayName reads the configured claim directly.
     private string NormalizeClaimType(string claimType) => claimType switch
     {
         _ when claimType == Options.RoleClaimType => "role",
@@ -74,7 +83,7 @@ public sealed class ClaimsPrincipalUserAccessor(
         _ when claimType == Options.ScopeClaimType => "scope",
         _ when claimType == Options.TenantClaimType => "tenant_id",
         _ when claimType == Options.UserIdClaimType => "sub",
-        _ when claimType == Options.DisplayNameClaimType => "name",
+        _ when claimType == Options.DisplayNameClaimType && claimType == ClaimTypes.Name => "name",
         _ => claimType
     };
 

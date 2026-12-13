@@ -25,6 +25,7 @@ public sealed class SignInClaims
         ExternalIdentityKey = identity.ExternalIdentityKey;
         SecurityStamp = identity.SecurityStamp;
         Subject = identity.ExternalIdentityKey;
+        Email = identity.Email;
     }
 
     /// <summary>The account's key: how a request carrying the token finds the account again.</summary>
@@ -38,6 +39,13 @@ public sealed class SignInClaims
 
     /// <summary>The name shown for the caller.</summary>
     public string? DisplayName { get; set; }
+
+    /// <summary>
+    ///     The caller's address, read back as <c>ICurrentUser.Email</c>. Starts as the account's; an
+    ///     application that keeps addresses out of its tokens (one that names its users by a pseudonym)
+    ///     sets it to <c>null</c>.
+    /// </summary>
+    public string? Email { get; set; }
 
     /// <summary>The tenant the caller acts in.</summary>
     public string? TenantId { get; set; }

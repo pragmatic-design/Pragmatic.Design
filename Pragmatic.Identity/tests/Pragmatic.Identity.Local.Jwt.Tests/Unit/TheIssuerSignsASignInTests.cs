@@ -55,6 +55,45 @@ public class TheIssuerSignsASignInTests
         token.Claims.Should().Contain(c => c.Type == "role" && c.Value == "employee");
     }
 
+    [Fact]
+    public void TheToken_CarriesTheAccountsAddress()
+    {
+        var claims = new SignInClaims(new LocalIdentity
+        {
+            ExternalIdentityKey = "local|ada@example.com",
+            SecurityStamp = "s",
+            Email = "ada@example.com"
+        });
+
+        var issuer = new JwtTokenGenerator(Options.Create(new JwtOptions { SigningKey = Key }));
+        var token = new JwtSecurityTokenHandler().ReadJwtToken(issuer.Issue(claims).Token);
+
+        token.Claims.Should().Contain(c => c.Type == "email" && c.Value == "ada@example.com");
+    }
+
+    /// <summary>
+    ///     An application that keeps the address out of its tokens — one that names its users by a
+    ///     pseudonym — clears it, as it sets another subject.
+    /// </summary>
+    [Fact]
+    public void AnAddressTheApplicationCleared_IsNotInTheToken()
+    {
+        var claims = new SignInClaims(new LocalIdentity
+        {
+            ExternalIdentityKey = "local|ada@example.com",
+            SecurityStamp = "s",
+            Email = "ada@example.com"
+        })
+        {
+            Email = null
+        };
+
+        var issuer = new JwtTokenGenerator(Options.Create(new JwtOptions { SigningKey = Key }));
+        var token = new JwtSecurityTokenHandler().ReadJwtToken(issuer.Issue(claims).Token);
+
+        token.Claims.Should().NotContain(c => c.Type == "email");
+    }
+
     /// <summary>The control: the subject is the account's key when the application sets no other.</summary>
     [Fact]
     public void WithoutAContribution_TheSubjectIsTheAccountsKey()

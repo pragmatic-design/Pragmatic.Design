@@ -48,6 +48,19 @@ public class TheTokenReachesTheCurrentUserTests
     }
 
     /// <summary>
+    ///     The address the token is signed with reaches <c>ICurrentUser.Email</c>. JwtBearer renames
+    ///     <c>email</c> to its WS-* URI on the way in, so the writer and the reader have to agree on it
+    ///     the way they agree on the name.
+    /// </summary>
+    [Fact]
+    public async Task TheAddress_IsTheEmail()
+    {
+        var (user, _) = await AuthenticateAsync();
+
+        user.Email.Should().Be("grace@example.com");
+    }
+
+    /// <summary>
     ///     <c>IsInRole</c> and <c>[Authorize(Roles = …)]</c> read the identity's role claim type, which
     ///     the validator sets; the claims arrive under the name JwtBearer gave them.
     /// </summary>
@@ -110,7 +123,7 @@ public class TheTokenReachesTheCurrentUserTests
 
         var provider = builder.Services.BuildServiceProvider();
         var token = provider.GetRequiredService<JwtTokenGenerator>()
-            .Generate("u-1", displayName: "Grace Hopper", roles: ["owner"]).Token;
+            .Generate("u-1", displayName: "Grace Hopper", roles: ["owner"], email: "grace@example.com").Token;
 
         if (extraClaim is not null)
             token = WithClaim(extraClaim);
@@ -129,10 +142,10 @@ public class TheTokenReachesTheCurrentUserTests
         scope.ServiceProvider.GetRequiredService<IHttpContextAccessor>().HttpContext = context;
         var user = scope.ServiceProvider.GetRequiredService<ICurrentUser>();
 
-        return (new Seen(user.Id, user.DisplayName), context.User);
+        return (new Seen(user.Id, user.DisplayName, user.Email), context.User);
     }
 
-    private sealed record Seen(string Id, string? DisplayName);
+    private sealed record Seen(string Id, string? DisplayName, string? Email);
 
     /// <summary>The generator has no parameter for an arbitrary claim, so this one is minted by hand.</summary>
     private static string WithClaim(Claim claim)
