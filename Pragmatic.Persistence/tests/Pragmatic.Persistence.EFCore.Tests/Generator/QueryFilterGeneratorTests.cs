@@ -27,7 +27,7 @@ public class QueryFilterGeneratorTests
 
             [Entity]
             [SoftDelete]
-            public partial class Order : ISoftDelete
+            public partial class Order : IEntity, ISoftDelete
             {
                 public bool IsDeleted { get; set; }
                 public System.DateTimeOffset? DeletedAt { get; set; }
@@ -56,7 +56,7 @@ public class QueryFilterGeneratorTests
             namespace TestApp;
 
             [Entity]
-            public partial class Invoice : ITenantEntity
+            public partial class Invoice : IEntity, ITenantEntity
             {
                 public string TenantId { get; set; } = "";
             }
@@ -90,7 +90,7 @@ public class QueryFilterGeneratorTests
 
             [Entity]
             [SoftDelete]
-            public partial class Document : ISoftDelete, ITenantEntity
+            public partial class Document : IEntity, ISoftDelete, ITenantEntity
             {
                 public bool IsDeleted { get; set; }
                 public System.DateTimeOffset? DeletedAt { get; set; }
@@ -119,7 +119,7 @@ public class QueryFilterGeneratorTests
 
             [Entity]
             [SoftDelete]
-            public partial class Product : ISoftDelete
+            public partial class Product : IEntity, ISoftDelete
             {
                 public bool IsDeleted { get; set; }
                 public System.DateTimeOffset? DeletedAt { get; set; }
@@ -146,7 +146,7 @@ public class QueryFilterGeneratorTests
             namespace TestApp;
 
             [Entity]
-            public partial class Booking : ITenantEntity
+            public partial class Booking : IEntity, ITenantEntity
             {
                 public string TenantId { get; set; } = "";
             }
@@ -169,7 +169,7 @@ public class QueryFilterGeneratorTests
             namespace TestApp;
 
             [Entity]
-            public partial class SimpleEntity
+            public partial class SimpleEntity : IEntity
             {
                 public string Name { get; set; } = "";
             }
@@ -192,7 +192,7 @@ public class QueryFilterGeneratorTests
 
             [Entity]
             [SoftDelete]
-            public partial class TaskItem : ISoftDelete
+            public partial class TaskItem : IEntity, ISoftDelete
             {
                 public bool IsDeleted { get; set; }
                 public System.DateTimeOffset? DeletedAt { get; set; }

@@ -23,7 +23,7 @@ Add `[Auditable]` to your entity. The source generator adds four properties and 
 // ═══ What YOU write ═══
 [Entity]
 [Auditable]
-public partial class Order
+public partial class Order : IEntity
 {
     public string OrderNumber { get; private set; } = "";
 }
@@ -147,7 +147,7 @@ Add `[SoftDelete]` to your entity:
 // ═══ What YOU write ═══
 [Entity]
 [SoftDelete]
-public partial class Customer
+public partial class Customer : IEntity
 {
     public string Name { get; private set; } = "";
 }
@@ -211,7 +211,7 @@ Optimistic concurrency: each entity has a `RowVersion` that the database increme
 // ═══ What YOU write ═══
 [Entity]
 [ConcurrencyAware]
-public partial class Invoice { /* ... */ }
+public partial class Invoice : IEntity { /* ... */ }
 ```
 
 **One member is added to your entity**, the same whichever engine persists it:
@@ -284,11 +284,11 @@ public class BookingBoundary;
 // Assign entities
 [Entity]
 [BelongsTo<BillingBoundary>]
-public partial class Invoice { /* ... */ }
+public partial class Invoice : IEntity { /* ... */ }
 
 [Entity]
 [BelongsTo<BookingBoundary>]
-public partial class Reservation { /* ... */ }
+public partial class Reservation : IEntity { /* ... */ }
 ```
 
 You never write a DbContext. The host declares a database and pairs each module to it, and the
@@ -363,7 +363,7 @@ Some entities are reference data that rarely changes: countries, categories, sta
 [Entity]
 [Lookup]
 [BelongsTo<CatalogBoundary>]
-public partial class Category
+public partial class Category : IEntity
 {
     public string Name { get; private set; } = "";
 }
@@ -426,7 +426,7 @@ A lookup row is rarely deleted: the rows that reference it still need to read it
 ```csharp
 [Entity]
 [Lookup(Active = nameof(IsActive))]
-public partial class Category
+public partial class Category : IEntity
 {
     public string Name { get; private set; } = "";
 
@@ -657,7 +657,7 @@ Apply it to the entity:
 ```csharp
 [Entity]
 [StateMachine<OrderStatus>]
-public partial class Order
+public partial class Order : IEntity
 {
     public OrderStatus Status { get; private set; }     // yours, see below
 }
@@ -683,7 +683,7 @@ not called `Status`.
 ```csharp
 [Entity]
 [StateMachine<OrderStatus>]
-public partial class Order
+public partial class Order : IEntity
 {
     public OrderStatus Status { get; private set; }     // you write this
 }
@@ -721,7 +721,7 @@ holds the state, for when it is not called `Status`:
 ```csharp
 [Entity]
 [StateMachine<FulfillmentStatus>(Property = nameof(FulfillmentState))]
-public partial class Order
+public partial class Order : IEntity
 {
     public FulfillmentStatus FulfillmentState { get; private set; }
 }

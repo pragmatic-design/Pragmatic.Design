@@ -35,20 +35,20 @@ public class TheShapeOnTheSqlEngineMatchesEfCoresTests
         namespace Probe.Binding
         {
         [Entity] [SoftDelete] [HasOwner] [ConcurrencyAware] [Relation.ManyToOne<Property>]
-        public partial class Reservation { public DateTimeOffset CheckIn { get; set; } }
+        public partial class Reservation : IEntity { public DateTimeOffset CheckIn { get; set; } }
 
         [Entity] [Auditable] [HasAccessScopes] [Relation.OneToMany<RoomType>]
         [Relation.ManyToMany<Amenity>.WithNavigation("Amenities", JoinTable = "PropertyAmenities")]
-        public partial class Property : ITenantEntity { public string Name { get; set; } = ""; public string TenantId { get; set; } = ""; }
+        public partial class Property : IEntity, ITenantEntity { public string Name { get; set; } = ""; public string TenantId { get; set; } = ""; }
 
         [Entity] [SoftDelete(Cascade = true)]
-        public partial class RoomType { public string Code { get; set; } = ""; public int Beds { get; private set; } }
+        public partial class RoomType : IEntity { public string Code { get; set; } = ""; public int Beds { get; private set; } }
 
         [Entity]
-        public partial class Amenity { public string Name { get; set; } = ""; }
+        public partial class Amenity : IEntity { public string Name { get; set; } = ""; }
 
         [Entity] [TemporalRelation]
-        public partial class StaffAssignment : ITemporalRelation { public string Person { get; set; } = ""; public DateTimeOffset ValidFrom { get; set; } public DateTimeOffset? ValidTo { get; set; } }
+        public partial class StaffAssignment : IEntity, ITemporalRelation { public string Person { get; set; } = ""; public DateTimeOffset ValidFrom { get; set; } public DateTimeOffset? ValidTo { get; set; } }
         }
         """;
 
@@ -93,6 +93,10 @@ public class TheShapeOnTheSqlEngineMatchesEfCoresTests
         ["StaffAssignment"] =
         [
             "PersistenceId: System.Guid get set", "Id: System.Guid get", "IncludeHistory(Pragmatic.Persistence.Query.Filters.IQueryFilterToggle)",
+            // The overlap check a create makes (EntityShapeArtifacts, every engine): it is emitted for an entity that implements
+            // IEntity, which the spike's entities did not.
+            "ValidateTemporalConstraintsAsync(Pragmatic.Persistence.Repository.IReadRepository<Probe.Binding.StaffAssignment>, System.Threading.CancellationToken)",
+            "__TemporalOverlapping(System.DateTimeOffset, System.DateTimeOffset)", "__TemporalOverlappingOpen(System.DateTimeOffset)",
         ],
     };
 
@@ -159,8 +163,8 @@ public class TheShapeOnTheSqlEngineMatchesEfCoresTests
     public void OnTheSqlEngine_ADeclaredRowVersionIsKept()
     {
         var source = Entities.Replace(
-            "public partial class Reservation { public DateTimeOffset CheckIn { get; set; } }",
-            "public partial class Reservation { public DateTimeOffset CheckIn { get; set; } public ulong RowVersion { get; internal set; } }");
+            "public partial class Reservation : IEntity { public DateTimeOffset CheckIn { get; set; } }",
+            "public partial class Reservation : IEntity { public DateTimeOffset CheckIn { get; set; } public ulong RowVersion { get; internal set; } }");
         var result = GeneratorTestHelper.RunGenerator<PragmaticSourceGenerator>(source + SqlBridge, References);
 
         GeneratorTestHelper.GetCompilationErrors(result).Should().BeEmpty("one RowVersion, the entity's");

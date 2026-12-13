@@ -556,11 +556,11 @@ public class BillingBoundary;
 // Assign entities
 [Entity]
 [BelongsTo<BillingBoundary>]
-public partial class Invoice { /* ... */ }
+public partial class Invoice : IEntity { /* ... */ }
 
 [Entity]
 [BelongsTo<BillingBoundary>]
-public partial class LineItem { /* ... */ }
+public partial class LineItem : IEntity { /* ... */ }
 ```
 
 When a mutation saves, it calls `_unitOfWork.SaveChangesAsync()`, which saves **all tracked changes within that boundary's DbContext**. This means:

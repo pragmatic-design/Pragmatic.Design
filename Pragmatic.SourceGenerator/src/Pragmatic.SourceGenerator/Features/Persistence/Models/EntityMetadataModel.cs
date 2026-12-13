@@ -591,6 +591,12 @@ internal sealed record EntityMetadataModel : IEquatable<EntityMetadataModel>
     public LocationInfo? DeclarationLocation { get; init; }
 
     /// <summary>
+    ///     Position of the <c>[Entity]</c> attribute, when it comes from source: where PRAG0605 points. Excluded from
+    ///     <see cref="Equals(EntityMetadataModel)"/> for the same reason as <see cref="DeclarationLocation"/>.
+    /// </summary>
+    public LocationInfo? EntityAttributeLocation { get; init; }
+
+    /// <summary>
     ///     The accessibility modifier (public, internal, etc.).
     /// </summary>
     public string Accessibility { get; init; } = "public";

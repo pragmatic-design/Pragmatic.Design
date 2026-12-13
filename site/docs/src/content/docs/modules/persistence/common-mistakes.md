@@ -30,7 +30,7 @@ public class Order
 ```csharp
 [Entity]
 [BelongsTo<SalesBoundary>]
-public partial class Order
+public partial class Order : IEntity
 {
     public string OrderNumber { get; private set; } = "";
     public decimal Total { get; private set; }
@@ -47,7 +47,7 @@ public partial class Order
 
 ```csharp
 [Entity]
-public partial class Invoice
+public partial class Invoice : IEntity
 {
     public decimal Total { get; private set; }
 }
@@ -60,7 +60,7 @@ public partial class Invoice
 ```csharp
 [Entity]
 [BelongsTo<BillingBoundary>]
-public partial class Invoice
+public partial class Invoice : IEntity
 {
     public decimal Total { get; private set; }
 }
@@ -77,7 +77,7 @@ public partial class Invoice
 ```csharp
 [Entity]
 [BelongsTo<SalesBoundary>]
-public partial class Order
+public partial class Order : IEntity
 {
     public Guid CustomerId { get; private set; }
     public Customer? Customer { get; set; }              // Manual navigation
@@ -94,7 +94,7 @@ public partial class Order
 [BelongsTo<SalesBoundary>]
 [Relation.ManyToOne<Customer>]
 [Relation.OneToMany<LineItem>]
-public partial class Order
+public partial class Order : IEntity
 {
     public string OrderNumber { get; private set; } = "";
 }

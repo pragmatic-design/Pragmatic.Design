@@ -113,7 +113,7 @@ public class AProtectedValueIsStorableTests
             namespace App
             {
                 [Pragmatic.Persistence.Entity]
-                public partial class LeaveRequest
+                public partial class LeaveRequest : Pragmatic.Persistence.IEntity
                 {
                     public System.Guid Id { get; set; }
                     public Pragmatic.Cryptography.ProtectedValue Reason { get; private set; }
@@ -135,7 +135,7 @@ public class AProtectedValueIsStorableTests
             namespace App
             {
                 [Pragmatic.Persistence.Entity]
-                public partial class LeaveRequest
+                public partial class LeaveRequest : Pragmatic.Persistence.IEntity
                 {
                     public System.Guid Id { get; set; }
                     public string Reason { get; private set; } = "";
@@ -157,6 +157,8 @@ public class AProtectedValueIsStorableTests
         {
             [System.AttributeUsage(System.AttributeTargets.Class)]
             public sealed class EntityAttribute : System.Attribute { }
+
+            public interface IEntity { }
         }
         namespace Pragmatic.Cryptography
         {

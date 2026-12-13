@@ -61,7 +61,7 @@ From this declaration:
 [Entity]
 [Resource("articles")]
 [HasTags(Scope = "content", MaxPerEntity = 25)]
-public partial class Article { ... }
+public partial class Article : IEntity { ... }
 ```
 
 The source generator emits, in the consuming boundary:

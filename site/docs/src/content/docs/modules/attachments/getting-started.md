@@ -25,7 +25,7 @@ Typical companion packages:
 [Entity]
 [Resource("invoices")]
 [HasAttachments(MaxPerEntity = 10, AllowedExtensions = ".pdf,.png")]
-public partial class Invoice
+public partial class Invoice : IEntity
 {
     public string Number { get; set; } = "";
 }

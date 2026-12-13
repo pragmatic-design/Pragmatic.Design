@@ -30,7 +30,7 @@ using Pragmatic.Tags;
 [Entity]
 [Resource("articles")]
 [HasTags(AllowCustom = true, MaxPerEntity = 20)]
-public partial class Article
+public partial class Article : IEntity
 {
     public string Title { get; set; } = "";
     public string AuthorId { get; set; } = "";
@@ -71,7 +71,7 @@ Moderators maintain a closed set of tags. Users can attach existing tags but can
 [Entity]
 [Resource("articles")]
 [HasTags(AllowCustom = false, Scope = "editorial-content")]
-public partial class Article { ... }
+public partial class Article : IEntity { ... }
 ```
 
 Seed the allowed tags at startup (or via an admin UI):
@@ -132,9 +132,9 @@ services.AddScoped<ITagPolicy<Guid>, EditorialTagPolicy>();
 Multiple entity types share the same tag pool. Adding `"launch"` to an article and to a product reuses the same underlying `Tag` row.
 
 ```csharp
-[Entity] [HasTags(Scope = "marketing")] public partial class Article { ... }
-[Entity] [HasTags(Scope = "marketing")] public partial class Product { ... }
-[Entity] [HasTags(Scope = "marketing")] public partial class Campaign { ... }
+[Entity] [HasTags(Scope = "marketing")] public partial class Article : IEntity { ... }
+[Entity] [HasTags(Scope = "marketing")] public partial class Product : IEntity { ... }
+[Entity] [HasTags(Scope = "marketing")] public partial class Campaign : IEntity { ... }
 ```
 
 Analytics queries across all three types become trivial:

@@ -204,7 +204,7 @@ public class EmailNotificationService(IEmailSender sender) : BaseNotificationSer
 ```csharp
 // No boundary declaration
 [Entity]
-public partial class Invoice { /* ... */ }
+public partial class Invoice : IEntity { /* ... */ }
 
 [DomainAction]
 public partial class CreateInvoiceAction : DomainAction<InvoiceDto> { /* ... */ }
@@ -217,7 +217,7 @@ public partial class CreateInvoiceAction : DomainAction<InvoiceDto> { /* ... */ 
 ```csharp
 [Entity]
 [BelongsTo<BillingBoundary>]
-public partial class Invoice { /* ... */ }
+public partial class Invoice : IEntity { /* ... */ }
 
 [DomainAction]
 [BelongsTo<BillingBoundary>]

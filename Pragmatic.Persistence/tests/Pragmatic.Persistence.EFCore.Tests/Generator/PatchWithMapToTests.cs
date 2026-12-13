@@ -41,7 +41,7 @@ public class PatchWithMapToTests
 
         [Entity]
         [BelongsTo<SalesBoundary>]
-        public partial class Order
+        public partial class Order : IEntity
         {
             public string Reference { get; set; } = "";
             public ICollection<OrderLine> Lines { get; set; } = new List<OrderLine>();
@@ -49,7 +49,7 @@ public class PatchWithMapToTests
 
         [Entity]
         [BelongsTo<SalesBoundary>]
-        public partial class OrderLine
+        public partial class OrderLine : IEntity
         {
             public string Description { get; set; } = "";
         }

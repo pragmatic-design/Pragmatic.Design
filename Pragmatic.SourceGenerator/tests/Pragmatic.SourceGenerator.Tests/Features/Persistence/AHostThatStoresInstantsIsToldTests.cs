@@ -30,6 +30,8 @@ public class AHostThatStoresInstantsIsToldTests
         {
             [System.AttributeUsage(System.AttributeTargets.Class)]
             public sealed class EntityAttribute : System.Attribute { }
+
+            public interface IEntity { }
         }
 
         namespace Pragmatic.Persistence.EFCore
@@ -59,7 +61,7 @@ public class AHostThatStoresInstantsIsToldTests
         namespace App.Sales
         {
             [Pragmatic.Persistence.Entity.Entity]
-            public partial class Invoice
+            public partial class Invoice : Pragmatic.Persistence.Entity.IEntity
             {
                 public System.Guid Id { get; set; }
                 public System.DateTimeOffset IssuedAt { get; set; }
@@ -104,7 +106,7 @@ public class AHostThatStoresInstantsIsToldTests
             namespace App.Sales
             {
                 [Pragmatic.Persistence.Entity.Entity]
-                public partial class Tag
+                public partial class Tag : Pragmatic.Persistence.Entity.IEntity
                 {
                     public System.Guid Id { get; set; }
                     public string Name { get; set; } = "";

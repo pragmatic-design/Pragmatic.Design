@@ -43,8 +43,9 @@ What this means:
 
 **Declare `IEntity` yourself.** It is the one interface the generator never adds: it writes the
 *members* that satisfy it, and the repository it generates implements `IRepository<Order>`,
-whose constraint is `where TEntity : class, IEntity`. Leave the interface out and that constraint
-fails with a CS0311 in generated code you did not write. The trait interfaces are the opposite:
+whose constraint is `where TEntity : class, IEntity`. Leave the interface out and **PRAG0605** reports
+it at the `[Entity]` attribute, and the class is left out of generation until the interface is there. The
+trait interfaces are the opposite:
 `IAuditable`, `ISoftDelete` and `IAuditedEntity` are added to the base list for you, unless you already
 declared them.
 
@@ -72,7 +73,7 @@ Correct:
 
 ```csharp
 [Entity]
-public partial class Order
+public partial class Order : IEntity
 {
     public decimal Total { get; private set; }
 }
@@ -95,7 +96,7 @@ Example source:
 ```csharp
 [Entity]
 [BelongsTo<SalesBoundary>]
-public partial class Order
+public partial class Order : IEntity
 {
     [LogicKey]
     public string OrderNumber { get; private set; } = "";
@@ -219,7 +220,7 @@ Example source:
 
 ```csharp
 [Entity]
-public partial class Product
+public partial class Product : IEntity
 {
     public string Name { get; private set; } = "";
     public decimal Price { get; private set; }
@@ -260,7 +261,7 @@ Example:
 
 ```csharp
 [Entity]
-public partial class Product
+public partial class Product : IEntity
 {
     [LogicKey]
     public string Sku { get; private set; } = "";
@@ -360,7 +361,7 @@ Example:
 
 ```csharp
 [Entity]
-public partial class Order
+public partial class Order : IEntity
 {
     [GeneratedValue("ORD-{YYYY}{MM}-{SEQ:5}")]
     public string OrderReference { get; private set; } = "";
@@ -406,7 +407,7 @@ aggregate, and it is written through the parent.
 ```csharp
 [Entity]
 [PartOf<Order>]
-public partial class LineItem
+public partial class LineItem : IEntity
 {
     public string Description { get; private set; } = "";
     public decimal Amount { get; private set; }

@@ -84,7 +84,7 @@ namespace Sales;
 [BelongsTo<BillingBoundary>]
 [Auditable]
 [SoftDelete]
-public partial class Invoice
+public partial class Invoice : IEntity
 {
     public required string Number { get; init; }
     public required decimal Amount { get; init; }

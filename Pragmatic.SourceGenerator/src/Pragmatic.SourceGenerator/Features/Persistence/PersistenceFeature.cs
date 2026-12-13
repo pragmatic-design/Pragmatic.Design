@@ -65,13 +65,21 @@ internal static class PersistenceFeature
             .WithTrackingName(TrackingNames.PersistenceReferencedEntities);
 
         // Entities from current compilation (syntax-based)
-        var currentEntityProvider = context.SyntaxProvider
+        var markedEntityProvider = context.SyntaxProvider
             .CreateSyntaxProvider(
                 predicate: static (node, _) => EntityTransform.IsPotentialEntityClass(node),
                 transform: static (ctx, ct) => EntityTransform.TransformFromSyntax(ctx, ct))
             .Where(static m => m is not null)
             .Select(static (m, _) => m!)
             .Collect()
+            .WithComparer(ImmutableArraySequenceComparer<EntityMetadataModel>.Instance);
+
+        // PRAG0605: a class marked [Entity] without IEntity is reported at the attribute and generates nothing, so
+        // that error is the only one its author sees.
+        context.RegisterSourceOutputSafe(markedEntityProvider, Validation.EntityInterfaceValidator.Report);
+
+        var currentEntityProvider = markedEntityProvider
+            .Select(static (entities, _) => Validation.EntityInterfaceValidator.Declared(entities))
             .WithComparer(ImmutableArraySequenceComparer<EntityMetadataModel>.Instance)
             .WithTrackingName(TrackingNames.PersistenceCurrentEntities);
 

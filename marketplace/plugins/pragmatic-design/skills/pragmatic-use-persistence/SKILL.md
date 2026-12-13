@@ -81,7 +81,7 @@ All code under `MyApp.Sales.*` belongs to the `Sales` boundary. Sub-folders (`Or
 [Entity]
 [Auditable]
 [SoftDelete(Cascade = true)]
-public partial class Order
+public partial class Order : IEntity
 {
     [LogicKey]
     [GeneratedValue("ORD-{YYYY}{MM}-{SEQ:5}")]
@@ -351,7 +351,7 @@ public enum OrderStatus { [InitialState] Draft,
 
 [Entity]
 [StateMachine<OrderStatus>]
-public partial class Order
+public partial class Order : IEntity
 {
     public OrderStatus Status { get; private set; }
 }

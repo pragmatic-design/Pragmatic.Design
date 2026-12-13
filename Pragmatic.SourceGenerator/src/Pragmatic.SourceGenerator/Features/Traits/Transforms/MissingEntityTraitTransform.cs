@@ -45,8 +45,11 @@ internal static class MissingEntityTraitTransform
 
         var location = LocationInfo.From(type.Locations.Length > 0 ? type.Locations[0] : null);
 
+        // Marked [Entity] without IEntity: PRAG0605 already names the one line to write.
         if (!IsEntity(type, context.SemanticModel.Compilation))
-            return new MissingEntity(type.Name, traitName, location);
+            return Actions.Transforms.EntityTypeHelpers.IsMarkedEntity(type)
+                ? null
+                : new MissingEntity(type.Name, traitName, location);
 
         // The navigation is added to a partial of the annotated type, so an existing member of the
         // same name is a CS0102 raised inside generated code — which names neither the trait nor the

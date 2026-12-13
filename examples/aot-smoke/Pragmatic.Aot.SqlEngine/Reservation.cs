@@ -8,7 +8,7 @@ namespace Pragmatic.Aot.SqlEngine;
 [SoftDelete]
 [HasOwner]
 [Relation.ManyToOne<Property>]
-public partial class Reservation
+public partial class Reservation : IEntity
 {
     public DateTimeOffset CheckIn { get; set; }
 }

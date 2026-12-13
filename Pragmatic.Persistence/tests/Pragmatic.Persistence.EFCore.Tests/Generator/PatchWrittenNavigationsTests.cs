@@ -42,7 +42,7 @@ public class PatchWrittenNavigationsTests
 
         [Entity]
         [BelongsTo<SalesBoundary>]
-        public partial class Order
+        public partial class Order : IEntity
         {
             public string Reference { get; set; } = "";
             public ICollection<OrderLine> Lines { get; set; } = new List<OrderLine>();
@@ -50,7 +50,7 @@ public class PatchWrittenNavigationsTests
 
         [Entity]
         [BelongsTo<SalesBoundary>]
-        public partial class OrderLine
+        public partial class OrderLine : IEntity
         {
             public string Description { get; set; } = "";
             public ICollection<LineTag> Tags { get; set; } = new List<LineTag>();
@@ -58,7 +58,7 @@ public class PatchWrittenNavigationsTests
 
         [Entity]
         [BelongsTo<SalesBoundary>]
-        public partial class LineTag
+        public partial class LineTag : IEntity
         {
             public string Label { get; set; } = "";
         }

@@ -47,15 +47,15 @@ path rather than becoming part of it. A sub-boundary deeper than two levels is r
 // Assign entities to boundaries
 [Entity]
 [BelongsTo<BillingBoundary>]
-public partial class Invoice { /* ... */ }
+public partial class Invoice : IEntity { /* ... */ }
 
 [Entity]
 [BelongsTo<BookingBoundary>]
-public partial class Reservation { /* ... */ }
+public partial class Reservation : IEntity { /* ... */ }
 
 [Entity]
 [BelongsTo<CatalogBoundary>]
-public partial class Property { /* ... */ }
+public partial class Property : IEntity { /* ... */ }
 ```
 
 ---
@@ -243,7 +243,7 @@ Defines which DbContext owns the entity. This is the most common use.
 ```csharp
 [Entity]
 [BelongsTo<BillingBoundary>]
-public partial class Invoice { /* ... */ }
+public partial class Invoice : IEntity { /* ... */ }
 ```
 
 ### 2. Actions (`[BelongsTo<T>]`)

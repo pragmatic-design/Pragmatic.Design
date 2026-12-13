@@ -5,13 +5,13 @@ using Xunit;
 namespace Pragmatic.SourceGenerator.Tests.Features.Traits;
 
 /// <summary>
-///     A trait on an entity whose author wrote <c>[Entity]</c> and nothing else. <c>IEntity</c> is added
-///     by the generator's own partial, which the generator does not see while it runs, so a trait
-///     transform that resolved the key type by looking for <c>IEntity</c> would find nothing, return no
-///     model, and the trait would vanish — while PRAG2600 stays quiet, because <c>[Entity]</c> is there.
+///     A trait on a class whose author wrote <c>[Entity]</c> and not <c>: IEntity</c>. The generator does not add the
+///     interface, so the class is no entity to the generated code: it is PRAG0605, and the trait stands down with the
+///     rest of its generation, so that error is the only one.
 /// </summary>
 /// <remarks>
-///     Every other trait test writes <c>: IEntity</c> by hand, which is why this case needs its own.
+///     Every other trait test writes <c>: IEntity</c> by hand, which is why this case needs its own. Before PRAG0605
+///     the trait was generated here, and its actions failed to compile on the parent's missing <c>PersistenceId</c>.
 /// </remarks>
 public class ATraitOnAnEntityWithoutIEntityTests
 {
@@ -43,15 +43,18 @@ public class ATraitOnAnEntityWithoutIEntityTests
     [InlineData("Pragmatic.Tags.HasTags", "ProductTag")]
     [InlineData("Pragmatic.Notes.HasNotes", "ProductNote")]
     [InlineData("Pragmatic.Attachments.HasAttachments", "ProductAttachment")]
-    public void Generate_TraitOnEntityWithoutIEntity_GeneratesTheTrait(string trait, string generatedType)
+    public void Generate_TraitOnEntityWithoutIEntity_IsReportedOnceAndGeneratesNoTrait(string trait, string generatedType)
     {
-        var (sources, _) = TraitCompilationHarness.Generate(Source(trait, writesIEntity: false));
+        var (sources, diagnostics) = TraitCompilationHarness.Generate(Source(trait, writesIEntity: false));
 
-        sources.Keys.Should().Contain(k => k.Contains(generatedType),
-            $"[Entity] makes Product an entity; the {trait} trait must be generated without a hand-written IEntity");
+        diagnostics.Select(d => d.Id).Should().Contain("PRAG0605");
+        diagnostics.Select(d => d.Id).Should().NotContain("PRAG2600",
+            "the class is marked [Entity]: saying it is no entity would contradict the one line PRAG0605 asks for");
+        sources.Keys.Should().NotContain(k => k.Contains(generatedType),
+            $"the {trait} trait hangs off an entity that is not generated");
     }
 
-    /// <summary>The control: the same entity with <c>: IEntity</c> written by hand, which always worked.</summary>
+    /// <summary>The control: the same entity with <c>: IEntity</c> written, which generates the trait.</summary>
     [Theory]
     [InlineData("Pragmatic.Comments.HasComments", "ProductComment")]
     [InlineData("Pragmatic.Tags.HasTags", "ProductTag")]

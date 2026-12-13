@@ -22,14 +22,14 @@ public class FlatteningThroughADeclaredNavigationTests : MappingGeneratorTestBas
         namespace TestApp
         {
             [Entity]
-            public partial class Customer
+            public partial class Customer : IEntity
             {
                 public string Name { get; set; } = "";
             }
 
             [Entity]
             [Relation.ManyToOne<Customer>.WithNavigation("Customer")]
-            public partial class Order
+            public partial class Order : IEntity
             {
                 public string Reference { get; set; } = "";
             }

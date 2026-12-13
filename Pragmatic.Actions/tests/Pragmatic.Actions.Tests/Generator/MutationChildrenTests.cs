@@ -277,25 +277,26 @@ public class MutationChildrenTests : ActionsGeneratorTestBase
     }
 
     /// <summary>
-    ///     An entity that declares only <c>[Entity]</c> can still be loaded by id.
+    ///     An entity that declares only <c>[Entity]</c> is reported at the attribute; with <c>: IEntity</c> it is loaded by id.
     /// </summary>
     /// <remarks>
     ///     <para>
-    ///         The id type cannot be read only from the entity interface among the declared interfaces:
-    ///         the generator itself adds it, so in the compilation that declares the entity it is not
-    ///         there. Read that way, every entity whose author had not also written <c>: IEntity</c> by
-    ///         hand would get <c>LoadEntityAsync</c> generated as <c>Task.FromResult(null)</c>: the
-    ///         operation would match nothing on every call, with a clean build.
+    ///         The generator does not add <c>IEntity</c>, and the id type is read from it. Without it the invoker used to fall
+    ///         back on the attribute, while the rest of the generation still treated the class as no entity; before that,
+    ///         the load was generated as <c>Task.FromResult(null)</c>: an operation that matched nothing on every call, with
+    ///         a clean build.
     ///     </para>
     ///     <para>
-    ///         And nothing would say so. <c>PRAG0435</c> exists for exactly this — a mutation that
-    ///         cannot address its row — and cannot fire when there is no id type to check against.
+    ///         <c>PRAG0605</c> is an error, so neither shape reaches a build that succeeds: the declaration is answered where it
+    ///         was written, and the control shows the row is addressed by id once <c>: IEntity</c> is there.
     ///     </para>
     /// </remarks>
-    [Fact]
-    public void AnEntityDeclaredOnlyByItsAttribute_IsStillLoadedById()
+    [Theory]
+    [InlineData("")]
+    [InlineData(" : IEntity")]
+    public void AnEntityDeclaredOnlyByItsAttribute_IsReported_AndWithIEntityIsLoadedById(string entityInterface)
     {
-        var result = RunGeneratorWithChildren("""
+        var result = RunGeneratorWithChildren($$"""
             using System;
             using Pragmatic.Actions.Mutation;
             using Pragmatic.Persistence.Entity;
@@ -310,10 +311,9 @@ public class MutationChildrenTests : ActionsGeneratorTestBase
 
             public class SalesBoundary;
 
-            // No ": IEntity" — the attribute alone, which is what the documentation shows.
             [Entity]
             [BelongsTo<SalesBoundary>]
-            public partial class Ticket
+            public partial class Ticket{{entityInterface}}
             {
                 public string Subject { get; private set; } = "";
             }
@@ -326,12 +326,19 @@ public class MutationChildrenTests : ActionsGeneratorTestBase
             }
             """);
 
+        if (entityInterface.Length == 0)
+        {
+            HasDiagnostic(result, "PRAG0605").Should().BeTrue("the class is marked [Entity] and does not implement IEntity");
+            return;
+        }
+
+        HasDiagnostic(result, "PRAG0605").Should().BeFalse("the class implements IEntity");
         var generated = GetGeneratedSource(result, "UpdateTicketMutation.MutationInvoker");
         generated.Should().NotBeNull();
         generated!.Should().NotContain("Task.FromResult<global::TestApp.Ticket?>(null)",
             "a load that returns null on every call is an operation that finds nothing, forever");
         generated.Should().Contain("GetByIdAsync(mutation.Id",
-            "the row is addressed by the id the attribute declares");
+            "the row is addressed by the id IEntity declares");
     }
 
     /// <summary>

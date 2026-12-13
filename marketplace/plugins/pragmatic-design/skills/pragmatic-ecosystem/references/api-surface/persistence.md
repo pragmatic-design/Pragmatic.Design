@@ -53,7 +53,7 @@ public sealed class EntityAttribute : Attribute;
   - `EntityConfig.{Ns}.{Entity}.g.cs` (HOST-side): the EF configuration
 - **Consume**:
   ```csharp
-  [Entity] public partial class Booking { }
+  [Entity] public partial class Booking : IEntity { }
   var b = Booking.Create(...);                    // generated factory
   var repo = sp.GetRequiredService<IRepository<Booking>>();
   ```

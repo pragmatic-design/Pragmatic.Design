@@ -258,7 +258,7 @@ public class TheDocumentsEngineServesPragmaticsEntitiesTests
     public void AnEntityWithMoreFieldsThanAMaskHolds_IsPrag3107()
     {
         var properties = string.Concat(Enumerable.Range(0, 65).Select(i => $" public int F{i} {{ get; set; }}"));
-        var result = Run($"namespace Probe.Binding {{ [Pragmatic.Persistence.Entity.Entity] public partial class Wide {{{properties} }} }}" + DocumentsBridge);
+        var result = Run($"namespace Probe.Binding {{ [Pragmatic.Persistence.Entity.Entity] public partial class Wide : Pragmatic.Persistence.Entity.IEntity {{{properties} }} }}" + DocumentsBridge);
 
         var wide = GeneratorTestHelper.GetGeneratorDiagnostics(result, "PRAG3107").ToList();
         wide.Count.Should().Be(1);

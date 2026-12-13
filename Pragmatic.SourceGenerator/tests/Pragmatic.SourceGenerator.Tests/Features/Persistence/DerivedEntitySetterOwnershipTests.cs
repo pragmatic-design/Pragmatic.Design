@@ -60,7 +60,7 @@ public class DerivedEntitySetterOwnershipTests
 
             [Entity]
             [Inheritance(InheritanceStrategy.Tph, DiscriminatorColumn = "PaymentType")]
-            public partial class Payment
+            public partial class Payment : IEntity
             {
                 public decimal Amount { get; private set; }
             }
@@ -82,7 +82,7 @@ public class DerivedEntitySetterOwnershipTests
 
             [Entity]
             [Inheritance(InheritanceStrategy.Tph, DiscriminatorColumn = "PaymentType")]
-            public partial class Payment
+            public partial class Payment : IEntity
             {
                 public decimal Amount { get; private set; }
             }

@@ -17,7 +17,7 @@ You need to track **when** a record is active (`ValidFrom` / `ValidTo`), enforce
 [Entity]
 [TemporalRelation<User>(MaxActive = 1, AllowOverlap = false)]
 [BelongsTo<IdentityBoundary>]
-public partial class UserRole
+public partial class UserRole : IEntity
 {
     public Guid UserId { get; private set; }
     public string RoleName { get; private set; } = "";
@@ -129,7 +129,7 @@ Some entities form a hierarchy: `ServiceFee` and `CancellationFee` are both type
 [Entity]
 [Inheritance(InheritanceStrategy.Tph, DiscriminatorColumn = "FeeType")]
 [BelongsTo<BillingBoundary>]
-public abstract partial class Fee
+public abstract partial class Fee : IEntity
 {
     public decimal Amount { get; private set; }
     public string Currency { get; private set; } = "EUR";
@@ -244,7 +244,7 @@ A `Document` can belong to an `Invoice`, a `Reservation`, or any other entity. W
 [Attachable<Invoice>]
 [Attachable<Reservation>]
 [BelongsTo<BillingBoundary>]
-public partial class Document
+public partial class Document : IEntity
 {
     public string FileName { get; private set; } = "";
     public long FileSize { get; private set; }
@@ -334,7 +334,7 @@ Defines that when a related entity changes, this property should be updated:
 
 ```csharp
 [Entity]
-public partial class LineItem
+public partial class LineItem : IEntity
 {
     /// <summary>
     /// When RoomType.BaseRate changes, this price is updated automatically.
@@ -365,7 +365,7 @@ Temporal entities track validity periods, but building a timeline view (showing 
 [Entity]
 [TemporalRelation<Property>]
 [GenerateTimeline]
-public partial class RoomRate
+public partial class RoomRate : IEntity
 {
     public decimal NightlyRate { get; private set; }
     public DateTimeOffset ValidFrom { get; private set; }
@@ -438,7 +438,7 @@ Mark the source property with `[CascadeSource]`:
 ```csharp
 // In Showcase.Catalog assembly
 [Entity]
-public partial class RoomType
+public partial class RoomType : IEntity
 {
     [CascadeSource]  // Raises EntityPropertyChanged event when changed
     public string Name { get; private set; } = "";
@@ -448,7 +448,7 @@ public partial class RoomType
 ```csharp
 // In Showcase.Billing assembly
 [Entity]
-public partial class LineItem
+public partial class LineItem : IEntity
 {
     [CascadeOn<RoomType>(nameof(RoomType.Name))]
     public string RoomTypeName { get; private set; } = "";
@@ -478,7 +478,7 @@ Mark the parent entity:
 [HasPresets]
 [PresetProvider<StandardRoomTypePresets>]
 [PresetProvider<DefaultAmenityPresets>]
-public partial class Hotel
+public partial class Hotel : IEntity
 {
     public string Name { get; private set; } = "";
 }
