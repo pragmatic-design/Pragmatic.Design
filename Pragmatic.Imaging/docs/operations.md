@@ -269,18 +269,18 @@ byte[] jpeg = pipe.Encode(ImageFormat.Jpeg, quality: 85);
 pipe.EncodeTo(output, ImageFormat.WebP);
 ```
 
-`quality` applies to **JPEG only**. WebP is written lossless, AVIF uses the library default, and lossless/paletted formats ignore it. Supported output formats: PNG, JPEG, WebP, AVIF, GIF (first frame), BMP, TIFF.
+`quality` applies to **JPEG and WebP**, which is written lossy at it. AVIF uses the library default, and lossless/paletted formats ignore it. Supported output formats: PNG, JPEG, WebP, AVIF, GIF (first frame), BMP, TIFF.
 
 ### `EncodeWebP(encoding, quality)` / `EncodeWebPTo(stream, encoding, quality)`
 
-WebP, lossless or lossy by name. `WebPEncoding.Lossless` writes what `Encode(ImageFormat.WebP)` writes; `WebPEncoding.Lossy` writes a VP8 frame at `quality`, 0 to 100 on libwebp's scale (default 75), with an image's alpha kept exactly in an `ALPH` chunk beside it.
+WebP, lossless or lossy by name. `WebPEncoding.Lossless` writes a VP8L file every pixel of which decodes back exactly; `WebPEncoding.Lossy`, what `Encode(ImageFormat.WebP, quality)` writes, a VP8 frame at `quality`, 0 to 100 on libwebp's scale (default 75), with an image's alpha kept exactly in an `ALPH` chunk beside it.
 
 ```csharp
 byte[] webp = pipe.EncodeWebP(WebPEncoding.Lossy, quality: 80);
 pipe.EncodeWebPTo(output, WebPEncoding.Lossy);
 ```
 
-The lossy file matches libwebp's at the effort SkiaSharp runs it (method 3): on the reference photographs, SSIM within 0.001 at 50, 75 and 90 and files within 0.2% of its size. `ImageConverter` and `ImageBatch` take an `ImageFormat`, and so write WebP lossless; for lossy, encode from a pipeline.
+The lossy file matches libwebp's at the effort SkiaSharp runs it (method 3): on the reference photographs, SSIM within 0.001 at 50, 75 and 90 and files within 0.2% of its size. `ImageConverter` and `ImageBatch` take an `ImageFormat`, and so write WebP lossy at their quality; for lossless, encode from a pipeline.
 
 ### `EncodePng8(dither)` / `EncodePng8To(stream, dither)`
 

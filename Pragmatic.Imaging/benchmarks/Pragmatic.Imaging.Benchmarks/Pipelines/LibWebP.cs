@@ -17,4 +17,14 @@ internal static unsafe class LibWebP
                          ?? throw new InvalidOperationException("Skia cannot encode WebP.");
         return data.ToArray();
     }
+
+    /// <summary>libwebp's lossless encoder at SkiaSharp's default effort (75), on pixels already in memory.</summary>
+    public static byte[] EncodeLossless(PixelBuffer image)
+    {
+        var info = new SKImageInfo(image.Width, image.Height, SKColorType.Rgba8888, SKAlphaType.Unpremul);
+        using var pixmap = new SKPixmap(info, (nint)image.Pointer, info.RowBytes);
+        using var data = pixmap.Encode(new SKWebpEncoderOptions(SKWebpEncoderCompression.Lossless, 75))
+                         ?? throw new InvalidOperationException("Skia cannot encode WebP.");
+        return data.ToArray();
+    }
 }

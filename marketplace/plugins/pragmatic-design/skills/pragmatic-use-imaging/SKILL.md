@@ -81,8 +81,10 @@ Transforms: `Resize(w,h,filter)`, `Thumbnail(maxW,maxH,filter,allowUpscale)`, `C
 Filters: `Grayscale()`, `Blur(sigma)`, `Sharpen(sigma,threshold)`, `Brightness(-255..255)`, `Contrast(-100..100)`.
 `ResizeFilter`: `Nearest`, `Triangle`, `CatmullRom`, `Gaussian`, `Lanczos3` (default).
 
-> **`quality` applies to JPEG only.** WebP encodes lossless, AVIF uses the library default, and
-> PNG/BMP/TIFF/GIF are lossless/paletted; `quality` is ignored for all of them.
+> **`quality` applies to JPEG and WebP.** WebP is written lossy at it, as SkiaSharp writes it; lossless
+> WebP is `EncodeWebP(WebPEncoding.Lossless)` (not in 1.0.0-alpha.6: there `Encode` writes WebP lossless
+> whatever the quality). AVIF uses the library default, and PNG/BMP/TIFF/GIF are lossless/paletted;
+> `quality` is ignored for them.
 
 ## One-liners
 

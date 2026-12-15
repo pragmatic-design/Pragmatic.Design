@@ -25,13 +25,13 @@ public class TheManagedEngineDecodesWebPTests
     }
 
     [Fact]
-    public void A_webp_encode_is_the_managed_lossless_encoders_output()
+    public void A_webp_encode_is_the_managed_lossy_encoders_output_at_the_quality()
     {
         using var source = Exif.OrientedImages.Pixels();
         using var png = new MemoryStream();
         Codecs.Png.PngEncoder.Write(source, png);
         using var reference = new MemoryStream();
-        Codecs.WebP.WebPEncoder.EncodeLossless(source, reference);
+        Codecs.WebP.WebPEncoder.EncodeLossy(source, reference, 80);
 
         using var pipeline = ImagePipeline.Load(png.ToArray());
         var encoded = pipeline.Encode(ImageFormat.WebP, quality: 80);

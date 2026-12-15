@@ -56,14 +56,14 @@ public class PragmaticImagingCodecs
     public void Pragmatic_Encodes_Png() => Cells.Encodes(Library, "PNG", Sources.Translucent, exact: true, s => Encode(s, ImageFormat.Png));
 
     [Fact, Feature("Encode", "WebP, lossless")]
-    public void Pragmatic_Encodes_WebPLossless() => Cells.Encodes(Library, "WebP lossless", Sources.Translucent, exact: true, s => Encode(s, ImageFormat.WebP));
-
-    [Fact, Feature("Encode", "WebP, lossy")]
-    public void Pragmatic_Encodes_WebPLossy() => Cells.Encodes(Library, "WebP lossy", Sources.Photo, exact: false, s =>
+    public void Pragmatic_Encodes_WebPLossless() => Cells.Encodes(Library, "WebP lossless", Sources.Translucent, exact: true, s =>
     {
         using var pipeline = PragmaticPixels.From(s);
-        return pipeline.EncodeWebP(WebPEncoding.Lossy, 90);
+        return pipeline.EncodeWebP(WebPEncoding.Lossless);
     });
+
+    [Fact, Feature("Encode", "WebP, lossy")]
+    public void Pragmatic_Encodes_WebPLossy() => Cells.Encodes(Library, "WebP lossy", Sources.Photo, exact: false, s => Encode(s, ImageFormat.WebP));
 
     [Fact, Feature("Encode", "GIF")]
     public void Pragmatic_Encodes_Gif() => Cells.Encodes(Library, "GIF", Sources.Paletted, exact: true, s => Encode(s, ImageFormat.Gif));

@@ -25,6 +25,7 @@ public static partial class PngEncoder
         ArgumentNullException.ThrowIfNull(animation);
         ArgumentNullException.ThrowIfNull(output);
 
+        var deflate = Deflate(level);
         var leases = new PixelBuffer[animation.Frames.Count];
         try
         {
@@ -50,13 +51,13 @@ public static partial class PngEncoder
                 if (n == 0)
                 {
                     using var idat = new PngIdatWriter(output);
-                    WriteRows(leases[n], idat, layout, opaque, level);
+                    WriteRows(leases[n], idat, layout, opaque, deflate);
                     idat.Finish();
                     continue;
                 }
 
                 using var fdat = PngIdatWriter.FrameData(output, sequence);
-                WriteRows(leases[n], fdat, layout, opaque, level);
+                WriteRows(leases[n], fdat, layout, opaque, deflate);
                 fdat.Finish();
                 sequence = fdat.Sequence;
             }

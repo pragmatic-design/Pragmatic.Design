@@ -88,7 +88,7 @@ PNG, JPEG, WebP, GIF (the first frame; every frame of a GIF, WebP or APNG throug
 
 PNG, JPEG, WebP, AVIF, GIF (one frame; a GIF, WebP or APNG animation through [`ImageAnimation`](#animation)), BMP, TIFF, ICO (one entry, at most 256 × 256), TGA, PGM/PPM (alpha dropped), QOI: every decodable format can also be encoded, a cursor as an icon, except SVG, which is drawn and not written.
 
-The `quality` argument (1–100) of `Encode` applies to **JPEG only**. WebP is written lossless whatever it says; lossy WebP is asked for by name, `EncodeWebP(WebPEncoding.Lossy, quality)`, so a call that names no encoding never changes what it writes. AVIF uses the native library default, which `image` 0.25 does not let a quality change. PNG/BMP/TIFF/GIF/ICO/TGA/PNM/QOI are lossless or paletted and ignore `quality` too.
+The `quality` argument (1–100) of `Encode` applies to **JPEG and WebP**. WebP is written lossy at it, as SkiaSharp and libwebp write it; lossless WebP is asked for by name, `EncodeWebP(WebPEncoding.Lossless)`. AVIF uses the native library default, which `image` 0.25 does not let a quality change. PNG/BMP/TIFF/GIF/ICO/TGA/PNM/QOI are lossless or paletted and ignore `quality` too.
 
 ---
 

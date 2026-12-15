@@ -103,14 +103,26 @@ var jpeg = pipeline
 When the thumbnail is all you need, `ImagePipeline.LoadThumbnail(imageBytes, 1200, 800)` loads it directly: a JPEG
 is decoded already reduced, so the whole image never exists in memory ([operations](docs/operations.md)).
 
-> The `quality` parameter of `Encode` applies to **JPEG only**. For WebP and AVIF it is ignored:
-> WebP encodes lossless and AVIF uses the native library default. PNG is written at zlib's fastest
-> level, which on the benchmark's 2 MP round trip is both smaller and faster than the native encoder was.
+> The `quality` parameter of `Encode` applies to **JPEG and WebP**: WebP is written lossy at it, as
+> SkiaSharp and libwebp write it; lossless WebP is `EncodeWebP(WebPEncoding.Lossless)`. AVIF uses the
+> native library default. PNG is written at zlib's level 2, the smallest file still faster than the
+> native encoder was.
 
 A JPEG keeps the colour of every pixel (4:4:4) from quality 85 up, and averages it over each 2×2 block of
 pixels (4:2:0) below. At the same file size, 4:4:4 keeps fine colour edges closer to the source from 85 up,
 and 4:2:0 is as close or closer below, with a smaller file. `JpegEncoder.Write` in `Pragmatic.Imaging.Codecs`
 takes `ChromaSubsampling.Full` or `ChromaSubsampling.Half` for one at every quality.
+
+The same pixels at the same nominal quality, against SkiaSharp's defaults (`TheEncodersWriteNoLargerThanSkiaSharpTests`
+on four photographs; `dotnet run -c Release --project benchmarks/Pragmatic.Imaging.Benchmarks -- sizes` for the table):
+
+| | Against SkiaSharp |
+|---|---|
+| PNG, `Encode` | 0.91 to 0.98 of its file |
+| WebP, `Encode` at 75 | within 0.1% |
+| JPEG at 85, 4:2:0 | 0.99 of its file |
+| JPEG at 85, the default 4:4:4 | 28% larger on the coffee photograph, 42% on the benchmarks' thumbnail: by choice, for the colour above |
+| WebP lossless | 3% to 11% larger: the encoder, [#1194](https://github.com/pragmatic-design/Pragmatic.Design/issues/1194) |
 
 ### Drawing a shape
 
