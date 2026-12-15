@@ -305,8 +305,10 @@ a module's source, the shared code or a file every project is built with, throug
   `CoreRuntime.FromVersion` of that version and adding it there.
 - **Times never fail it.** A hosted runner varies by 10–20% from one run to the next, so times are
   not compared with a stored history: base and head run on the same VM, alternated suite by suite,
-  and the job summary shows the ratio for each benchmark. For a branch, run the workflow on it with
-  `base` left at `main`.
+  and the job summary shows the ratio for each benchmark. That happens on the nightly run and on a run
+  started by hand: for a branch, run the workflow on it with `base` left at `main`. **A pull request runs
+  the head alone** (`--head-only`): the ratchet reads only the head, and the base side, built and run
+  as long again, doubled the job for timings that never fail it.
 
 A new or lowered baseline is copied from the run, never measured on a laptop: every run uploads
 `allocation-baseline.proposed.json` with the reports. Allocations differ between operating systems,
@@ -327,8 +329,8 @@ baseline is still the whole file.
 
 **A pull request also runs fewer iterations** (`PULL_REQUEST_COUNTS` in `scripts/benchmarks.mjs`): one
 launch, three warmups and five measured iterations, where the default job runs until its error is
-small. The allocations come from the memory diagnoser's own pass, which the counts do not change; the
-ratios of the A/B are noisier, and they never fail the run. The nightly run keeps the default job.
+small. The allocations come from the memory diagnoser's own pass, which the counts do not change. The
+nightly run keeps the default job.
 The counts are BenchmarkDotNet options, not `--job short`, which adds a second job beside the one a
 class declares and runs that class twice.
 

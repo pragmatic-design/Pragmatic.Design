@@ -12,7 +12,11 @@
  * a warmed-up one does not (21.55 KB cold against 20.17 KB warmed, measured on the endpoint benchmark),
  * and a ratchet fed that would fail on the warmup rather than on the code.
  *
- *   node scripts/benchmarks.mjs ci --head <checkout> --base <checkout> --out <dir> [--changed-only]
+ * A pull request runs the head alone (`--head-only`): the ratchet reads only the head, and the base side,
+ * built again by BenchmarkDotNet and run as long, was there for the timings alone. They come from the
+ * nightly run, or from running the workflow by hand on a branch.
+ *
+ *   node scripts/benchmarks.mjs ci --head <checkout> --base <checkout> --out <dir> [--changed-only] [--head-only]
  *   node scripts/benchmarks.mjs allocations --results <dir> [--update]
  *   node scripts/benchmarks.mjs ab --base <dir> --head <dir>
  */
@@ -602,6 +606,27 @@ export function abReport(baseTimes, headTimes) {
   return lines.join('\n');
 }
 
+/**
+ * The sides a suite runs on, in order. Both, alternated between suites so that a runner warming up or
+ * slowing down over the job does not land on one side every time; the head alone when the timings are not
+ * compared, since the base side measures nothing the ratchet reads.
+ */
+export function sidesFor(suiteIndex, { headOnly = false } = {}) {
+  if (headOnly) return ['head'];
+  return suiteIndex % 2 === 0 ? ['base', 'head'] : ['head', 'base'];
+}
+
+/** The timing section of the job summary: the A/B, or where the timings are when the head ran alone. */
+export function timingReport({ headOnly = false, baseTimes = {}, headTimes = {} } = {}) {
+  if (!headOnly) return abReport(baseTimes, headTimes);
+  return [
+    '## Timings',
+    '',
+    'Not compared on a pull request: only the head ran, which is all the allocation ratchet reads. The '
+      + 'nightly run compares main against main; for a branch, run the workflow on it with `base` left at `main`.',
+  ].join('\n');
+}
+
 function formatNs(ns) {
   if (ns >= 1e6) return `${(ns / 1e6).toFixed(3)} ms`;
   if (ns >= 1e3) return `${(ns / 1e3).toFixed(2)} μs`;
@@ -706,12 +731,10 @@ function ci(options) {
   let headFailed = false;
   const { filters, classes, listed } = plan(options, notes);
 
+  const headOnly = options['head-only'];
   SUITES.forEach((suite, i) => {
     if (filters[suite.name] === null) return;
-    // Alternated between suites, so that a runner warming up or slowing down over the job does not
-    // land on one side every time.
-    const order = i % 2 === 0 ? ['base', 'head'] : ['head', 'base'];
-    for (const side of order) {
+    for (const side of sidesFor(i, { headOnly })) {
       const r = runSuite(options[side], suite, join(out, side, suite.name), filters[suite.name], options['changed-only']);
       if (!r.ran) notes.push(`${suite.name} on ${side}: ${r.reason}.`);
       else if (r.code !== 0) {
@@ -755,7 +778,7 @@ function ci(options) {
     ...(notes.length > 0 ? ['Runs:', '', ...notes.map((n) => `- ${n}`), ''] : []),
     nothingToRun ? '## Allocations\n\n**ok**: the change reaches no benchmark the suites run.' : allocationReport(allocations, Object.keys(measured).length),
     '',
-    abReport(timesFromCsv(join(out, 'base')), timesFromCsv(join(out, 'head'))),
+    timingReport({ headOnly, baseTimes: timesFromCsv(join(out, 'base')), headTimes: timesFromCsv(join(out, 'head')) }),
     '',
   ].join('\n');
 
@@ -815,6 +838,7 @@ function main(argv) {
         base: resolve(options.base ?? '.'),
         out: options.out ?? 'artifacts/benchmarks',
         'changed-only': options['changed-only'] === true,
+        'head-only': options['head-only'] === true,
       });
 
     case 'allocations': {
