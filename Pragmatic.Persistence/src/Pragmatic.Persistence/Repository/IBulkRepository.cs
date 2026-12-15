@@ -39,4 +39,28 @@ public interface IBulkRepository<TEntity>
 
     /// <summary>Inserts the rows, or updates the ones whose key is there, in batches; returns how many.</summary>
     Task<int> BulkUpsertAsync(IReadOnlyList<TEntity> entities, CancellationToken ct);
+
+    /// <summary>
+    ///     Inserts <paramref name="entity" />, or updates the row whose <c>[LogicKey]</c> it carries; returns how many rows it wrote.
+    /// </summary>
+    /// <remarks>
+    ///     <para>
+    ///         The row is matched by the entity's domain key, not by its primary key: an update keeps the key the row already has. EF
+    ///         Core writes it as one MERGE or ON CONFLICT on the unique index that holds the key; the Sql and documents engines read the
+    ///         row by the key, with the caller's filters, and then insert or update it in one transaction. Either way the match is the
+    ///         index's: the tenant's row with that key, among the rows not soft-deleted. A deleted row, or another tenant's, is left as it
+    ///         is and a new row inserted beside it.
+    ///     </para>
+    ///     <para>
+    ///         A row another filter hides from the caller (an owner's, a scope's) is outside the Sql and documents engines' read, so
+    ///         the insert is refused by the unique index; EF Core's statement does not apply those filters and updates it.
+    ///     </para>
+    ///     <para>
+    ///         Only for an entity that declares a <c>[LogicKey]</c>: a call on any other is refused at build (<c>PRAG0689</c>), and
+    ///         one the analyzer did not see throws <see cref="NotSupportedException" />.
+    ///     </para>
+    /// </remarks>
+    /// <param name="entity">The entity to write.</param>
+    /// <param name="ct">Cancellation token.</param>
+    Task<int> UpsertByLogicKeyAsync(TEntity entity, CancellationToken ct = default);
 }

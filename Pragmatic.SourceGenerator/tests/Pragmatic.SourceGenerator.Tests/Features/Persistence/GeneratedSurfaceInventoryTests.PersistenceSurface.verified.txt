@@ -930,6 +930,7 @@ public partial class AggregatePart
         public Task<int> BulkUpsertAsync(IReadOnlyList<AggregatePart> entities, CancellationToken ct)
         public Task<int> UpsertAsync(AggregatePart entity, UpsertMatch matchOn = PrimaryKey, CancellationToken ct = default)
         public Task<int> UpsertAsync(AggregatePart entity, CancellationToken ct)
+        public Task<int> UpsertByLogicKeyAsync(AggregatePart entity, CancellationToken ct = default)
         public Task<int> SaveChangesAsync(CancellationToken ct = default)
 
 ## Inventory.AggregatePart.Setters.g.cs
@@ -996,6 +997,7 @@ public partial class Attachment
         public Task<int> BulkUpsertAsync(IReadOnlyList<Attachment> entities, CancellationToken ct)
         public Task<int> UpsertAsync(Attachment entity, UpsertMatch matchOn = PrimaryKey, CancellationToken ct = default)
         public Task<int> UpsertAsync(Attachment entity, CancellationToken ct)
+        public Task<int> UpsertByLogicKeyAsync(Attachment entity, CancellationToken ct = default)
         public Task<int> SaveChangesAsync(CancellationToken ct = default)
 
 ## Inventory.Attachment.Setters.g.cs
@@ -1058,6 +1060,7 @@ public partial class Auditable
         public Task<int> BulkUpsertAsync(IReadOnlyList<Auditable> entities, CancellationToken ct)
         public Task<int> UpsertAsync(Auditable entity, UpsertMatch matchOn = PrimaryKey, CancellationToken ct = default)
         public Task<int> UpsertAsync(Auditable entity, CancellationToken ct)
+        public Task<int> UpsertByLogicKeyAsync(Auditable entity, CancellationToken ct = default)
         public Task<int> SaveChangesAsync(CancellationToken ct = default)
 
 ## Inventory.Auditable.Setters.g.cs
@@ -1119,6 +1122,7 @@ public partial class AuditableSoftDeleted
         public Task<int> BulkUpsertAsync(IReadOnlyList<AuditableSoftDeleted> entities, CancellationToken ct)
         public Task<int> UpsertAsync(AuditableSoftDeleted entity, UpsertMatch matchOn = PrimaryKey, CancellationToken ct = default)
         public Task<int> UpsertAsync(AuditableSoftDeleted entity, CancellationToken ct)
+        public Task<int> UpsertByLogicKeyAsync(AuditableSoftDeleted entity, CancellationToken ct = default)
         public Task<int> SaveChangesAsync(CancellationToken ct = default)
 
 ## Inventory.AuditableSoftDeleted.Setters.g.cs
@@ -1190,6 +1194,7 @@ public partial class Audited
         public Task<int> BulkUpsertAsync(IReadOnlyList<Audited> entities, CancellationToken ct)
         public Task<int> UpsertAsync(Audited entity, UpsertMatch matchOn = PrimaryKey, CancellationToken ct = default)
         public Task<int> UpsertAsync(Audited entity, CancellationToken ct)
+        public Task<int> UpsertByLogicKeyAsync(Audited entity, CancellationToken ct = default)
         public Task<int> SaveChangesAsync(CancellationToken ct = default)
 
 ## Inventory.Audited.Setters.g.cs
@@ -1247,6 +1252,7 @@ public partial class AuditedSoftDeleted
         public Task<int> BulkUpsertAsync(IReadOnlyList<AuditedSoftDeleted> entities, CancellationToken ct)
         public Task<int> UpsertAsync(AuditedSoftDeleted entity, UpsertMatch matchOn = PrimaryKey, CancellationToken ct = default)
         public Task<int> UpsertAsync(AuditedSoftDeleted entity, CancellationToken ct)
+        public Task<int> UpsertByLogicKeyAsync(AuditedSoftDeleted entity, CancellationToken ct = default)
         public Task<int> SaveChangesAsync(CancellationToken ct = default)
 
 ## Inventory.AuditedSoftDeleted.Setters.g.cs
@@ -1315,6 +1321,7 @@ public partial class Bridged
         public Task<int> BulkUpsertAsync(IReadOnlyList<Bridged> entities, CancellationToken ct)
         public Task<int> UpsertAsync(Bridged entity, UpsertMatch matchOn = PrimaryKey, CancellationToken ct = default)
         public Task<int> UpsertAsync(Bridged entity, CancellationToken ct)
+        public Task<int> UpsertByLogicKeyAsync(Bridged entity, CancellationToken ct = default)
         public Task<int> SaveChangesAsync(CancellationToken ct = default)
 
 ## Inventory.Bridged.Setters.g.cs
@@ -1385,6 +1392,7 @@ public partial class CascadeChild
         public Task<int> BulkUpsertAsync(IReadOnlyList<CascadeChild> entities, CancellationToken ct)
         public Task<int> UpsertAsync(CascadeChild entity, UpsertMatch matchOn = PrimaryKey, CancellationToken ct = default)
         public Task<int> UpsertAsync(CascadeChild entity, CancellationToken ct)
+        public Task<int> UpsertByLogicKeyAsync(CascadeChild entity, CancellationToken ct = default)
         public Task<int> SaveChangesAsync(CancellationToken ct = default)
 
 ## Inventory.CascadeChild.Setters.g.cs
@@ -1456,6 +1464,7 @@ public partial class CascadeParent
         public Task<int> BulkUpsertAsync(IReadOnlyList<CascadeParent> entities, CancellationToken ct)
         public Task<int> UpsertAsync(CascadeParent entity, UpsertMatch matchOn = PrimaryKey, CancellationToken ct = default)
         public Task<int> UpsertAsync(CascadeParent entity, CancellationToken ct)
+        public Task<int> UpsertByLogicKeyAsync(CascadeParent entity, CancellationToken ct = default)
         public Task<int> SaveChangesAsync(CancellationToken ct = default)
 
 ## Inventory.CascadeParent.Setters.g.cs
@@ -1523,6 +1532,7 @@ public partial class CascadeSourceEntity
         public Task<int> BulkUpsertAsync(IReadOnlyList<CascadeSourceEntity> entities, CancellationToken ct)
         public Task<int> UpsertAsync(CascadeSourceEntity entity, UpsertMatch matchOn = PrimaryKey, CancellationToken ct = default)
         public Task<int> UpsertAsync(CascadeSourceEntity entity, CancellationToken ct)
+        public Task<int> UpsertByLogicKeyAsync(CascadeSourceEntity entity, CancellationToken ct = default)
         public Task<int> SaveChangesAsync(CancellationToken ct = default)
 
 ## Inventory.CascadeSourceEntity.Setters.g.cs
@@ -1588,6 +1598,7 @@ public partial class CascadeTargetEntity
         public Task<int> BulkUpsertAsync(IReadOnlyList<CascadeTargetEntity> entities, CancellationToken ct)
         public Task<int> UpsertAsync(CascadeTargetEntity entity, UpsertMatch matchOn = PrimaryKey, CancellationToken ct = default)
         public Task<int> UpsertAsync(CascadeTargetEntity entity, CancellationToken ct)
+        public Task<int> UpsertByLogicKeyAsync(CascadeTargetEntity entity, CancellationToken ct = default)
         public Task<int> SaveChangesAsync(CancellationToken ct = default)
 
 ## Inventory.CascadeTargetEntity.Setters.g.cs
@@ -1650,6 +1661,7 @@ public partial class ConcurrencyAware
         public Task<int> BulkUpsertAsync(IReadOnlyList<ConcurrencyAware> entities, CancellationToken ct)
         public Task<int> UpsertAsync(ConcurrencyAware entity, UpsertMatch matchOn = PrimaryKey, CancellationToken ct = default)
         public Task<int> UpsertAsync(ConcurrencyAware entity, CancellationToken ct)
+        public Task<int> UpsertByLogicKeyAsync(ConcurrencyAware entity, CancellationToken ct = default)
         public async Task<Result<int, ConcurrencyError>> SaveChangesAsync(CancellationToken ct = default)
 
 ## Inventory.ConcurrencyAware.Setters.g.cs
@@ -1714,6 +1726,7 @@ public partial class ContradictoryPart
         public Task<int> BulkUpsertAsync(IReadOnlyList<ContradictoryPart> entities, CancellationToken ct)
         public Task<int> UpsertAsync(ContradictoryPart entity, UpsertMatch matchOn = PrimaryKey, CancellationToken ct = default)
         public Task<int> UpsertAsync(ContradictoryPart entity, CancellationToken ct)
+        public Task<int> UpsertByLogicKeyAsync(ContradictoryPart entity, CancellationToken ct = default)
         public Task<int> SaveChangesAsync(CancellationToken ct = default)
 
 ## Inventory.ContradictoryPart.Setters.g.cs
@@ -1811,6 +1824,7 @@ public partial class DependentSide
         public Task<int> BulkUpsertAsync(IReadOnlyList<DependentSide> entities, CancellationToken ct)
         public Task<int> UpsertAsync(DependentSide entity, UpsertMatch matchOn = PrimaryKey, CancellationToken ct = default)
         public Task<int> UpsertAsync(DependentSide entity, CancellationToken ct)
+        public Task<int> UpsertByLogicKeyAsync(DependentSide entity, CancellationToken ct = default)
         public Task<int> SaveChangesAsync(CancellationToken ct = default)
 
 ## Inventory.DependentSide.Setters.g.cs
@@ -1879,6 +1893,7 @@ public partial class EveryTrait
         public Task<int> BulkUpsertAsync(IReadOnlyList<EveryTrait> entities, CancellationToken ct)
         public Task<int> UpsertAsync(EveryTrait entity, UpsertMatch matchOn = PrimaryKey, CancellationToken ct = default)
         public Task<int> UpsertAsync(EveryTrait entity, CancellationToken ct)
+        public Task<int> UpsertByLogicKeyAsync(EveryTrait entity, CancellationToken ct = default)
         public async Task<Result<int, ConcurrencyError>> SaveChangesAsync(CancellationToken ct = default)
 
 ## Inventory.EveryTrait.Setters.g.cs
@@ -1951,6 +1966,7 @@ public partial class Faraway
         public Task<int> BulkUpsertAsync(IReadOnlyList<Faraway> entities, CancellationToken ct)
         public Task<int> UpsertAsync(Faraway entity, UpsertMatch matchOn = PrimaryKey, CancellationToken ct = default)
         public Task<int> UpsertAsync(Faraway entity, CancellationToken ct)
+        public Task<int> UpsertByLogicKeyAsync(Faraway entity, CancellationToken ct = default)
         public Task<int> SaveChangesAsync(CancellationToken ct = default)
 
 ## Inventory.Faraway.Setters.g.cs
@@ -2033,6 +2049,7 @@ public partial class InheritanceBase
         public Task<int> BulkUpsertAsync(IReadOnlyList<InheritanceBase> entities, CancellationToken ct)
         public Task<int> UpsertAsync(InheritanceBase entity, UpsertMatch matchOn = PrimaryKey, CancellationToken ct = default)
         public Task<int> UpsertAsync(InheritanceBase entity, CancellationToken ct)
+        public Task<int> UpsertByLogicKeyAsync(InheritanceBase entity, CancellationToken ct = default)
         public Task<int> SaveChangesAsync(CancellationToken ct = default)
 
 ## Inventory.InheritanceBase.Setters.g.cs
@@ -2090,6 +2107,7 @@ public partial class InheritanceDerived
         public Task<int> BulkUpsertAsync(IReadOnlyList<InheritanceDerived> entities, CancellationToken ct)
         public Task<int> UpsertAsync(InheritanceDerived entity, UpsertMatch matchOn = PrimaryKey, CancellationToken ct = default)
         public Task<int> UpsertAsync(InheritanceDerived entity, CancellationToken ct)
+        public Task<int> UpsertByLogicKeyAsync(InheritanceDerived entity, CancellationToken ct = default)
         public Task<int> SaveChangesAsync(CancellationToken ct = default)
 
 ## Inventory.InheritanceDerived.Setters.g.cs
@@ -2196,6 +2214,7 @@ public partial class LookupTable
         public Task<int> BulkUpsertAsync(IReadOnlyList<LookupTable> entities, CancellationToken ct)
         public Task<int> UpsertAsync(LookupTable entity, UpsertMatch matchOn = PrimaryKey, CancellationToken ct = default)
         public Task<int> UpsertAsync(LookupTable entity, CancellationToken ct)
+        public Task<int> UpsertByLogicKeyAsync(LookupTable entity, CancellationToken ct = default)
         public Task<int> SaveChangesAsync(CancellationToken ct = default)
 
 ## Inventory.LookupTable.Setters.g.cs
@@ -2253,6 +2272,7 @@ public partial class ManualAuditableProps
         public Task<int> BulkUpsertAsync(IReadOnlyList<ManualAuditableProps> entities, CancellationToken ct)
         public Task<int> UpsertAsync(ManualAuditableProps entity, UpsertMatch matchOn = PrimaryKey, CancellationToken ct = default)
         public Task<int> UpsertAsync(ManualAuditableProps entity, CancellationToken ct)
+        public Task<int> UpsertByLogicKeyAsync(ManualAuditableProps entity, CancellationToken ct = default)
         public Task<int> SaveChangesAsync(CancellationToken ct = default)
 
 ## Inventory.ManualAuditableProps.Setters.g.cs
@@ -2317,6 +2337,7 @@ public partial class ManualNavChild
         public Task<int> BulkUpsertAsync(IReadOnlyList<ManualNavChild> entities, CancellationToken ct)
         public Task<int> UpsertAsync(ManualNavChild entity, UpsertMatch matchOn = PrimaryKey, CancellationToken ct = default)
         public Task<int> UpsertAsync(ManualNavChild entity, CancellationToken ct)
+        public Task<int> UpsertByLogicKeyAsync(ManualNavChild entity, CancellationToken ct = default)
         public Task<int> SaveChangesAsync(CancellationToken ct = default)
 
 ## Inventory.ManualNavChild.Setters.g.cs
@@ -2392,6 +2413,7 @@ public partial class ManualNavParent
         public Task<int> BulkUpsertAsync(IReadOnlyList<ManualNavParent> entities, CancellationToken ct)
         public Task<int> UpsertAsync(ManualNavParent entity, UpsertMatch matchOn = PrimaryKey, CancellationToken ct = default)
         public Task<int> UpsertAsync(ManualNavParent entity, CancellationToken ct)
+        public Task<int> UpsertByLogicKeyAsync(ManualNavParent entity, CancellationToken ct = default)
         public Task<int> SaveChangesAsync(CancellationToken ct = default)
 
 ## Inventory.ManualNavParent.Setters.g.cs
@@ -2474,6 +2496,7 @@ public partial class ManualOwnerId
         public Task<int> BulkUpsertAsync(IReadOnlyList<ManualOwnerId> entities, CancellationToken ct)
         public Task<int> UpsertAsync(ManualOwnerId entity, UpsertMatch matchOn = PrimaryKey, CancellationToken ct = default)
         public Task<int> UpsertAsync(ManualOwnerId entity, CancellationToken ct)
+        public Task<int> UpsertByLogicKeyAsync(ManualOwnerId entity, CancellationToken ct = default)
         public Task<int> SaveChangesAsync(CancellationToken ct = default)
 
 ## Inventory.ManualOwnerId.Setters.g.cs
@@ -2532,6 +2555,7 @@ public partial class ManualPersistenceId
         public Task<int> BulkUpsertAsync(IReadOnlyList<ManualPersistenceId> entities, CancellationToken ct)
         public Task<int> UpsertAsync(ManualPersistenceId entity, UpsertMatch matchOn = PrimaryKey, CancellationToken ct = default)
         public Task<int> UpsertAsync(ManualPersistenceId entity, CancellationToken ct)
+        public Task<int> UpsertByLogicKeyAsync(ManualPersistenceId entity, CancellationToken ct = default)
         public Task<int> SaveChangesAsync(CancellationToken ct = default)
 
 ## Inventory.ManualPersistenceId.Setters.g.cs
@@ -2589,6 +2613,7 @@ public partial class NamedStateProperty
         public Task<int> BulkUpsertAsync(IReadOnlyList<NamedStateProperty> entities, CancellationToken ct)
         public Task<int> UpsertAsync(NamedStateProperty entity, UpsertMatch matchOn = PrimaryKey, CancellationToken ct = default)
         public Task<int> UpsertAsync(NamedStateProperty entity, CancellationToken ct)
+        public Task<int> UpsertByLogicKeyAsync(NamedStateProperty entity, CancellationToken ct = default)
         public Task<int> SaveChangesAsync(CancellationToken ct = default)
 
 ## Inventory.NamedStateProperty.Setters.g.cs
@@ -2658,6 +2683,7 @@ public partial class OptionalReference
         public Task<int> BulkUpsertAsync(IReadOnlyList<OptionalReference> entities, CancellationToken ct)
         public Task<int> UpsertAsync(OptionalReference entity, UpsertMatch matchOn = PrimaryKey, CancellationToken ct = default)
         public Task<int> UpsertAsync(OptionalReference entity, CancellationToken ct)
+        public Task<int> UpsertByLogicKeyAsync(OptionalReference entity, CancellationToken ct = default)
         public Task<int> SaveChangesAsync(CancellationToken ct = default)
 
 ## Inventory.OptionalReference.Setters.g.cs
@@ -2728,6 +2754,7 @@ public partial class Owned
         public Task<int> BulkUpsertAsync(IReadOnlyList<Owned> entities, CancellationToken ct)
         public Task<int> UpsertAsync(Owned entity, UpsertMatch matchOn = PrimaryKey, CancellationToken ct = default)
         public Task<int> UpsertAsync(Owned entity, CancellationToken ct)
+        public Task<int> UpsertByLogicKeyAsync(Owned entity, CancellationToken ct = default)
         public Task<int> SaveChangesAsync(CancellationToken ct = default)
 
 ## Inventory.Owned.Setters.g.cs
@@ -2798,6 +2825,7 @@ public partial class OwnedAndScoped
         public Task<int> BulkUpsertAsync(IReadOnlyList<OwnedAndScoped> entities, CancellationToken ct)
         public Task<int> UpsertAsync(OwnedAndScoped entity, UpsertMatch matchOn = PrimaryKey, CancellationToken ct = default)
         public Task<int> UpsertAsync(OwnedAndScoped entity, CancellationToken ct)
+        public Task<int> UpsertByLogicKeyAsync(OwnedAndScoped entity, CancellationToken ct = default)
         public Task<int> SaveChangesAsync(CancellationToken ct = default)
 
 ## Inventory.OwnedAndScoped.Scoping.g.cs
@@ -2866,6 +2894,7 @@ public partial class Person
         public Task<int> BulkUpsertAsync(IReadOnlyList<Person> entities, CancellationToken ct)
         public Task<int> UpsertAsync(Person entity, UpsertMatch matchOn = PrimaryKey, CancellationToken ct = default)
         public Task<int> UpsertAsync(Person entity, CancellationToken ct)
+        public Task<int> UpsertByLogicKeyAsync(Person entity, CancellationToken ct = default)
         public Task<int> SaveChangesAsync(CancellationToken ct = default)
 
 ## Inventory.Person.Setters.g.cs
@@ -2934,6 +2963,7 @@ public partial class Plain
         public Task<int> BulkUpsertAsync(IReadOnlyList<Plain> entities, CancellationToken ct)
         public Task<int> UpsertAsync(Plain entity, UpsertMatch matchOn = PrimaryKey, CancellationToken ct = default)
         public Task<int> UpsertAsync(Plain entity, CancellationToken ct)
+        public Task<int> UpsertByLogicKeyAsync(Plain entity, CancellationToken ct = default)
         public Task<int> SaveChangesAsync(CancellationToken ct = default)
 
 ## Inventory.Plain.Setters.g.cs
@@ -3063,6 +3093,7 @@ public partial class PrincipalSide
         public Task<int> BulkUpsertAsync(IReadOnlyList<PrincipalSide> entities, CancellationToken ct)
         public Task<int> UpsertAsync(PrincipalSide entity, UpsertMatch matchOn = PrimaryKey, CancellationToken ct = default)
         public Task<int> UpsertAsync(PrincipalSide entity, CancellationToken ct)
+        public Task<int> UpsertByLogicKeyAsync(PrincipalSide entity, CancellationToken ct = default)
         public Task<int> SaveChangesAsync(CancellationToken ct = default)
 
 ## Inventory.PrincipalSide.Setters.g.cs
@@ -3163,6 +3194,7 @@ public partial class ReachesAcrossBoundary
         public Task<int> BulkUpsertAsync(IReadOnlyList<ReachesAcrossBoundary> entities, CancellationToken ct)
         public Task<int> UpsertAsync(ReachesAcrossBoundary entity, UpsertMatch matchOn = PrimaryKey, CancellationToken ct = default)
         public Task<int> UpsertAsync(ReachesAcrossBoundary entity, CancellationToken ct)
+        public Task<int> UpsertByLogicKeyAsync(ReachesAcrossBoundary entity, CancellationToken ct = default)
         public Task<int> SaveChangesAsync(CancellationToken ct = default)
 
 ## Inventory.ReachesAcrossBoundary.Setters.g.cs
@@ -3268,6 +3300,7 @@ public partial class RelationChild
         public Task<int> BulkUpsertAsync(IReadOnlyList<RelationChild> entities, CancellationToken ct)
         public Task<int> UpsertAsync(RelationChild entity, UpsertMatch matchOn = PrimaryKey, CancellationToken ct = default)
         public Task<int> UpsertAsync(RelationChild entity, CancellationToken ct)
+        public Task<int> UpsertByLogicKeyAsync(RelationChild entity, CancellationToken ct = default)
         public Task<int> SaveChangesAsync(CancellationToken ct = default)
 
 ## Inventory.RelationChild.Setters.g.cs
@@ -3368,6 +3401,7 @@ public partial class RelationParent
         public Task<int> BulkUpsertAsync(IReadOnlyList<RelationParent> entities, CancellationToken ct)
         public Task<int> UpsertAsync(RelationParent entity, UpsertMatch matchOn = PrimaryKey, CancellationToken ct = default)
         public Task<int> UpsertAsync(RelationParent entity, CancellationToken ct)
+        public Task<int> UpsertByLogicKeyAsync(RelationParent entity, CancellationToken ct = default)
         public Task<int> SaveChangesAsync(CancellationToken ct = default)
 
 ## Inventory.RelationParent.Setters.g.cs
@@ -3430,6 +3464,7 @@ public partial class RelationSide
         public Task<int> BulkUpsertAsync(IReadOnlyList<RelationSide> entities, CancellationToken ct)
         public Task<int> UpsertAsync(RelationSide entity, UpsertMatch matchOn = PrimaryKey, CancellationToken ct = default)
         public Task<int> UpsertAsync(RelationSide entity, CancellationToken ct)
+        public Task<int> UpsertByLogicKeyAsync(RelationSide entity, CancellationToken ct = default)
         public Task<int> SaveChangesAsync(CancellationToken ct = default)
 
 ## Inventory.RelationSide.Setters.g.cs
@@ -3576,6 +3611,7 @@ public partial class RequiredIntoSoftDeleted
         public Task<int> BulkUpsertAsync(IReadOnlyList<RequiredIntoSoftDeleted> entities, CancellationToken ct)
         public Task<int> UpsertAsync(RequiredIntoSoftDeleted entity, UpsertMatch matchOn = PrimaryKey, CancellationToken ct = default)
         public Task<int> UpsertAsync(RequiredIntoSoftDeleted entity, CancellationToken ct)
+        public Task<int> UpsertByLogicKeyAsync(RequiredIntoSoftDeleted entity, CancellationToken ct = default)
         public Task<int> SaveChangesAsync(CancellationToken ct = default)
 
 ## Inventory.RequiredIntoSoftDeleted.Setters.g.cs
@@ -3900,6 +3936,7 @@ public partial class RollUpChild
         public Task<int> BulkUpsertAsync(IReadOnlyList<RollUpChild> entities, CancellationToken ct)
         public Task<int> UpsertAsync(RollUpChild entity, UpsertMatch matchOn = PrimaryKey, CancellationToken ct = default)
         public Task<int> UpsertAsync(RollUpChild entity, CancellationToken ct)
+        public Task<int> UpsertByLogicKeyAsync(RollUpChild entity, CancellationToken ct = default)
         public Task<int> SaveChangesAsync(CancellationToken ct = default)
 
 ## Inventory.RollUpChild.Setters.g.cs
@@ -3962,6 +3999,7 @@ public partial class RollUpParent
         public Task<int> BulkUpsertAsync(IReadOnlyList<RollUpParent> entities, CancellationToken ct)
         public Task<int> UpsertAsync(RollUpParent entity, UpsertMatch matchOn = PrimaryKey, CancellationToken ct = default)
         public Task<int> UpsertAsync(RollUpParent entity, CancellationToken ct)
+        public Task<int> UpsertByLogicKeyAsync(RollUpParent entity, CancellationToken ct = default)
         public Task<int> SaveChangesAsync(CancellationToken ct = default)
 
 ## Inventory.RollUpParent.RollUp.g.cs
@@ -4023,6 +4061,7 @@ public partial class Scoped
         public Task<int> BulkUpsertAsync(IReadOnlyList<Scoped> entities, CancellationToken ct)
         public Task<int> UpsertAsync(Scoped entity, UpsertMatch matchOn = PrimaryKey, CancellationToken ct = default)
         public Task<int> UpsertAsync(Scoped entity, CancellationToken ct)
+        public Task<int> UpsertByLogicKeyAsync(Scoped entity, CancellationToken ct = default)
         public Task<int> SaveChangesAsync(CancellationToken ct = default)
 
 ## Inventory.Scoped.ScopedDataFilter.g.cs
@@ -4125,6 +4164,7 @@ public partial class SelfReferencing
         public Task<int> BulkUpsertAsync(IReadOnlyList<SelfReferencing> entities, CancellationToken ct)
         public Task<int> UpsertAsync(SelfReferencing entity, UpsertMatch matchOn = PrimaryKey, CancellationToken ct = default)
         public Task<int> UpsertAsync(SelfReferencing entity, CancellationToken ct)
+        public Task<int> UpsertByLogicKeyAsync(SelfReferencing entity, CancellationToken ct = default)
         public Task<int> SaveChangesAsync(CancellationToken ct = default)
 
 ## Inventory.SelfReferencing.Setters.g.cs
@@ -4182,6 +4222,7 @@ public partial class SoftDeleted
         public Task<int> BulkUpsertAsync(IReadOnlyList<SoftDeleted> entities, CancellationToken ct)
         public Task<int> UpsertAsync(SoftDeleted entity, UpsertMatch matchOn = PrimaryKey, CancellationToken ct = default)
         public Task<int> UpsertAsync(SoftDeleted entity, CancellationToken ct)
+        public Task<int> UpsertByLogicKeyAsync(SoftDeleted entity, CancellationToken ct = default)
         public Task<int> SaveChangesAsync(CancellationToken ct = default)
 
 ## Inventory.SoftDeleted.Setters.g.cs
@@ -4262,6 +4303,7 @@ public partial class SoftDeletedAndOwned
         public Task<int> BulkUpsertAsync(IReadOnlyList<SoftDeletedAndOwned> entities, CancellationToken ct)
         public Task<int> UpsertAsync(SoftDeletedAndOwned entity, UpsertMatch matchOn = PrimaryKey, CancellationToken ct = default)
         public Task<int> UpsertAsync(SoftDeletedAndOwned entity, CancellationToken ct)
+        public Task<int> UpsertByLogicKeyAsync(SoftDeletedAndOwned entity, CancellationToken ct = default)
         public Task<int> SaveChangesAsync(CancellationToken ct = default)
 
 ## Inventory.SoftDeletedAndOwned.Setters.g.cs
@@ -4330,6 +4372,7 @@ public partial class SoftDeletedWithLogicKey
         public Task<int> BulkUpsertAsync(IReadOnlyList<SoftDeletedWithLogicKey> entities, CancellationToken ct)
         public Task<int> UpsertAsync(SoftDeletedWithLogicKey entity, UpsertMatch matchOn = PrimaryKey, CancellationToken ct = default)
         public Task<int> UpsertAsync(SoftDeletedWithLogicKey entity, CancellationToken ct)
+        public Task<int> UpsertByLogicKeyAsync(SoftDeletedWithLogicKey entity, CancellationToken ct = default)
         public Task<int> SaveChangesAsync(CancellationToken ct = default)
 
 ## Inventory.SoftDeletedWithLogicKey.Setters.g.cs
@@ -4404,6 +4447,7 @@ public partial class Tag
         public Task<int> BulkUpsertAsync(IReadOnlyList<Tag> entities, CancellationToken ct)
         public Task<int> UpsertAsync(Tag entity, UpsertMatch matchOn = PrimaryKey, CancellationToken ct = default)
         public Task<int> UpsertAsync(Tag entity, CancellationToken ct)
+        public Task<int> UpsertByLogicKeyAsync(Tag entity, CancellationToken ct = default)
         public Task<int> SaveChangesAsync(CancellationToken ct = default)
 
 ## Inventory.Tag.Setters.g.cs
@@ -4465,6 +4509,7 @@ public partial class TaggedThing
         public Task<int> BulkUpsertAsync(IReadOnlyList<TaggedThing> entities, CancellationToken ct)
         public Task<int> UpsertAsync(TaggedThing entity, UpsertMatch matchOn = PrimaryKey, CancellationToken ct = default)
         public Task<int> UpsertAsync(TaggedThing entity, CancellationToken ct)
+        public Task<int> UpsertByLogicKeyAsync(TaggedThing entity, CancellationToken ct = default)
         public Task<int> SaveChangesAsync(CancellationToken ct = default)
 
 ## Inventory.TaggedThing.Setters.g.cs
@@ -4532,6 +4577,7 @@ public partial class TaggedThingTag
         public Task<int> BulkUpsertAsync(IReadOnlyList<TaggedThingTag> entities, CancellationToken ct)
         public Task<int> UpsertAsync(TaggedThingTag entity, UpsertMatch matchOn = PrimaryKey, CancellationToken ct = default)
         public Task<int> UpsertAsync(TaggedThingTag entity, CancellationToken ct)
+        public Task<int> UpsertByLogicKeyAsync(TaggedThingTag entity, CancellationToken ct = default)
         public Task<int> SaveChangesAsync(CancellationToken ct = default)
 
 ## Inventory.TaggedThingTag.Setters.g.cs
@@ -4596,6 +4642,7 @@ public partial class TemporalRow
         public Task<int> BulkUpsertAsync(IReadOnlyList<TemporalRow> entities, CancellationToken ct)
         public Task<int> UpsertAsync(TemporalRow entity, UpsertMatch matchOn = PrimaryKey, CancellationToken ct = default)
         public Task<int> UpsertAsync(TemporalRow entity, CancellationToken ct)
+        public Task<int> UpsertByLogicKeyAsync(TemporalRow entity, CancellationToken ct = default)
         public Task<int> SaveChangesAsync(CancellationToken ct = default)
 
 ## Inventory.TemporalRow.Setters.g.cs
@@ -4702,6 +4749,7 @@ public partial class TenantScoped
         public Task<int> BulkUpsertAsync(IReadOnlyList<TenantScoped> entities, CancellationToken ct)
         public Task<int> UpsertAsync(TenantScoped entity, UpsertMatch matchOn = PrimaryKey, CancellationToken ct = default)
         public Task<int> UpsertAsync(TenantScoped entity, CancellationToken ct)
+        public Task<int> UpsertByLogicKeyAsync(TenantScoped entity, CancellationToken ct = default)
         public Task<int> SaveChangesAsync(CancellationToken ct = default)
 
 ## Inventory.TenantScoped.Setters.g.cs
@@ -4767,6 +4815,7 @@ public partial class TraitedBase
         public Task<int> BulkUpsertAsync(IReadOnlyList<TraitedBase> entities, CancellationToken ct)
         public Task<int> UpsertAsync(TraitedBase entity, UpsertMatch matchOn = PrimaryKey, CancellationToken ct = default)
         public Task<int> UpsertAsync(TraitedBase entity, CancellationToken ct)
+        public Task<int> UpsertByLogicKeyAsync(TraitedBase entity, CancellationToken ct = default)
         public Task<int> SaveChangesAsync(CancellationToken ct = default)
 
 ## Inventory.TraitedBase.Setters.g.cs
@@ -4838,6 +4887,7 @@ public partial class TraitedDerived
         public Task<int> BulkUpsertAsync(IReadOnlyList<TraitedDerived> entities, CancellationToken ct)
         public Task<int> UpsertAsync(TraitedDerived entity, UpsertMatch matchOn = PrimaryKey, CancellationToken ct = default)
         public Task<int> UpsertAsync(TraitedDerived entity, CancellationToken ct)
+        public Task<int> UpsertByLogicKeyAsync(TraitedDerived entity, CancellationToken ct = default)
         public Task<int> SaveChangesAsync(CancellationToken ct = default)
 
 ## Inventory.TraitedDerived.Setters.g.cs
@@ -4900,6 +4950,7 @@ public partial class TreeNode
         public Task<int> BulkUpsertAsync(IReadOnlyList<TreeNode> entities, CancellationToken ct)
         public Task<int> UpsertAsync(TreeNode entity, UpsertMatch matchOn = PrimaryKey, CancellationToken ct = default)
         public Task<int> UpsertAsync(TreeNode entity, CancellationToken ct)
+        public Task<int> UpsertByLogicKeyAsync(TreeNode entity, CancellationToken ct = default)
         public Task<int> SaveChangesAsync(CancellationToken ct = default)
 
 ## Inventory.TreeNode.Setters.g.cs
@@ -4966,6 +5017,7 @@ public partial class TwoWaysToTheSameType
         public Task<int> BulkUpsertAsync(IReadOnlyList<TwoWaysToTheSameType> entities, CancellationToken ct)
         public Task<int> UpsertAsync(TwoWaysToTheSameType entity, UpsertMatch matchOn = PrimaryKey, CancellationToken ct = default)
         public Task<int> UpsertAsync(TwoWaysToTheSameType entity, CancellationToken ct)
+        public Task<int> UpsertByLogicKeyAsync(TwoWaysToTheSameType entity, CancellationToken ct = default)
         public Task<int> SaveChangesAsync(CancellationToken ct = default)
 
 ## Inventory.TwoWaysToTheSameType.Setters.g.cs
@@ -5036,6 +5088,7 @@ public partial class UntypedTemporalRow
         public Task<int> BulkUpsertAsync(IReadOnlyList<UntypedTemporalRow> entities, CancellationToken ct)
         public Task<int> UpsertAsync(UntypedTemporalRow entity, UpsertMatch matchOn = PrimaryKey, CancellationToken ct = default)
         public Task<int> UpsertAsync(UntypedTemporalRow entity, CancellationToken ct)
+        public Task<int> UpsertByLogicKeyAsync(UntypedTemporalRow entity, CancellationToken ct = default)
         public Task<int> SaveChangesAsync(CancellationToken ct = default)
 
 ## Inventory.UntypedTemporalRow.Setters.g.cs
@@ -5129,6 +5182,7 @@ public partial class Widget
         public Task<int> BulkUpsertAsync(IReadOnlyList<Widget> entities, CancellationToken ct)
         public Task<int> UpsertAsync(Widget entity, UpsertMatch matchOn = PrimaryKey, CancellationToken ct = default)
         public Task<int> UpsertAsync(Widget entity, CancellationToken ct)
+        public Task<int> UpsertByLogicKeyAsync(Widget entity, CancellationToken ct = default)
         public Task<int> SaveChangesAsync(CancellationToken ct = default)
 
 ## Inventory.Widget.Setters.g.cs
@@ -5222,6 +5276,7 @@ public partial class WithCompositeLogicKey
         public Task<int> BulkUpsertAsync(IReadOnlyList<WithCompositeLogicKey> entities, CancellationToken ct)
         public Task<int> UpsertAsync(WithCompositeLogicKey entity, UpsertMatch matchOn = PrimaryKey, CancellationToken ct = default)
         public Task<int> UpsertAsync(WithCompositeLogicKey entity, CancellationToken ct)
+        public Task<int> UpsertByLogicKeyAsync(WithCompositeLogicKey entity, CancellationToken ct = default)
         public Task<int> SaveChangesAsync(CancellationToken ct = default)
 
 ## Inventory.WithCompositeLogicKey.Setters.g.cs
@@ -5283,6 +5338,7 @@ public partial class WithComputedDefault
         public Task<int> BulkUpsertAsync(IReadOnlyList<WithComputedDefault> entities, CancellationToken ct)
         public Task<int> UpsertAsync(WithComputedDefault entity, UpsertMatch matchOn = PrimaryKey, CancellationToken ct = default)
         public Task<int> UpsertAsync(WithComputedDefault entity, CancellationToken ct)
+        public Task<int> UpsertByLogicKeyAsync(WithComputedDefault entity, CancellationToken ct = default)
         public Task<int> SaveChangesAsync(CancellationToken ct = default)
 
 ## Inventory.WithComputedDefault.Setters.g.cs
@@ -5341,6 +5397,7 @@ public partial class WithEventfulStateMachine
         public Task<int> BulkUpsertAsync(IReadOnlyList<WithEventfulStateMachine> entities, CancellationToken ct)
         public Task<int> UpsertAsync(WithEventfulStateMachine entity, UpsertMatch matchOn = PrimaryKey, CancellationToken ct = default)
         public Task<int> UpsertAsync(WithEventfulStateMachine entity, CancellationToken ct)
+        public Task<int> UpsertByLogicKeyAsync(WithEventfulStateMachine entity, CancellationToken ct = default)
         public Task<int> SaveChangesAsync(CancellationToken ct = default)
 
 ## Inventory.WithEventfulStateMachine.Setters.g.cs
@@ -5409,6 +5466,7 @@ public partial class WithGeneratedValue
         public Task<int> BulkUpsertAsync(IReadOnlyList<WithGeneratedValue> entities, CancellationToken ct)
         public Task<int> UpsertAsync(WithGeneratedValue entity, UpsertMatch matchOn = PrimaryKey, CancellationToken ct = default)
         public Task<int> UpsertAsync(WithGeneratedValue entity, CancellationToken ct)
+        public Task<int> UpsertByLogicKeyAsync(WithGeneratedValue entity, CancellationToken ct = default)
         public Task<int> SaveChangesAsync(CancellationToken ct = default)
 
 ## Inventory.WithGeneratedValue.Setters.g.cs
@@ -5467,6 +5525,7 @@ public partial class WithInvariant
         public Task<int> BulkUpsertAsync(IReadOnlyList<WithInvariant> entities, CancellationToken ct)
         public Task<int> UpsertAsync(WithInvariant entity, UpsertMatch matchOn = PrimaryKey, CancellationToken ct = default)
         public Task<int> UpsertAsync(WithInvariant entity, CancellationToken ct)
+        public Task<int> UpsertByLogicKeyAsync(WithInvariant entity, CancellationToken ct = default)
         public Task<int> SaveChangesAsync(CancellationToken ct = default)
 
 ## Inventory.WithInvariant.Setters.g.cs
@@ -5526,6 +5585,7 @@ public partial class WithLogicKey
         public Task<int> BulkUpsertAsync(IReadOnlyList<WithLogicKey> entities, CancellationToken ct)
         public Task<int> UpsertAsync(WithLogicKey entity, UpsertMatch matchOn = PrimaryKey, CancellationToken ct = default)
         public Task<int> UpsertAsync(WithLogicKey entity, CancellationToken ct)
+        public Task<int> UpsertByLogicKeyAsync(WithLogicKey entity, CancellationToken ct = default)
         public Task<int> SaveChangesAsync(CancellationToken ct = default)
 
 ## Inventory.WithLogicKey.Setters.g.cs
@@ -5587,6 +5647,7 @@ public partial class WithOrderedLogicKey
         public Task<int> BulkUpsertAsync(IReadOnlyList<WithOrderedLogicKey> entities, CancellationToken ct)
         public Task<int> UpsertAsync(WithOrderedLogicKey entity, UpsertMatch matchOn = PrimaryKey, CancellationToken ct = default)
         public Task<int> UpsertAsync(WithOrderedLogicKey entity, CancellationToken ct)
+        public Task<int> UpsertByLogicKeyAsync(WithOrderedLogicKey entity, CancellationToken ct = default)
         public Task<int> SaveChangesAsync(CancellationToken ct = default)
 
 ## Inventory.WithOrderedLogicKey.Setters.g.cs
@@ -5648,6 +5709,7 @@ public partial class WithPresets
         public Task<int> BulkUpsertAsync(IReadOnlyList<WithPresets> entities, CancellationToken ct)
         public Task<int> UpsertAsync(WithPresets entity, UpsertMatch matchOn = PrimaryKey, CancellationToken ct = default)
         public Task<int> UpsertAsync(WithPresets entity, CancellationToken ct)
+        public Task<int> UpsertByLogicKeyAsync(WithPresets entity, CancellationToken ct = default)
         public Task<int> SaveChangesAsync(CancellationToken ct = default)
 
 ## Inventory.WithPresets.Setters.g.cs
@@ -5716,6 +5778,7 @@ public partial class WithProjectable
         public Task<int> BulkUpsertAsync(IReadOnlyList<WithProjectable> entities, CancellationToken ct)
         public Task<int> UpsertAsync(WithProjectable entity, UpsertMatch matchOn = PrimaryKey, CancellationToken ct = default)
         public Task<int> UpsertAsync(WithProjectable entity, CancellationToken ct)
+        public Task<int> UpsertByLogicKeyAsync(WithProjectable entity, CancellationToken ct = default)
         public Task<int> SaveChangesAsync(CancellationToken ct = default)
 
 ## Inventory.WithProjectable.Setters.g.cs
@@ -5775,6 +5838,7 @@ public partial class WithStateMachine
         public Task<int> BulkUpsertAsync(IReadOnlyList<WithStateMachine> entities, CancellationToken ct)
         public Task<int> UpsertAsync(WithStateMachine entity, UpsertMatch matchOn = PrimaryKey, CancellationToken ct = default)
         public Task<int> UpsertAsync(WithStateMachine entity, CancellationToken ct)
+        public Task<int> UpsertByLogicKeyAsync(WithStateMachine entity, CancellationToken ct = default)
         public Task<int> SaveChangesAsync(CancellationToken ct = default)
 
 ## Inventory.WithStateMachine.Setters.g.cs
@@ -5838,6 +5902,7 @@ public partial class WithValueObject
         public Task<int> BulkUpsertAsync(IReadOnlyList<WithValueObject> entities, CancellationToken ct)
         public Task<int> UpsertAsync(WithValueObject entity, UpsertMatch matchOn = PrimaryKey, CancellationToken ct = default)
         public Task<int> UpsertAsync(WithValueObject entity, CancellationToken ct)
+        public Task<int> UpsertByLogicKeyAsync(WithValueObject entity, CancellationToken ct = default)
         public Task<int> SaveChangesAsync(CancellationToken ct = default)
 
 ## Inventory.WithValueObject.Setters.g.cs

@@ -243,6 +243,18 @@ public class BulkExecutorSqlServerTests(SqlServerContainerFixture fixture) : IAs
     }
 
     [Fact]
+    public Task Upsert_LogicKeyWithASoftDeleteFilteredIndex_UpdatesTheLiveRow()
+        => SoftDeletedLogicKeyUpsertScenarios.ALiveRowIsUpdatedByItsKey(_db);
+
+    [Fact]
+    public Task Upsert_LogicKeyWithASoftDeleteFilteredIndex_LeavesTheDeletedRowOut()
+        => SoftDeletedLogicKeyUpsertScenarios.ADeletedRowIsNotMatched(_db);
+
+    [Fact]
+    public Task Upsert_LogicKeyUniquePerTenant_LeavesAnotherTenantsRowOut()
+        => SoftDeletedLogicKeyUpsertScenarios.AnotherTenantsRowIsNotMatched(_db);
+
+    [Fact]
     public async Task BulkUpsert_AuditableEntity_SetsUpdatedAtOnUpdate()
     {
         var insertTime = new DateTimeOffset(2025, 1, 1, 0, 0, 0, TimeSpan.Zero);

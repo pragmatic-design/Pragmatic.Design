@@ -148,8 +148,7 @@ public class SoftDeleteTests(PostgresFixture fixture) : IntegrationTestBase(fixt
         using (var scope = Services.CreateScope())
         using (SoftDeleteScope.Suspend())
         {
-            // The generated repository implements IBulkRepository<T>; DI registers it as IRepository<T>.
-            var bulk = (IBulkRepository<Property>)scope.ServiceProvider.GetRequiredService<IRepository<Property>>();
+            var bulk = scope.ServiceProvider.GetRequiredService<IBulkRepository<Property>>();
             var deleted = await bulk.BulkDeleteAsync(PropertySpecifications.InCity(city));
             deleted.Should().Be(1);
         }

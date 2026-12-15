@@ -6,7 +6,8 @@ finding them and concluding they do not exist.
 | Generated | Hangs off | Reach it with |
 |---|---|---|
 | `GetBy{LogicKey}Async(key, ct)` | an extension on `IReadRepository<T>` | `await orders.GetByNumberAsync(number, ct)` on the `IRepository<Order>` the operation injects |
-| `GetByIdAsync(id, includes)`, the bulk methods, `SaveChangesAsync` | the **concrete** `{Entity}.Repository` | a service that is not an operation; an action cannot inject it (see the end of this page) |
+| `UpsertByLogicKeyAsync(entity, ct)`, and the bulk update, delete, insert and upsert without options (not in 1.0.0-alpha.6) | `IBulkRepository<T>`, registered for every entity | `await amenities.UpsertByLogicKeyAsync(amenity, ct)` on the `IBulkRepository<Amenity>` the operation injects |
+| `GetByIdAsync(id, includes)`, the bulk methods' options, `UpsertAsync(entity, UpsertMatch)`, `SaveChangesAsync` | the **concrete** `{Entity}.Repository` | a service that is not an operation; an action cannot inject it (see the end of this page) |
 | `{Entity}Specifications.ById(...)` and one per key | a static class | `repo.FindAsync(OrderSpecifications.ByCode(code), ct)` |
 | `ById(this IQueryable<T>, …)`, `Active()`, `ActiveAt(date)`, `WithIncludesFor{Dto}()` | `IQueryable<T>` | `repo.Query().Active().ActiveAt(when)` |
 | `IncludeHistory(IQueryFilterToggle)`: a scope that lifts the temporal filter | the **entity type**, static | `using (UserRole.IncludeHistory(filters)) { … repo.Query() … }` |
@@ -31,7 +32,10 @@ var byCode = await _orders.FindAsync(OrderSpecifications.ByCode("ORD-1"), ct);
 
 ⚠️ **`GetBy{LogicKey}Async` is an extension on `IReadRepository<T>`**, so an operation reaches it through
 the `IRepository<T>` it already injects. Do not inject the concrete `{Entity}.Repository` into an action
-for it: a field of a concrete type is **PRAG0419** and is not injected. The `includes` overload of
-`GetByIdAsync`, the bulk methods and `SaveChangesAsync` do live on the concrete nested type. Commit is via
+for it: a field of a concrete type is **PRAG0419** and is not injected. Create-or-update by the same key
+is `UpsertByLogicKeyAsync` on `IBulkRepository<T>`, which the operation injects the same way (not in
+1.0.0-alpha.6): it matches the current tenant's live row with that key, and an entity without a
+`[LogicKey]` is **PRAG0689**. The `includes` overload of `GetByIdAsync`, the options of the bulk methods
+and `SaveChangesAsync` do live on the concrete nested type. Commit is via
 `IUnitOfWork` (the generated invoker does it for mutations/actions), which also carries `Detach`, `State`,
 `SavepointAsync` and `RollbackToSavepointAsync`.

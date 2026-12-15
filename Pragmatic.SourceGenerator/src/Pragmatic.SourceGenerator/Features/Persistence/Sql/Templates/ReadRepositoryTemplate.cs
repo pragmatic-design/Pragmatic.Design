@@ -341,6 +341,7 @@ internal sealed partial class ReadRepositoryTemplate(ReadRepositoryModel model) 
         AppendLine($"        public {Task}<int> BulkUpsertAsync(global::System.Collections.Generic.IReadOnlyList<{type}> entities, global::System.Threading.CancellationToken ct)");
         AppendLine("            => unitOfWork.UpsertManyAsync(entities, async (entity, token) => await _read.GetByIdAsync(entity.PersistenceId, token) is not null, ct);");
         AppendLine();
+        RenderUpsertByLogicKey(type);
     }
 
     /// <summary>

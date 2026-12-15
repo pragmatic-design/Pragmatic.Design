@@ -16,6 +16,10 @@ namespace Pragmatic.SourceGenerator.Features.Persistence.Documents.Models;
 /// <param name="PageKeys">
 ///     <c>PageAsync</c>'s keys (#946): the document's key, the fallback, then one per member a grid filter of the entity sorts by.
 /// </param>
+/// <param name="LogicKeyRead">
+///     The specification that selects the document an <c>entity</c> carries the domain key of (<c>Transforms.LogicKeyRead</c>), which
+///     <c>UpsertByLogicKeyAsync</c> reads by; null when the entity declares no <c>[LogicKey]</c>.
+/// </param>
 internal sealed record DocReadRepositoryModel(
     string Hint,
     string? Namespace,
@@ -27,4 +31,5 @@ internal sealed record DocReadRepositoryModel(
     EquatableArray<string> Autocompletes,
     bool HidesBase = false,
     string? UserMatch = null,
-    EquatableArray<Sql.Models.PageOrderKeyModel> PageKeys = default);
+    EquatableArray<Sql.Models.PageOrderKeyModel> PageKeys = default,
+    string? LogicKeyRead = null);

@@ -46,6 +46,7 @@ public static partial class BulkExecutor
 
         RefuseUncoveredColumns(entityType, storeObject, columns);
 
+        var logicKeyIndex = LogicKeyIndexOf(entityType, columns);
         return new CachedEntityMetadata
         {
             TableName = tableName,
@@ -53,7 +54,41 @@ public static partial class BulkExecutor
             Columns = columns,
             Converters = converters,
             Provider = provider,
+            LogicKeyIndexColumns = logicKeyIndex?.Columns,
+            LogicKeyIndexFilter = logicKeyIndex?.Filter,
         };
+    }
+
+    /// <summary>
+    ///     The unique index that holds the logic key: the smallest one whose properties include every logic-key column, the tenant's
+    ///     beside them when the key is unique per tenant. Its columns come from <paramref name="columns" />; null when there is no logic key,
+    ///     no such index, or one with a property the descriptor does not write.
+    /// </summary>
+    private static ((string PropertyName, string ColumnName, BulkColumnRole Role)[] Columns, string? Filter)? LogicKeyIndexOf(
+        IEntityType entityType,
+        (string PropertyName, string ColumnName, BulkColumnRole Role)[] columns)
+    {
+        var logicKey = columns.Where(c => c.Role == BulkColumnRole.LogicKey).Select(c => c.PropertyName).ToHashSet(StringComparer.Ordinal);
+        if (logicKey.Count == 0)
+            return null;
+
+        var index = entityType.GetIndexes()
+            .Where(i => i.IsUnique && logicKey.All(k => i.Properties.Any(p => p.Name == k)))
+            .OrderBy(i => i.Properties.Count)
+            .FirstOrDefault();
+        if (index is null)
+            return null;
+
+        var indexColumns = new (string PropertyName, string ColumnName, BulkColumnRole Role)[index.Properties.Count];
+        for (var i = 0; i < indexColumns.Length; i++)
+        {
+            var match = Array.FindIndex(columns, c => c.PropertyName == index.Properties[i].Name);
+            if (match < 0)
+                return null;
+            indexColumns[i] = columns[match];
+        }
+
+        return (indexColumns, index.GetFilter());
     }
 
     /// <summary>

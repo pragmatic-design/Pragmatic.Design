@@ -46,6 +46,10 @@ internal sealed partial class PragmaticHostTemplate
                         $"services.AddScoped<global::Pragmatic.Persistence.Repository.IRepository<{entityType}>>(sp => sp.GetRequiredService<{repoType}>());");
                     AppendLine(
                         $"services.AddScoped<global::Pragmatic.Persistence.Repository.IReadRepository<{entityType}>>(sp => sp.GetRequiredService<{repoType}>());");
+                    // The set-based writes and the upsert by the domain key, which an operation reaches through the interface (#1169).
+                    if (repo.Bulk)
+                        AppendLine(
+                            $"services.AddScoped<global::Pragmatic.Persistence.Repository.IBulkRepository<{entityType}>>(sp => sp.GetRequiredService<{repoType}>());");
                 }
             }
 

@@ -38,7 +38,8 @@ internal static class DocReadRepository
             AutocompleteReads.Of(entity),
             PragmaticReadRepository.DerivesFromAnEntity(entity),
             Identity.Transforms.UserEntityTransform.MatchPropertyOf(entity),
-            PageKeysOf(document, sortMembers ?? []));
+            PageKeysOf(document, sortMembers ?? []),
+            Persistence.Transforms.LogicKeyRead.Of(entity, "entity"));
     }
 
     /// <summary>

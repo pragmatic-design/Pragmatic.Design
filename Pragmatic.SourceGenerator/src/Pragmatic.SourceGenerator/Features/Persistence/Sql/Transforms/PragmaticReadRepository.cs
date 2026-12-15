@@ -55,7 +55,8 @@ internal static class PragmaticReadRepository
             AutocompleteReads.Of(entity),
             DerivesFromAnEntity(entity),
             Identity.Transforms.UserEntityTransform.MatchPropertyOf(entity),
-            PageKeysOf(entity, sortMembers ?? [], snakeCase));
+            PageKeysOf(entity, sortMembers ?? [], snakeCase),
+            Persistence.Transforms.LogicKeyRead.Of(entity, "entity"));
         return (model.Hint, new ReadRepositoryTemplate(model).ToSourceText().ToString());
     }
 

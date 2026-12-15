@@ -22,9 +22,10 @@ public static partial class BulkExecutor
             .Where(c => c.Role == BulkColumnRole.Key)
             .ToArray();
 
-        var matchColumnsLK = metadata.Columns
-            .Where(c => c.Role == BulkColumnRole.LogicKey)
-            .ToArray();
+        // The unique index that holds the logic key, when EF Core's model has it: its columns are what the database tells rows apart by
+        // (the tenant's too, for a per-tenant key), and a partial one carries its predicate below.
+        var matchColumnsLK = metadata.LogicKeyIndexColumns
+                             ?? metadata.Columns.Where(c => c.Role == BulkColumnRole.LogicKey).ToArray();
 
         var hasLogicKey = matchColumnsLK.Length > 0;
         var hasAuditUpdateColumns = updateColumns.Any(c => c.Role == BulkColumnRole.UpdateOnly);
@@ -37,13 +38,15 @@ public static partial class BulkExecutor
         var (upsertPrefixPK, upsertSuffixPK) = BuildUpsertTemplates(
             FormatTableName(metadata), insertColumns, updateColumns, matchColumnsPK, provider, insertPrefix);
 
-        // Build UPSERT templates for LogicKey match (if applicable)
+        // Build UPSERT templates for LogicKey match (if applicable). They match the rows the logic key's unique index holds, so they carry
+        // its predicate when it is partial (a soft-delete entity's leaves the deleted rows out).
         string? upsertPrefixLK = null;
         string? upsertSuffixLK = null;
         if (hasLogicKey)
         {
             (upsertPrefixLK, upsertSuffixLK) = BuildUpsertTemplates(
-                FormatTableName(metadata), insertColumns, updateColumns, matchColumnsLK, provider, insertPrefix);
+                FormatTableName(metadata), insertColumns, updateColumns, matchColumnsLK, provider, insertPrefix,
+                matchFilter: metadata.LogicKeyIndexFilter);
         }
 
         // Concurrency check: find RowVersion column for optimistic concurrency in upsert
@@ -69,7 +72,7 @@ public static partial class BulkExecutor
             {
                 (upsertConcurrencyPrefixLK, upsertConcurrencySuffixLK) = BuildUpsertTemplates(
                     FormatTableName(metadata), concurrencySourceColumns, updateColumns, matchColumnsLK,
-                    provider, concurrencyInsertPrefix, concurrencyColumn);
+                    provider, concurrencyInsertPrefix, concurrencyColumn, metadata.LogicKeyIndexFilter);
             }
         }
 
@@ -123,13 +126,14 @@ public static partial class BulkExecutor
         (string PropertyName, string ColumnName, BulkColumnRole Role)[] matchColumns,
         ProviderType provider,
         string insertPrefix,
-        (string PropertyName, string ColumnName, BulkColumnRole Role)? concurrencyColumn = null)
+        (string PropertyName, string ColumnName, BulkColumnRole Role)? concurrencyColumn = null,
+        string? matchFilter = null)
     {
         return provider switch
         {
-            ProviderType.SqlServer => BuildMergeTemplates(tableName, insertColumns, updateColumns, matchColumns, provider, concurrencyColumn),
-            ProviderType.PostgreSql => BuildPgUpsertTemplates(insertColumns, updateColumns, matchColumns, provider, insertPrefix, concurrencyColumn),
-            ProviderType.Sqlite => BuildSqliteUpsertTemplates(insertColumns, updateColumns, matchColumns, provider, insertPrefix, concurrencyColumn),
+            ProviderType.SqlServer => BuildMergeTemplates(tableName, insertColumns, updateColumns, matchColumns, provider, concurrencyColumn, matchFilter),
+            ProviderType.PostgreSql => BuildPgUpsertTemplates(insertColumns, updateColumns, matchColumns, provider, insertPrefix, concurrencyColumn, matchFilter),
+            ProviderType.Sqlite => BuildSqliteUpsertTemplates(insertColumns, updateColumns, matchColumns, provider, insertPrefix, concurrencyColumn, matchFilter),
             _ => throw new InvalidOperationException($"Unsupported provider: {provider}")
         };
     }
@@ -143,9 +147,14 @@ public static partial class BulkExecutor
         (string PropertyName, string ColumnName, BulkColumnRole Role)[] updateColumns,
         (string PropertyName, string ColumnName, BulkColumnRole Role)[] matchColumns,
         ProviderType provider,
-        (string PropertyName, string ColumnName, BulkColumnRole Role)? concurrencyColumn = null)
+        (string PropertyName, string ColumnName, BulkColumnRole Role)? concurrencyColumn = null,
+        string? matchFilter = null)
     {
-        var prefix = $"MERGE INTO {tableName} AS t USING (VALUES ";
+        // A partial index's predicate narrows the target to the rows it holds: the MERGE runs on a CTE over them, so a row outside it is
+        // neither matched nor written, and the insert goes through the CTE to the table.
+        var prefix = matchFilter is null
+            ? $"MERGE INTO {tableName} AS t USING (VALUES "
+            : $"WITH t AS (SELECT * FROM {tableName} WHERE {matchFilter}) MERGE INTO t USING (VALUES ";
 
         var sb = new StringBuilder(256);
 
@@ -216,7 +225,8 @@ public static partial class BulkExecutor
         (string PropertyName, string ColumnName, BulkColumnRole Role)[] matchColumns,
         ProviderType provider,
         string insertPrefix,
-        (string PropertyName, string ColumnName, BulkColumnRole Role)? concurrencyColumn = null)
+        (string PropertyName, string ColumnName, BulkColumnRole Role)? concurrencyColumn = null,
+        string? matchFilter = null)
     {
         var sb = new StringBuilder(256);
 
@@ -228,6 +238,9 @@ public static partial class BulkExecutor
             sb.Append(QuoteIdentifier(matchColumns[i].ColumnName, provider));
         }
         sb.Append(')');
+        // A partial unique index is inferred only from a target that repeats its predicate.
+        if (matchFilter is not null)
+            sb.Append($" WHERE {matchFilter}");
 
         if (updateColumns.Length > 0)
         {
@@ -257,7 +270,8 @@ public static partial class BulkExecutor
         (string PropertyName, string ColumnName, BulkColumnRole Role)[] matchColumns,
         ProviderType provider,
         string insertPrefix,
-        (string PropertyName, string ColumnName, BulkColumnRole Role)? concurrencyColumn = null)
+        (string PropertyName, string ColumnName, BulkColumnRole Role)? concurrencyColumn = null,
+        string? matchFilter = null)
     {
         var sb = new StringBuilder(256);
 
@@ -270,6 +284,9 @@ public static partial class BulkExecutor
             sb.Append(QuoteIdentifier(matchColumns[i].ColumnName, provider));
         }
         sb.Append(')');
+        // As on PostgreSQL: a partial unique index is inferred only from a target that repeats its predicate.
+        if (matchFilter is not null)
+            sb.Append($" WHERE {matchFilter}");
 
         if (updateColumns.Length > 0)
         {

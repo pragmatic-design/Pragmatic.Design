@@ -50,6 +50,14 @@ catch (PersistenceRuleViolationException violation)
 The base `Pragmatic.Result.EFCore` carries a provider-agnostic heuristic; adding
 `Pragmatic.Result.EFCore.<Provider>` replaces it with the provider's own error codes.
 
+**On EF Core the refusal is logged at error level before the application sees it**: EF Core's own
+`SaveChangesFailed` event, category `Microsoft.EntityFrameworkCore.Update`. Where the conflict is expected
+(two requests racing to create the same key), raise that category in the host's configuration,
+`"Logging": { "LogLevel": { "Microsoft.EntityFrameworkCore.Update": "Critical" } }`. It is per category:
+every failed save goes unlogged by EF Core, and the exception still reaches the application. Where the
+intent is "create or update by the key", `UpsertByLogicKeyAsync` on `IBulkRepository<T>` raises no
+conflict at all (not in 1.0.0-alpha.6).
+
 **A delete a relation refuses is a conflict that says what holds the row.** Deleting a row that a
 restricting relation still points at (`OnDelete = Restrict`, or a required reference left at its
 default) answers `DbInUseError`: **409**, code `ENTITY_IN_USE`, with `entityType` (what was being
