@@ -55,6 +55,9 @@ internal static class UserEntityTransform
             MatchProperty = matchProperty,
             MatchPropertyIsNavigation = matchPropertyIsNavigation,
             ProfileProperties = profileProperties,
+            ProvisionsOnSignIn = SignInKeyOf(symbol) is not null,
+            ImplementsProvisionedOnSignIn = ImplementsProvisionedOnSignIn(symbol),
+            Location = Core.LocationInfo.From(symbol.Locations.FirstOrDefault()),
             Members = ReadableMembers(symbol)
         };
     }
@@ -77,6 +80,41 @@ internal static class UserEntityTransform
         => symbol.GetAttributes().FirstOrDefault(a => a.AttributeClass?.ToDisplayString() == AttributeNames.PragmaticUser) is { } attribute
             ? MatchOf(symbol, attribute.GetNamedArgument<string>("MatchProperty")).Property
             : null;
+
+    private const string ProvisionedOnSignInTypeName = "Pragmatic.Identity.IProvisionedOnSignIn<TSelf>";
+
+    /// <summary>Whether <paramref name="symbol" /> implements <c>IProvisionedOnSignIn&lt;TSelf&gt;</c> of itself: the opt-in to provisioning.</summary>
+    internal static bool ImplementsProvisionedOnSignIn(INamedTypeSymbol symbol)
+        => symbol.AllInterfaces.Any(i =>
+            i.OriginalDefinition.ToDisplayString() == ProvisionedOnSignInTypeName
+            && SymbolEqualityComparer.Default.Equals(i.TypeArguments[0], symbol));
+
+    /// <summary>
+    ///     The match path a provisioned user is found by, or null when <paramref name="symbol" /> does not opt in, or opts in on a
+    ///     match a sign-in cannot fill (<c>PRAG1017</c>).
+    /// </summary>
+    /// <remarks>
+    ///     One reading for both features that need it: Persistence writes the provisioner and the unique index from it, Identity
+    ///     points the resolver at the provisioner. Two readings could disagree, and a resolver naming a provisioner nobody
+    ///     registered fails on the first request.
+    /// </remarks>
+    internal static string? SignInKeyOf(INamedTypeSymbol symbol)
+    {
+        if (!ImplementsProvisionedOnSignIn(symbol)
+            || symbol.GetAttributes().FirstOrDefault(a => a.AttributeClass?.ToDisplayString() == AttributeNames.PragmaticUser) is not { } attribute)
+            return null;
+
+        var matchClaim = attribute.GetNamedArgument<string>("MatchClaim") ?? "sub";
+        var (property, _) = MatchOf(symbol, attribute.GetNamedArgument<string>("MatchProperty"));
+        return IsSignInKey(matchClaim, property) ? property : null;
+    }
+
+    /// <summary>
+    ///     Whether a lookup on <paramref name="matchClaim" /> and <paramref name="matchProperty" /> is keyed by the external identity key:
+    ///     the value the resolver asks the authentication for, and the one a sign-in carries.
+    /// </summary>
+    internal static bool IsSignInKey(string matchClaim, string matchProperty)
+        => matchClaim == "sub" && matchProperty.EndsWith("ExternalIdentityKey", StringComparison.Ordinal);
 
     /// <summary>The declared match property, or the default: <c>ExternalIdentityKey</c> on the entity, or on its navigation to an <c>IdentityRecord</c>.</summary>
     private static (string Property, bool IsNavigation) MatchOf(INamedTypeSymbol symbol, string? declared)

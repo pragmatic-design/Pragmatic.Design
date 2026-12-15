@@ -82,9 +82,12 @@ Full walkthrough: [Getting Started](docs/getting-started.md).
 - **JWT**: bearer authentication with configurable issuer/audience/expiry.
 - **Users**: a plain entity marked `[PragmaticUser]`; the generator owns its identity members and EF
   configuration.
-- **Persistence**: EF stores for roles, groups and permissions, with temporal assignments. There is no
-  JIT provisioning: creating a local record on first external login is not implemented (see
+- **Persistence**: EF stores for roles, groups and permissions, with temporal assignments (see
   [Persistence](docs/persistence.md)).
+- **Provisioning on first sign-in**: a `[PragmaticUser]` entity that implements
+  `IProvisionedOnSignIn<TSelf>` is created on the first request of a subject an external provider signed
+  in, and found by it afterwards (see [Concepts](docs/concepts.md#provisioning-a-user-on-the-first-sign-in);
+  not in `1.0.0-alpha.6`).
 - **Authorization integration**: feeds [Authorization](../Pragmatic.Authorization/README.md)'s permission resolution.
 
 ## Status

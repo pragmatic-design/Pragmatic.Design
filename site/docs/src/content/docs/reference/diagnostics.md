@@ -402,7 +402,7 @@ All of them are visible in the IDE (Rider, Visual Studio, VS Code) and in `dotne
 | `PRAG0904` | Info | `DateTime.Now`/`UtcNow` in test code. Use `IClock`/`TestClock` for deterministic tests. | Analyzer |
 | `PRAG0905` | Warning | A timezone-conversion attribute is on a property that is not `DateTimeOffset`/`DateTime` (or their nullable forms), so the attribute is ignored. | Generator |
 
-### Identity and Authorization: `PRAG1001-1016`
+### Identity and Authorization: `PRAG1001-1017`
 
 | ID | Severity | Meaning and fix |
 |----|----------|-----------------|
@@ -421,6 +421,7 @@ All of them are visible in the IDE (Rider, Visual Studio, VS Code) and in `dotne
 | `PRAG1014` | Error | An enum member has no `[SignsInAs<TRole>]` while others of the same enum do, so a user with it would sign in with no role. Declare the role it signs in as. |
 | `PRAG1015` | Warning | A role reads its `DefaultPermissions` from a list held in another assembly that does not publish it, so the registry lists an empty grant while the runtime grants every entry. Mark the list `[PermissionSet]` in the assembly that declares it, or move it into this one. |
 | `PRAG1016` | Warning | A `[PermissionSet]` list cannot be read by the generator, so the assembly publishes nothing for it. Write it as a collection expression or an array initializer, the shapes a role's `DefaultPermissions` accepts. |
+| `PRAG1017` | Error | A user implements `IProvisionedOnSignIn<TSelf>` but its `[PragmaticUser]` matches another claim or property than the external identity key, so the provisioner could not find the user a sign-in carries. Match on `sub` (the default) and a property named `ExternalIdentityKey`, or drop the interface. |
 
 ### Data ownership: `PRAG1100-1104`
 

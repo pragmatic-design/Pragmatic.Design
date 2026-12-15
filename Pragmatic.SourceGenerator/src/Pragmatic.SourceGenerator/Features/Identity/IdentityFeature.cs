@@ -192,6 +192,10 @@ internal static class IdentityFeature
                 var ((model, featureFlags), assemblyName) = data;
                 if (model is null) return;
 
+                if (model is { ImplementsProvisionedOnSignIn: true, ProvisionsOnSignIn: false })
+                    ctx.ReportDiagnostic(Diagnostic.Create(IdentityDiagnostics.ProvisionedOnAnotherMatch,
+                        model.Location?.ToLocation() ?? Location.None, model.TypeName, model.MatchClaim, model.MatchProperty));
+
                 // Which lookup the user has: an engine's read repository, or EF Core's.
                 var enriched = WithLookup(model, featureFlags);
 
@@ -643,35 +647,54 @@ internal static class IdentityFeature
                 ServiceTypeName = resolver,
                 Lifetime = "Scoped",
                 AsSelf = true,
-                Dependencies = ImmutableArray.Create(
-                    // EF Core's lookup is published above; an engine's is registered by the boundary's Add{Boundary}Persistence, which the host calls.
-                    LookupService(user) is null
-                        ? new Composition.Models.DependencyModel
-                        {
-                            TypeName = "IUserLookup",
-                            FullTypeName = lookupService,
-                            IsOptional = false,
-                            IsProvidedByHost = true,
-                            ProvidedByHostLifetime = "Scoped"
-                        }
-                        : new Composition.Models.DependencyModel
-                        {
-                            TypeName = "IUserLookup",
-                            FullTypeName = lookupService,
-                            IsOptional = false
-                        },
-                    new Composition.Models.DependencyModel
-                    {
-                        TypeName = "ICurrentUser",
-                        FullTypeName = "global::Pragmatic.Identity.ICurrentUser",
-                        IsOptional = false,
-                        IsProvidedByHost = true,
-                        ProvidedByHostLifetime = "Scoped"
-                    })
+                Dependencies = ResolverDependencies(user, lookupService, prefix)
             });
         }
 
         return services.ToImmutable();
+    }
+
+    /// <summary>
+    ///     What the resolver's constructor takes: the lookup and the current user, and the provisioner when the user implements
+    ///     <c>IProvisionedOnSignIn&lt;TSelf&gt;</c>.
+    /// </summary>
+    private static ImmutableArray<Composition.Models.DependencyModel> ResolverDependencies(UserEntityModel user, string lookupService, string prefix)
+    {
+        var dependencies = ImmutableArray.Create(
+            // EF Core's lookup is published above; an engine's is registered by the boundary's Add{Boundary}Persistence, which the host calls.
+            LookupService(user) is null
+                ? new Composition.Models.DependencyModel
+                {
+                    TypeName = "IUserLookup",
+                    FullTypeName = lookupService,
+                    IsOptional = false,
+                    IsProvidedByHost = true,
+                    ProvidedByHostLifetime = "Scoped"
+                }
+                : new Composition.Models.DependencyModel
+                {
+                    TypeName = "IUserLookup",
+                    FullTypeName = lookupService,
+                    IsOptional = false
+                },
+            new Composition.Models.DependencyModel
+            {
+                TypeName = "ICurrentUser",
+                FullTypeName = "global::Pragmatic.Identity.ICurrentUser",
+                IsOptional = false,
+                IsProvidedByHost = true,
+                ProvidedByHostLifetime = "Scoped"
+            });
+
+        // Persistence writes and registers the provisioner, beside the user's local identity store.
+        return user.ProvisionsOnSignIn
+            ? dependencies.Add(new Composition.Models.DependencyModel
+            {
+                TypeName = "ISignInProvisioner",
+                FullTypeName = $"global::Pragmatic.Identity.ISignInProvisioner<{prefix}{user.TypeName}>",
+                IsOptional = false
+            })
+            : dependencies;
     }
 
     /// <summary>

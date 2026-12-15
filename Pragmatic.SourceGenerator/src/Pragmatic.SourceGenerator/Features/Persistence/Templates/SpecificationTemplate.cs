@@ -82,7 +82,26 @@ internal sealed class SpecificationTemplate : CSharpTemplate
                 AppendLine();
                 RenderTenantSourceSpecifications(source);
             }
+
+            if (_model.SignInKey is { } signInKey)
+            {
+                AppendLine();
+                RenderSignInKeySpecification(signInKey);
+            }
         });
+    }
+
+    /// <summary>
+    ///     The read of the generated <c>{User}.SignInProvisioner</c> (#1171): the user a signed-in subject is. Here for the reason the local
+    ///     identity's are: the engines compile the specifications in the entity's shape.
+    /// </summary>
+    private void RenderSignInKeySpecification(string signInKey)
+    {
+        var entityType = $"global::{_model.FullTypeName}";
+
+        XmlSummary($"The {_model.TypeName} whose external identity key is this one: what a first sign-in finds the user by, or creates it.");
+        AppendLine($"internal static global::Pragmatic.Specification.Specification<{entityType}> BySignInKey(string key)");
+        Block(() => AppendLine($"return global::Pragmatic.Specification.Spec<{entityType}>.Where(e => e.{signInKey} == key);"));
     }
 
     /// <summary>

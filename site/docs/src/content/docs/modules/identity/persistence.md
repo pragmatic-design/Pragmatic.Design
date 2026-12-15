@@ -23,9 +23,10 @@ Database-backed authorization with EF Core: temporal role/permission stores and 
 > ```
 >
 > The EF stores (`EfRolePermissionStore`, `EfGroupRoleStore`) and the temporal entities documented
-> below do not need to know the user type. **There is no JIT provisioning**: creating a local
-> record on first external login is not in `LocalIdentityPackage`. If it is added, it will be
-> package-shaped, never an inheritance base.
+> below do not need to know the user type. Creating a local record on first external login is not in
+> `LocalIdentityPackage` either: the user entity opts into it with `IProvisionedOnSignIn<TSelf>` (see
+> [Provisioning a user on the first sign-in](/modules/identity/concepts/#provisioning-a-user-on-the-first-sign-in); not in
+> `1.0.0-alpha.6`).
 
 ## Overview
 

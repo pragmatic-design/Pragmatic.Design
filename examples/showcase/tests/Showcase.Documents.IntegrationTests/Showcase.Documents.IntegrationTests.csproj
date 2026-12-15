@@ -54,6 +54,7 @@
     <Compile Remove="..\Showcase.IntegrationTests\EntityPersistence\TheFeeHierarchyIsOneTableTests.cs" />
     <Compile Remove="..\Showcase.IntegrationTests\Migrations\MigrationPipelineTests.cs" />
     <Compile Remove="..\Showcase.IntegrationTests\Migrations\MigrationRunnerE2ETests.cs" />
+    <Compile Remove="..\Showcase.IntegrationTests\Identity\AUserIsProvisionedOnTheFirstSignInTests.cs" />
   </ItemGroup>
 
   <ItemGroup>

@@ -300,8 +300,8 @@ Database-backed authorization stores with temporal validity. See [Persistence](/
 
 > **There is no user base class or identity `DbContext` to inherit.** Use
 > `[UsePackage<LocalIdentityPackage>]` on the host module with a `[PragmaticUser]` entity. The EF
-> stores and the temporal entities work alongside it. There is no Just-In-Time user provisioning.
-> See [Persistence](/modules/identity/persistence/).
+> stores and the temporal entities work alongside it. Just-in-time provisioning is the user entity's,
+> not this package's: see [Provisioning a user on the first sign-in](/modules/identity/concepts/#provisioning-a-user-on-the-first-sign-in).
 
 #### Key Types
 
@@ -330,8 +330,10 @@ Database-backed authorization stores with temporal validity. See [Persistence](/
 - You want temporal authorization (permissions that expire or activate at specific times).
 - You are building an admin panel for role/permission management.
 
-JIT provisioning (creating a local record on first external login) is **not** in this package, or in
-any other (see [Persistence](/modules/identity/persistence/)).
+JIT provisioning (creating a local record on first external login) is not in this package: a user
+entity opts into it with `IProvisionedOnSignIn<TSelf>` (see
+[Provisioning a user on the first sign-in](/modules/identity/concepts/#provisioning-a-user-on-the-first-sign-in); not in
+`1.0.0-alpha.6`).
 
 ## Integration Packages
 

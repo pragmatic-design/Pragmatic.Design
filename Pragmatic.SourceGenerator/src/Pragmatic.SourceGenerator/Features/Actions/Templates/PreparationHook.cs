@@ -63,7 +63,13 @@ internal readonly struct PreparationHook(
         yield return "    global::Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions"
                      + ".GetRequiredService<global::Pragmatic.Identity.IUserLookup<"
                      + $"{load.UserTypeFullName}>>({services}),";
-        yield return "    __signedIn)";
+        if (load.ProvisionsOnSignIn)
+        {
+            yield return "    __signedIn,";
+            yield return "    " + InvokerBindingEmitter.ProvisionerOf(load.UserTypeFullName!, services) + ")";
+        }
+        else
+            yield return "    __signedIn)";
         yield return "    .ResolveAsync(ct).ConfigureAwait(false);";
         yield return "if (__signedInUser is null)";
         yield return "    " + Refuse($"global::Pragmatic.Result.Http.NotFoundError.For(\"{load.UserTypeName}\", __signedIn.Id)");

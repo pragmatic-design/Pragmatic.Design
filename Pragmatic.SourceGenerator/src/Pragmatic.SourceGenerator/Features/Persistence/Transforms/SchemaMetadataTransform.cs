@@ -1201,6 +1201,9 @@ internal static partial class SchemaMetadataTransform
                 Filter: UniqueIndexFilters.Declared(entity, index, provider) ?? (entity.IsSoftDelete ? "\"IsDeleted\" = false" : null)));
         }
 
+        if (SignInKeyIndex(entity, tableName, provider) is { } signInKey)
+            indexes.Add(signInKey);
+
         // Composite unique constraint (the single-column case is [LogicKey] above)
         if (entity.UniqueColumns.Length > 0)
         {
@@ -1265,6 +1268,42 @@ internal static partial class SchemaMetadataTransform
         }
 
         return indexes.ToImmutableArray();
+    }
+
+    /// <summary>
+    ///     The unique index on a provisioned user's key (#1171), or null for any other entity: what makes two first requests for one
+    ///     subject write one row, the second insert refused and its user read again.
+    /// </summary>
+    /// <remarks>
+    ///     <para>
+    ///         Led by <c>TenantId</c> on a tenant-scoped user, as a <c>[Unique]</c> is: the lookup that finds the user is filtered by
+    ///         tenant, so the same subject in two tenants is two users. Over the live rows under a soft delete, for the same reason.
+    ///     </para>
+    ///     <para>
+    ///         On SQL Server over the rows that have a key: a user with no identity record has a null there, and a SQL Server unique
+    ///         index counts null as a value, so two such users would collide. The other databases do not compare nulls.
+    ///     </para>
+    /// </remarks>
+    private static IndexSchemaModel? SignInKeyIndex(EntityMetadataModel entity, string tableName, EfCoreProvider provider)
+    {
+        if (entity.SignInKeyColumn is not { } column || entity.BaseEntityFullTypeName is not null)
+            return null;
+
+        var columns = entity.IsTenantEntity
+            ? ImmutableArray.Create(Stored(entity, ImmutableArray.Create("TenantId"))[0], column)
+            : ImmutableArray.Create(column);
+
+        var filters = new List<string>(2);
+        if (entity.IsSoftDelete)
+            filters.Add(provider == EfCoreProvider.SqlServer ? "\"IsDeleted\" = 0" : "\"IsDeleted\" = false");
+        if (provider == EfCoreProvider.SqlServer)
+            filters.Add($"\"{column}\" IS NOT NULL");
+
+        return new IndexSchemaModel(
+            $"IX_{tableName}_{string.Join("_", columns)}",
+            columns,
+            IsUnique: true,
+            Filter: filters.Count == 0 ? null : string.Join(" AND ", filters));
     }
 
     /// <summary>

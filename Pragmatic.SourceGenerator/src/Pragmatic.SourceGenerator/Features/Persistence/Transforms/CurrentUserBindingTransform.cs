@@ -121,7 +121,8 @@ internal static class CurrentUserBindingTransform
             UserTypeName = user.TypeName,
             ResolverTypeFullName = string.IsNullOrEmpty(user.Namespace)
                 ? $"global::{UserResolverTemplate.ResolverNameFor(user)}"
-                : $"global::{user.Namespace}.{UserResolverTemplate.ResolverNameFor(user)}"
+                : $"global::{user.Namespace}.{UserResolverTemplate.ResolverNameFor(user)}",
+            ProvisionsOnSignIn = user.ProvisionsOnSignIn
         };
     }
 

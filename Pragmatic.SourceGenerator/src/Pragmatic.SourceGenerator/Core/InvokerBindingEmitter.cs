@@ -90,7 +90,13 @@ internal static class InvokerBindingEmitter
                 yield return "    global::Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions"
                              + ".GetRequiredService<global::Pragmatic.Identity.IUserLookup<"
                              + $"{user.UserTypeFullName}>>({services}),";
-                yield return "    __currentUser)";
+                if (user.ProvisionsOnSignIn)
+                {
+                    yield return "    __currentUser,";
+                    yield return "    " + ProvisionerOf(user.UserTypeFullName!, services) + ")";
+                }
+                else
+                    yield return "    __currentUser)";
                 yield return $"    .ResolveAsync({cancellation}).ConfigureAwait(false);";
                 yield return "if (__user is null)";
                 yield return "    " + refuse(
@@ -142,4 +148,12 @@ internal static class InvokerBindingEmitter
             yield return "";
         }
     }
+
+    /// <summary>
+    ///     The expression that fetches the provisioner of <paramref name="userTypeFullName" />, the third argument of the resolver of a
+    ///     user that implements <c>IProvisionedOnSignIn</c>.
+    /// </summary>
+    internal static string ProvisionerOf(string userTypeFullName, string services)
+        => "global::Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions"
+           + $".GetRequiredService<global::Pragmatic.Identity.ISignInProvisioner<{userTypeFullName}>>({services})";
 }

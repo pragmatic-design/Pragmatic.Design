@@ -8,7 +8,7 @@
 [Entity]
 [Auditable]
 [PragmaticUser(MatchClaim = "sub")]
-public partial class AppUser : IEntity, ISelfRegisteringUser<AppUser>
+public partial class AppUser : IEntity, ISelfRegisteringUser<AppUser>, IProvisionedOnSignIn<AppUser>
 {
     /// <summary>
     ///     A user who registers themselves: named after their email until they choose a name. The
@@ -19,6 +19,26 @@ public partial class AppUser : IEntity, ISelfRegisteringUser<AppUser>
         var user = Create();
         user.DisplayName = identity.Email;
         user.Identity = identity;
+        return user;
+    }
+
+    /// <summary>
+    ///     A user who signed in through an external identity provider and has no row yet: the generated
+    ///     <c>AppUser.SignInProvisioner</c> creates them through this on their first request.
+    /// </summary>
+    /// <remarks>
+    ///     The identity record carries the key and no credentials: the email stays off it, so the local
+    ///     sign-in, which finds an account by its email, never reaches a user who has no password.
+    /// </remarks>
+    public static AppUser Provision(ExternalSignIn signIn)
+    {
+        var user = Create();
+        user.DisplayName = signIn.DisplayName ?? signIn.Email ?? signIn.Subject;
+        user.Identity = new LocalIdentity
+        {
+            ExternalIdentityKey = signIn.IdentityKey,
+            ProvisionSource = ProvisionSource.Jit
+        };
         return user;
     }
 
