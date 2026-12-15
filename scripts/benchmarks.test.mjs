@@ -30,7 +30,9 @@ import {
   operationsFromJson,
   parseTime,
   rowsFromCsv,
+  sidesFor,
   timesFromCsv,
+  timingReport,
   toleranceFor,
 } from './benchmarks.mjs';
 import { confirmOnRemeasure, remeasureFilters } from './benchmark-remeasure.mjs';
@@ -298,6 +300,34 @@ test('the A/B report pairs a benchmark with itself across the two sides', () => 
   const report = abReport(timesFromCsv(base), timesFromCsv(head));
 
   assert.match(report, /\| A\.B \| Log \| DefaultJob \| 200\.0 ns \| 150\.0 ns \| 0\.75 \|/);
+  assert.match(report, /Geometric mean of the ratios over 1 benchmark\(s\): \*\*0\.750\*\*/);
+});
+
+/**
+ * A pull request runs the head alone. The base side was built again by BenchmarkDotNet and run as long, for timings that never fail
+ * the job, and doubled it: #1191 and #1192 waited two hours on it. The ratchet reads only the head.
+ */
+test('a pull request runs every suite on the head alone', () => {
+  SUITES.forEach((_, i) => assert.deepEqual(sidesFor(i, { headOnly: true }), ['head']));
+});
+
+test('the control: the nightly and a run by hand run both sides, alternated suite by suite', () => {
+  assert.deepEqual(sidesFor(0), ['base', 'head']);
+  assert.deepEqual(sidesFor(1), ['head', 'base']);
+  assert.deepEqual(sidesFor(2), ['base', 'head']);
+});
+
+test('with the head alone the summary says where the timings are, instead of an empty comparison', () => {
+  const report = timingReport({ headOnly: true, headTimes: { 'A.B | Log | DefaultJob': 150 } });
+
+  assert.match(report, /Not compared on a pull request/);
+  assert.match(report, /`base` left at `main`/);
+  assert.doesNotMatch(report, /No benchmark ran on both sides/);
+});
+
+test('the control: with both sides the summary is the A/B', () => {
+  const report = timingReport({ baseTimes: { 'A.B | Log | DefaultJob': 200 }, headTimes: { 'A.B | Log | DefaultJob': 150 } });
+
   assert.match(report, /Geometric mean of the ratios over 1 benchmark\(s\): \*\*0\.750\*\*/);
 });
 

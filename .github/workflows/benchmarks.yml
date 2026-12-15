@@ -9,11 +9,13 @@ name: Benchmarks
 # - times vary by 10-20% between runners, so they are never compared with a stored history: base and
 #   head run on this one VM, alternated, and the job summary reports the ratios. They never fail the run.
 #
-# A/B for a pull request: run this workflow on the branch, with `base` left at main.
+# A pull request runs the head alone (--head-only): the ratchet reads only the head, and the base side
+# doubled the job for timings that never fail it (2h on #1191 and #1192). The nightly run compares main
+# against main; for a branch, run this workflow on it with `base` left at main.
 #
-# On a pull request only the benchmark classes the change reaches run, on both sides (#172): running all
-# of them took 2h15m to prove one new class. A change to the harness still runs everything, and the
-# nightly run is where every benchmark is measured.
+# On a pull request only the benchmark classes the change reaches run (#172): running all of them took
+# 2h15m to prove one new class. A change to the harness still runs everything, and the nightly run is
+# where every benchmark is measured.
 
 on:
   workflow_dispatch:
@@ -92,15 +94,17 @@ jobs:
       # head's script, which knows where both go. ⚠️ CI builds a changed crate's source in its own run: a
       # pull request that changes one starts this job before that build exists, fails here, and is re-run
       # once its CI has built it. A base on main always has one.
+      # The base checkout is still read on a pull request, by the selection, but its suites do not run.
       - name: Native libraries
         env:
           GH_TOKEN: ${{ github.token }}
+          FETCH_BASE: ${{ github.event_name != 'pull_request' }}
         run: |
           node head/scripts/fetch-native.mjs --rid linux-x64 --root head
-          node head/scripts/fetch-native.mjs --rid linux-x64 --root base
+          if [ "$FETCH_BASE" = "true" ]; then node head/scripts/fetch-native.mjs --rid linux-x64 --root base; fi
 
-      - name: Run base and head
-        run: node head/scripts/benchmarks.mjs ci --head head --base base --out results ${{ github.event_name == 'pull_request' && '--changed-only' || '' }}
+      - name: Run the benchmarks
+        run: node head/scripts/benchmarks.mjs ci --head head --base base --out results ${{ github.event_name == 'pull_request' && '--changed-only --head-only' || '' }}
 
       # Uploaded on a red run too: the proposed baseline is how a new or lowered baseline gets committed,
       # copied from this runner rather than typed in from a laptop.
