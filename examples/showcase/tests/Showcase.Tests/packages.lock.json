@@ -750,6 +750,15 @@
           "Pragmatic.Identity.Local": "[1.0.0, )"
         }
       },
+      "pragmatic.identity.oidc": {
+        "type": "Project",
+        "dependencies": {
+          "Microsoft.AspNetCore.Authentication.JwtBearer": "[10.0.10, )",
+          "Microsoft.Bcl.Cryptography": "[10.0.16, )",
+          "Pragmatic.Composition": "[1.0.0, )",
+          "Pragmatic.Identity.AspNetCore": "[1.0.0, )"
+        }
+      },
       "pragmatic.identity.persistence": {
         "type": "Project",
         "dependencies": {
@@ -1242,6 +1251,7 @@
           "Pragmatic.FeatureFlags": "[1.0.0, )",
           "Pragmatic.Identity.AspNetCore": "[1.0.0, )",
           "Pragmatic.Identity.Local.Jwt": "[1.0.0, )",
+          "Pragmatic.Identity.Oidc": "[1.0.0, )",
           "Pragmatic.Identity.Persistence": "[1.0.0, )",
           "Pragmatic.Internationalization.AspNetCore": "[1.0.0, )",
           "Pragmatic.Jobs": "[1.0.0, )",

@@ -169,9 +169,32 @@ Keycloak maps `realm_access` roles and `preferred_username`: `DisplayName` is th
 (not in `1.0.0-alpha.6`, where both values were filed under `name`). With a confidential client it registers
 `IKeycloakAdminClient` for provisioning users and synchronising roles. `AllowedRoles` and `RolePrefix`
 narrow the realm roles mapped (left empty they mean every one); `MapRealmRoles = false` maps none, for an
-application whose roles come from Authorization.Management or another store. There is no just-in-time
-provisioning of a local user on first external sign-in: map the token's subject to your entity with
-`[PragmaticUser(MatchClaim = "sub")]`, or create the row in your own first-use operation.
+application whose roles come from Authorization.Management or another store.
+
+A local user for a subject the provider signed in is created on its first request when the
+`[PragmaticUser]` entity implements `IProvisionedOnSignIn<TSelf>` (not in `1.0.0-alpha.6`):
+
+```csharp
+[Entity]
+[PragmaticUser(MatchClaim = "sub")]
+public partial class AppUser : IEntity, IProvisionedOnSignIn<AppUser>
+{
+    public LocalIdentity? Identity { get; set; }
+
+    public static AppUser Provision(ExternalSignIn signIn)      // its key must be signIn.IdentityKey
+    {
+        var user = Create();
+        user.Identity = new LocalIdentity { ExternalIdentityKey = signIn.IdentityKey, ProvisionSource = ProvisionSource.Jit };
+        return user;
+    }
+}
+```
+
+The generator writes `AppUser.SignInProvisioner` (find by key, else `Provision` and save), routes the
+resolver through it, adds a startup step that runs it on every authenticated request, and puts a unique
+index on the key, so two first requests write one user and both succeed. Do not write the find-or-create
+by hand. The match must be the external identity key (`sub` and a property named `ExternalIdentityKey`),
+or `PRAG1017`. Without the interface nothing is created: the subject's first request finds no user.
 
 ## Outside a request
 

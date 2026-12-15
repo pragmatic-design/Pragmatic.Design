@@ -343,7 +343,16 @@
           "renamedFrom": null
         }
       ],
-      "indexes": [],
+      "indexes": [
+        {
+          "name": "IX_AppUsers_Identity_ExternalIdentityKey",
+          "columns": [
+            "Identity_ExternalIdentityKey"
+          ],
+          "isUnique": true,
+          "filter": null
+        }
+      ],
       "foreignKeys": [],
       "checkConstraints": []
     },
@@ -4316,5 +4325,5 @@
   "databaseName": "ShowcaseAppDatabase",
   "providerName": "PostgreSql",
   "configKey": "ConnectionStrings:App",
-  "hash": "3d0394929f02"
+  "hash": "8c5e7affc0b0"
 }

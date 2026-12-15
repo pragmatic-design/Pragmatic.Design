@@ -519,6 +519,35 @@ internal sealed record EntityMetadataModel : IEquatable<EntityMetadataModel>
     public bool RegistersFromLocalIdentity { get; init; }
 
     /// <summary>
+    ///     On a <c>[PragmaticUser]</c> that implements <c>IProvisionedOnSignIn&lt;TSelf&gt;</c>, the member path its
+    ///     lookup matches the external identity key on (<c>ExternalIdentityKey</c>, or <c>Identity!.ExternalIdentityKey</c>
+    ///     through an owned identity record); <c>null</c> for every other entity.
+    /// </summary>
+    /// <remarks>
+    ///     It writes the generated <c>{Entity}.SignInProvisioner</c>, and the unique index on that column: the
+    ///     index is what turns two first requests for one subject into one row. It crosses in the metadata because
+    ///     the host writes the schema.
+    /// </remarks>
+    public string? SignInKey { get; init; }
+
+    /// <summary>The owned navigation <see cref="SignInKey" /> goes through, or null when the key is the entity's own.</summary>
+    public string? SignInKeyNavigation
+        => SignInKey is { } path && path.IndexOf('.') is var dot and > 0 ? path.Substring(0, dot).TrimEnd('!') : null;
+
+    /// <summary>The property <see cref="SignInKey" /> ends on.</summary>
+    public string? SignInKeyProperty
+        => SignInKey is { } path ? path.Substring(path.LastIndexOf('.') + 1) : null;
+
+    /// <summary>
+    ///     The column of <see cref="SignInKey" /> as EF Core maps it: the property's own, or
+    ///     <c>{Navigation}_{Property}</c> for one of an owned type, the name the owned columns are flattened with.
+    /// </summary>
+    public string? SignInKeyColumn
+        => SignInKeyNavigation is { } navigation
+            ? $"{navigation}_{SignInKeyProperty}"
+            : SignInKeyProperty is { } property ? Properties.FirstOrDefault(p => p.Name == property)?.StoredName ?? property : null;
+
+    /// <summary>
     ///     The reference navigation to a tenant-scoped parent, for a trait child that has no tenant
     ///     column of its own. <c>null</c> for every other entity.
     /// </summary>
@@ -729,6 +758,7 @@ internal sealed record EntityMetadataModel : IEquatable<EntityMetadataModel>
                LocalIdentityProperty == other.LocalIdentityProperty &&
                Equals(TenantSource, other.TenantSource) &&
                RegistersFromLocalIdentity == other.RegistersFromLocalIdentity &&
+               SignInKey == other.SignInKey &&
                HasParentVisibilityFilter == other.HasParentVisibilityFilter &&
                Equals(TraitParent, other.TraitParent) &&
                HasInternalVisibilityFilter == other.HasInternalVisibilityFilter &&

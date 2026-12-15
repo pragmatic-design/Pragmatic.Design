@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Pragmatic.Authorization;
+using Pragmatic.Composition.Abstractions;
 using Pragmatic.Endpoints.Authorization;
 using Pragmatic.Identity.Authorization;
 
@@ -41,6 +42,10 @@ public static class IdentityServiceExtensions
 
         // ASP.NET Core authorization handler for [RequirePermission] → PragmaticPermissionRequirement
         services.TryAddScoped<IAuthorizationHandler, PragmaticPermissionHandler>();
+
+        // A user that implements IProvisionedOnSignIn is created on its first request. The step adds its
+        // middleware only when a provisioner is registered, so every other application is left as it was.
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IStartupStep, SignInProvisioningStep>());
 
         return services;
     }

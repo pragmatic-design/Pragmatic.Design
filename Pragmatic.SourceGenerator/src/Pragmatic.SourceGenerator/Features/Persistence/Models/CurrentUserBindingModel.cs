@@ -53,6 +53,9 @@ internal sealed record CurrentUserBindingModel
     /// <summary>The generated <c>{User}Resolver</c>, <c>global::</c>-qualified, once resolved.</summary>
     public string? ResolverTypeFullName { get; init; }
 
+    /// <summary>Whether the user implements <c>IProvisionedOnSignIn</c>: its resolver is built with the user's provisioner too.</summary>
+    public bool ProvisionsOnSignIn { get; init; }
+
     /// <summary>Why the binding cannot be generated — the tail of PRAG0731 — or null when it can.</summary>
     public string? Problem { get; init; }
 

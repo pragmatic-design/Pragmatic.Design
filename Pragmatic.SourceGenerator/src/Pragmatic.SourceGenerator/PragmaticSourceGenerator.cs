@@ -238,9 +238,14 @@ public sealed class PragmaticSourceGenerator : IIncrementalGenerator
         // The [PragmaticUser] resolvers Identity writes are services of the module like any [Service], and
         // the same channel registers them: described, because no attribute scan can find them.
         // …and so are the local identity stores Persistence writes for a user entity that owns a LocalIdentity.
+        // …and the provisioners of the users created on their first sign-in (#1171).
         var localIdentityStores = LocalIdentityStoreFeature.Register(context, entityModels, features);
+        var signInProvisioners = Features.Persistence.SignInProvisionerFeature.Register(context, entityModels, features);
         var generatedServices = currentUsers.Select(static (users, _) => IdentityFeature.ResolverServices(users))
             .Combine(localIdentityStores)
+            .Select(static (pair, _) => new EquatableArray<Features.Composition.Models.ServiceModel>(
+                pair.Left.AsImmutableArray().AddRange(pair.Right.AsImmutableArray())))
+            .Combine(signInProvisioners)
             .Select(static (pair, _) => new EquatableArray<Features.Composition.Models.ServiceModel>(
                 pair.Left.AsImmutableArray().AddRange(pair.Right.AsImmutableArray())));
 

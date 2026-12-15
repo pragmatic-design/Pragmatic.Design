@@ -104,12 +104,12 @@ internal static class PragmaticDocSchema
         string FieldOf(string property) => model.Field(property)?.Name ?? property;
         var tenantField = FieldOf("TenantId");
         var liveField = FieldOf("IsDeleted");
-        var indexes = new List<(string Name, string[] Fields, bool Unique, string? Live, string? Null)>();
+        var indexes = new List<(string Name, string[] Fields, bool Unique, string? Live, string? Null, string? Keyed)>();
         void Index(string[] fields, bool unique = false, string? live = null)
         {
             var name = $"IX_{model.Collection}_{string.Join("_", fields)}";
             if (fields.Length > 0 && !indexes.Exists(i => i.Name == name))
-                indexes.Add((name, fields, unique, live, null));
+                indexes.Add((name, fields, unique, live, null, null));
         }
 
         // The domain key's unique index (#607), read by the rule the Sql engine and EF Core read it with: its parts in order, the tenant leading
@@ -130,11 +130,19 @@ internal static class PragmaticDocSchema
             Index(tenant && !global ? fields.Prepend(tenantField).ToArray() : fields.ToArray(), true, softDelete ? liveField : null);
         }
 
+        // A provisioned user's key (#1171), as the other engines read it: the tenant leading, the live documents under a soft delete, and only the
+        // documents that hold a key, since a unique index takes every missing one for the same null.
+        if (SignInKeyField(entity, model) is { } signInKey)
+        {
+            var fields = tenant ? new[] { tenantField, signInKey } : new[] { signInKey };
+            indexes.Add(($"IX_{model.Collection}_{string.Join("_", fields)}", fields, true, softDelete ? liveField : null, null, signInKey));
+        }
+
         // MaxActive = 1: one open stretch per parent, the Sql engine's IX_{Table}_{ParentKey}_Active, so a write past the mutation's check (the
         // repository, the session) is refused by the store too (#900). Unique on the parent's key among the documents whose ValidTo is null.
         var validTo = model.Field("ValidTo")?.Name;
         if (Persistence.Transforms.EntityTransform.OneOpenStretchParentKey(entity) is { } parentKey && model.Field(parentKey) is { } parentField && validTo is not null)
-            indexes.Add(($"IX_{model.Collection}_{parentField.Name}_Active", [parentField.Name], true, null, validTo));
+            indexes.Add(($"IX_{model.Collection}_{parentField.Name}_Active", [parentField.Name], true, null, validTo, null));
 
         if (softDelete)
             Index([liveField]);
@@ -173,12 +181,32 @@ internal static class PragmaticDocSchema
         }
 
         var partition = "/" + (model.PartitionKey is { } p ? DocModel.JsonName(p) : "id");
-        var indexText = indexes.Select(i => $"new global::Pragmatic.Persistence.Documents.Schema.DocIndex({DocTypeEmitter.Literal(i.Name)}, [{string.Join(", ", i.Fields.Select(DocTypeEmitter.Literal))}]{(i.Unique ? ", Unique: true" : "")}{(i.Live is null ? "" : ", LiveField: " + DocTypeEmitter.Literal(i.Live))}{(i.Null is null ? "" : ", NullField: " + DocTypeEmitter.Literal(i.Null))})");
+        var indexText = indexes.Select(i => $"new global::Pragmatic.Persistence.Documents.Schema.DocIndex({DocTypeEmitter.Literal(i.Name)}, [{string.Join(", ", i.Fields.Select(DocTypeEmitter.Literal))}]{(i.Unique ? ", Unique: true" : "")}{(i.Live is null ? "" : ", LiveField: " + DocTypeEmitter.Literal(i.Live))}{(i.Null is null ? "" : ", NullField: " + DocTypeEmitter.Literal(i.Null))}{(i.Keyed is null ? "" : ", StringField: " + DocTypeEmitter.Literal(i.Keyed))})");
         // A temporal relation's range, the Sql engine's CK_{Table}_ValidRange (#900): ValidTo null, or not before ValidFrom.
         var ranges = PragmaticShape.Has(entity, "TemporalRelationAttribute") && model.Field("ValidFrom")?.Name is { } validFrom && validTo is not null
             ? $", [new global::Pragmatic.Persistence.Documents.Schema.DocRange({DocTypeEmitter.Literal($"CK_{model.Collection}_ValidRange")}, {DocTypeEmitter.Literal(validFrom)}, {DocTypeEmitter.Literal(validTo)})]"
             : "";
         return $"new global::Pragmatic.Persistence.Documents.Schema.DocCollectionSchema({DocTypeEmitter.Literal(model.Collection!)}, {DocTypeEmitter.Literal(partition)}, [{string.Join(", ", indexText)}], [{string.Join(", ", composites)}]{ranges})";
+    }
+
+    /// <summary>
+    ///     The stored path of a provisioned user's key (#1171), its own field or its owned identity record's (<c>Identity.ExternalIdentityKey</c>);
+    ///     null for any other entity.
+    /// </summary>
+    private static string? SignInKeyField(INamedTypeSymbol entity, DocModel model)
+    {
+        if (Identity.Transforms.UserEntityTransform.SignInKeyOf(entity) is not { } path)
+            return null;
+
+        var property = path.Substring(path.LastIndexOf('.') + 1);
+        var dot = path.IndexOf('.');
+        if (dot < 0)
+            return model.Field(property)?.Name;
+
+        if (model.Field(path.Substring(0, dot).TrimEnd('!')) is not { Owned: true, Embedded: { } ownedType } owner
+            || DocModel.Read(ownedType, [], model.SnakeCase)?.Field(property) is not { } member)
+            return null;
+        return owner.Name + "." + member.Name;
     }
 
     /// <summary>Pragmatic's <c>DeriveRootNamespace</c>, as the Sql engine's <c>DefaultSchema</c> uses it.</summary>

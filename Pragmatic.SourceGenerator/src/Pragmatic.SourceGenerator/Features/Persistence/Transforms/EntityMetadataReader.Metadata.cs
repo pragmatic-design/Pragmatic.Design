@@ -315,6 +315,7 @@ internal static partial class EntityMetadataReader
             LogicKeys = ReadLogicKeys(element),
             UniqueIndexes = ReadUniqueIndexes(element),
             Indexes = ReadIndexes(element),
+            SignInKey = GetJsonString(element, "signInKey"),
             CustomTableName = GetJsonString(element, "customTableName"),
             CustomSchemaName = GetJsonString(element, "customSchemaName"),
             InheritanceStrategy = GetJsonString(element, "inheritanceStrategy"),

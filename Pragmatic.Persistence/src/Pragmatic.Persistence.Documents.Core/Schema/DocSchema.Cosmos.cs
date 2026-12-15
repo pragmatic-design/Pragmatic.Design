@@ -100,6 +100,12 @@ public static partial class DocSchema
             return null;
         }
 
+        if (index.StringField is not null)
+        {
+            why = $"a unique key cannot be limited to the documents that have a {index.StringField}: the documents without one would collide";
+            return null;
+        }
+
         var partitionField = partitionKeyPath.TrimStart('/');
         if (partitionField == "id")
         {

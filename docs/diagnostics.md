@@ -10,8 +10,8 @@ What each diagnostic means and how to fix it is on the [diagnostics reference](.
 
 | | |
 |---|---|
-| Declared descriptors | **513** |
-| Distinct IDs | **513** |
+| Declared descriptors | **514** |
+| Distinct IDs | **514** |
 | Collisions | **0** |
 | IDs outside the declared ranges | **0** |
 
@@ -394,7 +394,7 @@ What each diagnostic means and how to fix it is on the [diagnostics reference](.
 
 *First free after the last used:* `PRAG0906`.
 
-### Identity / Authorization: 16 in use · range `PRAG1000`–`PRAG1099`
+### Identity / Authorization: 17 in use · range `PRAG1000`–`PRAG1099`
 
 | ID | Symbol | Severity | Title |
 |---|---|---|---|
@@ -413,9 +413,10 @@ What each diagnostic means and how to fix it is on the [diagnostics reference](.
 | `PRAG1014` | `SignInMemberWithoutRole` | Error | An access level signs in as no role |
 | `PRAG1015` | `RoleListCannotBeRead` | Warning | A role's permissions live in a list this compilation cannot read |
 | `PRAG1016` | `PermissionSetCannotBeRead` | Warning | A [PermissionSet] list cannot be read |
+| `PRAG1017` | `ProvisionedOnAnotherMatch` | Error | A provisioned user must be matched by its external identity key |
 | `PRAG1050` | `DuplicateUsePackage` | Error | Duplicate UsePackage declaration |
 
-*Free inside the used span:* `PRAG1002`, `PRAG1017`, `PRAG1018`, `PRAG1019`, `PRAG1020`, `PRAG1021`, `PRAG1022`, `PRAG1023`, `PRAG1024`, `PRAG1025`, `PRAG1026`, `PRAG1027`, `PRAG1028`, `PRAG1029`, `PRAG1030`, `PRAG1031`, `PRAG1032`, `PRAG1033`, `PRAG1034`, `PRAG1035`, `PRAG1036`, `PRAG1037`, `PRAG1038`, `PRAG1039`, `PRAG1040`, `PRAG1041`, `PRAG1042`, `PRAG1043`, `PRAG1044`, `PRAG1045`, `PRAG1046`, `PRAG1047`, `PRAG1048`, `PRAG1049`.
+*Free inside the used span:* `PRAG1002`, `PRAG1018`, `PRAG1019`, `PRAG1020`, `PRAG1021`, `PRAG1022`, `PRAG1023`, `PRAG1024`, `PRAG1025`, `PRAG1026`, `PRAG1027`, `PRAG1028`, `PRAG1029`, `PRAG1030`, `PRAG1031`, `PRAG1032`, `PRAG1033`, `PRAG1034`, `PRAG1035`, `PRAG1036`, `PRAG1037`, `PRAG1038`, `PRAG1039`, `PRAG1040`, `PRAG1041`, `PRAG1042`, `PRAG1043`, `PRAG1044`, `PRAG1045`, `PRAG1046`, `PRAG1047`, `PRAG1048`, `PRAG1049`.
 
 *First free after the last used:* `PRAG1051`.
 

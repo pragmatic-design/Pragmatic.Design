@@ -123,6 +123,18 @@ internal static class IdentityDiagnostics
         "'{0}' is marked [PermissionSet] and the generator cannot read its values, so this assembly publishes nothing for it",
         "Write the list as a collection expression or an array initializer, in place or in a member this compilation declares — the shapes a role's DefaultPermissions accepts.");
 
+    /// <summary>
+    ///     A user opts into provisioning on a match a sign-in cannot fill: nothing is provisioned, and no index is added.
+    /// </summary>
+    /// <remarks>
+    ///     A sign-in carries the external identity key, issuer and subject. A user found by another claim, or by another
+    ///     property, would be created with a key its own lookup never compares, and a second request would create it again.
+    /// </remarks>
+    public static readonly DiagnosticDescriptor ProvisionedOnAnotherMatch = DiagnosticFactory.Error(
+        "PRAG1017", "A provisioned user must be matched by its external identity key",
+        "'{0}' implements IProvisionedOnSignIn but is matched on claim '{1}' and property '{2}': a sign-in fills the external identity key, so nothing is provisioned",
+        "Match the user on the external identity key (MatchClaim = \"sub\", the default, and a property named ExternalIdentityKey, on the entity or on its identity record), or remove IProvisionedOnSignIn.");
+
     public static readonly DiagnosticDescriptor EmptyRoleName = DiagnosticFactory.Error(
         "PRAG1003", "IRole.Name must be non-empty",
         "Type '{0}' implements IRole but Name is empty or could not be resolved at compile time",

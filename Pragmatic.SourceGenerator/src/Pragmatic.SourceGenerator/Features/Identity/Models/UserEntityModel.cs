@@ -74,6 +74,21 @@ internal sealed record UserEntityModel : GeneratorModel
     public bool HasReferencedResolver { get; init; }
 
     /// <summary>
+    ///     Whether the user implements <c>IProvisionedOnSignIn&lt;TSelf&gt;</c> on a match a sign-in fills: its resolver creates the user
+    ///     through <c>ISignInProvisioner&lt;TUser&gt;</c> when the lookup finds none, and whoever builds the resolver hands it one.
+    /// </summary>
+    public bool ProvisionsOnSignIn { get; init; }
+
+    /// <summary>
+    ///     Whether the user implements <c>IProvisionedOnSignIn&lt;TSelf&gt;</c> at all, whatever its match: with
+    ///     <see cref="ProvisionsOnSignIn" /> false, the match is one a sign-in cannot fill (<c>PRAG1017</c>).
+    /// </summary>
+    public bool ImplementsProvisionedOnSignIn { get; init; }
+
+    /// <summary>Where the user is declared, for a diagnostic about it.</summary>
+    public Core.LocationInfo? Location { get; init; }
+
+    /// <summary>
     ///     What a query may bind with <c>[FromCurrentUser(member)]</c>: the entity's readable members,
     ///     including the <c>Id</c> an <c>[Entity]</c> has before the generator writes it.
     /// </summary>

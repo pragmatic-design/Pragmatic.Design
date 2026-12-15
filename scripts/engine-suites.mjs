@@ -130,6 +130,8 @@ export const ALLOWED_FILE_EXCLUSIONS = {
   [s('EntityPersistence/TheFeeHierarchyIsOneTableTests.cs')]: { engines: ['Documents'], reason: TEST_ON_SQL },
   [s('Migrations/MigrationPipelineTests.cs')]: { engines: ['Documents'], reason: TEST_ON_SQL },
   [s('Migrations/MigrationRunnerE2ETests.cs')]: { engines: ['Documents'], reason: TEST_ON_SQL },
+  // Holds the first insert open with a PostgreSQL transaction and counts the rows in SQL (#1171).
+  [s('Identity/AUserIsProvisionedOnTheFirstSignInTests.cs')]: { engines: ['Documents'], reason: TEST_ON_SQL },
 };
 
 /**

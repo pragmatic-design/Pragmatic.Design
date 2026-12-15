@@ -160,6 +160,15 @@ internal sealed partial class EntityConfigurationTemplate : CSharpTemplate
             if (_model.UniqueIndexes.Length > 0)
                 AppendLine();
 
+            // A provisioned user's key (#1171), when it is the entity's own; one on an owned identity is configured with the owned type.
+            if (_model is { SignInKeyNavigation: null, SignInKeyProperty: { } signInKey })
+            {
+                AppendLine(_model.IsTenantEntity
+                    ? $"builder.HasIndex(e => new {{ e.TenantId, e.{signInKey} }}).IsUnique();"
+                    : $"builder.HasIndex(e => e.{signInKey}).IsUnique();");
+                AppendLine();
+            }
+
             // [Index] indexes (#524): not unique, the columns as written, no tenant added.
             foreach (var index in _model.Indexes)
             {
@@ -420,6 +429,14 @@ internal sealed partial class EntityConfigurationTemplate : CSharpTemplate
     {
         // Owned entity — flat in the parent table via OwnsOne
         // Column prefix defaults to "{NavigationName}_" (EF Core convention)
+        // A provisioned user's key on its owned identity record (#1171): an owned type's index is configured on the owned type, and
+        // cannot name the owner's TenantId, so a tenant-scoped user's leads with it in the schema only.
+        if (_model.SignInKeyNavigation == nav.Name && _model.SignInKeyProperty is { } signInKey)
+        {
+            AppendLine($"builder.OwnsOne(e => e.{nav.Name}, owned => owned.HasIndex(i => i.{signInKey}).IsUnique());");
+            return;
+        }
+
         AppendLine($"builder.OwnsOne(e => e.{nav.Name});");
     }
 

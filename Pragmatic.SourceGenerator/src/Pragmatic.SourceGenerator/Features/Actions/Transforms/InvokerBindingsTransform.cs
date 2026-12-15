@@ -92,7 +92,8 @@ internal static class InvokerBindingsTransform
         {
             UserTypeFullName = prefix + user.TypeName,
             UserTypeName = user.TypeName,
-            ResolverTypeFullName = prefix + UserResolverTemplate.ResolverNameFor(user)
+            ResolverTypeFullName = prefix + UserResolverTemplate.ResolverNameFor(user),
+            ProvisionsOnSignIn = user.ProvisionsOnSignIn
         };
     }
 }

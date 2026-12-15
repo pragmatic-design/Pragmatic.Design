@@ -420,7 +420,8 @@ Most application code does not need authentication metadata. Use it when:
 - **Token refresh**: check if the token is about to expire (`Authentication.ExpiresAt`)
 - **Audit logging**: record which IdP authenticated the user (`Authentication.Issuer`)
 - **Linking an external identity to a local record**: correlate on `Authentication.ExternalIdentityKey`
-  (the framework does not do this for you: there is no JIT provisioning)
+  (a user that implements `IProvisionedOnSignIn<TSelf>` is linked, and created, for you: see
+  [Provisioning a user on the first sign-in](#provisioning-a-user-on-the-first-sign-in))
 - **Protocol-aware logic**: behave differently for OIDC vs API key (`Authentication.Protocol`)
 
 ---
@@ -680,6 +681,64 @@ app.UseAuthentication(auth =>
 ```
 
 The `UseAuthentication()` overload gives you full control over the ASP.NET Core `AuthenticationBuilder` while still wiring up `AddAuthorization()` and `AddPragmaticAuthorization()`.
+
+---
+
+## Provisioning a User on the First Sign-In
+
+> Not in `1.0.0-alpha.6`.
+
+A provider signs a user in who has no row yet. Without help, the application writes the same code every
+time: find the user by the token's key, create one when there is none, and handle two first requests
+arriving together. A `[PragmaticUser]` entity that implements `IProvisionedOnSignIn<TSelf>` gets all of it
+generated:
+
+```csharp
+[Entity]
+[PragmaticUser(MatchClaim = "sub")]
+public partial class AppUser : IEntity, IProvisionedOnSignIn<AppUser>
+{
+    public string? DisplayName { get; set; }
+    public LocalIdentity? Identity { get; set; }
+
+    // A new user for a subject seen for the first time. Its key has to be signIn.IdentityKey.
+    public static AppUser Provision(ExternalSignIn signIn)
+    {
+        var user = Create();
+        user.DisplayName = signIn.DisplayName ?? signIn.Email;
+        user.Identity = new LocalIdentity { ExternalIdentityKey = signIn.IdentityKey, ProvisionSource = ProvisionSource.Jit };
+        return user;
+    }
+
+    // Optional: bring an existing user up to date. Return true when something changed, and it is saved.
+    public bool Refresh(ExternalSignIn signIn) => false;
+}
+```
+
+What the generator adds for it:
+
+- **`AppUser.SignInProvisioner`**, the scoped `ISignInProvisioner<AppUser>`: it finds the user by
+  `ExternalSignIn.IdentityKey`, and when there is none calls `Provision` and saves through the boundary's
+  unit of work. The generated resolver goes through it, so whatever reads the current user in the request
+  gets the same row.
+- **A startup step** (`AddPragmaticIdentity` registers it; it runs after the tenant is resolved) that calls
+  the provisioner once per authenticated request, so the user exists even for an operation that does not
+  read it.
+- **A unique index on the key**, in the EF Core configuration, in the schema the migrator applies, and on
+  the Sql and documents engines: tenant first for a tenant-scoped user, over the live rows under soft
+  delete, and over the rows that have a key on SQL Server and the document stores, where a unique index
+  takes missing values for the same one. Two first requests for one subject both insert; the index refuses
+  the second, whose row is forgotten and the first one read instead. Both requests succeed, and one user
+  exists. (Cosmos DB cannot limit a unique key to the documents that have one, so there the index is
+  reported as not applied.)
+
+The match has to be the external identity key: `MatchClaim = "sub"` and a match property named
+`ExternalIdentityKey`, its own or its owned identity record's. Anything else is `PRAG1017`. An entity that
+does not implement the interface gets none of this, and nothing it had changes.
+
+`ExternalSignIn` is read off `ICurrentUser`: `IdentityKey` (`ExternalIdentityKey.Compose(issuer, subject)`),
+`Issuer`, `Subject`, `Email`, `DisplayName` and every claim. `SystemUser` and anonymous callers carry no
+key, so background work never provisions anyone.
 
 ---
 

@@ -55,7 +55,13 @@ internal sealed class UserResolverTemplate : CSharpTemplate
         AppendLine($"{_model.Accessibility} sealed class {resolverName}(");
         IncreaseIndent();
         AppendLine($"IUserLookup<{_model.TypeName}> users,");
-        AppendLine("ICurrentUser currentUser)");
+        if (_model.ProvisionsOnSignIn)
+        {
+            AppendLine("ICurrentUser currentUser,");
+            AppendLine($"ISignInProvisioner<{_model.TypeName}> provisioner)");
+        }
+        else
+            AppendLine("ICurrentUser currentUser)");
         DecreaseIndent();
         AppendLine("{");
         IncreaseIndent();
@@ -78,7 +84,12 @@ internal sealed class UserResolverTemplate : CSharpTemplate
         IncreaseIndent();
 
         var value = RenderMatchPreamble("null");
-        AppendLine($"return await users.FindByIdentityKeyAsync({value}, ct).ConfigureAwait(false);");
+
+        // IProvisionedOnSignIn: the provisioner finds the user by the same key and creates it when there is none, so a
+        // caller signed in by the provider is never told their account does not exist.
+        AppendLine(_model.ProvisionsOnSignIn
+            ? "return await provisioner.FindOrProvisionAsync(ct).ConfigureAwait(false);"
+            : $"return await users.FindByIdentityKeyAsync({value}, ct).ConfigureAwait(false);");
 
         DecreaseIndent();
         AppendLine("}");
@@ -115,9 +126,7 @@ internal sealed class UserResolverTemplate : CSharpTemplate
         AppendLine($"if (!currentUser.IsAuthenticated) return {noMatchResult};");
         AppendLine();
 
-        var isExternalKey = _model.MatchProperty.EndsWith("ExternalIdentityKey");
-
-        if (_model.MatchClaim == "sub" && isExternalKey)
+        if (Transforms.UserEntityTransform.IsSignInKey(_model.MatchClaim, _model.MatchProperty))
         {
             // Ask the context for the key rather than composing it. IAuthenticationContext
             // .ExternalIdentityKey is the one definition of that format, and it percent-escapes both

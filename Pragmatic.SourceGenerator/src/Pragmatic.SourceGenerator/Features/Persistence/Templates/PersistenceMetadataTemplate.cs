@@ -197,6 +197,10 @@ internal sealed class PersistenceMetadataTemplate : CSharpTemplate
                 builder.EndArray();
             }
 
+            // The provisioned user's key (#1171), for the same reason: the host writes its unique index.
+            if (entity.SignInKey is not null)
+                builder.Property("signInKey", entity.SignInKey);
+
             // [Index] indexes (#524), for the same reason.
             if (entity.Indexes.Length > 0)
             {

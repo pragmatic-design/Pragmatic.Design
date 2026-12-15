@@ -15,8 +15,8 @@ relations kept as keys are revisited with that goal, rather than kept as exclusi
 
 | Engine | Test methods run | Of the EF Core suite's | Files left out | Single tests left out |
 |---|---|---|---|---|
-| Sql | **692** | 709 | 14 | 1 |
-| Documents | **623** | 709 | 23 | 41 |
+| Sql | **694** | 711 | 14 | 1 |
+| Documents | **623** | 711 | 24 | 41 |
 
 ## 1. Not measured: the test is bound to EF Core
 
@@ -122,6 +122,7 @@ begin one. What a commit and an abort report on that engine is tested on a repli
 
 - `EntityPersistence/OneToOneUniquenessTests.cs` (Documents), 2 test methods
 - `EntityPersistence/TheFeeHierarchyIsOneTableTests.cs` (Documents), 1 test methods
+- `Identity/AUserIsProvisionedOnTheFirstSignInTests.cs` (Documents), 2 test methods
 - `Migrations/MigrationPipelineTests.cs` (Documents), 9 test methods
 - `Migrations/MigrationRunnerE2ETests.cs` (Documents), 6 test methods
 

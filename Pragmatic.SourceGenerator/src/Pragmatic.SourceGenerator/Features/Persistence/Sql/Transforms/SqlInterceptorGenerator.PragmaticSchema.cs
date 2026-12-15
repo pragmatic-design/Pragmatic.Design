@@ -217,6 +217,22 @@ internal static partial class SqlInterceptorGenerator
         return parts.Length >= 2 ? string.Join(".", parts.Take(parts.Length - 1)) : ns;
     }
 
+    /// <summary>The column of a provisioned user's key (#1171), its own or its owned identity record's; null for any other entity.</summary>
+    private static string? SignInKeyColumn(EntityModel entity)
+    {
+        if (Identity.Transforms.UserEntityTransform.SignInKeyOf(entity.Type) is not { } path)
+            return null;
+
+        var property = path.Substring(path.LastIndexOf('.') + 1);
+        if (path.IndexOf('.') is var dot and > 0)
+        {
+            var navigation = path.Substring(0, dot).TrimEnd('!');
+            return entity.Columns.FirstOrDefault(c => c.Owner == navigation && c.Member == property)?.Column;
+        }
+
+        return entity.Column(property)?.Column;
+    }
+
     /// <summary>The tables of <paramref name="entities" /> on <paramref name="dialect" />, in table order, the join tables with them.</summary>
     private static List<TableSchemaModel> PragmaticTables(List<EntityModel> entities, Func<INamedTypeSymbol, EntityModel?> lookup, SqlDialect dialect)
     {
@@ -269,6 +285,15 @@ internal static partial class SqlInterceptorGenerator
                     : null;
                 var filter = declared is null ? softDelete ? live : null : softDelete ? $"{live} AND ({declared})" : declared;
                 Index(tenant && !global ? names.Prepend(tenantColumn).ToArray() : names.ToArray(), true, filter);
+            }
+
+            // A provisioned user's key (#1171), read as EF Core's branch reads it: the tenant leading, the live rows under a soft delete,
+            // and on SQL Server the rows that have a key, since its unique index counts null as a value.
+            if (SignInKeyColumn(entity) is { } signInKey)
+            {
+                var notNull = dialect == SqlDialect.SqlServer ? $"\"{signInKey}\" IS NOT NULL" : null;
+                var filter = softDelete ? notNull is null ? live : $"{live} AND {notNull}" : notNull;
+                Index(tenant ? [tenantColumn, signInKey] : [signInKey], true, filter);
             }
 
             // MaxActive = 1: one open stretch per parent, EF Core's partial unique index, so that a write past the mutation's check (the

@@ -4,6 +4,7 @@ using Pragmatic.Composition.Hosting;
 using Pragmatic.Endpoints.Mcp;
 using Pragmatic.Endpoints.OpenApi;
 using Pragmatic.Identity.Local.Jwt;
+using Pragmatic.Identity.Oidc;
 using Pragmatic.Logging.Extensions;
 using Pragmatic.Logging.Providers;
 using Pragmatic.Messaging.Auditing;
@@ -159,8 +160,10 @@ await PragmaticApp.RunAsync(args, app =>
         }
     });
 
-    // Authentication — config-driven: JWT for production, NoOp for development
+    // Authentication — config-driven: JWT for production, an external OpenID Connect provider when one is
+    // named, NoOp for development
     var jwtKey = app.Configuration["Jwt:Key"];
+    var oidcAuthority = app.Configuration["Oidc:Authority"];
     if (!string.IsNullOrEmpty(jwtKey))
     {
         app.UseJwtAuthentication(jwt =>
@@ -170,6 +173,18 @@ await PragmaticApp.RunAsync(args, app =>
             jwt.Audience = app.Configuration["Jwt:Audience"];
             jwt.TokenExpiration = TimeSpan.FromHours(
                 double.TryParse(app.Configuration["Jwt:ExpirationHours"], out var h) ? h : 1);
+        });
+    }
+    else if (!string.IsNullOrEmpty(oidcAuthority))
+    {
+        // A user the provider signs in has no AppUser yet: AppUser opts into IProvisionedOnSignIn, so
+        // the first request creates it.
+        app.UseOidcAuthentication(oidc =>
+        {
+            oidc.Authority = oidcAuthority;
+            oidc.Audience = app.Configuration["Oidc:Audience"];
+            oidc.NameClaim = "name";
+            oidc.RequireHttpsMetadata = !app.Environment.IsDevelopment();
         });
     }
     else
