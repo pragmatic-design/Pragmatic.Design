@@ -55,5 +55,8 @@ internal enum RelationDiagnosticKind
     SoftDeleteSetNullOnRequiredKey,
 
     /// <summary>PRAG0641 — <c>OnSoftDelete = Cascade</c> towards an entity that is not soft-deletable.</summary>
-    SoftDeleteCascadeToHardEntity
+    SoftDeleteCascadeToHardEntity,
+
+    /// <summary>PRAG0657 — <c>ToLogicKey</c> on a relation whose target or shape cannot hold the logic key.</summary>
+    ToLogicKeyNotSupported
 }

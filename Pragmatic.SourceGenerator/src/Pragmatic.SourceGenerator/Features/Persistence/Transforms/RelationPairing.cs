@@ -89,12 +89,15 @@ internal static class RelationPairing
                               ?? oneToMany?.InverseProperty
                               ?? parentTypeName;
 
+        // The key the column holds is the child's to say, as the column is: only its ManyToOne can point at the logic key.
         return new ResolvedRelation(
             childNavigation,
-            RelationForeignKeyNaming.Name(manyToOne?.ForeignKeyProperty, childNavigation, parentTypeName),
+            RelationForeignKeyNaming.Name(manyToOne?.ForeignKeyProperty, childNavigation, parentTypeName, manyToOne?.PrincipalKeyProperty),
             manyToOne?.IsRequired ?? true,
             oneToMany?.OnDelete ?? manyToOne?.OnDelete ?? "NoAction",
-            oneToMany?.OnSoftDelete ?? manyToOne?.OnSoftDelete);
+            oneToMany?.OnSoftDelete ?? manyToOne?.OnSoftDelete,
+            manyToOne?.PrincipalKeyProperty,
+            manyToOne?.PrincipalKeyType);
     }
 
     /// <summary>

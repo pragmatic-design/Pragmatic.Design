@@ -347,6 +347,7 @@ internal static partial class PersistenceDiagnostics
         RelationDiagnosticKind.JoinEntityKeysNotNamed => JoinEntityKeysNotNamed,
         RelationDiagnosticKind.SoftDeleteSetNullOnRequiredKey => SoftDeleteSetNullOnRequiredKey,
         RelationDiagnosticKind.SoftDeleteCascadeToHardEntity => SoftDeleteCascadeToHardEntity,
+        RelationDiagnosticKind.ToLogicKeyNotSupported => ToLogicKeyNotSupported,
         _ => DuplicateNavigationName
     };
 

@@ -62,7 +62,7 @@ internal static partial class RelationGraphBuilder
         {
             // FK on child. Its nullability is the child's to state: a parent that declares the
             // collection says nothing about whether its children must have one.
-            var fkType = RelationForeignKeyNaming.Type(owner.IdType, resolved.IsRequired);
+            var fkType = RelationForeignKeyNaming.Type(resolved.PrincipalKeyType ?? owner.IdType, resolved.IsRequired);
             AddGeneratedProperty(propsPerEntity, targetEntity.FullTypeName, new GeneratedRelationPropertyModel
             {
                 Kind = RelationPropertyKind.ForeignKey,
@@ -95,6 +95,7 @@ internal static partial class RelationGraphBuilder
                     NavigationType = "ManyToOne",
                     InverseProperty = collectionName,
                     ForeignKeyProperty = childFkName,
+                    PrincipalKeyProperty = resolved.PrincipalKey,
                     OnDelete = resolved.OnDelete,
                     OnSoftDelete = resolved.OnSoftDelete,
                     IsRequired = resolved.IsRequired,
@@ -116,7 +117,7 @@ internal static partial class RelationGraphBuilder
         Dictionary<string, List<NavigationMetadataModel>> navsPerEntity,
         Dictionary<string, List<GeneratedRelationPropertyModel>> propsPerEntity)
     {
-        var idType = targetEntity?.IdType ?? "System.Guid";
+        var idType = rel.PrincipalKeyType ?? targetEntity?.IdType ?? "System.Guid";
 
         // The same resolution the parent's OneToMany reaches, from the other end: both are handed the
         // same two declarations, so both emit the same members for this relationship.
@@ -175,6 +176,7 @@ internal static partial class RelationGraphBuilder
                 NavigationType = "ManyToOne",
                 InverseProperty = rel.InverseProperty,
                 ForeignKeyProperty = fkName,
+                PrincipalKeyProperty = resolved.PrincipalKey,
                 OnDelete = onDelete,
                 OnSoftDelete = resolved.OnSoftDelete,
                 IsRequired = resolved.IsRequired,

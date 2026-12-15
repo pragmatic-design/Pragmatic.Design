@@ -30,6 +30,12 @@ public sealed class SqlNavigation
     /// <summary>Towards a composite key: one foreign key column per key column of the target, in its key order; <see cref="ForeignKeyColumn" /> alone otherwise.</summary>
     public string[] ForeignKeyColumns { get; init; }
 
+    /// <summary>
+    ///     The target's columns the foreign keys hold when they are not its key: its logic key's, for a <c>ToLogicKey</c> relation. Null
+    ///     joins on the target's key columns.
+    /// </summary>
+    public string[]? ReferencedColumns { get; init; }
+
     /// <summary>True when the foreign key cannot be null: the navigation always has its target and joins INNER; otherwise LEFT, unless the predicate needs the row.</summary>
     public bool Required { get; }
 
@@ -40,11 +46,12 @@ public sealed class SqlNavigation
     /// <summary>The join of this navigation from <paramref name="parentAlias" /> under <paramref name="alias" />, in the fragment form the generator emits.</summary>
     public string Join(SqlEntityMap target, string parentAlias, string alias)
     {
-        if (ForeignKeyColumns.Length != target.KeyColumns.Length)
-            throw new NotSupportedException($"{target.Type.Name} has a composite key ({string.Join(", ", target.KeyColumns)}): the navigation '{Property}' joins on one foreign key per key column.");
+        var referenced = ReferencedColumns ?? target.KeyColumns;
+        if (ForeignKeyColumns.Length != referenced.Length)
+            throw new NotSupportedException($"{target.Type.Name} has a composite key ({string.Join(", ", referenced)}): the navigation '{Property}' joins on one foreign key per key column.");
         var on = new System.Text.StringBuilder();
         for (var i = 0; i < ForeignKeyColumns.Length; i++)
-            on.Append(i > 0 ? " AND " : "").Append(alias).Append(".\"").Append(target.KeyColumns[i]).Append("\" = ").Append(parentAlias).Append(".\"").Append(ForeignKeyColumns[i]).Append('"');
+            on.Append(i > 0 ? " AND " : "").Append(alias).Append(".\"").Append(referenced[i]).Append("\" = ").Append(parentAlias).Append(".\"").Append(ForeignKeyColumns[i]).Append('"');
         return $"{(Required ? "INNER" : "LEFT")} JOIN \"{target.Table}\" {alias} ON {on}";
     }
 

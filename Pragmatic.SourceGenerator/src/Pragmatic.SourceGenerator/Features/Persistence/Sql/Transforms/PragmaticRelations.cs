@@ -11,8 +11,14 @@ namespace Pragmatic.SourceGenerator.Features.Persistence.Sql.Transforms;
 internal static class PragmaticRelations
 {
     /// <summary>One <c>[Relation.X&lt;T&gt;]</c> as declared (a class, not a record: the generator compiles for netstandard2.0).</summary>
-    private sealed class Declared(string kind, INamedTypeSymbol owner, INamedTypeSymbol target, string? name, string? inverse, string? foreignKey, bool required, bool isPrincipal, string? joinTable, string? onDelete, string? onSoftDelete)
+    private sealed class Declared(string kind, INamedTypeSymbol owner, INamedTypeSymbol target, string? name, string? inverse, string? foreignKey, bool required, bool isPrincipal, string? joinTable, string? onDelete, string? onSoftDelete, string? targetKey = null)
     {
+        /// <summary>The target's <c>[LogicKey]</c> property a <c>ToLogicKey</c> many-to-one holds; null for the target's key.</summary>
+        public string? TargetKey { get; } = targetKey;
+
+        /// <summary>The key property, as Persistence names it: the relation's <c>ForeignKey</c>, else <c>{Navigation}Id</c> (<c>{Navigation}{LogicKey}</c> towards a logic key).</summary>
+        public string KeyProperty => ForeignKey ?? (Name ?? Target.Name) + Core.RelationForeignKeyNaming.KeySuffix(TargetKey);
+
         public string? OnDelete { get; } = onDelete;
 
         public string? OnSoftDelete { get; } = onSoftDelete;
@@ -78,7 +84,7 @@ internal static class PragmaticRelations
             var via = attribute.NamedArguments.FirstOrDefault(n => n.Key == "Via").Value.Value as string;
             var tree = via is null ? (selves.Count == 1 ? selves[0] : null) : selves.FirstOrDefault(s => (s.Name ?? s.Target.Name) == via);
             if (tree is not null)
-                yield return (tree.Name ?? tree.Target.Name, tree.ForeignKey ?? (tree.Name ?? tree.Target.Name) + "Id");
+                yield return (tree.Name ?? tree.Target.Name, tree.KeyProperty);
         }
     }
 
@@ -97,7 +103,7 @@ internal static class PragmaticRelations
     public static IEnumerable<(string Navigation, string ForeignKey, INamedTypeSymbol Target)> References(INamedTypeSymbol entity, params string[] kinds)
         => Declarations(entity)
             .Where(d => kinds.Contains(d.Kind))
-            .Select(d => (d.Name ?? d.Target.Name, d.ForeignKey ?? (d.Name ?? d.Target.Name) + "Id", d.Target));
+            .Select(d => (d.Name ?? d.Target.Name, d.KeyProperty, d.Target));
 
     /// <summary>
     ///     The key property of <paramref name="target" /> holding <paramref name="entity" />'s key, when <paramref name="navigation" /> is the
@@ -109,6 +115,23 @@ internal static class PragmaticRelations
         var relation = Declarations(entity).FirstOrDefault(d => d.Kind == "OneToOne" && d.IsPrincipal && SymbolEqualityComparer.Default.Equals(d.Target, target) && (d.Name ?? d.Target.Name) == navigation);
         return relation is null ? null : relation.ForeignKey ?? (relation.Inverse ?? entity.Name) + "Id";
     }
+
+    /// <summary>
+    ///     The key property of <paramref name="entity" />'s navigation <paramref name="navigation" /> to <paramref name="target" />, and the
+    ///     property of the target it holds: the target's <c>[LogicKey]</c> for a <c>ToLogicKey</c> many-to-one (#1174), null for every other
+    ///     navigation, which holds the target's key.
+    /// </summary>
+    public static (string KeyProperty, string TargetKey)? LogicKeyReference(INamedTypeSymbol entity, string navigation, INamedTypeSymbol target)
+        => Declarations(entity).FirstOrDefault(d => d is { Kind: "ManyToOne", TargetKey: not null } && SymbolEqualityComparer.Default.Equals(d.Target, target) && (d.Name ?? d.Target.Name) == navigation) is { } relation
+            ? (relation.KeyProperty, relation.TargetKey!)
+            : null;
+
+    /// <summary>
+    ///     True when a <c>ToLogicKey</c> relation of one of <paramref name="entities" /> refers to <paramref name="target" />'s logic key: the
+    ///     key is then an alternate key, unique for every row and not only the live ones.
+    /// </summary>
+    public static bool IsLogicKeyReferenced(INamedTypeSymbol target, IEnumerable<INamedTypeSymbol> entities)
+        => entities.Any(e => Declarations(e).Any(d => d.TargetKey is not null && SymbolEqualityComparer.Default.Equals(d.Target, target)));
 
     /// <summary>
     ///     True when <paramref name="navigation" /> of <paramref name="entity" /> is the dependent side of a one-to-one: its own OneToOne declaration
@@ -171,8 +194,9 @@ internal static class PragmaticRelations
             var name = withNavigation && attribute.ConstructorArguments.Length > 0 ? attribute.ConstructorArguments[0].Value as string : null;
             var required = attribute.NamedArguments.FirstOrDefault(n => n.Key == "Required").Value.Value is not false;
             var principal = attribute.NamedArguments.FirstOrDefault(n => n.Key == "IsPrincipal").Value.Value is true;
+            var toLogicKey = kindType.Name == "ManyToOne" && attribute.NamedArguments.Any(n => n.Key == "ToLogicKey" && n.Value.Value is true);
             yield return new Declared(kindType.Name, entity, target, name, Named("Inverse"), Named("ForeignKey"), required, principal, Named("JoinTable"),
-                Behavior(attribute, "OnDelete"), Behavior(attribute, "OnSoftDelete"));
+                Behavior(attribute, "OnDelete"), Behavior(attribute, "OnSoftDelete"), toLogicKey ? Pragmatic.SourceGen.RelationDetection.LogicKeyProperty(target)?.Name : null);
         }
     }
 }

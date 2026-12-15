@@ -19,8 +19,15 @@ internal static class RelationForeignKeyNaming
     /// <param name="explicitForeignKey">The attribute's <c>ForeignKey</c>, when given.</param>
     /// <param name="navigationName">The attribute's <c>NavigationName</c>, when given.</param>
     /// <param name="targetTypeName">The related type's simple name, the default navigation name.</param>
-    public static string Name(string? explicitForeignKey, string? navigationName, string targetTypeName)
-        => explicitForeignKey ?? (navigationName ?? targetTypeName) + "Id";
+    /// <param name="principalKey">The target's logic key a <c>ToLogicKey</c> relation holds; null for the technical key.</param>
+    public static string Name(string? explicitForeignKey, string? navigationName, string targetTypeName, string? principalKey = null)
+        => explicitForeignKey ?? (navigationName ?? targetTypeName) + KeySuffix(principalKey);
+
+    /// <summary>
+    ///     What follows the navigation name: <c>Id</c> for the technical key, the logic key's own name for a <c>ToLogicKey</c> relation
+    ///     (<c>Country</c> + <c>Code</c> → <c>CountryCode</c>).
+    /// </summary>
+    public static string KeySuffix(string? principalKey) => principalKey ?? "Id";
 
     /// <summary>
     ///     The foreign key type: the target's key type, nullable when the relation is optional.

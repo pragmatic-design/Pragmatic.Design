@@ -38,7 +38,7 @@ Each case is a pair:
 2. **the test** in `tests/…/Cases/`, which exercises them the way a client would.
 
 The cases cover, among others: one-to-many writes at depths one to four; a single navigation; linked
-rows; counted children; a child that validates or authorizes on its own; the created response and its
+rows; a reference by natural key, refused by the database when no row has it; counted children; a child that validates or authorizes on its own; the created response and its
 `Location`; the success status code of each operation; the published contract; a boundary as a wall and
 a boundary interface that keeps the permission; queries named by a rule, a list or two keys; a patch
 that carries children; and a database restart in the middle of a run.

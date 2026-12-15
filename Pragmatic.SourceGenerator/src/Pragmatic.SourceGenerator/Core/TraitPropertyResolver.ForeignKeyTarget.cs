@@ -21,11 +21,22 @@ internal static partial class TraitPropertyResolver
             if (!RelationAttributeReader.OwnsForeignKey(kind) || target is null)
                 continue;
 
-            var name = RelationForeignKeyNaming.Name(GetStringArgument(attr, "ForeignKey"), ReadNavigationName(attr), target.Name);
+            var name = RelationForeignKeyNaming.Name(GetStringArgument(attr, "ForeignKey"), ReadNavigationName(attr), target.Name, PrincipalKeyOf(attr, kind, target)?.Name);
             if (string.Equals(name, foreignKey, StringComparison.Ordinal))
                 return target;
         }
 
         return null;
     }
+
+    /// <summary>
+    ///     The target's logic key a <c>ToLogicKey</c> many-to-one holds, the key <c>RelationDetection</c> reads for the generated member;
+    ///     null for the technical key.
+    /// </summary>
+    private static IPropertySymbol? PrincipalKeyOf(AttributeData attr, string? kind, INamedTypeSymbol target)
+        => kind == "ManyToOne" && GetBoolArgument(attr, "ToLogicKey") is true ? Pragmatic.SourceGen.RelationDetection.LogicKeyProperty(target) : null;
+
+    /// <summary>The foreign key's type before its nullability: the logic key's for a <c>ToLogicKey</c> relation, the target's id type otherwise.</summary>
+    private static string? KeyTypeOf(IPropertySymbol? principalKey, INamedTypeSymbol target)
+        => principalKey?.Type.WithNullableAnnotation(NullableAnnotation.None).ToDisplayString() ?? GetEntityIdType(target);
 }

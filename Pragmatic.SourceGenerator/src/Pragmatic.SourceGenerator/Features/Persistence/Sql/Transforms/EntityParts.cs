@@ -248,6 +248,12 @@ internal sealed class NavigationModel
     /// </summary>
     public bool Principal { get; set; } // set, not init: the generator compiles for netstandard2.0
 
+    /// <summary>
+    ///     The property of <see cref="Target" /> the foreign key holds when it is not the target's key: its <c>[LogicKey]</c>, for a
+    ///     <c>[Relation.ManyToOne&lt;T&gt;(ToLogicKey = true)]</c> (#1174). Null for the target's key.
+    /// </summary>
+    public string? TargetKey { get; set; }
+
     /// <summary>The foreign key property, of this entity (of <see cref="Target" /> when <see cref="Principal" />); the first of <see cref="ForeignKeys" /> towards a composite key.</summary>
     public string ForeignKey { get; }
 
