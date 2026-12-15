@@ -65,6 +65,10 @@ internal sealed class BoundaryPersistenceTemplate(BoundaryPersistenceModel model
             AppendLine($"            sp => new {type}.{e.Repository}({Keyed}.GetRequiredKeyedService<{e.UnitOfWork}>(sp, {key})));");
             AppendLine($"        {Services}.AddScoped<global::Pragmatic.Persistence.Repository.IReadRepository<{type}>>(services,");
             AppendLine($"            sp => global::Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<global::Pragmatic.Persistence.Repository.IRepository<{type}>>(sp));");
+            // The set-based writes and the upsert by the domain key, which an operation reaches through the interface (#1169): the same
+            // repository over the boundary's unit of work.
+            AppendLine($"        {Services}.AddScoped<global::Pragmatic.Persistence.Repository.IBulkRepository<{type}>>(services,");
+            AppendLine($"            sp => new {type}.{e.Repository}({Keyed}.GetRequiredKeyedService<{e.UnitOfWork}>(sp, {key})));");
             // Its OnSaving hooks, run by the unit of work at the save (#644): one typed adapter per entity, so the save finds them by type.
             AppendLine("        global::Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.TryAddEnumerable(services,");
             AppendLine($"            global::Microsoft.Extensions.DependencyInjection.ServiceDescriptor.Singleton<global::Pragmatic.Persistence.Lifecycle.IEntitySavingHooks, global::Pragmatic.Persistence.Lifecycle.EntitySavingHooks<{type}>>());");

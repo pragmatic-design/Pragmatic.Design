@@ -254,6 +254,18 @@ public class BulkExecutorIntegrationTests : IDisposable
         products[0].Price.Should().Be(25m);
     }
 
+    [Fact]
+    public Task Upsert_LogicKeyWithASoftDeleteFilteredIndex_UpdatesTheLiveRow()
+        => SoftDeletedLogicKeyUpsertScenarios.ALiveRowIsUpdatedByItsKey(_db);
+
+    [Fact]
+    public Task Upsert_LogicKeyWithASoftDeleteFilteredIndex_LeavesTheDeletedRowOut()
+        => SoftDeletedLogicKeyUpsertScenarios.ADeletedRowIsNotMatched(_db);
+
+    [Fact]
+    public Task Upsert_LogicKeyUniquePerTenant_LeavesAnotherTenantsRowOut()
+        => SoftDeletedLogicKeyUpsertScenarios.AnotherTenantsRowIsNotMatched(_db);
+
     #endregion
 
     #region UpsertSingle
@@ -309,6 +321,7 @@ internal class BulkTestDbContext(DbContextOptions<BulkTestDbContext> options) : 
     public DbSet<BulkOrder> Orders { get; set; } = null!;
     public DbSet<BulkCustomer> Customers { get; set; } = null!;
     public DbSet<BulkLogicKeyProduct> LogicKeyProducts { get; set; } = null!;
+    public DbSet<BulkSoftDeletedLogicKeyProduct> SoftDeletedLogicKeyProducts { get; set; } = null!;
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -341,6 +354,22 @@ internal class BulkTestDbContext(DbContextOptions<BulkTestDbContext> options) : 
             b.HasIndex(e => e.Sku).IsUnique();
             b.Property(e => e.Name).IsRequired().HasMaxLength(200);
             b.Property(e => e.Price).HasColumnType("REAL");
+        });
+
+        // The predicate the generated context writes for each provider: raw SQL, so quoting and the boolean literal differ.
+        var notDeleted = Database.ProviderName switch
+        {
+            { } p when p.Contains("SqlServer", StringComparison.Ordinal) => "[IsDeleted] = CAST(0 AS bit)",
+            { } p when p.Contains("Npgsql", StringComparison.Ordinal) => "\"IsDeleted\" = false",
+            _ => "\"IsDeleted\" = 0"
+        };
+        modelBuilder.Entity<BulkSoftDeletedLogicKeyProduct>(b =>
+        {
+            b.HasKey(e => e.PersistenceId);
+            b.Property(e => e.TenantId).IsRequired().HasMaxLength(50);
+            b.Property(e => e.Sku).IsRequired().HasMaxLength(50);
+            b.HasIndex(e => new { e.TenantId, e.Sku }).IsUnique().HasFilter(notDeleted);
+            b.Property(e => e.Name).IsRequired().HasMaxLength(200);
         });
     }
 }

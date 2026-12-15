@@ -187,7 +187,8 @@ These work on every engine, from the same declarations:
   inputs. A declared query's own `Specification<T>` property is ANDed into its filters the same way;
 - the traits (`[HasComments]`, `[HasNotes]`, `[HasTags]`, `[HasAttachments]`) with their actions and the
   attachments' purge;
-- the bulk operations of `IBulkRepository<T>`, compiled at the call site;
+- the bulk operations of `IBulkRepository<T>`, compiled at the call site, and the interface registered for every
+  entity, as on EF Core;
 - privacy's erasure and access over the entities the engine persists;
 - an owned type (`[Owned]`, a `[ValueObject]` of several members, an identity record such as `LocalIdentity`, with
   the members of its base classes) is stored with its entity: as `{Property}_{Member}` columns on the Sql engine,
@@ -212,6 +213,7 @@ These work on every engine, from the same declarations:
 | A `[Projectable]` member of an entity with a grid adapter | not a field of the grid: a filter or sort on it is refused as an unknown field, and `PRAG3034` names it | the same, and `PRAG3109` names it |
 | A `[Projectable]` member read by a declared projection | its body computed in .NET from the columns it reads, which the statement selects; a body that reads anything but the entity's own columns is refused | its body run in the projection over the fields it names |
 | A declared query with `MapInMemory = true` | the entities read with an `Include` of each navigation the result's `Selector` reads (`[EagerLoad]`, `[MapProperty("Nav.Field")]`), then the Selector | the page's documents read whole, each such navigation set to the related document found by its key, then the Selector; a document whose required related one is missing or hidden is left out, as an INNER JOIN leaves it. One navigation deep on both |
+| `IBulkRepository<T>.UpsertByLogicKeyAsync` (not in 1.0.0-alpha.6) | the row read by the key through the shape's `By{Key}` specification, with the caller's filters, then inserted or updated in one transaction; EF Core writes one statement on the key's unique index. A row another filter hides (an owner's, a scope's) is not read here, and the insert is refused by the unique index | the same, on the document |
 | A many-to-one on the target's logic key (`ToLogicKey = true`) | the foreign key and the joins on the code, as EF Core's `HasPrincipalKey`; a chain translated at run time does not reach it (it refuses a Pragmatic entity) | the code stored and indexed, with no constraint; a query mapped in memory that reads the navigation is `PRAG3108` |
 | The principal side of a one-to-one (`IsPrincipal = true`) | a LEFT JOIN on the dependent's key, in an include, a projection or a predicate; a chain translated at run time does not follow it | no navigation, as for any relation |
 | A LINQ operator the engine cannot translate | `PRAG3001` at the call site | `PRAG3101` at the call site |

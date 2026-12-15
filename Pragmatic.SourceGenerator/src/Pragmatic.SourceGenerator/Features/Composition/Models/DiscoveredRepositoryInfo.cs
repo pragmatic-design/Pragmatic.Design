@@ -23,4 +23,10 @@ internal sealed record DiscoveredRepositoryInfo
 
     /// <summary>Gets the source assembly name for grouping/comments.</summary>
     public required string SourceAssembly { get; init; }
+
+    /// <summary>
+    ///     Whether the repository is also an <c>IBulkRepository</c>, registered as one: an entity's is, a trait's child's is not (it is
+    ///     generated without the bulk writes, #888).
+    /// </summary>
+    public bool Bulk { get; init; }
 }

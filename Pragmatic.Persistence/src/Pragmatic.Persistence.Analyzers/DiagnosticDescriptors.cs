@@ -105,6 +105,26 @@ internal static class DiagnosticDescriptors
         + "rows. The tenant and soft-delete filters are unaffected: the rows are selected through a "
         + "queryable that carries them.");
 
+    /// <summary>PRAG0689: an upsert by the domain key on an entity that declares none.</summary>
+    /// <remarks>
+    ///     <c>UpsertByLogicKeyAsync</c> is a member of <c>IBulkRepository&lt;T&gt;</c>, so every entity's repository has it; only an entity
+    ///     with a <c>[LogicKey]</c> has something to match the row on. Without the diagnostic the call compiles and the generated repository
+    ///     throws the first time it runs.
+    /// </remarks>
+    public static readonly DiagnosticDescriptor UpsertByLogicKeyNeedsALogicKey = new(
+        id: "PRAG0689",
+        title: "An upsert by the domain key needs a [LogicKey]",
+        messageFormat:
+        "'{0}' declares no [LogicKey], so UpsertByLogicKeyAsync has nothing to match the row on. Declare the domain key with [LogicKey], "
+        + "or upsert by the primary key with BulkUpsertAsync.",
+        category: "Pragmatic.Persistence",
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true,
+        description:
+        "UpsertByLogicKeyAsync inserts the entity, or updates the row that carries the same domain key. The domain key is what [LogicKey] "
+        + "declares, on the properties or on the class; an entity without one has no column to match on, and its repository throws "
+        + "NotSupportedException if the call is ever made. The call is refused here, where it is written.");
+
     // Disabled by default: a codebase migrates its entities to the anemic model before turning this on
     // (otherwise it floods existing behavior-rich entities). Enable via .editorconfig once migrated.
     public static readonly DiagnosticDescriptor EntityShouldHaveNoBehavior = new(

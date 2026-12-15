@@ -151,7 +151,8 @@ internal static partial class MetadataReader
             IdType = idType,
             RepositoryType = repositoryType,
             BoundaryName = GetStringOrNull(element, "boundaryName"),
-            SourceAssembly = assemblyName
+            SourceAssembly = assemblyName,
+            Bulk = true
         };
     }
 }

@@ -260,6 +260,8 @@ internal sealed partial class RepositoryTemplate : CSharpTemplate
             RenderBulkUpsertAsync(entityType);
             AppendLine();
             RenderUpsertAsync(entityType);
+            AppendLine();
+            RenderUpsertByLogicKeyAsync(entityType);
         }
 
         AppendLine();

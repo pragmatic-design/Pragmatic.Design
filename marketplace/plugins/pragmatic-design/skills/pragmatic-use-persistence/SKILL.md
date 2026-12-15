@@ -230,7 +230,9 @@ and an `Id` you declared yourself as a column stays a column.
 
 `GetBy{LogicKey}Async` is an extension on `IReadRepository<T>`: call it on the `IRepository<T>` an operation
 injects, never through the concrete `{Entity}.Repository` (in an action that field is **PRAG0419**, not
-injected). The other helpers hang off the concrete repository, a static `{Entity}Specifications` class,
+injected). Create-or-update by the same key is `UpsertByLogicKeyAsync(entity, ct)` on the
+`IBulkRepository<T>` an operation injects, on every engine (not in 1.0.0-alpha.6); on an entity without a
+`[LogicKey]` it is **PRAG0689**. The other helpers hang off the concrete repository, a static `{Entity}Specifications` class,
 `IQueryable<T>` or the entity type; which is which, and why `repo.` does not show them, is in
 **[references/generated-helpers.md](references/generated-helpers.md)**.
 

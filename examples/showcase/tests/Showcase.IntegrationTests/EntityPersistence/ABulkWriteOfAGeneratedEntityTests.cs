@@ -100,7 +100,7 @@ public class ABulkWriteOfAGeneratedEntityTests(PostgresFixture fixture) : Integr
     }
 
     private static IBulkRepository<Amenity> BulkAmenities(IServiceScope scope)
-        => scope.ServiceProvider.GetRequiredService<Amenity.Repository>();
+        => scope.ServiceProvider.GetRequiredService<IBulkRepository<Amenity>>();
 
     private async Task<Amenity> ReadAmenityAsync(Guid id)
     {
