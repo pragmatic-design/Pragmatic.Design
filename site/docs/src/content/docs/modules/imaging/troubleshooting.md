@@ -79,9 +79,9 @@ using (var output = File.Create("out.png"))
 
 You passed a low `quality`. `50` is visibly degraded for photos; `75` is acceptable; `85` is typical; `95+` is archival.
 
-### WebP or AVIF ignores `quality`
+### AVIF ignores `quality`, or a WebP is no longer exact
 
-Expected. `Encode(ImageFormat.WebP, quality)` writes lossless whatever the quality; for lossy WebP at a quality, call `EncodeWebP(WebPEncoding.Lossy, quality)`. AVIF uses the library default in `image` 0.25. `quality` in `Encode` only affects JPEG.
+Expected. AVIF uses the library default in `image` 0.25. `Encode(ImageFormat.WebP, quality)` writes lossy WebP at the quality, as SkiaSharp does; for a file every pixel of which decodes back exactly, call `EncodeWebP(WebPEncoding.Lossless)`. `quality` in `Encode` affects JPEG and WebP.
 
 ---
 

@@ -242,7 +242,11 @@ public sealed partial class ImagePipeline : IDisposable, IAsyncDisposable
 
     /// <summary>Encode the current image to the specified format.</summary>
     /// <param name="format">Target format.</param>
-    /// <param name="quality">Quality for JPEG (1-100). WebP is written lossless and AVIF at the library default. Ignored for lossless formats.</param>
+    /// <param name="quality">
+    ///     Quality for JPEG (1-100) and WebP, written lossy (0-100, libwebp's scale). AVIF is written at the library default. Ignored for
+    ///     lossless formats; lossless WebP is <see cref="EncodeWebP" /> with <see cref="WebPEncoding.Lossless" />.
+    /// </param>
+    /// <exception cref="ArgumentOutOfRangeException">WebP with <paramref name="quality" /> above 100.</exception>
     public byte[] Encode(ImageFormat format = ImageFormat.Png, byte quality = 90)
     {
         ThrowIfDisposed();
@@ -259,7 +263,7 @@ public sealed partial class ImagePipeline : IDisposable, IAsyncDisposable
     }
 
     /// <summary>Encode the current image as WebP, lossless or lossy.</summary>
-    /// <param name="encoding">Lossless, as <see cref="Encode" /> with <see cref="ImageFormat.WebP" /> writes, or lossy.</param>
+    /// <param name="encoding">Lossless, or lossy, as <see cref="Encode" /> with <see cref="ImageFormat.WebP" /> writes.</param>
     /// <param name="quality">For lossy, 0 to 100 on libwebp's scale, where 75 is its default. Ignored for lossless.</param>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="quality" /> is above 100, or <paramref name="encoding" /> is not one of the values.</exception>
     public byte[] EncodeWebP(WebPEncoding encoding, byte quality = 75)
@@ -270,7 +274,7 @@ public sealed partial class ImagePipeline : IDisposable, IAsyncDisposable
 
     /// <summary>Encode the current image as WebP, lossless or lossy, and write it to a stream.</summary>
     /// <param name="output">Where the file is written.</param>
-    /// <param name="encoding">Lossless, as <see cref="EncodeTo" /> with <see cref="ImageFormat.WebP" /> writes, or lossy.</param>
+    /// <param name="encoding">Lossless, or lossy, as <see cref="EncodeTo" /> with <see cref="ImageFormat.WebP" /> writes.</param>
     /// <param name="quality">For lossy, 0 to 100 on libwebp's scale, where 75 is its default. Ignored for lossless.</param>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="quality" /> is above 100, or <paramref name="encoding" /> is not one of the values.</exception>
     public void EncodeWebPTo(Stream output, WebPEncoding encoding, byte quality = 75)

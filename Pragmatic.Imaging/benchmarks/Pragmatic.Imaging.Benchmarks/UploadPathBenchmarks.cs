@@ -86,10 +86,18 @@ public class UploadPathBenchmarks
     public byte[] Png_Managed() => ManagedPipeline.DecodeEncodePng(_png);
 
     // The native encoder writes a larger file: little compression. This row is the managed encoder at
-    // its fastest zlib level, the comparison the time alone cannot make, and the level Pragmatic.Imaging
-    // writes (verify prints the three sizes).
+    // its fastest zlib level, the comparison the time alone cannot make (verify prints the three sizes).
     [Benchmark, BenchmarkCategory("4 PNG 2MP decode+encode")]
     public byte[] Png_Managed_Fastest() => ManagedPipeline.DecodeEncodePng(_png, System.IO.Compression.CompressionLevel.Fastest);
+
+    // What Pragmatic.Imaging writes, through the public call: zlib's level 2 (#1176), the row that must stay
+    // faster than the native library's.
+    [Benchmark, BenchmarkCategory("4 PNG 2MP decode+encode")]
+    public byte[] Png_Pipeline()
+    {
+        using var pipeline = ImagePipeline.Load(_png);
+        return pipeline.Encode(ImageFormat.Png);
+    }
 
     [Benchmark(Baseline = true), BenchmarkCategory("5 Thumbnail from RGBA 4MP")]
     public unsafe int Resize_Native() => NativePipeline.ThumbnailFromRgba(_rgbaBuffer.Pointer, (nuint)_rgbaBuffer.ByteLength, Fixtures.JpegWidth, Fixtures.JpegHeight);

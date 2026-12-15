@@ -3,18 +3,31 @@ using Pragmatic.Testing.Assertions;
 namespace Pragmatic.Imaging.Tests;
 
 /// <summary>
-///     <see cref="ImagePipeline.EncodeWebP" /> writes what it is asked for: lossless is what
-///     <see cref="ImageFormat.WebP" /> writes, lossy is the managed lossy encoder's file at the quality given,
-///     to a stream as to an array. Lossy is never what a call that names no encoding gets.
+///     <see cref="ImagePipeline.EncodeWebP" /> writes what it is asked for: lossy is the managed lossy encoder's file at the quality
+///     given, and what <see cref="ImageFormat.WebP" /> writes at that quality; lossless is the lossless encoder's file, which only a
+///     call that names it gets. To a stream as to an array.
 /// </summary>
 public sealed class EncodeWebPWritesTheEncodingAskedForTests
 {
     [Fact]
-    public void EncodeWebP_Lossless_IsWhatEncodeOfWebPWrites()
+    public void EncodeWebP_Lossy_IsWhatEncodeOfWebPWritesAtTheSameQuality()
     {
         using var pipeline = ImagePipeline.Load(Png());
 
-        pipeline.EncodeWebP(WebPEncoding.Lossless).Should().Equal(pipeline.Encode(ImageFormat.WebP));
+        pipeline.EncodeWebP(WebPEncoding.Lossy, quality: 75).Should().Equal(pipeline.Encode(ImageFormat.WebP, quality: 75));
+    }
+
+    [Fact]
+    public void EncodeWebP_Lossless_IsTheManagedLosslessEncodersFile()
+    {
+        using var source = Exif.OrientedImages.Pixels();
+        var reference = Codecs.WebP.WebPEncoder.EncodeLossless(source);
+        using var pipeline = ImagePipeline.Load(Png());
+
+        var encoded = pipeline.EncodeWebP(WebPEncoding.Lossless);
+
+        encoded.Should().Equal(reference);
+        System.Text.Encoding.ASCII.GetString(encoded, 12, 4).Should().Be("VP8L");
     }
 
     [Fact]

@@ -21,15 +21,33 @@ public static partial class PngEncoder
 
     internal static ReadOnlySpan<byte> Signature => [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
 
+    /// <summary>The zlib level <see cref="ZLibStream" /> uses for <paramref name="level" />: Optimal is zlib's default, level 6.</summary>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="level" /> is not one of the enumeration's values.</exception>
+    internal static ZLibCompressionOptions Deflate(CompressionLevel level) => new()
+    {
+        CompressionLevel = level switch
+        {
+            CompressionLevel.NoCompression => 0,
+            CompressionLevel.Fastest => 1,
+            CompressionLevel.Optimal => -1,
+            CompressionLevel.SmallestSize => 9,
+            _ => throw new ArgumentOutOfRangeException(nameof(level), level, "Not a compression level."),
+        },
+    };
+
     /// <summary>The PNG file of <paramref name="image" />, in an array of exactly its size, allocated once.</summary>
     /// <param name="image">The pixels, read as the colours <paramref name="profile" /> describes, or as sRGB without one.</param>
     /// <param name="level">The deflate level of the image data.</param>
     /// <param name="profile">A profile to embed in an <c>iCCP</c> chunk, or null for none.</param>
     /// <exception cref="ArgumentException"><paramref name="profile" /> is not of the pixels' colour space: RGB on a colour image, grey on a grey one.</exception>
-    public static byte[] Encode(PixelBuffer image, CompressionLevel level = CompressionLevel.Optimal, IccProfile? profile = null)
+    public static byte[] Encode(PixelBuffer image, CompressionLevel level = CompressionLevel.Optimal, IccProfile? profile = null) =>
+        Encode(image, Deflate(level), profile);
+
+    /// <summary>As the public overload, at any of zlib's levels rather than the three the enumeration names.</summary>
+    internal static byte[] Encode(PixelBuffer image, ZLibCompressionOptions deflate, IccProfile? profile = null)
     {
         using var output = new PooledOutputStream();
-        Write(image, output, level, profile);
+        Write(image, output, deflate, profile);
         return output.ToArray();
     }
 
@@ -38,7 +56,11 @@ public static partial class PngEncoder
     /// <param name="level">The deflate level of the image data.</param>
     /// <param name="profile">A profile to embed in an <c>iCCP</c> chunk, or null for none.</param>
     /// <exception cref="ArgumentException"><paramref name="profile" /> is not of the pixels' colour space: RGB on a colour image, grey on a grey one.</exception>
-    public static void Write(PixelBuffer image, Stream output, CompressionLevel level = CompressionLevel.Optimal, IccProfile? profile = null)
+    public static void Write(PixelBuffer image, Stream output, CompressionLevel level = CompressionLevel.Optimal, IccProfile? profile = null) =>
+        Write(image, output, Deflate(level), profile);
+
+    /// <summary>As the public overload, at any of zlib's levels rather than the three the enumeration names.</summary>
+    internal static void Write(PixelBuffer image, Stream output, ZLibCompressionOptions deflate, IccProfile? profile = null)
     {
         ArgumentNullException.ThrowIfNull(image);
         ArgumentNullException.ThrowIfNull(output);
@@ -56,7 +78,7 @@ public static partial class PngEncoder
 
         using (var idat = new PngIdatWriter(output))
         {
-            WriteRows(image, idat, layout, opaque, level);
+            WriteRows(image, idat, layout, opaque, deflate);
             idat.Finish();
         }
 
@@ -67,7 +89,7 @@ public static partial class PngEncoder
     ///     The image's rows, each filtered as libpng's heuristic chooses, deflated into <paramref name="sink" />: an
     ///     opaque 8-bit RGBA image as RGB, any other as <paramref name="layout" /> lays it out.
     /// </summary>
-    internal static void WriteRows(PixelBuffer image, Stream sink, PngRowLayout layout, bool opaque, CompressionLevel level)
+    internal static void WriteRows(PixelBuffer image, Stream sink, PngRowLayout layout, bool opaque, ZLibCompressionOptions deflate)
     {
         var rgba8 = image.Format == PixelFormat.Rgba8;
         var channels = layout.BytesPerPixel;
@@ -83,7 +105,7 @@ public static partial class PngEncoder
         var staging = pool.Rent(stagingLength);
         try
         {
-            using (var deflater = new ZLibStream(sink, level, leaveOpen: true))
+            using (var deflater = new ZLibStream(sink, deflate, leaveOpen: true))
             {
                 Array.Clear(prior, 0, rowBytes);
                 var staged = 0;

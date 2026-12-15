@@ -20,14 +20,15 @@ namespace Pragmatic.Imaging.Engine;
 /// </summary>
 internal static class ImageEncoding
 {
-    /// <summary>The deflate level of a PNG this module writes.</summary>
+    /// <summary>The deflate level of a PNG this module writes: zlib's level 2.</summary>
     /// <remarks>
-    /// Fastest, because it is both smaller and faster than what the native library wrote: on the
-    /// benchmarks' 2 MP PNG round trip, 2.88 MB against 3.43 MB, in about a third of the time (the
-    /// benchmark's <c>Png_Managed_Fastest</c> row against <c>Png_Native</c>). Optimal would halve the
-    /// file again (1.61 MB) and take twice the native library's time.
+    ///     The smallest file still faster than the native library was (#1176). On the benchmarks' 2 MP PNG round trip, level 1 wrote
+    ///     2.88 MB in 27 ms, level 2 writes 1.88 MB in 36 ms, level 3 1.72 MB in 46 ms, and the native library 3.43 MB in 88 ms;
+    ///     on the coffee photograph, level 3 took as long as the native library and level 2 two thirds of it. SkiaSharp's default
+    ///     writes 1.83 MB and 506 KB for the same two images, against level 2's 1.88 MB and 460 KB. Optimal (level 6) writes
+    ///     1.61 MB in twice the native library's time.
     /// </remarks>
-    internal const CompressionLevel PngCompression = CompressionLevel.Fastest;
+    internal static ZLibCompressionOptions PngCompression => new() { CompressionLevel = 2 };
 
     // A BMP, GIF, TIFF, ICO, TGA or QOI encoder refuses an image too large for its format with an ArgumentException; this module's
     // callers got the native library's ImagingException for it, and still do.
@@ -49,10 +50,10 @@ internal static class ImageEncoding
         }
     }
 
-    /// <summary>Writes <paramref name="image" /> to <paramref name="output" />. <paramref name="quality" /> is JPEG's, 1 to 100.</summary>
+    /// <summary>Writes <paramref name="image" /> to <paramref name="output" />. <paramref name="quality" /> is JPEG's and lossy WebP's.</summary>
     /// <param name="image">The pixels.</param>
     /// <param name="format">The format to write.</param>
-    /// <param name="quality">JPEG's, 1 to 100.</param>
+    /// <param name="quality">JPEG's, 1 to 100, and lossy WebP's, 0 to 100.</param>
     /// <param name="output">Where the file goes.</param>
     /// <param name="kept">
     ///     The profile the pixels are in, or null for sRGB. A JPEG or PNG carries it; any other format is written from a copy
@@ -85,8 +86,8 @@ internal static class ImageEncoding
                 Sized(() => JpegEncoder.Write(image, output, quality, profile: profile));
                 return;
             case ImageFormat.WebP:
-                // Lossless whatever the quality, as it always was; lossy is an explicit opt-in (#853).
-                WebPEncoder.EncodeLossless(image, output);
+                // Lossy at the quality, as SkiaSharp and libwebp write it (#1176); lossless is EncodeWebP's to ask for.
+                WebPEncoder.EncodeLossy(image, output, quality);
                 return;
             case ImageFormat.Bmp:
                 Sized(() => BmpEncoder.Write(image, output));
@@ -173,7 +174,7 @@ internal static class ImageEncoding
         if (format == ImageFormat.Png)
             return PngEncoder.Encode(image, PngCompression);
         if (format == ImageFormat.WebP)
-            return WebPEncoder.EncodeLossless(image);
+            return WebPEncoder.EncodeLossy(image, quality);
         if (format == ImageFormat.Bmp)
             return Sized(() => BmpEncoder.Encode(image));
         if (format == ImageFormat.Gif)

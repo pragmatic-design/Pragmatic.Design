@@ -39,5 +39,12 @@ if (args is ["verify"])
     return;
 }
 
+// `sizes` prints the bytes each encoder writes for the same pixels, the managed codecs against SkiaSharp.
+if (args is ["sizes"])
+{
+    EncodedSizes.Run();
+    return;
+}
+
 Verification.Run();
 BenchmarkSwitcher.FromAssembly(typeof(UploadPathBenchmarks).Assembly).Run(args);

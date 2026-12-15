@@ -179,6 +179,7 @@
   "Pragmatic.Imaging.Benchmarks.UploadPathBenchmarks.Png_Managed": 1613984,
   "Pragmatic.Imaging.Benchmarks.UploadPathBenchmarks.Png_Managed_Fastest": 2890040,
   "Pragmatic.Imaging.Benchmarks.UploadPathBenchmarks.Png_Native": 3435080,
+  "Pragmatic.Imaging.Benchmarks.UploadPathBenchmarks.Png_Pipeline": 1885736,
   "Pragmatic.Imaging.Benchmarks.UploadPathBenchmarks.Resize_Managed": 35056,
   "Pragmatic.Imaging.Benchmarks.UploadPathBenchmarks.Resize_Native": 40,
   "Pragmatic.Imaging.Benchmarks.UploadPathBenchmarks.Thumbnail_Managed": 36488,
