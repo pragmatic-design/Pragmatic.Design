@@ -36,7 +36,7 @@ internal static class AdvancedFeature
         {
             if (!pair.Right.HasPersistenceEFCore)
                 return;
-            GenerateInheritanceMapping(ctx, pair.Left);
+            GenerateInheritanceMapping(ctx, pair.Left, pair.Right.SnakeCaseNames);
         });
 
         // [GenerateHierarchy] → GetDescendants/GetAncestors CTE
@@ -114,9 +114,10 @@ internal static class AdvancedFeature
 
     private static void GenerateInheritanceMapping(
         SourceProductionContext context,
-        InheritanceMappingModel model)
+        InheritanceMappingModel model,
+        bool snakeCaseNames)
     {
-        var template = new InheritanceMappingTemplate(model);
+        var template = new InheritanceMappingTemplate(model, snakeCaseNames);
         var artifact = template.RenderOutput();
         if (!artifact.IsEmpty)
             context.AddSource(artifact);

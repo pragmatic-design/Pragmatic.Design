@@ -19,11 +19,24 @@ internal static class EntityTableName
     /// <summary>The table of an entity already read into its model.</summary>
     public static string Of(EntityMetadataModel entity) => entity.CustomTableName ?? StringHelper.Pluralize(entity.TypeName);
 
+    /// <summary>
+    ///     The table of an entity under the project's naming convention: a derived name in snake_case when <paramref name="snakeCase" />
+    ///     (<c>OrderLine</c> → <c>order_lines</c>, pluralised first), a declared one as written.
+    /// </summary>
+    public static string Of(EntityMetadataModel entity, bool snakeCase)
+        => entity.CustomTableName ?? Derived(entity.TypeName, snakeCase);
+
     /// <summary>The table of <paramref name="type" />, and the schema its <c>[Table]</c> names, if any.</summary>
-    public static (string Name, string? Schema) Of(INamedTypeSymbol type)
+    public static (string Name, string? Schema) Of(INamedTypeSymbol type, bool snakeCase = false)
     {
         var (name, schema) = Declared(type);
-        return (name ?? StringHelper.Pluralize(type.Name), schema);
+        return (name ?? Derived(type.Name, snakeCase), schema);
+    }
+
+    private static string Derived(string typeName, bool snakeCase)
+    {
+        var plural = StringHelper.Pluralize(typeName);
+        return snakeCase ? Pragmatic.Contracts.SnakeCaseNames.Of(plural) : plural;
     }
 
     /// <summary>

@@ -58,7 +58,7 @@ internal static partial class DocFamiliesEmitter
     private static string? ParentVisibility(DocModel model, Compilation compilation, string type)
     {
         if (PragmaticFilters.TraitParent(model.Type) is not { } parent || compilation.GetTypeByMetadataName(parent.ToDisplayString()) is not { } shaped
-            || DocModel.Read(shaped, []) is not { } parentModel || model.Field(parent.Name + "Id") is not { } foreignKey)
+            || DocModel.Read(shaped, [], model.SnakeCase) is not { } parentModel || model.Field(parent.Name + "Id") is not { } foreignKey)
             return null;
         var owner = PragmaticShape.Has(parent, "HasOwnerAttribute") ? parentModel.Field("OwnerId")?.Name : null;
         var scopes = PragmaticShape.Has(parent, "HasAccessScopesAttribute") ? parentModel.Field("AccessScopes")?.Name : null;
@@ -78,7 +78,7 @@ internal static partial class DocFamiliesEmitter
     {
         if (PragmaticFilters.TraitParent(model.Type) is not { } parent || compilation.GetTypeByMetadataName(parent.ToDisplayString()) is not { } shaped
             || !shaped.AllInterfaces.Any(i => i.ToDisplayString() == "Pragmatic.MultiTenancy.ITenantEntity")
-            || DocModel.Read(shaped, []) is not { } parentModel || parentModel.Field("TenantId") is not { } tenant || model.Field(parent.Name + "Id") is not { } foreignKey)
+            || DocModel.Read(shaped, [], model.SnakeCase) is not { } parentModel || parentModel.Field("TenantId") is not { } tenant || model.Field(parent.Name + "Id") is not { } foreignKey)
             return null;
         var slot = $"new {Runtime}.Filters.DocFilterSlot(typeof({type}), {Runtime}.Filters.DocFilterFamily.Tenant, null, \"ParentTenant\")";
         var read = $"static (s, f, ct) => {Runtime}.Filters.DocFamilies.TenantParentKeysAsync<{parent.ToDisplayString(DocModel.Qualified)}>(s, f, {DocTypeEmitter.Literal(tenant.Name)}, ct)";

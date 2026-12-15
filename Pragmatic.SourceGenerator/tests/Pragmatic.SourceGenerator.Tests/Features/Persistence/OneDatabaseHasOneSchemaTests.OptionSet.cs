@@ -78,13 +78,13 @@ public partial class OneDatabaseHasOneSchemaTests
     ///     <paramref name="source" /> compiled as an EF Core library with what the generator writes into it: unlike <see cref="Library" />,
     ///     its generated repositories need EF Core itself, so it references every assembly this suite runs with.
     /// </summary>
-    private static MetadataReference EfCoreLibrary(string name, string source)
+    private static MetadataReference EfCoreLibrary(string name, string source, IReadOnlyDictionary<string, string>? buildProperties = null, MetadataReference[]? libraries = null)
     {
         var references = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator)
-            .Select(path => (MetadataReference)MetadataReference.CreateFromFile(path));
+            .Select(path => (MetadataReference)MetadataReference.CreateFromFile(path)).Concat(libraries ?? []);
         var compilation = CSharpCompilation.Create(name, [CSharpSyntaxTree.ParseText("global using System;\n" + source, new CSharpParseOptions(LanguageVersion.Latest))],
             references, new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable));
-        CSharpGeneratorDriver.Create(new PragmaticSourceGenerator()).RunGeneratorsAndUpdateCompilation(compilation, out var generated, out _);
+        Driver(buildProperties).RunGeneratorsAndUpdateCompilation(compilation, out var generated, out _);
         using var image = new MemoryStream();
         var emitted = generated.Emit(image);
         if (!emitted.Success)

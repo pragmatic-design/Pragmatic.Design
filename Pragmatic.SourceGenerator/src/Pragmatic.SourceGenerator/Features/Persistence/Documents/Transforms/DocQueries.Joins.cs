@@ -64,7 +64,7 @@ internal static partial class DocQueries
             return null;
         }
 
-        if (Served(target, models) is not { Key: { } key } joined)
+        if (Served(target, models, model.SnakeCase) is not { Key: { } key } joined)
         {
             why = $"joins {target.Name}, which is not a document the engine serves";
             return null;

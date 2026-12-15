@@ -28,10 +28,10 @@ internal static class PragmaticReadRepository
     /// <summary>
     ///     The repository nested in <paramref name="entity" />'s partial class (hint name, text); null for an entity that is not an <c>IEntity</c>.
     ///     <paramref name="includeSets" /> are the sets of paths the invokers read the entity with (a <c>[LoadEntity]</c>'s, <see cref="LoadIncludes" />;
-    ///     a mutation's load): one read per key.
+    ///     a mutation's load): one read per key. Under <paramref name="snakeCase" /> the page keys name the columns in snake_case.
     /// </summary>
     public static (string Hint, string Source)? For(INamedTypeSymbol entity, INamedTypeSymbol shapedEntity, IReadOnlyList<PragmaticQuery> queries, IEnumerable<IReadOnlyList<string>> includeSets,
-        IEnumerable<string>? sortMembers = null)
+        IEnumerable<string>? sortMembers = null, bool snakeCase = false)
     {
         if (!entity.AllInterfaces.Any(i => i.ToDisplayString() == "Pragmatic.Persistence.Entity.IEntity"))
             return null;
@@ -55,7 +55,7 @@ internal static class PragmaticReadRepository
             AutocompleteReads.Of(entity),
             DerivesFromAnEntity(entity),
             Identity.Transforms.UserEntityTransform.MatchPropertyOf(entity),
-            PageKeysOf(entity, sortMembers ?? []));
+            PageKeysOf(entity, sortMembers ?? [], snakeCase));
         return (model.Hint, new ReadRepositoryTemplate(model).ToSourceText().ToString());
     }
 
@@ -63,9 +63,9 @@ internal static class PragmaticReadRepository
     ///     <c>PageAsync</c>'s keys: the entity's key first (the fallback), then each member a grid filter sorts by whose column the entity's
     ///     table holds. A member through a navigation has no key, and an ordering naming it is refused (<see cref="Unkeyed" />).
     /// </summary>
-    private static EquatableArray<PageOrderKeyModel> PageKeysOf(INamedTypeSymbol entity, IEnumerable<string> sortMembers)
+    private static EquatableArray<PageOrderKeyModel> PageKeysOf(INamedTypeSymbol entity, IEnumerable<string> sortMembers, bool snakeCase)
         => new[] { "PersistenceId" }.Concat(sortMembers.Where(m => Unkeyed(entity, m) is null)).Distinct()
-            .Select(member => new PageOrderKeyModel(member, member.Replace('.', '_'), PragmaticQuery.OrderKeyDialects(PragmaticQuery.ColumnOf(entity, member)).ToEquatableArray()))
+            .Select(member => new PageOrderKeyModel(member, member.Replace('.', '_'), PragmaticQuery.OrderKeyDialects(PragmaticQuery.ColumnOf(entity, member, snakeCase)).ToEquatableArray()))
             .ToEquatableArray();
 
     /// <summary>Why <paramref name="member" /> has no key of <paramref name="entity" />'s table, or null when it has one.</summary>

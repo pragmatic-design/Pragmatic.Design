@@ -147,7 +147,7 @@ internal static partial class DocFamiliesEmitter
         var semantic = compilation.GetSemanticModel(lambda.SyntaxTree);
         if (semantic.GetDeclaredSymbol(lambda.Parameter) is not IParameterSymbol parameter)
             return null;
-        var translator = new DocTranslator(semantic, model, t => DocModel.Read(t, new List<Diagnostic>()), parameter, null, null, diagnostics, where);
+        var translator = new DocTranslator(semantic, model, t => DocModel.Read(t, new List<Diagnostic>(), model.SnakeCase), parameter, null, null, diagnostics, where);
         var condition = translator.Condition(body);
         if (condition is null || translator.Failed)
             return null;

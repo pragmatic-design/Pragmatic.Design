@@ -54,8 +54,8 @@ internal sealed partial class EntityModel
     /// <summary>Table per type: a derived type's own table (its key and its own columns); null for the root.</summary>
     public string? PartTable { get; set; }
 
-    /// <summary>The view a table-per-type hierarchy reads through: the root's table and <c>View</c>.</summary>
-    public static string TptView(string rootTable) => rootTable + "View";
+    /// <summary>The view a table-per-type hierarchy reads through: the root's table and <c>View</c> (<c>_view</c> under snake_case).</summary>
+    public static string TptView(string rootTable, bool snakeCase = false) => rootTable + (snakeCase ? "_view" : "View");
 
     /// <summary>True when the root's <c>[Inheritance]</c> says table per type.</summary>
     private static bool IsTpt(INamedTypeSymbol root) => StrategyOf(root) == "Tpt";
@@ -75,9 +75,9 @@ internal sealed partial class EntityModel
         return enumType.GetMembers().OfType<IFieldSymbol>().FirstOrDefault(f => f.HasConstantValue && Equals(f.ConstantValue, strategy.Value))?.Name ?? "Tph";
     }
 
-    /// <summary>A type's own [Table], or its pluralized name.</summary>
-    private static string OwnTable(INamedTypeSymbol type)
-        => type.GetAttributes().FirstOrDefault(a => a.AttributeClass?.Name == "TableAttribute") is { ConstructorArguments.Length: > 0 } table && table.ConstructorArguments[0].Value is string named ? named : Pluralize(type.Name);
+    /// <summary>A type's own [Table], or its pluralized name (in snake_case under the convention).</summary>
+    private static string OwnTable(INamedTypeSymbol type, bool snakeCase)
+        => type.GetAttributes().FirstOrDefault(a => a.AttributeClass?.Name == "TableAttribute") is { ConstructorArguments.Length: > 0 } table && table.ConstructorArguments[0].Value is string named ? named : ConventionName(Pluralize(type.Name), snakeCase);
 
     /// <summary>True when the root's <c>[Inheritance]</c> says table per concrete type.</summary>
     private static bool IsTpc(INamedTypeSymbol root) => StrategyOf(root) == "Tpc";
@@ -86,14 +86,14 @@ internal sealed partial class EntityModel
     ///     Adds the hierarchy's columns to <paramref name="columns" />: at the root the discriminator (its value a switch on the row's type)
     ///     and each derived type's own columns; at a derived type in one table the discriminator as the type's name, and the predicate on it.
     /// </summary>
-    private static bool AddHierarchy(INamedTypeSymbol type, INamedTypeSymbol root, IReadOnlyList<INamedTypeSymbol>? entities, Compilation? compilation, List<ColumnModel> columns, List<Diagnostic> diagnostics, out List<DerivedModel>? derived, out string? fixedPredicate, out string? discriminatorPredicate)
+    private static bool AddHierarchy(INamedTypeSymbol type, INamedTypeSymbol root, IReadOnlyList<INamedTypeSymbol>? entities, Compilation? compilation, List<ColumnModel> columns, List<Diagnostic> diagnostics, bool snakeCase, out List<DerivedModel>? derived, out string? fixedPredicate, out string? discriminatorPredicate)
     {
         derived = null;
         fixedPredicate = null;
         discriminatorPredicate = null;
         var attribute = root.GetAttributes().First(a => a.AttributeClass?.Name == "InheritanceAttribute");
         var discriminator = attribute.NamedArguments.FirstOrDefault(n => n.Key == "DiscriminatorColumn").Value.Value as string // the repository's name
-                            ?? attribute.NamedArguments.FirstOrDefault(n => n.Key == "Discriminator").Value.Value as string ?? "Discriminator";
+                            ?? attribute.NamedArguments.FirstOrDefault(n => n.Key == "Discriminator").Value.Value as string ?? ConventionName("Discriminator", snakeCase);
         var tpc = IsTpc(root);
         var stringType = compilation?.GetSpecialType(SpecialType.System_String) ?? throw new InvalidOperationException("a hierarchy needs the compilation to type its discriminator");
         const string reader = "global::Pragmatic.Persistence.Sql.Planning.SqlValue.String({r}, {i})";
@@ -140,7 +140,7 @@ internal sealed partial class EntityModel
             {
                 if (!declared.TryGetValue(level, out var levelColumns))
                 {
-                    levelColumns = OwnColumns(level, columns, diagnostics);
+                    levelColumns = OwnColumns(level, columns, diagnostics, snakeCase);
                     if (levelColumns is null)
                         return false;
                     declared[level] = levelColumns;
@@ -177,7 +177,7 @@ internal sealed partial class EntityModel
     }
 
     /// <summary>A type's own columns seen from the type above it (read as <c>(e as Type)?.Prop</c>), appended to <paramref name="columns" />; null with a diagnostic.</summary>
-    private static List<ColumnModel>? OwnColumns(INamedTypeSymbol derivedType, List<ColumnModel> columns, List<Diagnostic> diagnostics)
+    private static List<ColumnModel>? OwnColumns(INamedTypeSymbol derivedType, List<ColumnModel> columns, List<Diagnostic> diagnostics, bool snakeCase)
     {
         var own = new List<ColumnModel>();
         foreach (var property in OwnProperties(derivedType))
@@ -192,7 +192,7 @@ internal sealed partial class EntityModel
                 return null;
             }
 
-            var column = TryColumn(property, derivedType, diagnostics, owner: null, optionalOwner: false);
+            var column = TryColumn(property, derivedType, diagnostics, owner: null, optionalOwner: false, snakeCase);
             if (column is null)
                 return null;
             // A private setter stays one seen from the root: the root's read builds the derived type, and writes its member through the

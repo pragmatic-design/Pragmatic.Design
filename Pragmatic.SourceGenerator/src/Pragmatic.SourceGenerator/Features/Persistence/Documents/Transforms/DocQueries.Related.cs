@@ -85,7 +85,7 @@ internal static partial class DocQueries
             return null;
         }
 
-        if (Served(reference.Target, models) is not { Key: { } key } target)
+        if (Served(reference.Target, models, model.SnakeCase) is not { Key: { } key } target)
         {
             why = $"{reference.Target.Name}, which {navigation} reaches, is not a document the engine serves";
             return null;
@@ -113,14 +113,15 @@ internal static partial class DocQueries
     /// <summary>
     ///     The document <paramref name="target" /> is, when the engine serves it: one of this compilation's, or a Pragmatic entity of another module
     ///     whose own assembly made it a document (<c>IDocumentEntity&lt;T&gt;</c>, its reader there), as a boundary reads it through
-    ///     <c>[ReadAccess&lt;T&gt;]</c> (#502). That one's model is read from its metadata once, and kept with the others.
+    ///     <c>[ReadAccess&lt;T&gt;]</c> (#502). That one's model is read from its metadata once, and kept with the others, under the naming convention
+    ///     of the model that reaches it (<paramref name="snakeCase" />), the solution's one.
     /// </summary>
-    private static DocModel? Served(INamedTypeSymbol target, Dictionary<string, DocModel> models)
+    private static DocModel? Served(INamedTypeSymbol target, Dictionary<string, DocModel> models, bool snakeCase)
     {
         var name = target.ToDisplayString();
         if (models.TryGetValue(name, out var own))
             return own;
-        if (target.DeclaringSyntaxReferences.Length > 0 || !IsDocumentOfItsAssembly(target) || DocModel.Read(target, []) is not { } referenced)
+        if (target.DeclaringSyntaxReferences.Length > 0 || !IsDocumentOfItsAssembly(target) || DocModel.Read(target, [], snakeCase) is not { } referenced)
             return null;
         models[name] = referenced;
         return referenced;

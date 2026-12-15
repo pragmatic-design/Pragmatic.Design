@@ -21,7 +21,7 @@ namespace Pragmatic.SourceGenerator.Features.Persistence.Sql.Transforms;
 internal static partial class SqlInterceptorGenerator
 {
     private static bool WithPragmaticShape(SourceProductionContext spc, EquatableArray<ShapeSourceModel> shapeSources, EquatableArray<EngineReadModel> engineReads, ref Compilation compilation, ref ImmutableArray<CallSite?> calls,
-        ref ImmutableArray<INamedTypeSymbol> entityTypes, ref ImmutableArray<IMethodSymbol> queries, ref ImmutableArray<INamedTypeSymbol> dtos, ref ImmutableArray<IMethodSymbol> functionMethods)
+        ref ImmutableArray<INamedTypeSymbol> entityTypes, ref ImmutableArray<IMethodSymbol> queries, ref ImmutableArray<INamedTypeSymbol> dtos, ref ImmutableArray<IMethodSymbol> functionMethods, bool snakeCase)
     {
         // The entities' shape is what Persistence emits for every engine a compilation references (EntityShapeArtifacts). With none
         // referenced nobody declares it, and a chain over a Pragmatic entity reads members that do not exist.
@@ -50,6 +50,7 @@ internal static partial class SqlInterceptorGenerator
             declared.AddRange(PragmaticQuery.Read(shaped, PragmaticEngine.Sql, shaped).Where(q => q.Type.DeclaringSyntaxReferences.Any(r => shapeTrees.Contains(r.SyntaxTree))));
             foreach (var query in declared)
             {
+                query.SnakeCase = EntityModel.ConventionApplies(query.Entity, snakeCase);
                 shapes.Add(query.Shape());
                 if (query.Unsupported is { } why)
                     spc.ReportDiagnostic(Diagnostic.Create(Diagnostics.QueryNotCompiled, ReportableLocation(query.Type, compilation), query.Type.Name, why));
@@ -92,7 +93,7 @@ internal static partial class SqlInterceptorGenerator
                 var ofEntity = declared.Where(q => q.Entity.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) == entityName).ToList();
                 var sortMembers = gridFilters.Where(f => SymbolEqualityComparer.Default.Equals(f.Entity, entity)).SelectMany(f => f.SortMembers)
                     .Concat(grids.Where(g => SymbolEqualityComparer.Default.Equals(g.Entity, entity)).SelectMany(g => g.SortProperties()));
-                if (PragmaticReadRepository.For(entity, asShaped, ofEntity, includeSets, sortMembers) is { } repository)
+                if (PragmaticReadRepository.For(entity, asShaped, ofEntity, includeSets, sortMembers, EntityModel.ConventionApplies(entity, snakeCase)) is { } repository)
                     repositories.Add(repository);
                 if (PragmaticHierarchy.For(entity, "Pragmatic.Persistence.Sql", "global::Pragmatic.Persistence.Sql.SqlSession", "global::Pragmatic.Persistence.Sql.Functions.SqlHierarchy.KeysAsync") is { } hierarchy)
                     repositories.Add(hierarchy); // its chains are bound and intercepted, as a repository's
@@ -101,6 +102,7 @@ internal static partial class SqlInterceptorGenerator
             // Their grid adapters (PragmaticGrid), whose LoadAsync is a chain bound and intercepted the same way.
             foreach (var grid in grids)
             {
+                grid.SnakeCase = EntityModel.ConventionApplies(grid.Entity, snakeCase);
                 repositories.Add(grid.Source());
                 foreach (var omitted in grid.Omitted)
                     spc.ReportDiagnostic(Diagnostic.Create(Diagnostics.GridPartlyCompiled, grid.Type.Locations.FirstOrDefault() ?? Location.None, grid.Type.Name, omitted));

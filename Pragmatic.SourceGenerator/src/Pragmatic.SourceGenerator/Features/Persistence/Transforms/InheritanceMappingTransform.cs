@@ -44,10 +44,14 @@ internal static class InheritanceMappingTransform
 
         // DiscriminatorColumn from named argument
         var discriminatorColumn = "Discriminator";
+        var discriminatorColumnDeclared = false;
         foreach (var named in attr.NamedArguments)
         {
             if (named is { Key: "DiscriminatorColumn", Value.Value: string col })
+            {
                 discriminatorColumn = col;
+                discriminatorColumnDeclared = true;
+            }
         }
 
         var ns = typeSymbol.ContainingNamespace.IsGlobalNamespace
@@ -66,6 +70,7 @@ internal static class InheritanceMappingTransform
             BaseFullTypeName = baseFullTypeName,
             Strategy = strategy,
             DiscriminatorColumn = discriminatorColumn,
+            DiscriminatorColumnDeclared = discriminatorColumnDeclared,
             DerivedTypes = derivedTypes
         };
     }
@@ -123,6 +128,7 @@ internal static class InheritanceMappingTransform
                         FullTypeName = $"global::{member.ToDisplayString()}",
                         DiscriminatorValue = discriminatorValue,
                         TableName = table,
+                        SnakeCaseTableName = EntityTableName.Of(member, snakeCase: true).Name,
                         TableSchema = schema
                     });
                 }

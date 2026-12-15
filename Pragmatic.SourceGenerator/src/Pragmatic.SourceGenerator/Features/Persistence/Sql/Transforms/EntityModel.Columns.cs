@@ -12,9 +12,10 @@ internal sealed partial class EntityModel
     /// <summary>
     ///     One property as a column: its reader (through a <c>[Convert]</c> converter when it has one), its name, its key and cast marks.
     ///     An owned type's member gets <paramref name="owner" />: the column is <c>Owner_Member</c>, the property path <c>Owner.Member</c>,
-    ///     and it admits null when the owner is optional. Null with a diagnostic when the type is not mapped.
+    ///     and it admits null when the owner is optional. Null with a diagnostic when the type is not mapped. Under <paramref name="snakeCase" />
+    ///     a name the generator derives is written in snake_case (<c>ship_to_street_line</c>), as EF Core's model is; a <c>[Column]</c> is kept.
     /// </summary>
-    private static ColumnModel? TryColumn(IPropertySymbol property, INamedTypeSymbol declaring, List<Diagnostic> diagnostics, string? owner, bool optionalOwner)
+    private static ColumnModel? TryColumn(IPropertySymbol property, INamedTypeSymbol declaring, List<Diagnostic> diagnostics, string? owner, bool optionalOwner, bool snakeCase = false)
     {
         // A converter ([Convert<TConverter>]) stores the property as the converter's store type: the reader and the binders go through its two functions.
         string? converter = null;
@@ -98,7 +99,8 @@ internal sealed partial class EntityModel
         }
 
         var columnAttribute = property.GetAttributes().FirstOrDefault(a => a.AttributeClass?.Name == "ColumnAttribute");
-        var column = columnAttribute is { ConstructorArguments.Length: > 0 } && columnAttribute.ConstructorArguments[0].Value is string columnName ? columnName : property.Name;
+        var declaredColumn = columnAttribute is { ConstructorArguments.Length: > 0 } && columnAttribute.ConstructorArguments[0].Value is string columnName ? columnName : null;
+        var column = declaredColumn ?? ConventionName(property.Name, snakeCase);
         var cast = columnAttribute?.NamedArguments.FirstOrDefault(n => n.Key == "Cast").Value.Value as string;
         // [Vector(n)]: the dimensions for the casts the distances need; on PostgreSQL the JSON text parameter is cast to vector on writes.
         var vector = property.GetAttributes().FirstOrDefault(a => a.AttributeClass?.Name == "VectorAttribute");
@@ -127,7 +129,7 @@ internal sealed partial class EntityModel
 
         return owner is null
             ? new ColumnModel(property.Name, column, property.Type, reader, isKey, converter, store, cast) { IsIndexed = indexed, InternPool = internPool, InternKey = internKey, VectorDimensions = dimensions, Generated = isKey ? 0 : rollUp is not null ? 1 : generated, RollUpChild = rollUp?.Child, RollUpProperty = rollUp?.Property, FullText = property.GetAttributes().Any(a => a.AttributeClass?.Name == "FullTextAttribute"), IsRowVersion = rowVersion }
-            : new ColumnModel($"{owner}.{property.Name}", $"{owner}_{column}", property.Type, reader, false, converter, store, cast, owner, property.Name, optionalOwner) { IsIndexed = indexed, InternPool = internPool, InternKey = internKey, VectorDimensions = dimensions };
+            : new ColumnModel($"{owner}.{property.Name}", declaredColumn is null ? ConventionName($"{owner}_{property.Name}", snakeCase) : $"{owner}_{declaredColumn}", property.Type, reader, false, converter, store, cast, owner, property.Name, optionalOwner) { IsIndexed = indexed, InternPool = internPool, InternKey = internKey, VectorDimensions = dimensions };
     }
 
     /// <summary>The <c>ulong RowVersion</c> of a Pragmatic <c>[ConcurrencyAware]</c> entity (on it or a base type), as the shape declares it.</summary>

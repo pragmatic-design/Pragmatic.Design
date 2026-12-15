@@ -44,14 +44,14 @@ internal sealed class DocInheritanceTree
     /// <summary>The names a derived type's reads match: its own (unless it is abstract) and those of the types below it.</summary>
     public List<string> Accepted => (Type.IsAbstract ? [] : new[] { NameOf(Type) }).Concat(Below.Select(NameOf)).ToList();
 
-    /// <summary>The hierarchy <paramref name="type" /> is in; null outside one.</summary>
-    public static DocInheritanceTree? Of(INamedTypeSymbol type)
+    /// <summary>The hierarchy <paramref name="type" /> is in; null outside one. Its discriminator, when undeclared, follows the naming convention.</summary>
+    public static DocInheritanceTree? Of(INamedTypeSymbol type, bool snakeCase = false)
     {
         if (EntityModel.HierarchyRootOf(type) is not { } root || !DocModel.IsPragmatic(root))
             return null;
         var attribute = root.GetAttributes().First(a => a.AttributeClass?.Name == "InheritanceAttribute");
         var discriminator = attribute.NamedArguments.FirstOrDefault(n => n.Key == "DiscriminatorColumn").Value.Value as string
-                            ?? attribute.NamedArguments.FirstOrDefault(n => n.Key == "Discriminator").Value.Value as string ?? "Discriminator";
+                            ?? attribute.NamedArguments.FirstOrDefault(n => n.Key == "Discriminator").Value.Value as string ?? EntityModel.ConventionName("Discriminator", snakeCase);
         var below = EntityModel.DerivedTypesOf(type)
             .OrderByDescending(d => EntityModel.Depth(d, type)).ThenBy(d => d.Name, StringComparer.Ordinal).ToList();
         return new DocInheritanceTree(type, root, discriminator, below);

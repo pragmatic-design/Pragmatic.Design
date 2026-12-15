@@ -46,7 +46,8 @@ internal static partial class SchemaMetadataTransform
         bool hasPrivacyEFCore = false,
         bool hasCryptographyEFCore = false,
         bool hasJobPersistence = false,
-        bool hasNotificationStore = false)
+        bool hasNotificationStore = false,
+        bool snakeCaseNames = false)
     {
         var ctx = context ?? new SchemaResolutionContext();
         var validEntities = entities.Where(e => e.IsValid && !e.IsAbstract).ToList();
@@ -66,6 +67,10 @@ internal static partial class SchemaMetadataTransform
         var joinTables = BuildManyToManyJoinTables(validEntities, provider, tables);
         entityTables.AddRange(joinTables);
         entityTables = WithLogicKeyTargets(entityTables, validEntities, tables);
+
+        // The application's tables only, so before the packages' are added: those keep their names under any convention.
+        if (snakeCaseNames)
+            entityTables = WithSnakeCaseNames(entityTables, validEntities);
 
         // The audit trail's tables when any entity in this database is [Audited] (dual-source with the
         // EF config). Both, always together: an entry whose segment row is missing cannot be sealed.

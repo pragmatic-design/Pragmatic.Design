@@ -3,6 +3,7 @@ using Microsoft.CodeAnalysis;
 using Pragmatic.SourceGenerator.Core;
 using Pragmatic.SourceGenerator.Features.Persistence.Models;
 using Pragmatic.SourceGenerator.Features.Persistence.Templates;
+using Pragmatic.SourceGenerator.Features.Persistence.Transforms;
 using Pragmatic.SourceGen;
 
 namespace Pragmatic.SourceGenerator.Features.Persistence;
@@ -146,7 +147,7 @@ internal static class RepositoryFeature
                 Composition.MetadataCategoryIds.Persistence,
                 MetadataSchemaVersions.Persistence,
                 new PersistenceMetadataTemplate(validEntities, isDebug, e => PersistenceEngineMarker.IsEfCore(e, detectedFeatures),
-                    e => PersistenceEngineMarker.HasEngine(e, detectedFeatures)).BuildJson()));
+                    e => PersistenceEngineMarker.HasEngine(e, detectedFeatures), NamingConventionCheck.Of(detectedFeatures)).BuildJson()));
     }
 
     // =========================================================================
@@ -290,7 +291,7 @@ internal static class RepositoryFeature
             return;
 
         var template = new PersistenceMetadataTemplate(validEntities, isDebug, e => PersistenceEngineMarker.IsEfCore(e, features),
-            e => PersistenceEngineMarker.HasEngine(e, features));
+            e => PersistenceEngineMarker.HasEngine(e, features), NamingConventionCheck.Of(features));
         var artifact = template.RenderOutput();
         if (!artifact.IsEmpty)
             context.AddSource(artifact);

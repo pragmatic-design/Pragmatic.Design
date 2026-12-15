@@ -73,6 +73,26 @@ public partial class OneDatabaseHasOneSchemaTests
     }
 
     /// <summary>
+    ///     Under the snake_case convention the key is pointed at the logic key before the names are converted, so both ends of it, and the
+    ///     alternate key, carry the names the schema creates.
+    /// </summary>
+    [Fact]
+    public void ARelationToTheLogicKey_UnderSnakeCase_RefersToTheRenamedColumns()
+    {
+        var schema = Read(Generated(Run([Geography, EfCoreGate, PostgreSql, Host], null, SnakeCase), "_Infra.Persistence.SchemaMetadata.g.cs"));
+
+        var addresses = schema.Tables.Single(t => t.Name == "addresses");
+        addresses.Columns.Single(c => c.Name == "country_code").SqlType.Should().Be("text", "the key is typed as the logic key it holds");
+        var foreignKey = addresses.ForeignKeys.Single();
+        (foreignKey.Column, foreignKey.ReferencedTable, foreignKey.ReferencedColumn).Should().Be(("country_code", "countries", "code"),
+            "both ends of the key are named as the schema creates them");
+
+        var code = schema.Tables.Single(t => t.Name == "countries").Indexes.Where(i => i.Columns.SequenceEqual(["code"])).ToList();
+        code.Should().HaveCount(1, "one unique index holds the code, under its converted name");
+        code[0].Filter.Should().BeNull("the alternate key a foreign key points at is unique for every row");
+    }
+
+    /// <summary>
     ///     What the migrator runs for the two tables from an empty database: the code's unique index, unfiltered, and the foreign key
     ///     against it. Oracle's unique constraint over that index is proved on the database (<c>Scenario30</c> of the migrations' suite).
     /// </summary>

@@ -183,7 +183,8 @@ public static partial class GeneratorTestHelper
         MetadataReference[] additionalReferences,
         AdditionalText[]? additionalTexts = null,
         CSharpParseOptions? parseOptions = null,
-        IEnumerable<MetadataReference>? frameworkReferences = null)
+        IEnumerable<MetadataReference>? frameworkReferences = null,
+        IReadOnlyDictionary<string, string>? buildProperties = null)
     {
         // Parse with a file path so the tree has a non-empty FilePath. LocationInfo.From returns null
         // for a path-less tree, which makes diagnostics guarded on a non-null location silently
@@ -199,12 +200,32 @@ public static partial class GeneratorTestHelper
                 .WithNullableContextOptions(NullableContextOptions.Enable));
 
         GeneratorDriver driver = CSharpGeneratorDriver.Create(
-            [generator.AsSourceGenerator()], additionalTexts: additionalTexts ?? [], parseOptions: parseOptions);
+            [generator.AsSourceGenerator()], additionalTexts: additionalTexts ?? [], parseOptions: parseOptions,
+            optionsProvider: buildProperties is null ? null : new InMemoryBuildProperties(buildProperties));
         driver = driver.RunGeneratorsAndUpdateCompilation(compilation, out var outputCompilation, out var diagnostics);
 
         var runResult = driver.GetRunResult();
 
         return new SourceGenRunResult(runResult, outputCompilation, diagnostics);
+    }
+
+    /// <summary>
+    ///     Runs a source generator with the MSBuild properties a project exposes to the compiler
+    ///     (<c>CompilerVisibleProperty</c>), such as <c>PragmaticNamingConvention</c>.
+    /// </summary>
+    /// <param name="source">The C# source code to compile.</param>
+    /// <param name="buildProperties">The properties, by name without the <c>build_property.</c> prefix.</param>
+    /// <param name="asHost">Whether the compilation is an executable, as a host project's is.</param>
+    /// <param name="additionalReferences">Optional additional metadata references.</param>
+    public static SourceGenRunResult RunGeneratorWithBuildProperties<TGenerator>(
+        string source,
+        IReadOnlyDictionary<string, string> buildProperties,
+        bool asHost,
+        params MetadataReference[] additionalReferences)
+        where TGenerator : IIncrementalGenerator, new()
+    {
+        return RunGenerator(new TGenerator(), source, asHost ? OutputKind.ConsoleApplication : OutputKind.DynamicallyLinkedLibrary,
+            additionalReferences, buildProperties: buildProperties);
     }
 
     /// <summary>

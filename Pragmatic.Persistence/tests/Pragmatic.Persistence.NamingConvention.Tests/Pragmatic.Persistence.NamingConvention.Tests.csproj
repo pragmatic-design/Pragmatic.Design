@@ -1,0 +1,49 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- One host under PragmaticNamingConvention=SnakeCase, with a boundary on each engine: Sales on EF Core and Warehouse on the Sql engine,
+       in one PostgreSQL database whose schema Pragmatic.Migrations applies from the generated DefaultSchema, and Reviews on the documents
+       engine (mongo:9). Each engine writes and reads its rows by the snake_case names, read back from the database by those names. -->
+  <PropertyGroup>
+    <!-- One target: a container suite runs on net10.0 only, and the hermetic suites run on both (#931). -->
+    <TargetFrameworks></TargetFrameworks>
+    <TargetFramework>net10.0</TargetFramework>
+    <!-- Starts Testcontainers (PostgreSQL, MongoDB): scripts/check.mjs runs these one at a time. -->
+    <RequiresDocker>true</RequiresDocker>
+    <IsTestProject>true</IsTestProject>
+    <!-- Not the folder's namespace, as the bridge suites: under Pragmatic.Persistence a simple name resolves to the engines' own types. -->
+    <RootNamespace>PragmaticNaming.Tests</RootNamespace>
+    <NoWarn>$(NoWarn);CA1707;CA2007</NoWarn>
+    <InterceptorsNamespaces>$(InterceptorsNamespaces);Pragmatic.Persistence.Sql.Generated;Pragmatic.Persistence.Documents.Generated</InterceptorsNamespaces>
+    <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>
+    <!-- Not a generator test of Pragmatic's: the shared Roslyn testing helpers are not used here. -->
+    <ExcludeSharedTesting>true</ExcludeSharedTesting>
+    <!-- What this suite is about: every table, column and collection the generator derives from a name, in snake_case. -->
+    <PragmaticNamingConvention>SnakeCase</PragmaticNamingConvention>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Npgsql" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+    <PackageReference Include="Testcontainers.PostgreSql" />
+    <!-- MongoDB as a generic container. -->
+    <PackageReference Include="Testcontainers" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Pragmatic.Persistence\Pragmatic.Persistence.csproj" />
+    <ProjectReference Include="..\..\src\Pragmatic.Persistence.EFCore\Pragmatic.Persistence.EFCore.csproj" />
+    <ProjectReference Include="..\..\src\Pragmatic.Persistence.Sql.Core\Pragmatic.Persistence.Sql.Core.csproj" />
+    <ProjectReference Include="..\..\src\Pragmatic.Persistence.Sql\Pragmatic.Persistence.Sql.csproj" />
+    <ProjectReference Include="..\..\src\Pragmatic.Persistence.Documents.Core\Pragmatic.Persistence.Documents.Core.csproj" />
+    <ProjectReference Include="..\..\src\Pragmatic.Persistence.Documents\Pragmatic.Persistence.Documents.csproj" />
+    <!-- The runner that applies the generated DefaultSchema, as a host's migration step does. -->
+    <ProjectReference Include="..\..\..\Pragmatic.Migrations\src\Pragmatic.Migrations\Pragmatic.Migrations.csproj" />
+    <ProjectReference Include="..\..\..\Pragmatic.MultiTenancy\src\Pragmatic.MultiTenancy\Pragmatic.MultiTenancy.csproj" />
+    <ProjectReference Include="..\..\..\Pragmatic.SourceGenerator\src\Pragmatic.SourceGenerator\Pragmatic.SourceGenerator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+    <!-- The caller the engines' filters read (TestUser), as the bridge suites read it. -->
+    <Compile Include="..\Pragmatic.Persistence.Sql.Tests\Callers.cs" Link="Shared\Callers.cs" />
+    <!-- The one MongoDB readiness wait: a server that exits fails the start at once, with its log. -->
+    <Compile Include="..\Pragmatic.Persistence.Documents.Core.Tests\LoggedUnlessExited.cs" Link="Shared\LoggedUnlessExited.cs" />
+  </ItemGroup>
+
+</Project>

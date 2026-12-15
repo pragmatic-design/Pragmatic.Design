@@ -1,3 +1,4 @@
+using Pragmatic.Contracts;
 using Pragmatic.Persistence.Sql;
 using System;
 using System.Collections.Generic;
@@ -77,7 +78,7 @@ internal static partial class SqlInterceptorGenerator
         EntityModel? Lookup(INamedTypeSymbol type)
         {
             if (!models.TryGetValue(type, out var model))
-                models[type] = model = EntityModel.IsEntity(type) ? EntityModel.Read(type, diagnostics, entityTypes, compilation) : null;
+                models[type] = model = EntityModel.IsEntity(type) ? EntityModel.Read(type, diagnostics, entityTypes, compilation, snakeCase: EntityModel.ConventionApplies(type, features.SnakeCaseNames)) : null;
             return model;
         }
 
@@ -222,7 +223,6 @@ internal static partial class SqlInterceptorGenerator
         var schema = dialect switch { SqlDialect.PostgreSql => "public", SqlDialect.SqlServer => "dbo", _ => null };
         // T-SQL has no boolean literal (EF Core's branch writes 0 there too); MySQL's bool is tinyint(1), Oracle's BOOLEAN reads FALSE back.
         var falsy = dialect switch { SqlDialect.SqlServer or SqlDialect.MySql => "0", SqlDialect.Oracle => "FALSE", _ => "false" };
-        var live = $"\"IsDeleted\" = {falsy}";
         var tables = new SortedDictionary<string, TableSchemaModel>(StringComparer.Ordinal);
         bool Holds(INamedTypeSymbol type) => entities.Exists(e => SymbolEqualityComparer.Default.Equals(e.Type, type));
 
@@ -235,6 +235,10 @@ internal static partial class SqlInterceptorGenerator
                 continue;
             var softDelete = PragmaticShape.Has(entity.Type, "SoftDeleteAttribute");
             var tenant = entity.Type.AllInterfaces.Any(i => i.ToDisplayString() == "Pragmatic.MultiTenancy.ITenantEntity");
+            // The shape's members by their columns, which the naming convention may have renamed (tenant_id, is_deleted).
+            string ColumnOf(string property) => entity.Column(property)?.Column ?? property;
+            var live = $"\"{ColumnOf("IsDeleted")}\" = {falsy}";
+            var tenantColumn = ColumnOf("TenantId");
             var indexes = new List<(string Name, string[] Columns, bool Unique, string? Filter)>();
             void Index(string[] columns, bool unique = false, string? filter = null)
             {
@@ -252,7 +256,7 @@ internal static partial class SqlInterceptorGenerator
                 // An alternate key a ToLogicKey relation refers to (#1174) is unique for every row: a foreign key needs one, and the code of a
                 // soft-deleted row a referrer still holds stays taken.
                 var referenced = PragmaticRelations.IsLogicKeyReferenced(entity.Type, entities.Select(e => e.Type));
-                Index(tenant && !logicKey.Any(p => p.IsGlobal) ? names.Prepend("TenantId").ToArray() : names.ToArray(), true, softDelete && !referenced ? live : null);
+                Index(tenant && !logicKey.Any(p => p.IsGlobal) ? names.Prepend(tenantColumn).ToArray() : names.ToArray(), true, softDelete && !referenced ? live : null);
             }
 
             foreach (var unique in entity.Type.GetAttributes().Where(a => a.AttributeClass?.ToDisplayString() == "Pragmatic.Persistence.Entity.UniqueAttribute"))
@@ -261,10 +265,10 @@ internal static partial class SqlInterceptorGenerator
                 var global = unique.NamedArguments.Any(n => n.Key == "Scope" && n.Value.Value is { } scope && n.Value.Type is INamedTypeSymbol kind && kind.GetMembers().OfType<IFieldSymbol>().FirstOrDefault(f => Equals(f.ConstantValue, scope))?.Name == "Global");
                 // A declared predicate (#729), in this engine's own syntax, joined with the live rows' under a soft delete.
                 var declared = unique.NamedArguments.FirstOrDefault(n => n.Key == "Filter").Value.Value is string written && !string.IsNullOrWhiteSpace(written)
-                    ? SqlDialects.ResolveBooleanLiterals(written, dialect)
+                    ? SqlDialects.ResolveBooleanLiterals(entity.SnakeCase ? SnakeCaseNames.RenameQuoted(written, RenamedColumns(entity)) : written, dialect)
                     : null;
                 var filter = declared is null ? softDelete ? live : null : softDelete ? $"{live} AND ({declared})" : declared;
-                Index(tenant && !global ? names.Prepend("TenantId").ToArray() : names.ToArray(), true, filter);
+                Index(tenant && !global ? names.Prepend(tenantColumn).ToArray() : names.ToArray(), true, filter);
             }
 
             // MaxActive = 1: one open stretch per parent, EF Core's partial unique index, so that a write past the mutation's check (the
@@ -272,15 +276,15 @@ internal static partial class SqlInterceptorGenerator
             if (EntityTransform.OneOpenStretchParentKey(entity.Type) is { } parentKey && !PartialIndexLeftOut(dialect))
             {
                 var column = entity.Column(parentKey)?.Column ?? parentKey;
-                indexes.Add(($"IX_{entity.Table}_{column}_Active", [column], true, "\"ValidTo\" IS NULL"));
+                indexes.Add(($"IX_{entity.Table}_{column}_Active", [column], true, $"\"{ColumnOf("ValidTo")}\" IS NULL"));
             }
 
             if (softDelete)
-                Index(["IsDeleted"]);
+                Index([ColumnOf("IsDeleted")]);
             if (PragmaticShape.Has(entity.Type, "HasOwnerAttribute"))
-                Index(["OwnerId"]);
+                Index([ColumnOf("OwnerId")]);
             if (tenant)
-                Index(["TenantId"]);
+                Index([tenantColumn]);
             var foreignKeys = new List<ForeignKeySchemaModel>();
             foreach (var navigation in entity.Navigations.Where(n => !n.IsComposite && !n.Principal && entity.Column(n.ForeignKey) is not null))
             {
@@ -324,18 +328,18 @@ internal static partial class SqlInterceptorGenerator
 
                 // Pragmatic's scopes column admits null, and so does every member of an optional owned type (EF Core's optional dependent).
                 // A derived type's own column in the hierarchy's table: null on the rows of the other types, as EF Core's TPH maps it.
-                var nullable = column.Column == "AccessScopes" || EntityModel.IsNullable(column.Type) || column.OptionalOwner || column.DerivedOf is not null;
+                var nullable = (column.Owner is null && column.Property == "AccessScopes") || EntityModel.IsNullable(column.Type) || column.OptionalOwner || column.DerivedOf is not null;
                 var property = SchemaTypes.PropertyOf(entity, column);
                 var type = SchemaTypes.Of(column, dialect, SchemaTypes.MaxLength(property), keyed.Contains(column.Column), Persistence.Transforms.ColumnPrecision.Of(property)); // on SQL Server an indexed string is nvarchar(450), as EF Core's branch writes it
                 if (entity.Identity && entity.Keys.Contains(column))
                     type = SchemaTypes.Identity(type, dialect);
                 columns.Add(new ColumnSchemaModel(column.Column, type, nullable, entity.Keys.Contains(column),
                     // A declared default where EF Core's branch writes one: not on an owned member's or a derived type's column.
-                    softDelete && column.Column == "IsDeleted" ? falsy : column.Owner is null && column.DerivedOf is null ? SchemaTypes.DeclaredDefault(property, dialect) : null));
+                    softDelete && column.Owner is null && column.Property == "IsDeleted" ? falsy : column.Owner is null && column.DerivedOf is null ? SchemaTypes.DeclaredDefault(property, dialect) : null));
             }
 
             EquatableArray<CheckSchemaModel> checks = PragmaticShape.Has(entity.Type, "TemporalRelationAttribute")
-                ? [new CheckSchemaModel($"CK_{entity.Table}_ValidRange", "\"ValidTo\" IS NULL OR \"ValidTo\" >= \"ValidFrom\"")]
+                ? [new CheckSchemaModel($"CK_{entity.Table}_ValidRange", $"\"{ColumnOf("ValidTo")}\" IS NULL OR \"{ColumnOf("ValidTo")}\" >= \"{ColumnOf("ValidFrom")}\"")]
                 : [];
             tables[entity.Table] = new TableSchemaModel(entity.Table, columns.ToEquatableArray(), indexes.Select(i => new IndexSchemaModel(i.Name, i.Columns.ToEquatableArray(), i.Unique, i.Filter)).ToEquatableArray(),
                 foreignKeys.ToEquatableArray(), schema, checks);
@@ -362,6 +366,15 @@ internal static partial class SqlInterceptorGenerator
         }
 
         return tables.Values.ToList();
+    }
+
+    /// <summary>An entity's columns the naming convention renamed, from the member's name to the column's: what a declared filter names in SQL.</summary>
+    private static Dictionary<string, string> RenamedColumns(EntityModel entity)
+    {
+        var renamed = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var column in entity.Columns.Where(c => c.Owner is null && !c.IsDiscriminator && c.Property != c.Column))
+            renamed[column.Property] = column.Column;
+        return renamed;
     }
 
     /// <summary>A foreign key with Pragmatic's delete behavior as Migrations' action (<c>MapOnDelete</c>'s: what it does not name is no action).</summary>

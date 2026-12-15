@@ -14,10 +14,21 @@ internal sealed partial class EntityConfigurationTemplate : CSharpTemplate
 {
     private readonly EntityMetadataModel _model;
 
-    public EntityConfigurationTemplate(EntityMetadataModel model)
+    /// <summary>
+    ///     The host sets <c>PragmaticNamingConvention</c> to <c>SnakeCase</c>: every name this configuration writes itself (the table, a
+    ///     join table, a column it names explicitly) is snake_case unless declared. The columns EF Core derives are renamed by
+    ///     <c>SnakeCaseModelNames.Apply</c>, which the context calls after every configuration. An imported package's entity keeps its names.
+    /// </summary>
+    private readonly bool _snakeCase;
+
+    public EntityConfigurationTemplate(EntityMetadataModel model, bool snakeCase = false)
     {
         _model = model;
+        _snakeCase = snakeCase && !model.IsFromImportedPackage;
     }
+
+    /// <summary>A column name this configuration derives, under the host's naming convention.</summary>
+    private string Column(string derived) => _snakeCase ? Pragmatic.Contracts.SnakeCaseNames.Of(derived) : derived;
 
     protected override string? GeneratorName => "Pragmatic.SourceGenerator/Persistence";
     protected override string? SourceInfo => $"{_model.TypeName} from {_model.Namespace}";
@@ -114,7 +125,7 @@ internal sealed partial class EntityConfigurationTemplate : CSharpTemplate
         if (!isDerived)
         {
             // The table the migration schema creates: the same rule, read from the same place.
-            var table = EntityTableName.Of(_model);
+            var table = EntityTableName.Of(_model, _snakeCase);
             AppendLine(_model.CustomSchemaName is { } schema
                 ? $"builder.ToTable(\"{table}\", \"{schema}\");"
                 : $"builder.ToTable(\"{table}\");");
@@ -193,7 +204,7 @@ internal sealed partial class EntityConfigurationTemplate : CSharpTemplate
         {
             AppendLine();
             Comment($"{coll.Name}: collection of primitives stored as JSON column (EF Core primitive collection)");
-            AppendLine($"builder.Property(e => e.{coll.Name}).HasColumnName(\"{coll.Name}\");");
+            AppendLine($"builder.Property(e => e.{coll.Name}).HasColumnName(\"{Column(coll.Name)}\");");
         }
 
         // Navigations (skip cross-boundary — those entities are Ignored in DbContext)
@@ -282,7 +293,7 @@ internal sealed partial class EntityConfigurationTemplate : CSharpTemplate
         {
             AppendLine();
             Comment("AccessScopes: List<string> stored as JSON column (EF Core primitive collection)");
-            AppendLine("builder.Property(e => e.AccessScopes).HasColumnName(\"AccessScopes\");");
+            AppendLine($"builder.Property(e => e.AccessScopes).HasColumnName(\"{Column("AccessScopes")}\");");
         }
 
         // Tenant filtering: the runtime IQueryFilter<T> pipeline (TenantFilter) covers the Pragmatic query
@@ -373,8 +384,8 @@ internal sealed partial class EntityConfigurationTemplate : CSharpTemplate
         IncreaseIndent();
         if (!prop.IsNullable)
             AppendLine("b.IsRequired();");
-        AppendLine($"b.Property(m => m.Amount).HasColumnName(\"{prop.Name}_Amount\").HasPrecision({precision}, {scale});");
-        AppendLine($"b.Property(m => m.Currency).HasColumnName(\"{prop.Name}_Currency\").HasMaxLength(3).HasConversion(");
+        AppendLine($"b.Property(m => m.Amount).HasColumnName(\"{Column(prop.Name + "_Amount")}\").HasPrecision({precision}, {scale});");
+        AppendLine($"b.Property(m => m.Currency).HasColumnName(\"{Column(prop.Name + "_Currency")}\").HasMaxLength(3).HasConversion(");
         AppendLine("    c => c.Code,");
         AppendLine("    s => global::Pragmatic.Internationalization.Types.CurrencyCode.FromCode(s));");
         DecreaseIndent();
@@ -538,6 +549,8 @@ internal sealed partial class EntityConfigurationTemplate : CSharpTemplate
             // would be the other half of a disagreement: the schema builder skips a table with no name,
             // so EF would query one no migration created.
             var joinTable = JoinTableNaming.For(_model.TypeName, target, nav.JoinTable);
+            if (string.IsNullOrEmpty(nav.JoinTable))
+                joinTable = Column(joinTable);
 
             AppendLine($".UsingEntity<global::System.Collections.Generic.Dictionary<string, object>>(");
             IncreaseIndent();

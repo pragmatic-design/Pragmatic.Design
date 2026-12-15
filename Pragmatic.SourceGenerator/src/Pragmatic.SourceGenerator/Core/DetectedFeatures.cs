@@ -223,5 +223,18 @@ internal sealed record DetectedFeatures
     /// <summary>The EF Core database provider detected from referenced assemblies.</summary>
     public EfCoreProvider EfCoreProvider { get; init; }
 
+    /// <summary>
+    ///     The project sets <c>PragmaticNamingConvention</c> to <c>SnakeCase</c>: the tables and columns the generator derives from type and
+    ///     member names are written in snake_case (<see cref="NamingConventionProperty" />).
+    /// </summary>
+    /// <remarks>
+    ///     Not detected from the compilation: a build property, which <see cref="PragmaticSourceGenerator" /> reads from the analyzer
+    ///     options and sets here, so every feature that names a table or a column reads one value.
+    /// </remarks>
+    public bool SnakeCaseNames { get; init; }
+
+    /// <summary>The MSBuild property that chooses the naming convention, exposed to the compiler with <c>CompilerVisibleProperty</c>.</summary>
+    public const string NamingConventionProperty = "PragmaticNamingConvention";
+
     public static DetectedFeatures None { get; } = new();
 }

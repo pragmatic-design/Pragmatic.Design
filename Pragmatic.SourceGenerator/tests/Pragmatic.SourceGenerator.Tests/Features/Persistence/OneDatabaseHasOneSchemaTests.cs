@@ -155,17 +155,27 @@ public partial class OneDatabaseHasOneSchemaTests
     ];
 
     /// <summary><paramref name="sources" /> compiled as a host and run through the generator.</summary>
-    private static Compilation Run(string[] sources, MetadataReference[]? libraries = null)
+    private static Compilation Run(string[] sources, MetadataReference[]? libraries = null, IReadOnlyDictionary<string, string>? buildProperties = null)
+        => RunWithDiagnostics(sources, libraries, buildProperties).Compilation;
+
+    /// <summary>As <see cref="Run" />, with the diagnostics the generator reported.</summary>
+    private static (Compilation Compilation, ImmutableArray<Diagnostic> Diagnostics) RunWithDiagnostics(
+        string[] sources, MetadataReference[]? libraries = null, IReadOnlyDictionary<string, string>? buildProperties = null)
     {
         var parseOptions = new CSharpParseOptions(LanguageVersion.Latest)
             .WithFeatures([new KeyValuePair<string, string>("InterceptorsNamespaces", "Pragmatic.Persistence.Sql.Generated")]);
         var compilation = CSharpCompilation.Create("SchemaProbe", sources.Select(s => CSharpSyntaxTree.ParseText(s, parseOptions)),
             References(Runtime).Concat(libraries ?? []),
             new CSharpCompilationOptions(OutputKind.ConsoleApplication, nullableContextOptions: NullableContextOptions.Enable));
-        CSharpGeneratorDriver.Create(new PragmaticSourceGenerator()).WithUpdatedParseOptions(parseOptions)
-            .RunGeneratorsAndUpdateCompilation(compilation, out var generated, out _);
-        return generated;
+        Driver(buildProperties).WithUpdatedParseOptions(parseOptions)
+            .RunGeneratorsAndUpdateCompilation(compilation, out var generated, out var diagnostics);
+        return (generated, diagnostics);
     }
+
+    /// <summary>The generator, with the build properties a project would expose to it.</summary>
+    private static GeneratorDriver Driver(IReadOnlyDictionary<string, string>? buildProperties)
+        => CSharpGeneratorDriver.Create([new PragmaticSourceGenerator().AsSourceGenerator()],
+            optionsProvider: buildProperties is null ? null : new Pragmatic.SourceGen.Testing.InMemoryBuildProperties(buildProperties));
 
     /// <summary><paramref name="sources" /> compiled as a library with what the generator writes into it, as a reference.</summary>
     private static MetadataReference Library(string name, string[] sources)
