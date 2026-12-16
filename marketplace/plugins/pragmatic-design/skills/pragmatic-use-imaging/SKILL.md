@@ -12,15 +12,6 @@ description: Use when the app makes thumbnails, converts or resizes uploads, str
 goes through a Rust native library (built on the `image` crate). It gives server-side .NET code a predictable, AOT-friendly image pipeline
 without a heavy managed dependency. The core APIs are **static or fluent**, with no DI required.
 
-> ⚠️ **The managed engine is not in 1.0.0-alpha.6.** That release decodes, encodes and transforms
-> **every** format through the Rust native library, so the platform note below applies to all of them,
-> and it reads PNG, JPEG, WebP, AVIF, GIF, BMP and TIFF only. Also not in 1.0.0-alpha.6: EXIF orientation
-> applied on load (a portrait phone photo comes out sideways, and the tag is gone after a re-encode: read
-> it yourself and `Rotate`), `StripExif` without re-encoding (it re-encodes, lossy for JPEG),
-> `QrErrorCorrection` (always level M), `LoadSvg`, `ImageAnimation` and `ImageMetadata` (the first frame
-> only). The rest of the API (`ImagePipeline`, `ImageConverter`, `ImageBatch`, `ImageInfo`, `QrCode`,
-> `ImagingOptions`, `ImagingException`) has the same shape in that release.
-
 ## When to use
 
 - Thumbnailing / resizing / format-converting user uploads or stored images.
@@ -82,8 +73,7 @@ Filters: `Grayscale()`, `Blur(sigma)`, `Sharpen(sigma,threshold)`, `Brightness(-
 `ResizeFilter`: `Nearest`, `Triangle`, `CatmullRom`, `Gaussian`, `Lanczos3` (default).
 
 > **`quality` applies to JPEG and WebP.** WebP is written lossy at it, as SkiaSharp writes it; lossless
-> WebP is `EncodeWebP(WebPEncoding.Lossless)` (not in 1.0.0-alpha.6: there `Encode` writes WebP lossless
-> whatever the quality). AVIF uses the library default, and PNG/BMP/TIFF/GIF are lossless/paletted;
+> WebP is `EncodeWebP(WebPEncoding.Lossless)`. AVIF uses the library default, and PNG/BMP/TIFF/GIF are lossless/paletted;
 > `quality` is ignored for them.
 
 ## One-liners
@@ -93,7 +83,7 @@ byte[] thumb = await ImageConverter.ThumbnailAsync(bytes, maxWidth: 400, maxHeig
                                                    format: ImageFormat.Jpeg, quality: 90);
 byte[] webp  = await ImageConverter.ConvertAsync(bytes, ImageFormat.WebP);
 byte[] fixed = ImageConverter.Resize(bytes, 1024, 768);
-byte[] clean = ImageConverter.StripExif(bytes);   // drop EXIF/XMP; JPEG/PNG not re-encoded, orientation kept (not in 1.0.0-alpha.6: there it re-encodes)
+byte[] clean = ImageConverter.StripExif(bytes);   // drop EXIF/XMP; JPEG/PNG not re-encoded, orientation kept
 ```
 
 ## Inspect before decoding (upload validation)
@@ -153,7 +143,7 @@ first failure.
 ```csharp
 byte[] qr = QrCode.GeneratePng("https://example.com/pay/INV-2026-0001", moduleSize: 8, margin: 2);
 QrCode.GeneratePng("payload", output: stream);
-QrCode.GeneratePng("INV-2026-0001", errorCorrection: QrErrorCorrection.H); // in Pragmatic.Imaging.Codecs.Barcodes; not in 1.0.0-alpha.6
+QrCode.GeneratePng("INV-2026-0001", errorCorrection: QrErrorCorrection.H); // in Pragmatic.Imaging.Codecs.Barcodes
 ```
 
 Always PNG, black on white. Error correction L, M (default), Q or H. The UTF-8 text is split into numeric,
@@ -197,12 +187,12 @@ services.AddPragmaticImaging(ImagingOptions.Strict);   // in an IStartupStep, or
 - **Dispose the pipeline** (`using`): it owns native memory the GC can't reclaim promptly.
 - **Not thread-safe**: one `ImagePipeline` per thread/task. `ImageInfo`/`QrCode`/`ImageConverter`/`ImageBatch` are safe (each opens its own pipeline).
 - **`Load(Stream)` drains the stream**: rewind if you need to re-read.
-- **EXIF orientation is applied on load for JPEG and PNG** (not in 1.0.0-alpha.6, see the note at the top): a portrait phone photo comes out upright.
+- **EXIF orientation is applied on load for JPEG and PNG**: a portrait phone photo comes out upright.
   ⚠️ **Do not rotate by the tag yourself**: the image is already turned, and a `Rotate(...)` from the tag
   turns it twice. Only JPEG and PNG apply the tag: for WebP, AVIF and TIFF, read it (`ImageMetadata.Read`)
   and rotate. An encode writes no EXIF; `StripExif` keeps the orientation.
 - **`Load` reads the first frame** of an animated GIF, WebP or APNG; every frame is `ImageAnimation`'s.
-- **An SVG is drawn once, at load** (`LoadSvg` is not in 1.0.0-alpha.6): from then on it is a raster. Load it at the size you need
+- **An SVG is drawn once, at load**: from then on it is a raster. Load it at the size you need
   (`LoadSvg(svg, w, h)`) rather than at its own and resizing. Nothing outside the file is read: an image, font or
   style sheet it names by file or URL is not drawn; only a `data:` URI image is. Text is drawn in Noto Sans whatever
   `font-family` says, with no shaping; patterns, markers and filters other than `feGaussianBlur` are not drawn.

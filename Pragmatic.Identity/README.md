@@ -86,8 +86,7 @@ Full walkthrough: [Getting Started](docs/getting-started.md).
   [Persistence](docs/persistence.md)).
 - **Provisioning on first sign-in**: a `[PragmaticUser]` entity that implements
   `IProvisionedOnSignIn<TSelf>` is created on the first request of a subject an external provider signed
-  in, and found by it afterwards (see [Concepts](docs/concepts.md#provisioning-a-user-on-the-first-sign-in);
-  not in `1.0.0-alpha.6`).
+  in, and found by it afterwards (see [Concepts](docs/concepts.md#provisioning-a-user-on-the-first-sign-in)).
 - **Authorization integration**: feeds [Authorization](../Pragmatic.Authorization/README.md)'s permission resolution.
 
 ## Status

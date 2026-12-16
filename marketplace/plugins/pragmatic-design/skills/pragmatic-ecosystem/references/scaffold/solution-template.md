@@ -120,7 +120,7 @@ manifest, but no smoke publishes it Native AOT yet.
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
     <!-- One exact version for every Pragmatic package: an alpha can change its API, and a float would
          take the next one on the next restore. Upgrade by changing this line. -->
-    <PragmaticVersion>1.0.0-alpha.6</PragmaticVersion>
+    <PragmaticVersion>1.0.0-alpha.7</PragmaticVersion>
   </PropertyGroup>
 
   <ItemGroup><!-- Pragmatic.Design (1.0.0-alpha) -->
@@ -590,8 +590,8 @@ start **fails the test**. Without it, a startup failure (a migration that does n
 connection string) puts the host into maintenance mode: it keeps running and answers every request
 with `503`, so the test fails later and for the wrong reason, on a status code instead of the
 exception that caused it. The key can only switch the behaviour off; `"false"` (any casing) is the one
-value it reads. After 1.0.0-alpha.6 the host switches maintenance mode off by itself under
-`WebApplicationFactory`, and the line can go (not in 1.0.0-alpha.6); it is still needed for a factory on
+value it reads. The host switches maintenance mode off by itself under `WebApplicationFactory`, so
+there the line can go; it is still needed for a factory on
 Kestrel (`UseKestrel`) or a host started as a separate process.
 
 A test then injects `PostgresFixture` (via `[Collection(IntegrationCollection.Name)]`), creates a
@@ -729,6 +729,3 @@ sends traces, metrics and logs to a collector instead.
 
 `GET /health` answers for the host and for each database it composes, `Database.{Name}`, without a line
 of the application's: `503` and `"Unhealthy"` against the database that does not answer.
-
-Neither paragraph, nor `Telemetry:ConsoleExporter`, is in 1.0.0-alpha.6: there the console
-exporters run in Development (each log printed twice), and `/health` checks no database.

@@ -20,9 +20,9 @@ For structuring into modules/boundaries and architectural decisions: `pragmatic-
 ## Packages
 
 ```xml
-<PackageReference Include="Pragmatic.Abstractions" Version="1.0.0-alpha.6" />   <!-- attributes -->
-<PackageReference Include="Pragmatic.Composition" Version="1.0.0-alpha.6" />    <!-- host runtime -->
-<PackageReference Include="Pragmatic.SourceGenerator" Version="1.0.0-alpha.6">
+<PackageReference Include="Pragmatic.Abstractions" Version="1.0.0-alpha.7" />   <!-- attributes -->
+<PackageReference Include="Pragmatic.Composition" Version="1.0.0-alpha.7" />    <!-- host runtime -->
+<PackageReference Include="Pragmatic.SourceGenerator" Version="1.0.0-alpha.7">
   <IncludeAssets>analyzers; build; buildtransitive</IncludeAssets>
   <PrivateAssets>all</PrivateAssets>
 </PackageReference>
@@ -181,10 +181,9 @@ Infrastructure topology choices (provider, transport, scheme) go here; domain wi
 `Pragmatic:MaintenanceMode:EnableOnStartupFailure = false`; the configuration key can only switch it
 off, and `"false"` is the one value it reads. Under `WebApplicationFactory` the host switches it off by
 itself, so the failure reaches the test as its exception; a factory on Kestrel (`UseKestrel`) or a host
-started as a separate process still has to set the key (not in 1.0.0-alpha.6: there every test factory
-sets it).
+started as a separate process still has to set the key.
 
-The page is safe by default outside Development (not in 1.0.0-alpha.6): it does not show the
+The page is safe by default outside Development: it does not show the
 exception's message (the log has it), and its restart verb and panel answer only to `AdminApiKey` in
 `X-Maintenance-Key`. Without a key, only a loopback caller in Development may restart; behind a reverse
 proxy every request is loopback, so elsewhere it is not trusted.

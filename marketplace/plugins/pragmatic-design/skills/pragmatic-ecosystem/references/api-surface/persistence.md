@@ -277,8 +277,7 @@ For what a format cannot express:
 - **Generates**: `ILookupCache<T, TId>` with in-memory cache; implicit navigations on entities that have a FK `{Type}Id`.
 - **On every engine**: EF Core, Sql and documents. The cache, its startup preload and its reload after a committed write are
   `Pragmatic.Persistence.Caching`'s, referenced by each engine's package; only the loader's read is the engine's. A Pragmatic host
-  registers it from the module's metadata, with nothing to call. (Not in 1.0.0-alpha.6: there the lookup cache is
-  EF Core's only.)
+  registers it from the module's metadata, with nothing to call.
 
 ## `[Inheritance(InheritanceStrategy.TPH | TPT | TPC, DiscriminatorColumn = "Type")]`
 
@@ -390,10 +389,9 @@ public partial class GetMyBalancesQuery
 - **`[Filterable(Operators = FilterOps.String|Range|...)]`** on the property.
 - **Generates**:
   - `LoadAsync(IReadRepository<T>, ct)`: the page and its total through `IReadRepository<T>.PageAsync`. It is the
-    same call on EF Core, the Sql engine and the documents engine, so write this one (not in 1.0.0-alpha.6: there
-    use `Apply` on EF Core);
+    same call on EF Core, the Sql engine and the documents engine, so write this one;
   - `ToSpecification()`: the filters alone;
-  - `ToOrdering()`: the sorts, as an `Ordering<T>` (not in 1.0.0-alpha.6);
+  - `ToOrdering()`: the sorts, as an `Ordering<T>`;
   - `Apply(IQueryable<T>)`: filters, sort and page on an `IQueryable`. It is EF Core's alone, and refused on an engine.
 - **On EF Core, with `Apply`**: count with `query.Where(filter.ToSpecification().ToExpression()).CountAsync()`. `Apply`
   already pages, so counting its result counts one page, and paging it again empties every page after the first.
@@ -402,8 +400,6 @@ public partial class GetMyBalancesQuery
   through a navigation has none: it is reported (`PRAG3034`/`PRAG3109`) and an ordering naming it is refused.
 
 ## `IReadRepository<T>.PageAsync(spec, ordering, page, pageSize, ct)`
-
-Not in 1.0.0-alpha.6, nor is `Ordering<T>`.
 
 - A page of the rows a specification matches, in an `Ordering<T>`, with the total. It runs inside the same filters
   as `FindAsync`.
@@ -504,7 +500,7 @@ For a front-end grid (DevExpress, PrimeNG) that sends its filter/sort/group stat
   For DevExpress it generates `Apply(IQueryable<T>, DevExpressLoadOptions)` (EF Core only) and
   `LoadAsync(IReadRepository<T>, DevExpressLoadOptions, ct)`, the page and its total through `PageAsync`,
   which compiles on every engine. `Skip` must be a multiple of a positive `Take`: anything else is refused
-  (`GridFilterRejection.NotAPage`, a 400). The `LoadAsync` overload and `NotAPage` are not in 1.0.0-alpha.6.
+  (`GridFilterRejection.NotAPage`, a 400).
 - `[GridField("customerName", Property = "Customer.Name", Filterable, Sortable, Groupable,
   AllowedOperators = …)]` maps a JSON field to a property path; `[GridExclude("Secret")]` takes back a
   property `[Filterable]` exposed.

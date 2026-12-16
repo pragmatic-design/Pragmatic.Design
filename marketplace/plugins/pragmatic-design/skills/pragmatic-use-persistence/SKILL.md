@@ -22,10 +22,10 @@ For HTTP APIs exposed from these mutations/queries: see `pragmatic-use-actions-e
 ## Packages
 
 ```xml
-<PackageReference Include="Pragmatic.Persistence" Version="1.0.0-alpha.6" />
-<PackageReference Include="Pragmatic.Persistence.EFCore" Version="1.0.0-alpha.6" />        <!-- EF runtime -->
-<PackageReference Include="Pragmatic.Migrations" Version="1.0.0-alpha.6" />                <!-- schema diff -->
-<PackageReference Include="Pragmatic.SourceGenerator" Version="1.0.0-alpha.6">
+<PackageReference Include="Pragmatic.Persistence" Version="1.0.0-alpha.7" />
+<PackageReference Include="Pragmatic.Persistence.EFCore" Version="1.0.0-alpha.7" />        <!-- EF runtime -->
+<PackageReference Include="Pragmatic.Migrations" Version="1.0.0-alpha.7" />                <!-- schema diff -->
+<PackageReference Include="Pragmatic.SourceGenerator" Version="1.0.0-alpha.7">
   <IncludeAssets>analyzers; build; buildtransitive</IncludeAssets>
   <PrivateAssets>all</PrivateAssets>
 </PackageReference>
@@ -155,7 +155,7 @@ public partial class SalesDbContext
 
 ⚠️ The hook changes the model **EF holds in memory**, not the database: `Pragmatic.Migrations` builds the schema from the generated schema, which reads the declarations, not this method. A value conversion or a query-side setting belongs here; an index, a column or a table added here is not migrated: a unique index is declared with `[Unique]`, a table with an `[Entity]`. The migration context (`{Database}MigrationDbContext`) has its own hook and is not affected by this one.
 
-**snake_case names** (not in 1.0.0-alpha.6): set the property once for the solution, never in one project.
+**snake_case names**: set the property once for the solution, never in one project.
 
 ```xml
 <!-- Directory.Build.props -->
@@ -231,7 +231,7 @@ and an `Id` you declared yourself as a column stays a column.
 `GetBy{LogicKey}Async` is an extension on `IReadRepository<T>`: call it on the `IRepository<T>` an operation
 injects, never through the concrete `{Entity}.Repository` (in an action that field is **PRAG0419**, not
 injected). Create-or-update by the same key is `UpsertByLogicKeyAsync(entity, ct)` on the
-`IBulkRepository<T>` an operation injects, on every engine (not in 1.0.0-alpha.6); on an entity without a
+`IBulkRepository<T>` an operation injects, on every engine; on an entity without a
 `[LogicKey]` it is **PRAG0689**. The other helpers hang off the concrete repository, a static `{Entity}Specifications` class,
 `IQueryable<T>` or the entity type; which is which, and why `repo.` does not show them, is in
 **[references/generated-helpers.md](references/generated-helpers.md)**.
@@ -272,8 +272,7 @@ public partial class SearchOrdersQuery
 **`Paged = true` writes the paging surface**: `Page = 1`, `PageSize = 20`. Write them by hand only
 to change the defaults; declaring both is **PRAG0727**, because the generated half cannot add a member
 the author already wrote. A page is read in the order of the `[Sort]` defaults, or of the entity's key
-when no sort applies (**PRAG0746**, info, on a paged query with no `[Sort]`): pages stay stable. Paging by the
-key, and PRAG0746, are not in 1.0.0-alpha.6: there declare a `[Sort]` on every paged query.
+when no sort applies (**PRAG0746**, info, on a paged query with no `[Sort]`): pages stay stable.
 
 Generates `Apply(IQueryable<Order>)` with conditional filters, sort and paging, projected through
 `OrderSummary.Projection`. That member exists only when the result type declares **both**
@@ -294,7 +293,7 @@ the task needs one of these:
 
 ### 7. GridFilter (runtime operator selection)
 
-Use when the user selects the operator from the UI. Read it with `await Filter.LoadAsync(repository, ct)` (not in 1.0.0-alpha.6), the page and its total on every engine; `Apply(IQueryable)` is EF Core's alone:
+Use when the user selects the operator from the UI. Read it with `await Filter.LoadAsync(repository, ct)`, the page and its total on every engine; `Apply(IQueryable)` is EF Core's alone:
 
 ```csharp
 [GridFilter<Order>]
@@ -393,7 +392,7 @@ Multiple relations to the same type? `WithNavigation("UniqueName")` disambiguate
 **PRAG0612** (warning), and two navigations with one name are **PRAG0615**.
 Cross-boundary? FK only, no navigation, and nothing reports it, so plan for it.
 
-A natural key as the reference (not in 1.0.0-alpha.6): `[Relation.ManyToOne<Country>(ToLogicKey = true)]`
+A natural key as the reference: `[Relation.ManyToOne<Country>(ToLogicKey = true)]`
 stores `CountryCode`, typed as the target's single `[LogicKey]`, with the database's foreign key on it
 (EF Core `HasPrincipalKey`, the Sql engine's joins and constraint). That key becomes unique for every
 row, soft-deleted ones included. A shape it cannot stand for (composite or nullable key, a tenant's key

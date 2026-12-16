@@ -92,8 +92,7 @@ Full walkthrough: [Getting Started](/modules/identity/getting-started/).
   [Persistence](/modules/identity/persistence/)).
 - **Provisioning on first sign-in**: a `[PragmaticUser]` entity that implements
   `IProvisionedOnSignIn<TSelf>` is created on the first request of a subject an external provider signed
-  in, and found by it afterwards (see [Concepts](/modules/identity/concepts/#provisioning-a-user-on-the-first-sign-in);
-  not in `1.0.0-alpha.6`).
+  in, and found by it afterwards (see [Concepts](/modules/identity/concepts/#provisioning-a-user-on-the-first-sign-in)).
 - **Authorization integration**: feeds [Authorization](/modules/authorization/overview/)'s permission resolution.
 
 ## Status

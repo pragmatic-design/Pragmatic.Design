@@ -691,8 +691,6 @@ The `UseAuthentication()` overload gives you full control over the ASP.NET Core 
 
 ## Provisioning a User on the First Sign-In
 
-> Not in `1.0.0-alpha.6`.
-
 A provider signs a user in who has no row yet. Without help, the application writes the same code every
 time: find the user by the token's key, create one when there is none, and handle two first requests
 arriving together. A `[PragmaticUser]` entity that implements `IProvisionedOnSignIn<TSelf>` gets all of it
