@@ -5,7 +5,7 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { bundledILLinkVersion, ilLinkVersion, lockFileProblems, pinnedILLinkVersion, solutionProjects } from './lock-files.mjs';
+import { bundledILLinkVersions, ilLinkVersions, lockFileProblems, pinnedILLinkVersions, solutionProjects } from './lock-files.mjs';
 
 const PROPS = `<Project>
   <PropertyGroup>
@@ -14,25 +14,30 @@ const PROPS = `<Project>
   </PropertyGroup>
 </Project>`;
 
-const pin = (version) => `<Project>
-  <Target Name="PinILLinkPack" BeforeTargets="ProcessFrameworkReferences">
-    <ItemGroup>
-      <KnownILLinkPack Condition="'%(Identity)' == 'Microsoft.NET.ILLink.Tasks' AND '%(TargetFramework)' == 'net10.0'">
+const pinItem = (framework, version) => `
+      <KnownILLinkPack Condition="'%(Identity)' == 'Microsoft.NET.ILLink.Tasks' AND '%(TargetFramework)' == '${framework}'">
         <ILLinkPackVersion>${version}</ILLinkPackVersion>
-      </KnownILLinkPack>
+      </KnownILLinkPack>`;
+
+/** @param {Record<string, string>} versions pinned version by target framework */
+const pin = (versions) => `<Project>
+  <Target Name="PinILLinkPack" BeforeTargets="ProcessFrameworkReferences">
+    <ItemGroup>${Object.entries(versions).map(([framework, version]) => pinItem(framework, version)).join('')}
     </ItemGroup>
   </Target>
 </Project>`;
+
+const resolving = (framework, counts) => [framework, new Map(Object.entries(counts))];
 
 const WHOLE = {
   projects: ['A/src/A/A.csproj', 'A/tests/A.Tests/A.Tests.csproj'],
   lockFiles: ['A/src/A/packages.lock.json', 'A/tests/A.Tests/packages.lock.json'],
   workflows: [{ path: '.github/workflows/ci.yml', text: '      - run: dotnet restore X.slnx --locked-mode\n' }],
   buildProps: PROPS,
-  buildTargets: pin('10.0.11'),
+  buildTargets: pin({ 'net10.0': '10.0.11', 'net11.0': '11.0.0' }),
   globalJson: '{ "sdk": { "version": "10.0.303", "rollForward": "feature" } }',
-  bundledILLink: '10.0.11',
-  ilLinkVersions: new Map([['10.0.11', 2]]),
+  bundledILLink: new Map([['net10.0', '10.0.11'], ['net11.0', '11.0.0'], ['net9.0', '9.0.19']]),
+  ilLinkVersions: new Map([resolving('net10.0', { '10.0.11': 2 }), resolving('net11.0', { '11.0.0': 2 })]),
 };
 
 test('every project locked, every restore locked: nothing to report', () => {
@@ -112,10 +117,10 @@ test('no rollForward at all is reported: the pin has to be written, not left to 
   ]);
 });
 
-test('lock files that resolve two ILLink.Tasks versions are reported: two SDKs wrote them', () => {
-  const ilLinkVersions = new Map([['10.0.11', 200], ['10.0.12', 1]]);
+test('lock files that resolve two ILLink.Tasks versions on one framework are reported: two SDKs wrote them', () => {
+  const ilLinkVersions = new Map([resolving('net10.0', { '10.0.11': 200, '10.0.12': 1 }), resolving('net11.0', { '11.0.0': 2 })]);
   assert.deepEqual(lockFileProblems({ ...WHOLE, ilLinkVersions }), [
-    'the lock files resolve Microsoft.NET.ILLink.Tasks at more than one version (10.0.11 in 200, 10.0.12 in 1): written by different SDKs',
+    'the lock files resolve Microsoft.NET.ILLink.Tasks on net10.0 at more than one version (10.0.11 in 200, 10.0.12 in 1): written by different SDKs',
   ]);
 });
 
@@ -123,13 +128,23 @@ test('lock files that resolve two ILLink.Tasks versions are reported: two SDKs w
 // the newer one rewrote the lock files in the background (#301).
 test('the trimmer left to the SDK is reported: the lock files would record whichever SDK restored last', () => {
   assert.deepEqual(lockFileProblems({ ...WHOLE, buildTargets: '<Project />' }), [
-    'Directory.Build.targets does not pin Microsoft.NET.ILLink.Tasks: the lock files would record whichever SDK restored last',
+    'Directory.Build.targets does not pin Microsoft.NET.ILLink.Tasks on net10.0: the lock files would record whichever SDK restored last',
+    'Directory.Build.targets does not pin Microsoft.NET.ILLink.Tasks on net11.0: the lock files would record whichever SDK restored last',
+  ]);
+});
+
+// Only net10.0 was pinned: a runner image carrying SDK 11.0.101 resolved net11.0 to 11.0.1, and the locked restore
+// of the 1.0.0-alpha.7 release failed on every trimmable project.
+test('a framework the lock files resolve and the targets do not pin is reported, even with the other one pinned', () => {
+  assert.deepEqual(lockFileProblems({ ...WHOLE, buildTargets: pin({ 'net10.0': '10.0.11' }) }), [
+    'Directory.Build.targets does not pin Microsoft.NET.ILLink.Tasks on net11.0: the lock files would record whichever SDK restored last',
   ]);
 });
 
 test('a pin the SDK in global.json does not bundle is reported: the SDK moved and the trimmer stayed behind', () => {
-  assert.deepEqual(lockFileProblems({ ...WHOLE, bundledILLink: '10.0.13' }), [
-    'Directory.Build.targets pins Microsoft.NET.ILLink.Tasks 10.0.11, but SDK 10.0.303 in global.json bundles 10.0.13: move the pin with the SDK',
+  const bundledILLink = new Map([['net10.0', '10.0.11'], ['net11.0', '11.0.1']]);
+  assert.deepEqual(lockFileProblems({ ...WHOLE, bundledILLink }), [
+    'Directory.Build.targets pins Microsoft.NET.ILLink.Tasks 11.0.0 on net11.0, but SDK 10.0.303 in global.json bundles 11.0.1: move the pin with the SDK',
   ]);
 });
 
@@ -138,31 +153,35 @@ test('without that SDK installed the pin is not compared with it: only CI is sur
 });
 
 test('lock files that resolve a version other than the pin are reported: they were written before it moved', () => {
-  assert.deepEqual(lockFileProblems({ ...WHOLE, ilLinkVersions: new Map([['10.0.13', 2]]) }), [
-    'the lock files resolve Microsoft.NET.ILLink.Tasks 10.0.13, but Directory.Build.targets pins 10.0.11: regenerate them',
+  const ilLinkVersions = new Map([resolving('net10.0', { '10.0.13': 2 }), resolving('net11.0', { '11.0.0': 2 })]);
+  assert.deepEqual(lockFileProblems({ ...WHOLE, ilLinkVersions }), [
+    'the lock files resolve Microsoft.NET.ILLink.Tasks 10.0.13 on net10.0, but Directory.Build.targets pins 10.0.11: regenerate them',
   ]);
 });
 
-test('the pinned version is read from the targets, and the bundled one from the SDK for net10.0 only', () => {
-  assert.equal(pinnedILLinkVersion(pin('10.0.11')), '10.0.11');
-  assert.equal(pinnedILLinkVersion('<Project />'), null);
+test('the pinned versions are read from the targets, and the bundled ones from the SDK, by target framework', () => {
+  assert.deepEqual(pinnedILLinkVersions(pin({ 'net10.0': '10.0.11', 'net11.0': '11.0.0' })),
+    new Map([['net10.0', '10.0.11'], ['net11.0', '11.0.0']]));
+  assert.deepEqual(pinnedILLinkVersions('<Project />'), new Map());
 
   const bundled = `<Project>
     <KnownILLinkPack Include="Microsoft.NET.ILLink.Tasks"
+                     TargetFramework="net11.0"
+                     ILLinkPackVersion="11.0.1" />
+    <KnownILLinkPack Include="Microsoft.NET.ILLink.Tasks"
                      TargetFramework="net10.0"
                      ILLinkPackVersion="10.0.11" />
-    <KnownILLinkPack Include="Microsoft.NET.ILLink.Tasks"
-                     TargetFramework="net9.0"
-                     ILLinkPackVersion="9.0.19" />
   </Project>`;
-  assert.equal(bundledILLinkVersion(bundled), '10.0.11');
-  assert.equal(bundledILLinkVersion('<Project />'), null);
+  assert.deepEqual(bundledILLinkVersions(bundled), new Map([['net11.0', '11.0.1'], ['net10.0', '10.0.11']]));
+  assert.deepEqual(bundledILLinkVersions('<Project />'), new Map());
 });
 
-test('the ILLink.Tasks version a lock file resolves, or null without it', () => {
-  const lock = (deps) => JSON.stringify({ version: 2, dependencies: { 'net10.0': deps } });
-  assert.equal(ilLinkVersion(lock({ 'Microsoft.NET.ILLink.Tasks': { type: 'Direct', resolved: '10.0.11' } })), '10.0.11');
-  assert.equal(ilLinkVersion(lock({ MinVer: { type: 'Direct', resolved: '6.0.0' } })), null);
+test('the ILLink.Tasks versions a lock file resolves, by framework, with a runtime target under its framework', () => {
+  const illink = (resolved) => ({ 'Microsoft.NET.ILLink.Tasks': { type: 'Direct', resolved } });
+  const lock = (dependencies) => JSON.stringify({ version: 2, dependencies });
+  assert.deepEqual(ilLinkVersions(lock({ 'net10.0': illink('10.0.11'), 'net11.0': illink('11.0.0'), 'net11.0/linux-x64': {} })),
+    new Map([['net10.0', '10.0.11'], ['net11.0', '11.0.0']]));
+  assert.deepEqual(ilLinkVersions(lock({ 'net10.0': { MinVer: { type: 'Direct', resolved: '6.0.0' } } })), new Map());
 });
 
 test('the projects of a .slnx, with forward slashes', () => {

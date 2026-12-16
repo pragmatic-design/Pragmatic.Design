@@ -658,7 +658,9 @@ dotnet restore Pragmatic.Design.slnx --force-evaluate
 The SDK adds `Microsoft.NET.ILLink.Tasks` to the trimmable projects at the version of the runtime it
 bundles: 10.0.303 writes 10.0.11, 10.0.402 writes 10.0.13. Left to the SDK, every restore by a newer one
 rewrote the lock files, an IDE included, which does it in the background (#301). `Directory.Build.targets`
-pins that version (`PinILLinkPack`), so the lock files are the same whichever 10.0 SDK restores them.
+pins that version (`PinILLinkPack`) for each target framework, net10.0 and net11.0, so the lock files are the
+same whichever SDK of the band restores them. Pinning net10.0 alone was not enough: a CI runner image that carried
+SDK 11.0.101 next to the 11.0.100 in `global.json` resolved net11.0 to 11.0.1, and every locked restore failed.
 Updating the SDK means changing `global.json`, moving the pin to the version the new SDK bundles, and
 regenerating the lock files, in the same commit.
 
@@ -671,7 +673,8 @@ installs SDK 10.0.404 beside it for the .NET 10 runtime the suites run on.
 workflow restores without `--locked-mode`, `global.json` names no `rollForward` or one that would let CI
 install another SDK (`latest…`) or leave 10.0 (`minor`, `major`), the trimmer is not pinned, the pin is
 not what the SDK in `global.json` bundles (checked where that SDK is installed, as in CI), or the lock
-files resolve ILLink.Tasks at more than one version or at one other than the pin
+files resolve ILLink.Tasks, on any target framework, at more than one version, at one other than the pin, or
+with no pin for that framework
 (**`every restore locked to a packages.lock.json`**,
 `scripts/lock-files.mjs`). The AOT smoke projects and the consumer samples are outside the solution and
 write no lock file: CI does not restore them, the smoke scripts restore for a runtime identifier, and the
