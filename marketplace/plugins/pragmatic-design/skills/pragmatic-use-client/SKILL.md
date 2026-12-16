@@ -18,8 +18,8 @@ Inside one host, modules call each other through the generated boundary interfac
 ## Packages
 
 ```xml
-<PackageReference Include="Pragmatic.Client" Version="1.0.0-alpha.6" />
-<PackageReference Include="Pragmatic.Client.SourceGenerator" Version="1.0.0-alpha.6"
+<PackageReference Include="Pragmatic.Client" Version="1.0.0-alpha.7" />
+<PackageReference Include="Pragmatic.Client.SourceGenerator" Version="1.0.0-alpha.7"
                   OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
 ```
 

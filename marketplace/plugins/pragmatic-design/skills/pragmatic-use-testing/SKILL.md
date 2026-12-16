@@ -27,18 +27,18 @@ Keep them apart: a unit suite that needs Docker stops being run.
 ```xml
 <!-- integration test project -->
 <ProjectReference Include="..\..\src\MyApp.Host\MyApp.Host.csproj" />
-<PackageReference Include="Pragmatic.Testing" Version="1.0.0-alpha.6" />
-<PackageReference Include="Pragmatic.Testing.SourceGenerator" Version="1.0.0-alpha.6" PrivateAssets="all" />
+<PackageReference Include="Pragmatic.Testing" Version="1.0.0-alpha.7" />
+<PackageReference Include="Pragmatic.Testing.SourceGenerator" Version="1.0.0-alpha.7" PrivateAssets="all" />
 <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
 <PackageReference Include="Testcontainers.PostgreSql" />
 
 <!-- unit test project: mocks and comparers are separate generators, opt in to each -->
-<PackageReference Include="Pragmatic.Testing" Version="1.0.0-alpha.6" />
-<PackageReference Include="Pragmatic.Testing.Mocking.SourceGenerator" Version="1.0.0-alpha.6" PrivateAssets="all" />
-<PackageReference Include="Pragmatic.Testing.Comparers.SourceGenerator" Version="1.0.0-alpha.6" PrivateAssets="all" />
+<PackageReference Include="Pragmatic.Testing" Version="1.0.0-alpha.7" />
+<PackageReference Include="Pragmatic.Testing.Mocking.SourceGenerator" Version="1.0.0-alpha.7" PrivateAssets="all" />
+<PackageReference Include="Pragmatic.Testing.Comparers.SourceGenerator" Version="1.0.0-alpha.7" PrivateAssets="all" />
 
 <!-- worker host test project (no HTTP): the factory below -->
-<PackageReference Include="Pragmatic.Testing.Hosting" Version="1.0.0-alpha.6" />
+<PackageReference Include="Pragmatic.Testing.Hosting" Version="1.0.0-alpha.7" />
 ```
 
 Module harnesses, only where used: `Pragmatic.Temporal.Testing` (`TestClock`),
@@ -172,7 +172,7 @@ illegal → 409, for operations declaring `[TransitionsTo<TState>]`), and a type
   are hand-written tests.
 - An operation with **no `[RequirePermission]`** still refuses the anonymous caller, since every route
   requires sign-in unless it is `[AllowAnonymous]`: it gets `{Action}_Anonymous_IsUnauthorized` (401),
-  listed as `sign-in` in `ContractCoverage` (not in `1.0.0-alpha.6`, where it got nothing). It gets no
+  listed as `sign-in` in `ContractCoverage`. It gets no
   permission pair, since no signed-in caller is refused. That request reaches `PrepareRequest` with
   `contract.Anonymous` set: a hook that adds a token or a role returns early for it, or signs it in. A
   bearer token in the shared client's `DefaultRequestHeaders` signs it in too: set it per request.

@@ -69,19 +69,19 @@ that are not released yet.
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Pragmatic.Abstractions" Version="1.0.0-alpha.6" />
-    <PackageReference Include="Pragmatic.Result" Version="1.0.0-alpha.6" />
-    <PackageReference Include="Pragmatic.Ensure" Version="1.0.0-alpha.6" />
-    <PackageReference Include="Pragmatic.Validation" Version="1.0.0-alpha.6" />
-    <PackageReference Include="Pragmatic.Mapping" Version="1.0.0-alpha.6" />
-    <PackageReference Include="Pragmatic.Actions" Version="1.0.0-alpha.6" />
-    <PackageReference Include="Pragmatic.Endpoints" Version="1.0.0-alpha.6" />
+    <PackageReference Include="Pragmatic.Abstractions" Version="1.0.0-alpha.7" />
+    <PackageReference Include="Pragmatic.Result" Version="1.0.0-alpha.7" />
+    <PackageReference Include="Pragmatic.Ensure" Version="1.0.0-alpha.7" />
+    <PackageReference Include="Pragmatic.Validation" Version="1.0.0-alpha.7" />
+    <PackageReference Include="Pragmatic.Mapping" Version="1.0.0-alpha.7" />
+    <PackageReference Include="Pragmatic.Actions" Version="1.0.0-alpha.7" />
+    <PackageReference Include="Pragmatic.Endpoints" Version="1.0.0-alpha.7" />
     <!-- ⚠ required: [Endpoint] generates Microsoft.AspNetCore.* code INTO this assembly -->
-    <PackageReference Include="Pragmatic.Endpoints.AspNetCore" Version="1.0.0-alpha.6" />
-    <PackageReference Include="Pragmatic.Persistence" Version="1.0.0-alpha.6" />
+    <PackageReference Include="Pragmatic.Endpoints.AspNetCore" Version="1.0.0-alpha.7" />
+    <PackageReference Include="Pragmatic.Persistence" Version="1.0.0-alpha.7" />
     <!-- ⚠ required: entity infrastructure (IEntity.PersistenceId) is generated here, needs EFCore types -->
-    <PackageReference Include="Pragmatic.Persistence.EFCore" Version="1.0.0-alpha.6" />
-    <PackageReference Include="Pragmatic.SourceGenerator" Version="1.0.0-alpha.6">
+    <PackageReference Include="Pragmatic.Persistence.EFCore" Version="1.0.0-alpha.7" />
+    <PackageReference Include="Pragmatic.SourceGenerator" Version="1.0.0-alpha.7">
       <IncludeAssets>analyzers; build; buildtransitive</IncludeAssets>
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
@@ -231,8 +231,7 @@ defaults; declaring both the option and the properties is **PRAG0727**.
 
 A page is always read in an order: the `[Sort]` defaults the query declares, and the entity's key when
 no sort applies. A paged query with no `[Sort]` pages by the key and says so with **PRAG0746** (info);
-add a `[Sort]` with a `DefaultDirection` to page in another order. (Paging by the key, and PRAG0746,
-are not in 1.0.0-alpha.6: there a paged query with no `[Sort]` pages in no declared order, so declare one.)
+add a `[Sort]` with a `DefaultDirection` to page in another order.
 
 ⚠️ **When the rule already exists as a `Specification<T>`, this class is the long way round.**
 `[Query]` on the static member derives the query from it; the class form is for a read that composes
@@ -459,17 +458,17 @@ document the errors it returns.
     <ProjectReference Include="..\MyApp.Sales\MyApp.Sales.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <PackageReference Include="Pragmatic.Composition.Host" Version="1.0.0-alpha.6" />
-    <PackageReference Include="Pragmatic.Endpoints.AspNetCore" Version="1.0.0-alpha.6" />
-    <PackageReference Include="Pragmatic.Result.AspNetCore" Version="1.0.0-alpha.6" />
-    <PackageReference Include="Pragmatic.Persistence.EFCore" Version="1.0.0-alpha.6" />
-    <PackageReference Include="Pragmatic.Migrations" Version="1.0.0-alpha.6" />
-    <PackageReference Include="Pragmatic.Internationalization.AspNetCore" Version="1.0.0-alpha.6" />
+    <PackageReference Include="Pragmatic.Composition.Host" Version="1.0.0-alpha.7" />
+    <PackageReference Include="Pragmatic.Endpoints.AspNetCore" Version="1.0.0-alpha.7" />
+    <PackageReference Include="Pragmatic.Result.AspNetCore" Version="1.0.0-alpha.7" />
+    <PackageReference Include="Pragmatic.Persistence.EFCore" Version="1.0.0-alpha.7" />
+    <PackageReference Include="Pragmatic.Migrations" Version="1.0.0-alpha.7" />
+    <PackageReference Include="Pragmatic.Internationalization.AspNetCore" Version="1.0.0-alpha.7" />
     <!-- ⚠ required: who calls. Users → this package; deliberately none → [AnonymousHost] instead.
          With neither, the build stops on PRAG1695. -->
-    <PackageReference Include="Pragmatic.Identity.AspNetCore" Version="1.0.0-alpha.6" />
-    <PackageReference Include="Pragmatic.Endpoints.OpenApi" Version="1.0.0-alpha.6" />
-    <PackageReference Include="Pragmatic.SourceGenerator" Version="1.0.0-alpha.6">
+    <PackageReference Include="Pragmatic.Identity.AspNetCore" Version="1.0.0-alpha.7" />
+    <PackageReference Include="Pragmatic.Endpoints.OpenApi" Version="1.0.0-alpha.7" />
+    <PackageReference Include="Pragmatic.SourceGenerator" Version="1.0.0-alpha.7">
       <IncludeAssets>analyzers; build; buildtransitive</IncludeAssets>
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>

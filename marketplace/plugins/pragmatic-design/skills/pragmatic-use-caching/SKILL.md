@@ -19,8 +19,8 @@ Do not use it on data that changes on every request or where strong consistency 
 ## Package
 
 ```xml
-<PackageReference Include="Pragmatic.Caching" Version="1.0.0-alpha.6" />
-<PackageReference Include="Pragmatic.SourceGenerator" Version="1.0.0-alpha.6">
+<PackageReference Include="Pragmatic.Caching" Version="1.0.0-alpha.7" />
+<PackageReference Include="Pragmatic.SourceGenerator" Version="1.0.0-alpha.7">
   <IncludeAssets>analyzers; build; buildtransitive</IncludeAssets>
   <PrivateAssets>all</PrivateAssets>
 </PackageReference>

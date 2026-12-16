@@ -56,7 +56,7 @@ The base `Pragmatic.Result.EFCore` carries a provider-agnostic heuristic; adding
 `"Logging": { "LogLevel": { "Microsoft.EntityFrameworkCore.Update": "Critical" } }`. It is per category:
 every failed save goes unlogged by EF Core, and the exception still reaches the application. Where the
 intent is "create or update by the key", `UpsertByLogicKeyAsync` on `IBulkRepository<T>` raises no
-conflict at all (not in 1.0.0-alpha.6).
+conflict at all.
 
 **A delete a relation refuses is a conflict that says what holds the row.** Deleting a row that a
 restricting relation still points at (`OnDelete = Restrict`, or a required reference left at its

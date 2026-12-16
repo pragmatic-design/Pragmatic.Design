@@ -327,8 +327,7 @@ Database-backed authorization stores with temporal validity. See [Persistence](p
 
 JIT provisioning (creating a local record on first external login) is not in this package: a user
 entity opts into it with `IProvisionedOnSignIn<TSelf>` (see
-[Provisioning a user on the first sign-in](concepts.md#provisioning-a-user-on-the-first-sign-in); not in
-`1.0.0-alpha.6`).
+[Provisioning a user on the first sign-in](concepts.md#provisioning-a-user-on-the-first-sign-in)).
 
 ## Integration Packages
 

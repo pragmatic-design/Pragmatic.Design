@@ -94,8 +94,6 @@ await products.BulkUpsertAsync(
 
 ### Upsert by the domain key
 
-> Not in 1.0.0-alpha.6.
-
 `UpsertByLogicKeyAsync` creates the row, or updates the one with the entity's `[LogicKey]`. It is the
 form an operation uses, because it goes through the interface:
 

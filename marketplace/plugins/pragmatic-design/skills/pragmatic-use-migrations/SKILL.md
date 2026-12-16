@@ -19,7 +19,7 @@ difference.
 ## Packages
 
 ```xml
-<PackageReference Include="Pragmatic.Migrations" Version="1.0.0-alpha.6" />
+<PackageReference Include="Pragmatic.Migrations" Version="1.0.0-alpha.7" />
 <!-- plus the driver, in the HOST project: the major EF Core's provider requires (Npgsql.EntityFrameworkCore.PostgreSQL 10 needs Npgsql 10) -->
 <PackageReference Include="Npgsql" Version="10.0.*" />
 ```
