@@ -542,3 +542,9 @@ anything at all; it never decides *how much*.
 entitled to use stays usable, and the code the generator wrote into your project is yours outright: it
 compiles without the generator, and without a license. You are paying for the framework to keep being
 maintained, not renting your own source.
+
+## Acknowledgements
+
+Thanks to the people whose reports and contributions have made Pragmatic.Design better:
+
+- Francesco Carusi
