@@ -18,6 +18,10 @@
  * The pin moves with the SDK in `global.json`. When that exact SDK is installed, as it always is in CI, the check
  * compares the two, and every lock file has to resolve the pinned version.
  *
+ * The pin is per target framework, and every framework the lock files resolve ILLink.Tasks for needs one. Only
+ * net10.0 was pinned at first: a runner image that carried SDK 11.0.101 next to the 11.0.100 CI installs resolved
+ * net11.0 to 11.0.1, and the locked restore of the 1.0.0-alpha.7 release failed.
+ *
  * `setup-dotnet` installs the exact SDK version unless `rollForward` starts with `latest`, which it turns into "the
  * newest 10.0" and friends. `rollForward: feature` keeps CI exact and still lets a clone build with any newer 10.0
  * SDK; `patch` used to be required, and stopped every contributor whose SDK was of a newer feature band.
@@ -38,11 +42,11 @@
  *   buildProps: string,
  *   buildTargets: string,
  *   globalJson: string,
- *   bundledILLink: string | null,
- *   ilLinkVersions: Map<string, number>,
+ *   bundledILLink: Map<string, string> | null,
+ *   ilLinkVersions: Map<string, Map<string, number>>,
  * }} input paths with forward slashes, relative to the repository root; `bundledILLink` is the ILLink.Tasks
- *   version the SDK named in `global.json` bundles, null when that SDK is not installed; `ilLinkVersions` counts the
- *   lock files per ILLink.Tasks version they resolve
+ *   version the SDK named in `global.json` bundles, per target framework, null when that SDK is not installed;
+ *   `ilLinkVersions` counts, per target framework, the lock files per ILLink.Tasks version they resolve
  * @returns {string[]}
  */
 export function lockFileProblems({
@@ -81,71 +85,79 @@ export function lockFileProblems({
   else if (rollForward === 'minor' || rollForward === 'major')
     problems.push(`global.json rolls forward to '${rollForward}': a build could run on an SDK outside ${sdk.version.split('.').slice(0, 2).join('.')}, which no lock file was written by`);
 
-  if (ilLinkVersions.size > 1) {
-    const counts = [...ilLinkVersions].map(([version, n]) => `${version} in ${n}`).join(', ');
-    problems.push(`the lock files resolve Microsoft.NET.ILLink.Tasks at more than one version (${counts}): written by different SDKs`);
+  const pins = pinnedILLinkVersions(buildTargets);
+  for (const [framework, versions] of ilLinkVersions) {
+    if (versions.size > 1) {
+      const counts = [...versions].map(([version, n]) => `${version} in ${n}`).join(', ');
+      problems.push(`the lock files resolve Microsoft.NET.ILLink.Tasks on ${framework} at more than one version (${counts}): written by different SDKs`);
+    }
+
+    const pinned = pins.get(framework);
+    if (pinned === undefined) {
+      problems.push(`Directory.Build.targets does not pin Microsoft.NET.ILLink.Tasks on ${framework}: the lock files would record whichever SDK restored last`);
+      continue;
+    }
+
+    if (versions.size === 1) {
+      const [resolved] = versions.keys();
+      if (resolved !== pinned)
+        problems.push(`the lock files resolve Microsoft.NET.ILLink.Tasks ${resolved} on ${framework}, but Directory.Build.targets pins ${pinned}: regenerate them`);
+    }
   }
 
-  const pinned = pinnedILLinkVersion(buildTargets);
-  if (pinned === null) {
-    problems.push('Directory.Build.targets does not pin Microsoft.NET.ILLink.Tasks: the lock files would record whichever SDK restored last');
-    return problems;
-  }
-
-  if (bundledILLink !== null && bundledILLink !== pinned)
-    problems.push(`Directory.Build.targets pins Microsoft.NET.ILLink.Tasks ${pinned}, but SDK ${sdk.version} in global.json bundles ${bundledILLink}: move the pin with the SDK`);
-
-  if (ilLinkVersions.size === 1) {
-    const [resolved] = ilLinkVersions.keys();
-    if (resolved !== pinned)
-      problems.push(`the lock files resolve Microsoft.NET.ILLink.Tasks ${resolved}, but Directory.Build.targets pins ${pinned}: regenerate them`);
+  for (const [framework, pinned] of pins) {
+    const bundled = bundledILLink?.get(framework);
+    if (bundled !== undefined && bundled !== pinned)
+      problems.push(`Directory.Build.targets pins Microsoft.NET.ILLink.Tasks ${pinned} on ${framework}, but SDK ${sdk.version} in global.json bundles ${bundled}: move the pin with the SDK`);
   }
 
   return problems;
 }
 
 /**
- * The version `Directory.Build.targets` pins for `Microsoft.NET.ILLink.Tasks` on net10.0, or null when it pins none.
+ * The versions `Directory.Build.targets` pins for `Microsoft.NET.ILLink.Tasks`, by target framework.
  *
  * @param {string} buildTargets the file's text
- * @returns {string | null}
+ * @returns {Map<string, string>}
  */
-export function pinnedILLinkVersion(buildTargets) {
-  const match = buildTargets.match(
-    /<KnownILLinkPack\s+Condition="[^"]*Microsoft\.NET\.ILLink\.Tasks[^"]*net10\.0[^"]*">\s*<ILLinkPackVersion>([^<]+)<\/ILLinkPackVersion>/,
-  );
-  return match ? match[1].trim() : null;
+export function pinnedILLinkVersions(buildTargets) {
+  const pins = new Map();
+  const pattern = /<KnownILLinkPack\s+Condition="[^"]*Microsoft\.NET\.ILLink\.Tasks[^"]*'(net\d+\.\d+)'[^"]*">\s*<ILLinkPackVersion>([^<]+)<\/ILLinkPackVersion>/g;
+  for (const [, framework, version] of buildTargets.matchAll(pattern)) pins.set(framework, version.trim());
+  return pins;
 }
 
 /**
- * The `Microsoft.NET.ILLink.Tasks` version an SDK bundles for net10.0, from its
- * `Microsoft.NETCoreSdk.BundledVersions.props`, or null when the file names none.
+ * The `Microsoft.NET.ILLink.Tasks` versions an SDK bundles, by target framework, from its
+ * `Microsoft.NETCoreSdk.BundledVersions.props`.
  *
  * @param {string} bundledVersionsProps the file's text
- * @returns {string | null}
+ * @returns {Map<string, string>}
  */
-export function bundledILLinkVersion(bundledVersionsProps) {
+export function bundledILLinkVersions(bundledVersionsProps) {
+  const bundled = new Map();
   for (const [item] of bundledVersionsProps.matchAll(/<KnownILLinkPack\b[^>]*\/>/g)) {
-    if (!/TargetFramework="net10\.0"/.test(item)) continue;
+    const framework = item.match(/TargetFramework="([^"]+)"/);
     const version = item.match(/ILLinkPackVersion="([^"]+)"/);
-    if (version) return version[1];
+    if (framework && version) bundled.set(framework[1], version[1]);
   }
-  return null;
+  return bundled;
 }
 
 /**
- * The version of `Microsoft.NET.ILLink.Tasks` a lock file resolves, or null when the project does not reference it.
+ * The versions of `Microsoft.NET.ILLink.Tasks` a lock file resolves, by target framework: empty when the project
+ * does not reference it. A runtime-specific target (`net10.0/win-x64`) counts under its framework.
  *
  * @param {string} lockFile the file's text
- * @returns {string | null}
+ * @returns {Map<string, string>}
  */
-export function ilLinkVersion(lockFile) {
-  const targets = JSON.parse(lockFile).dependencies ?? {};
-  for (const packages of Object.values(targets)) {
+export function ilLinkVersions(lockFile) {
+  const versions = new Map();
+  for (const [target, packages] of Object.entries(JSON.parse(lockFile).dependencies ?? {})) {
     const resolved = packages['Microsoft.NET.ILLink.Tasks']?.resolved;
-    if (resolved) return resolved;
+    if (resolved) versions.set(target.split('/')[0], resolved);
   }
-  return null;
+  return versions;
 }
 
 /**

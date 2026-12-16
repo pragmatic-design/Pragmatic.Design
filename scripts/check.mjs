@@ -90,7 +90,7 @@ import { ENGINE_PROJECTS_DIR, engineProjectProblems } from './engine-projects.mj
 import { ENGINE_SUITES, SUITE_DIR, engineSuiteProblems, suiteCount, suiteFilter } from './engine-suites.mjs';
 import { COVERAGE_PAGE, expectedPage as expectedCoveragePage } from './engine-coverage.mjs';
 import { MATRIX_PAGE, expectedPage as expectedImagingMatrix } from './imaging-feature-matrix.mjs';
-import { bundledILLinkVersion, ilLinkVersion, lockFileProblems, solutionProjects } from './lock-files.mjs';
+import { bundledILLinkVersions, ilLinkVersions, lockFileProblems, solutionProjects } from './lock-files.mjs';
 import { csharp15FormsInGenerated } from './csharp15-forms.mjs';
 import { distinctWarningsPerProject } from './lib/build-warnings.mjs';
 import { summedCount } from './lib/test-counts.mjs';
@@ -2134,10 +2134,13 @@ function everyRestoreIsLocked() {
   const projects = solutionProjects(readFileSync(SLN, 'utf-8'));
   const lockFiles = tracked('*packages.lock.json');
 
-  const ilLinkVersions = new Map();
+  const ilLinkByFramework = new Map();
   for (const lockFile of lockFiles) {
-    const version = ilLinkVersion(readFileSync(lockFile, 'utf-8'));
-    if (version) ilLinkVersions.set(version, (ilLinkVersions.get(version) ?? 0) + 1);
+    for (const [framework, version] of ilLinkVersions(readFileSync(lockFile, 'utf-8'))) {
+      const versions = ilLinkByFramework.get(framework) ?? new Map();
+      versions.set(version, (versions.get(version) ?? 0) + 1);
+      ilLinkByFramework.set(framework, versions);
+    }
   }
 
   const globalJson = readFileSync('global.json', 'utf-8');
@@ -2149,7 +2152,7 @@ function everyRestoreIsLocked() {
     buildTargets: readFileSync('Directory.Build.targets', 'utf-8'),
     globalJson,
     bundledILLink: bundledILLinkOf(JSON.parse(globalJson).sdk?.version),
-    ilLinkVersions,
+    ilLinkVersions: ilLinkByFramework,
   });
 
   if (problems.length === 0) {
@@ -2165,8 +2168,8 @@ function everyRestoreIsLocked() {
 }
 
 /**
- * The ILLink.Tasks version the SDK `version` bundles, read from its install, or null when that SDK is not
- * installed: a clone may build on a newer one, and CI, which installs the exact one, compares.
+ * The ILLink.Tasks versions the SDK `version` bundles, by target framework, read from its install, or null when that
+ * SDK is not installed: a clone may build on a newer one, and CI, which installs the exact one, compares.
  */
 function bundledILLinkOf(version) {
   if (!version) return null;
@@ -2174,7 +2177,7 @@ function bundledILLinkOf(version) {
   const line = sdks.split('\n').find((l) => l.startsWith(`${version} [`));
   if (!line) return null;
   const props = join(line.slice(line.indexOf('[') + 1, line.lastIndexOf(']')), version, 'Microsoft.NETCoreSdk.BundledVersions.props');
-  return existsSync(props) ? bundledILLinkVersion(readFileSync(props, 'utf-8')) : null;
+  return existsSync(props) ? bundledILLinkVersions(readFileSync(props, 'utf-8')) : null;
 }
 
 function suiteRunnerOverlaps() {
