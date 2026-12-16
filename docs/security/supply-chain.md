@@ -55,6 +55,13 @@ from there; a Dependabot alert for the same advisory is dismissed with the same 
   next to `sbom-<version>.zip`.
 - The publishing job holds no token that can write to the repository. Every workflow starts from a
   read-only token, and a write is granted on the one job that needs it.
+- **An advisory in a shipped dependency gets a patch release.** Fixing it on `main` protects nobody
+  who restores the packages: every consumer inherits the advisory until a release carries the fix. So
+  once the fix is on `main`, the next pre-release (`-alpha.N+1`) is cut from it as soon as
+  `node scripts/check.mjs --tier all` is green, without waiting for the features in progress. The
+  release notes name the advisory and the version that fixes it. This covers what reaches a package's
+  dependency graph (NuGet, direct or transitive, and the native libraries); an advisory in the sites or
+  in a test-only dependency does not trigger a release.
 
 ## Decisions
 
