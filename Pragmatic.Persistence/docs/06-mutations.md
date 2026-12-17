@@ -214,6 +214,22 @@ public partial class ReopenOrder : Mutation<Order> { /* ... */ }
 | `Delete` | Loads by `Id` and removes it, a flag rather than a row when the entity is `[SoftDelete]` |
 | `Restore` | Loads with the soft-delete filter off, resets `IsDeleted` / `DeletedAt` / `DeletedBy`, saves |
 
+A restore is refused, with nothing written, when bringing the row back would leave it inconsistent:
+
+- **its parent is still deleted.** Each `[SoftDelete]` parent of the same boundary the row points at
+  (a many-to-one, or a one-to-many declared on the parent) is read past its soft delete and no other
+  filter: one still deleted answers `ParentStillDeletedError`, **409**, code `PARENT_STILL_DELETED`,
+  naming the parent's type and key. Restore the parent first; its own restore brings back the children
+  its delete hid. A parent in another boundary is not checked.
+- **a `[Unique]` value was taken since.** The unique index of a `[SoftDelete]` entity holds live rows
+  only, so a row created with the same value meanwhile makes the save fail: **409** naming the field,
+  as for any duplicate.
+
+The scaffolded restore of a `[Resource]` and a hand-written `MutationMode.Restore` refuse alike. Every
+entity has a `Restore` permission constant, `{boundary}.{entity}.restore`, apart from `Delete`: whoever
+may delete is not thereby trusted to undo a delete. The scaffolded restore requires it; a hand-written
+one names it, `[RequirePermission(LeavePermissions.Employee.Restore)]`.
+
 `[Mutation]` also carries `ReturnType` (`Id` by default, `LogicalKey`, or `Entity`) and
 `SoftDelete`, which only means anything on a `Delete`.
 

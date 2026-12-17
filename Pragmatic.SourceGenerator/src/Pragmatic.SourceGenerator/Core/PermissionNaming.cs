@@ -176,8 +176,14 @@ internal static class PermissionNaming
         // the ones that carry such a filter, for the reason Delete records below: a constant that
         // appears and disappears with a persistence detail breaks whoever named it.
         ("ViewAll", ViewAllVerb),
+        // Putting a deleted row back, its own permission (#1138): whoever may delete is not thereby trusted to
+        // undo somebody else's delete. Emitted for every entity, for the reason ViewAll and Delete are.
+        ("Restore", RestoreVerb),
         (AllMember, Wildcard),
     ];
+
+    /// <summary>The verb of an entity's restore — the value of its CRUD <c>Restore</c> constant ends with it.</summary>
+    public const string RestoreVerb = "restore";
 
     /// <summary>The verb of an entity's read — the value of its CRUD <c>Read</c> constant ends with it.</summary>
     public const string ReadVerb = "read";

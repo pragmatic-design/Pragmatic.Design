@@ -28,6 +28,9 @@ internal sealed record ResourceCrudModel
     /// </summary>
     public bool IsSoftDelete { get; init; }
 
+    /// <summary>The soft-deletable parents a scaffolded Restore checks first; the same answer a hand-written restore gets.</summary>
+    public EquatableArray<Actions.Models.RestoreParentModel> RestoreParents { get; init; } = EquatableArray<Actions.Models.RestoreParentModel>.Empty;
+
     /// <summary>
     ///     The engine the entity's boundary names with <c>[PersistenceEngine]</c>; null when it names none. The scaffolded mutations carry it, so
     ///     their invokers read through the engine that persists the entity, as a hand-written mutation's do.

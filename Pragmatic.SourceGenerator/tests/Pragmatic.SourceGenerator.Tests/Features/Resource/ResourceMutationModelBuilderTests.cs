@@ -127,17 +127,17 @@ public class ResourceMutationModelBuilderTests
         => Single(capability).RequireAllPermissions.AsImmutableArray().Should().Equal(expected);
 
     /// <summary>
-    ///     Restoring requires the delete permission, not one of its own.
+    ///     Restoring requires a permission of its own, not the delete one.
     /// </summary>
     /// <remarks>
-    ///     Undoing a delete is within the reach of whoever may delete. A verb of its own would need a
-    ///     constant no producer emits, and an unresolvable permission is one that is never enforced —
-    ///     which is what PRAG0418 exists to catch.
+    ///     Whoever may delete is not thereby trusted to undo somebody else's delete (#1138). The verb
+    ///     resolves: every entity's permission class emits a <c>Restore</c> constant, which
+    ///     <c>PermissionCatalogMatchesTemplateTests</c> holds the catalog to, so PRAG0418 has nothing to report.
     /// </remarks>
     [Fact]
-    public void Restore_RequiresTheDeletePermission()
+    public void Restore_RequiresTheRestorePermission()
         => Single(Restore, softDelete: true).RequireAllPermissions.AsImmutableArray()
-            .Should().Equal("booking.guest.delete");
+            .Should().Equal("booking.guest.restore");
 
     // ── Helpers ───────────────────────────────────────────────────────────
 

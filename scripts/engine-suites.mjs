@@ -184,6 +184,10 @@ export const ALLOWED_TEST_EXCLUSIONS = {
     ...deletesAProperty('EntityPersistence/SoftDeleteTests.cs'),
     follows: [catalog('Properties/Mutations/DeletePropertyMutation.cs'), catalog('Properties/Mutations/RestorePropertyMutation.cs')],
   },
+  [test('Endpoints/ResourceSoftDeleteEndpointTests.cs', 'ResourceRestore_UnderAPropertyStillDeleted_IsRefusedNamingIt')]: {
+    ...deletesAProperty('Endpoints/ResourceSoftDeleteEndpointTests.cs'),
+    follows: [catalog('Properties/Mutations/DeletePropertyMutation.cs'), catalog('Properties/Mutations/RestorePropertyMutation.cs')],
+  },
 
   // The repository's own delete, in and out of SoftDeleteScope.Suspend(), runs on both engines; its bulk form, on the documents one.
   [test('EntityPersistence/SoftDeleteTests.cs', 'BulkDeleteThroughTheRepository_InsideASuspendedScope_DeletesTheRow')]: {

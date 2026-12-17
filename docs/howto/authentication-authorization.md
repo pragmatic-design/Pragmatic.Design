@@ -140,6 +140,7 @@ The SG auto-generates permission constants from entities with `[Repository]` or 
 {boundary}.{entity}.create   ← from Create mutation
 {boundary}.{entity}.update   ← from Update mutation
 {boundary}.{entity}.delete   ← from SoftDelete or Delete mutation
+{boundary}.{entity}.restore  ← from Restore mutation: whoever may delete is not thereby trusted to undo a delete
 ```
 
 Example: `booking.reservation.read`, `catalog.amenity.create`.

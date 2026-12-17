@@ -254,9 +254,8 @@ internal static class ResourceEndpointModelBuilder
                 MutationCanConflict = model.CanConflict,
                 MutationResponseFactory = $"{dto.Qualified}.FromEntity",
                 ResponseType = dto.Qualified,
-                // Whoever may delete may put it back. A verb of its own would need a constant nothing
-                // emits, and an unresolvable permission is one that is never enforced.
-                Authorization = Requires("delete"),
+                // Its own verb (#1138), the constant every entity's permission class carries, so it resolves.
+                Authorization = Requires(Core.PermissionNaming.RestoreVerb),
                 SuccessStatusCode = 200,
                 Summary = $"Restore a soft-deleted {entity}",
                 Tags = ImmutableArray.Create(entity),

@@ -165,6 +165,48 @@ internal sealed partial class MutationInvokerTemplate
         });
     }
 
+    /// <summary>
+    ///     The refusal of a restore under a parent still deleted: one read per soft-deletable parent, past its soft delete and nothing
+    ///     else, so a parent another filter hides (owner, scope, tenant) is never taken for a deleted one.
+    /// </summary>
+    /// <remarks>
+    ///     Both halves of the parent's soft delete are lifted, as the restore's own load lifts its row's: the filter type, which the
+    ///     provider filters compare, and the name "SoftDelete", which EF Core's named filter and the engines read.
+    /// </remarks>
+    private void RenderCheckRestorable()
+    {
+        var entityType = _model.EntityFullTypeName;
+
+        XmlSummary("Refuses the restore while a parent this row points at is still soft-deleted (ParentStillDeletedError).");
+        AppendLine($"protected override async global::System.Threading.Tasks.Task<global::Pragmatic.Result.IError?> CheckRestorableAsync({entityType} entity, global::System.Threading.CancellationToken ct)");
+        Block(() =>
+        {
+            var index = 0;
+            foreach (var parent in _model.RestoreParents)
+            {
+                var i = index++;
+                var key = $"__parentKey{i}";
+                AppendLine(parent.IsNullable
+                    ? $"if (entity.{parent.ForeignKeyPropertyName} is {{ }} {key})"
+                    : $"var {key} = entity.{parent.ForeignKeyPropertyName};");
+                Block(() =>
+                {
+                    AppendLine($"using var __liftParentFilter{i} = _filterToggle?.Disable(typeof({parent.ParentFullTypeName}.SoftDeleteFilter));");
+                    AppendLine($"using var __liftParentName{i} = _filterToggle?.DisableQueryFilter(\"SoftDelete\");");
+                    AppendLine($"var __parents{i} = global::Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions"
+                               + $".GetRequiredService<global::Pragmatic.Persistence.Repository.IReadRepository<{parent.ParentFullTypeName}>>(_serviceProvider);");
+                    AppendLine($"if (await __parents{i}.ExistsAsync(global::Pragmatic.Specification.Spec<{parent.ParentFullTypeName}>"
+                               + $".Where(__parent => __parent.{parent.ParentKeyMember}.Equals({key}) && __parent.IsDeleted), ct).ConfigureAwait(false))");
+                    IncreaseIndent();
+                    AppendLine($"return global::Pragmatic.Persistence.Entity.ParentStillDeletedError.For<{entityType}, {parent.ParentFullTypeName}>({key});");
+                    DecreaseIndent();
+                });
+            }
+
+            AppendLine("return null;");
+        });
+    }
+
     private void RenderCompensateSoftDeleteCascade()
     {
         var entityType = _model.EntityFullTypeName;

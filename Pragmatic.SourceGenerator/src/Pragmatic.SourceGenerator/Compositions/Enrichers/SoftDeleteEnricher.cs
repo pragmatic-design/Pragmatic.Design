@@ -51,6 +51,30 @@ internal static class SoftDeleteEnricher
         };
     }
 
+    /// <summary>
+    ///     The parents a restore of <paramref name="entityType" /> refuses to go past while they are deleted: those with the generated
+    ///     <c>SoftDeleteFilter</c>, which is what the check lifts to see them.
+    /// </summary>
+    public static EquatableArray<RestoreParentModel> RestoreParents(INamedTypeSymbol entityType)
+    {
+        var builder = ImmutableArray.CreateBuilder<RestoreParentModel>();
+        foreach (var key in TraitPropertyResolver.GetParentForeignKeys(entityType))
+        {
+            if (!HasGeneratedSoftDeleteFilter(key.Parent))
+                continue;
+
+            builder.Add(new RestoreParentModel
+            {
+                ForeignKeyPropertyName = key.Name,
+                IsNullable = key.IsNullable,
+                ParentFullTypeName = key.Parent.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
+                ParentKeyMember = key.PrincipalKey ?? "PersistenceId"
+            });
+        }
+
+        return builder.ToImmutable();
+    }
+
     public static bool HasSoftDeleteAttribute(INamedTypeSymbol entityType)
     {
         return entityType.GetAttributes().Any(a =>

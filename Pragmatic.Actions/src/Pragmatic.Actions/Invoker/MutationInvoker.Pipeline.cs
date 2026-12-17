@@ -139,6 +139,14 @@ public abstract partial class MutationInvoker<TMutation, TEntity>
 
         entity = applyResult.Value;
 
+        // 4-R-bis. A row whose parent is still deleted stays deleted: back, it would be live under a parent every read hides.
+        var restorable = await CheckRestorableAsync(entity, ct).ConfigureAwait(false);
+        if (restorable is not null)
+        {
+            LogEntityValidationFailed(mutationType, restorable.Code);
+            return Result<TEntity, IError>.Failure(restorable);
+        }
+
         // 5-R. Restore the entity (reset soft-delete fields) with compensation on failure
         var restoreSnapshot = CaptureSoftDeleteState(entity);
         RestoreEntity(entity);

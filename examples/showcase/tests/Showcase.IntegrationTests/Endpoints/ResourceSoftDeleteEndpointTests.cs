@@ -80,7 +80,38 @@ public class ResourceSoftDeleteEndpointTests(PostgresFixture fixture) : Integrat
         readBack.StatusCode.Should().Be(HttpStatusCode.OK);
     }
 
-    private async Task<Guid> CreateRoomType()
+    /// <summary>
+    ///     A room type whose property is still deleted stays deleted: back, it would be live under a property every read hides.
+    /// </summary>
+    /// <remarks>
+    ///     The room type is deleted on its own first, so the property's delete leaves it as it was and the property's restore
+    ///     does not bring it back: the refusal is the only thing between the room type and an orphaned return.
+    /// </remarks>
+    [Fact]
+    public async Task ResourceRestore_UnderAPropertyStillDeleted_IsRefusedNamingIt()
+    {
+        var (propertyId, id) = await CreatePropertyWithRoomType();
+        (await DeleteAsync($"{ScaffoldedUrl}/{id}")).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await DeleteAsync($"/api/properties/{propertyId}")).IsSuccessStatusCode.Should().BeTrue();
+
+        var refused = await PostAsync($"{ScaffoldedUrl}/{id}/restore", new { });
+
+        refused.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        var body = await refused.Content.ReadAsStringAsync();
+        body.Should().Contain("PARENT_STILL_DELETED");
+        body.Should().Contain(propertyId.ToString());
+        (await GetRawAsync($"{ScaffoldedUrl}/{id}")).StatusCode.Should().Be(HttpStatusCode.NotFound,
+            "a refused restore leaves the row deleted");
+
+        (await PostAsync($"/api/properties/{propertyId}/restore", new { })).IsSuccessStatusCode.Should().BeTrue();
+        var restored = await PostAsync($"{ScaffoldedUrl}/{id}/restore", new { });
+
+        restored.StatusCode.Should().Be(HttpStatusCode.OK, "once the property is back, so may the room type be");
+    }
+
+    private async Task<Guid> CreateRoomType() => (await CreatePropertyWithRoomType()).RoomTypeId;
+
+    private async Task<(Guid PropertyId, Guid RoomTypeId)> CreatePropertyWithRoomType()
     {
         var propertyBody = new
         {
@@ -105,6 +136,6 @@ public class ResourceSoftDeleteEndpointTests(PostgresFixture fixture) : Integrat
         };
         var response = await PostAsync("/api/room-types", roomTypeBody);
         var created = await response.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
-        return created.GetProperty("id").GetGuid();
+        return (property.GetProperty("id").GetGuid(), created.GetProperty("id").GetGuid());
     }
 }

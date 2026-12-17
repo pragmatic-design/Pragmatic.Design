@@ -6013,6 +6013,7 @@ public static partial class InventoryPermissions
         public const string Update
         public const string Delete
         public const string ViewAll
+        public const string Restore
         public const string All
     public static partial class InventoryPermissions.Attachment
         public const string Resource
@@ -6021,6 +6022,7 @@ public static partial class InventoryPermissions
         public const string Update
         public const string Delete
         public const string ViewAll
+        public const string Restore
         public const string All
     public static partial class InventoryPermissions.Auditable
         public const string Resource
@@ -6029,6 +6031,7 @@ public static partial class InventoryPermissions
         public const string Update
         public const string Delete
         public const string ViewAll
+        public const string Restore
         public const string All
     public static partial class InventoryPermissions.AuditableSoftDeleted
         public const string Resource
@@ -6037,6 +6040,7 @@ public static partial class InventoryPermissions
         public const string Update
         public const string Delete
         public const string ViewAll
+        public const string Restore
         public const string All
     public static partial class InventoryPermissions.Audited
         public const string Resource
@@ -6045,6 +6049,7 @@ public static partial class InventoryPermissions
         public const string Update
         public const string Delete
         public const string ViewAll
+        public const string Restore
         public const string All
     public static partial class InventoryPermissions.AuditedSoftDeleted
         public const string Resource
@@ -6053,6 +6058,7 @@ public static partial class InventoryPermissions
         public const string Update
         public const string Delete
         public const string ViewAll
+        public const string Restore
         public const string All
     public static partial class InventoryPermissions.Bridged
         public const string Resource
@@ -6061,6 +6067,7 @@ public static partial class InventoryPermissions
         public const string Update
         public const string Delete
         public const string ViewAll
+        public const string Restore
         public const string All
     public static partial class InventoryPermissions.CascadeChild
         public const string Resource
@@ -6069,6 +6076,7 @@ public static partial class InventoryPermissions
         public const string Update
         public const string Delete
         public const string ViewAll
+        public const string Restore
         public const string All
     public static partial class InventoryPermissions.CascadeParent
         public const string Resource
@@ -6077,6 +6085,7 @@ public static partial class InventoryPermissions
         public const string Update
         public const string Delete
         public const string ViewAll
+        public const string Restore
         public const string All
     public static partial class InventoryPermissions.CascadeSourceEntity
         public const string Resource
@@ -6085,6 +6094,7 @@ public static partial class InventoryPermissions
         public const string Update
         public const string Delete
         public const string ViewAll
+        public const string Restore
         public const string All
     public static partial class InventoryPermissions.CascadeTargetEntity
         public const string Resource
@@ -6093,6 +6103,7 @@ public static partial class InventoryPermissions
         public const string Update
         public const string Delete
         public const string ViewAll
+        public const string Restore
         public const string All
     public static partial class InventoryPermissions.ConcurrencyAware
         public const string Resource
@@ -6101,6 +6112,7 @@ public static partial class InventoryPermissions
         public const string Update
         public const string Delete
         public const string ViewAll
+        public const string Restore
         public const string All
     public static partial class InventoryPermissions.ContradictoryPart
         public const string Resource
@@ -6109,6 +6121,7 @@ public static partial class InventoryPermissions
         public const string Update
         public const string Delete
         public const string ViewAll
+        public const string Restore
         public const string All
     public static partial class InventoryPermissions.DependentSide
         public const string Resource
@@ -6117,6 +6130,7 @@ public static partial class InventoryPermissions
         public const string Update
         public const string Delete
         public const string ViewAll
+        public const string Restore
         public const string All
     public static partial class InventoryPermissions.EveryTrait
         public const string Resource
@@ -6125,6 +6139,7 @@ public static partial class InventoryPermissions
         public const string Update
         public const string Delete
         public const string ViewAll
+        public const string Restore
         public const string All
     public static partial class InventoryPermissions.InheritanceDerived
         public const string Resource
@@ -6133,6 +6148,7 @@ public static partial class InventoryPermissions
         public const string Update
         public const string Delete
         public const string ViewAll
+        public const string Restore
         public const string All
     public static partial class InventoryPermissions.LookupTable
         public const string Resource
@@ -6141,6 +6157,7 @@ public static partial class InventoryPermissions
         public const string Update
         public const string Delete
         public const string ViewAll
+        public const string Restore
         public const string All
     public static partial class InventoryPermissions.ManualAuditableProps
         public const string Resource
@@ -6149,6 +6166,7 @@ public static partial class InventoryPermissions
         public const string Update
         public const string Delete
         public const string ViewAll
+        public const string Restore
         public const string All
     public static partial class InventoryPermissions.ManualNavChild
         public const string Resource
@@ -6157,6 +6175,7 @@ public static partial class InventoryPermissions
         public const string Update
         public const string Delete
         public const string ViewAll
+        public const string Restore
         public const string All
     public static partial class InventoryPermissions.ManualNavParent
         public const string Resource
@@ -6165,6 +6184,7 @@ public static partial class InventoryPermissions
         public const string Update
         public const string Delete
         public const string ViewAll
+        public const string Restore
         public const string All
     public static partial class InventoryPermissions.ManualOwnerId
         public const string Resource
@@ -6173,6 +6193,7 @@ public static partial class InventoryPermissions
         public const string Update
         public const string Delete
         public const string ViewAll
+        public const string Restore
         public const string All
     public static partial class InventoryPermissions.ManualPersistenceId
         public const string Resource
@@ -6181,6 +6202,7 @@ public static partial class InventoryPermissions
         public const string Update
         public const string Delete
         public const string ViewAll
+        public const string Restore
         public const string All
     public static partial class InventoryPermissions.NamedStateProperty
         public const string Resource
@@ -6189,6 +6211,7 @@ public static partial class InventoryPermissions
         public const string Update
         public const string Delete
         public const string ViewAll
+        public const string Restore
         public const string All
     public static partial class InventoryPermissions.OptionalReference
         public const string Resource
@@ -6197,6 +6220,7 @@ public static partial class InventoryPermissions
         public const string Update
         public const string Delete
         public const string ViewAll
+        public const string Restore
         public const string All
     public static partial class InventoryPermissions.Owned
         public const string Resource
@@ -6205,6 +6229,7 @@ public static partial class InventoryPermissions
         public const string Update
         public const string Delete
         public const string ViewAll
+        public const string Restore
         public const string All
     public static partial class InventoryPermissions.OwnedAndScoped
         public const string Resource
@@ -6213,6 +6238,7 @@ public static partial class InventoryPermissions
         public const string Update
         public const string Delete
         public const string ViewAll
+        public const string Restore
         public const string All
     public static partial class InventoryPermissions.Person
         public const string Resource
@@ -6221,6 +6247,7 @@ public static partial class InventoryPermissions
         public const string Update
         public const string Delete
         public const string ViewAll
+        public const string Restore
         public const string All
     public static partial class InventoryPermissions.Plain
         public const string Resource
@@ -6229,6 +6256,7 @@ public static partial class InventoryPermissions
         public const string Update
         public const string Delete
         public const string ViewAll
+        public const string Restore
         public const string All
     public static partial class InventoryPermissions.PrincipalSide
         public const string Resource
@@ -6237,6 +6265,7 @@ public static partial class InventoryPermissions
         public const string Update
         public const string Delete
         public const string ViewAll
+        public const string Restore
         public const string All
     public static partial class InventoryPermissions.ReachesAcrossBoundary
         public const string Resource
@@ -6245,6 +6274,7 @@ public static partial class InventoryPermissions
         public const string Update
         public const string Delete
         public const string ViewAll
+        public const string Restore
         public const string All
     public static partial class InventoryPermissions.RelationChild
         public const string Resource
@@ -6253,6 +6283,7 @@ public static partial class InventoryPermissions
         public const string Update
         public const string Delete
         public const string ViewAll
+        public const string Restore
         public const string All
     public static partial class InventoryPermissions.RelationParent
         public const string Resource
@@ -6261,6 +6292,7 @@ public static partial class InventoryPermissions
         public const string Update
         public const string Delete
         public const string ViewAll
+        public const string Restore
         public const string All
     public static partial class InventoryPermissions.RelationSide
         public const string Resource
@@ -6269,6 +6301,7 @@ public static partial class InventoryPermissions
         public const string Update
         public const string Delete
         public const string ViewAll
+        public const string Restore
         public const string All
     public static partial class InventoryPermissions.RequiredIntoSoftDeleted
         public const string Resource
@@ -6277,6 +6310,7 @@ public static partial class InventoryPermissions
         public const string Update
         public const string Delete
         public const string ViewAll
+        public const string Restore
         public const string All
     public static partial class InventoryPermissions.RollUpChild
         public const string Resource
@@ -6285,6 +6319,7 @@ public static partial class InventoryPermissions
         public const string Update
         public const string Delete
         public const string ViewAll
+        public const string Restore
         public const string All
     public static partial class InventoryPermissions.RollUpParent
         public const string Resource
@@ -6293,6 +6328,7 @@ public static partial class InventoryPermissions
         public const string Update
         public const string Delete
         public const string ViewAll
+        public const string Restore
         public const string All
     public static partial class InventoryPermissions.Scoped
         public const string Resource
@@ -6301,6 +6337,7 @@ public static partial class InventoryPermissions
         public const string Update
         public const string Delete
         public const string ViewAll
+        public const string Restore
         public const string All
     public static partial class InventoryPermissions.SelfReferencing
         public const string Resource
@@ -6309,6 +6346,7 @@ public static partial class InventoryPermissions
         public const string Update
         public const string Delete
         public const string ViewAll
+        public const string Restore
         public const string All
     public static partial class InventoryPermissions.SoftDeleted
         public const string Resource
@@ -6317,6 +6355,7 @@ public static partial class InventoryPermissions
         public const string Update
         public const string Delete
         public const string ViewAll
+        public const string Restore
         public const string All
     public static partial class InventoryPermissions.SoftDeletedAndOwned
         public const string Resource
@@ -6325,6 +6364,7 @@ public static partial class InventoryPermissions
         public const string Update
         public const string Delete
         public const string ViewAll
+        public const string Restore
         public const string All
     public static partial class InventoryPermissions.SoftDeletedWithLogicKey
         public const string Resource
@@ -6333,6 +6373,7 @@ public static partial class InventoryPermissions
         public const string Update
         public const string Delete
         public const string ViewAll
+        public const string Restore
         public const string All
     public static partial class InventoryPermissions.Tag
         public const string Resource
@@ -6341,6 +6382,7 @@ public static partial class InventoryPermissions
         public const string Update
         public const string Delete
         public const string ViewAll
+        public const string Restore
         public const string All
     public static partial class InventoryPermissions.TaggedThing
         public const string Resource
@@ -6349,6 +6391,7 @@ public static partial class InventoryPermissions
         public const string Update
         public const string Delete
         public const string ViewAll
+        public const string Restore
         public const string All
     public static partial class InventoryPermissions.TaggedThingTag
         public const string Resource
@@ -6357,6 +6400,7 @@ public static partial class InventoryPermissions
         public const string Update
         public const string Delete
         public const string ViewAll
+        public const string Restore
         public const string All
     public static partial class InventoryPermissions.TemporalRow
         public const string Resource
@@ -6365,6 +6409,7 @@ public static partial class InventoryPermissions
         public const string Update
         public const string Delete
         public const string ViewAll
+        public const string Restore
         public const string All
     public static partial class InventoryPermissions.TenantScoped
         public const string Resource
@@ -6373,6 +6418,7 @@ public static partial class InventoryPermissions
         public const string Update
         public const string Delete
         public const string ViewAll
+        public const string Restore
         public const string All
     public static partial class InventoryPermissions.TraitedDerived
         public const string Resource
@@ -6381,6 +6427,7 @@ public static partial class InventoryPermissions
         public const string Update
         public const string Delete
         public const string ViewAll
+        public const string Restore
         public const string All
     public static partial class InventoryPermissions.TreeNode
         public const string Resource
@@ -6389,6 +6436,7 @@ public static partial class InventoryPermissions
         public const string Update
         public const string Delete
         public const string ViewAll
+        public const string Restore
         public const string All
     public static partial class InventoryPermissions.TwoWaysToTheSameType
         public const string Resource
@@ -6397,6 +6445,7 @@ public static partial class InventoryPermissions
         public const string Update
         public const string Delete
         public const string ViewAll
+        public const string Restore
         public const string All
     public static partial class InventoryPermissions.UntypedTemporalRow
         public const string Resource
@@ -6405,6 +6454,7 @@ public static partial class InventoryPermissions
         public const string Update
         public const string Delete
         public const string ViewAll
+        public const string Restore
         public const string All
     public static partial class InventoryPermissions.Widget
         public const string Resource
@@ -6413,6 +6463,7 @@ public static partial class InventoryPermissions
         public const string Update
         public const string Delete
         public const string ViewAll
+        public const string Restore
         public const string All
     public static partial class InventoryPermissions.WithCompositeLogicKey
         public const string Resource
@@ -6421,6 +6472,7 @@ public static partial class InventoryPermissions
         public const string Update
         public const string Delete
         public const string ViewAll
+        public const string Restore
         public const string All
     public static partial class InventoryPermissions.WithComputedDefault
         public const string Resource
@@ -6429,6 +6481,7 @@ public static partial class InventoryPermissions
         public const string Update
         public const string Delete
         public const string ViewAll
+        public const string Restore
         public const string All
     public static partial class InventoryPermissions.WithEventfulStateMachine
         public const string Resource
@@ -6437,6 +6490,7 @@ public static partial class InventoryPermissions
         public const string Update
         public const string Delete
         public const string ViewAll
+        public const string Restore
         public const string All
     public static partial class InventoryPermissions.WithGeneratedValue
         public const string Resource
@@ -6445,6 +6499,7 @@ public static partial class InventoryPermissions
         public const string Update
         public const string Delete
         public const string ViewAll
+        public const string Restore
         public const string All
     public static partial class InventoryPermissions.WithInvariant
         public const string Resource
@@ -6453,6 +6508,7 @@ public static partial class InventoryPermissions
         public const string Update
         public const string Delete
         public const string ViewAll
+        public const string Restore
         public const string All
     public static partial class InventoryPermissions.WithLogicKey
         public const string Resource
@@ -6461,6 +6517,7 @@ public static partial class InventoryPermissions
         public const string Update
         public const string Delete
         public const string ViewAll
+        public const string Restore
         public const string All
     public static partial class InventoryPermissions.WithOrderedLogicKey
         public const string Resource
@@ -6469,6 +6526,7 @@ public static partial class InventoryPermissions
         public const string Update
         public const string Delete
         public const string ViewAll
+        public const string Restore
         public const string All
     public static partial class InventoryPermissions.WithPresets
         public const string Resource
@@ -6477,6 +6535,7 @@ public static partial class InventoryPermissions
         public const string Update
         public const string Delete
         public const string ViewAll
+        public const string Restore
         public const string All
     public static partial class InventoryPermissions.WithProjectable
         public const string Resource
@@ -6485,6 +6544,7 @@ public static partial class InventoryPermissions
         public const string Update
         public const string Delete
         public const string ViewAll
+        public const string Restore
         public const string All
     public static partial class InventoryPermissions.WithStateMachine
         public const string Resource
@@ -6493,6 +6553,7 @@ public static partial class InventoryPermissions
         public const string Update
         public const string Delete
         public const string ViewAll
+        public const string Restore
         public const string All
     public static partial class InventoryPermissions.WithValueObject
         public const string Resource
@@ -6501,6 +6562,7 @@ public static partial class InventoryPermissions
         public const string Update
         public const string Delete
         public const string ViewAll
+        public const string Restore
         public const string All
 public static partial class OtherPermissions
     public const string Resource
@@ -6512,6 +6574,7 @@ public static partial class OtherPermissions
         public const string Update
         public const string Delete
         public const string ViewAll
+        public const string Restore
         public const string All
 
 ## _Infra.Identity.PermissionRegistry.g.cs

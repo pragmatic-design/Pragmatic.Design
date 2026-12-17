@@ -1,4 +1,5 @@
 using Pragmatic.Persistence.Entity;
+using Pragmatic.Result;
 
 namespace Pragmatic.Actions.Invoker;
 
@@ -50,6 +51,12 @@ public abstract partial class MutationInvoker<TMutation, TEntity>
     ///     Default: no-op. Override in generated classes for restore behavior.
     /// </summary>
     protected virtual void RestoreEntity(TEntity entity) { }
+
+    /// <summary>
+    ///     The refusal of a restore that would put the row back under a parent still deleted (<see cref="ParentStillDeletedError" />), or
+    ///     null when it may go back. Default: null. Generated for an entity that points at a <c>[SoftDelete]</c> parent.
+    /// </summary>
+    protected virtual Task<IError?> CheckRestorableAsync(TEntity entity, CancellationToken ct) => Task.FromResult<IError?>(null);
 
     /// <summary>
     ///     Snapshot of ISoftDelete state for compensation on persist failure.

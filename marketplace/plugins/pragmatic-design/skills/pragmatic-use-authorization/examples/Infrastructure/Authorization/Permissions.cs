@@ -13,11 +13,6 @@
 // record.
 [assembly: Permission("leave.own-profile.manage", "See one's own profile, balances and personal data, and choose one's language", Category = "Leave")]
 
-// Undoing a termination: the employee is back in every read, and their account works again. A permission of its
-// own rather than the entity's update: bringing someone back gives them access again, which is not the same as
-// correcting their name. Under leave.employee.*, so HR has it.
-[assembly: Permission("leave.employee.restore", "Restore an employee who was recorded as having left", Category = "Employee")]
-
 // Erasing an employee's personal data, once there is no reason left to keep it. A permission of its own, outside
 // leave.employee.*: erasure cannot be undone, and nobody should come to hold it as a side effect of being allowed
 // to edit employees.

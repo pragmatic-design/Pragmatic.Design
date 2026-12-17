@@ -244,6 +244,10 @@ internal sealed class EntityPermissionsTemplate : CSharpTemplate
         AppendLine($"public const string ViewAll = \"{prefix}.{Core.PermissionNaming.ViewAllVerb}\";");
 
         AppendLine();
+        XmlSummary("L1: restore access, putting a soft-deleted row back.");
+        AppendLine($"public const string Restore = \"{prefix}.{Core.PermissionNaming.RestoreVerb}\";");
+
+        AppendLine();
         XmlSummary("Wildcard: all operations on this entity.");
         AppendLine($"public const string All = \"{prefix}.*\";");
     }
