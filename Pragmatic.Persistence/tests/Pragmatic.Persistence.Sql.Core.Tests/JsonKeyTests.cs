@@ -8,12 +8,12 @@ namespace Pragmatic.Persistence.Sql.Core.Tests;
 /// <summary>
 ///     A key known only at runtime (a custom field's id) read from a JSON column: <c>RootElement.GetProperty(key)</c> ending in a typed getter, and
 ///     a JSON-mapped dictionary's indexer and <c>ContainsKey</c>. The key is a parameter, matched by equality, never written into the statement;
-///     a missing key is NULL. Oracle's JSON paths are literals, so a key known only at runtime has no rendering there.
+///     a missing key is NULL. On Oracle, whose JSON paths are literals, the key is a path variable passed as a value.
 /// </summary>
 [Collection("databases")]
 public class JsonKeyTests(TestDatabases databases)
 {
-    public static TheoryData<SqlDialect> Dialects => [SqlDialect.Sqlite, SqlDialect.PostgreSql, SqlDialect.SqlServer, SqlDialect.MySql];
+    public static TheoryData<SqlDialect> Dialects => [SqlDialect.Sqlite, SqlDialect.PostgreSql, SqlDialect.SqlServer, SqlDialect.MySql, SqlDialect.Oracle];
 
     private static SqlSession Session(SqlDialect dialect) => new(new Microsoft.Data.Sqlite.SqliteConnection("Data Source=:memory:"), dialect);
 
@@ -81,14 +81,19 @@ public class JsonKeyTests(TestDatabases databases)
     }
 
     [Fact]
-    public void Oracle_refuses_a_key_known_only_at_runtime()
+    public void Oracle_passes_a_key_known_only_at_runtime_as_a_path_variable()
     {
+        // Oracle's JSON path is a literal (ORA-40454 for a bound path), but a path variable is not: '$[$k]' reads the member whose key is the value passed.
         var key = "Title";
         IQueryable<RawDocument> oracle = Session(SqlDialect.Oracle).Query<RawDocument>();
-        var refused = Assert.Throws<NotSupportedException>(() => oracle.Where(r => r.Spec.RootElement.GetProperty(key).GetString() == "x").ToSql());
-        Assert.Contains("Oracle", refused.Message, StringComparison.Ordinal);
-        var compiled = Assert.Throws<NotSupportedException>(() => Session(SqlDialect.Oracle).Query<RawDocument>().Where((r, k) => r.Spec.RootElement.GetProperty(k).GetString() == "x", key).ToSql());
-        Assert.Contains("Oracle", compiled.Message, StringComparison.Ordinal);
+        Assert.EndsWith(" WHERE (JSON_VALUE(t.\"Spec\", '$[$k]' PASSING :p0 AS \"k\") = :p1)", oracle.Where(r => r.Spec.RootElement.GetProperty(key).GetString() == "x").ToSql(), StringComparison.Ordinal);
+        Assert.EndsWith(" WHERE (JSON_VALUE(t.\"Spec\", '$[$k]' PASSING :p0 AS \"k\" RETURNING NUMBER) > :p1)", oracle.Where(r => r.Spec.RootElement.GetProperty(key).GetInt32() > 3).ToSql(), StringComparison.Ordinal);
+        Assert.EndsWith(" WHERE (JSON_VALUE(JSON_QUERY(t.\"Spec\", '$.Author'), '$[$k]' PASSING :p0 AS \"k\") = :p1)", oracle.Where(r => r.Spec.RootElement.GetProperty("Author").GetProperty(key).GetString() == "x").ToSql(), StringComparison.Ordinal);
+        Assert.Equal(
+            Session(SqlDialect.Oracle).Query<RawDocument>().Where((r, k) => r.Spec.RootElement.GetProperty(k).GetString() == "x", key).ToSql(),
+            oracle.Where(r => r.Spec.RootElement.GetProperty(key).GetString() == "x").ToSql());
+        IQueryable<LabelledDocument> labelled = Session(SqlDialect.Oracle).Query<LabelledDocument>();
+        Assert.EndsWith(" WHERE (JSON_EXISTS(t.\"Spec\", '$[$k]' PASSING :p0 AS \"k\"))", labelled.Where(d => d.Spec.ContainsKey(key)).ToSql(), StringComparison.Ordinal);
 
         // A constant key that is a plain name is the literal path a member's name is: Oracle renders it, on both paths.
         Assert.EndsWith(" WHERE (JSON_VALUE(t.\"Spec\", '$.Title') = :p0)", oracle.Where(r => r.Spec.RootElement.GetProperty("Title").GetString() == "x").ToSql(), StringComparison.Ordinal);

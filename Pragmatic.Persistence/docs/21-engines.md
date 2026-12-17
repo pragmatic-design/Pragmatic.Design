@@ -259,9 +259,10 @@ name (letters, digits, underscores) is the literal path a typed member uses.
 **A key the row does not hold is NULL.** It compares false, `== null` finds it, and a projection of it into a
 non-nullable type throws. In memory, `GetProperty` throws instead.
 
-On Oracle, `JSON_VALUE` and `JSON_QUERY` take a literal path, so a chain with a key known only at runtime has no
-Oracle statement. `PRAG3012` says so at the call site, and the chain throws `NotSupportedException` when it runs
-there. EF Core's side is #1135.
+On Oracle the path of `JSON_VALUE`, `JSON_QUERY` and `JSON_EXISTS` is a literal, and a bound one is refused
+(`ORA-40454`). The key is a path variable instead: `JSON_VALUE(c, '$[$k]' PASSING :p0 AS "k")` reads the member
+whose key is the value passed, whatever its characters, and costs what the literal path costs (measured on Oracle
+23ai, #1147). EF Core's side is #1135.
 
 ### A Select on a queryable handed over from another layer
 

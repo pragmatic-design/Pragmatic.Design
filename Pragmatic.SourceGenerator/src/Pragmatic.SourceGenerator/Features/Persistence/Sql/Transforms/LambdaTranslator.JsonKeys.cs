@@ -122,8 +122,6 @@ internal sealed partial class LambdaTranslator
         var texts = new string[5];
         foreach (var dialect in SqlDialects.All)
             texts[(int)dialect] = SqlCatalog.JsonKeyWalk(dialect, json, names, rendered, kind);
-        if (rendered.Count > 0)
-            Emulations.Add(("a JSON key", SqlDialect.Oracle, SqlCatalog.OracleKeys));
         DialectPieces.Add(new DialectPiece(texts[(int)SqlDialect.Sqlite], texts[(int)SqlDialect.PostgreSql], texts[(int)SqlDialect.SqlServer], texts[(int)SqlDialect.MySql], texts[(int)SqlDialect.Oracle]));
         LastColumn = null; // a value of the getter's type, not the column it was read from
         return "{d" + (DialectPieces.Count - 1) + "}";

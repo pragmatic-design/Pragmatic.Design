@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 
 namespace Pragmatic.Persistence.Sql.Schema;
@@ -7,19 +6,11 @@ namespace Pragmatic.Persistence.Sql.Schema;
 ///     The catalog's entries for a key known only at runtime (a custom field's id): the key is a value (a parameter, or a text literal), matched by
 ///     equality against the object's keys, never spliced into a JSON path. PostgreSQL's <c>-&gt;</c>/<c>-&gt;&gt;</c> take a key as an operand;
 ///     SQLite and SQL Server walk the object (<c>json_each</c>, <c>OPENJSON</c>) for the member with that key; MySQL builds the path from the
-///     quoted key. Oracle's <c>JSON_VALUE</c> and <c>JSON_QUERY</c> take a literal path only: there is no rendering, and the statement says so.
+///     quoted key. Oracle's <c>JSON_VALUE</c>, <c>JSON_QUERY</c> and <c>JSON_EXISTS</c> take a literal path, with the key a path variable passed as a
+///     value (<see cref="OracleKeyPath" />).
 /// </summary>
 internal static partial class SqlCatalog
 {
-    /// <summary>
-    ///     Written by an entry for a dialect it has no rendering for: a statement that contains it has no form on that dialect (the generator
-    ///     leaves the dialect's text out, the runtime path refuses with the entry's note).
-    /// </summary>
-    internal const string NoRendering = "{none}";
-
-    /// <summary>The note of a walk with a key in it on Oracle: reported by the generator (PRAG3012), the reason the runtime path refuses.</summary>
-    internal const string OracleKeys = "Oracle's JSON_VALUE and JSON_QUERY take a literal path: a key known only at runtime has no rendering there, and the statement throws NotSupportedException on Oracle";
-
     /// <summary>
     ///     The walk into the JSON <paramref name="column" />: first the literal member path <paramref name="path" /> (plain names, as a member's), then
     ///     each of <paramref name="keys" /> (rendered: a parameter or a text literal) by equality. Ends in the value of <paramref name="kind" /> at the
@@ -51,9 +42,16 @@ internal static partial class SqlCatalog
         SqlDialect.Sqlite => $"(SELECT jk.value FROM json_each({json}) jk WHERE jk.key = {key})",
         SqlDialect.PostgreSql => $"({json} -> {key})",
         SqlDialect.MySql => $"JSON_EXTRACT({json}, CONCAT('$.', JSON_QUOTE({key})))",
-        SqlDialect.Oracle => NoRendering,
+        SqlDialect.Oracle => $"JSON_QUERY({json}, {OracleKeyPath(key)})",
         _ => $"(SELECT jk.[value] FROM OPENJSON({json}) jk WHERE jk.[key] = {key})",
     };
+
+    /// <summary>
+    ///     Oracle's path for the member whose key is <paramref name="key" />: the path is a literal (a bound one is ORA-40454), so the key is not in it
+    ///     but a path variable, passed as a value. On an object, <c>$[$k]</c> with a text <c>$k</c> reads the member named by it, whatever its
+    ///     characters (measured on 23ai, #1147). Each call has its own <c>PASSING</c>, so every step of a walk can name its variable <c>k</c>.
+    /// </summary>
+    private static string OracleKeyPath(string key) => $"'$[$k]' PASSING {key} AS \"k\"";
 
     /// <summary>
     ///     The member of the object <paramref name="json" /> whose key is <paramref name="key" />, as a value of <paramref name="kind" /> (the kinds of
@@ -86,7 +84,14 @@ internal static partial class SqlCatalog
             }
 
             case SqlDialect.Oracle:
-                return NoRendering;
+                return kind switch
+                {
+                    "int" or "long" or "decimal" => $"JSON_VALUE({json}, {OracleKeyPath(key)} RETURNING NUMBER)",
+                    "double" => $"JSON_VALUE({json}, {OracleKeyPath(key)} RETURNING BINARY_DOUBLE)",
+                    "bool" => $"(JSON_VALUE({json}, {OracleKeyPath(key)}) = 'true')",
+                    "datetime" => $"JSON_VALUE({json}, {OracleKeyPath(key)} RETURNING TIMESTAMP)",
+                    _ => $"JSON_VALUE({json}, {OracleKeyPath(key)})",
+                };
             default:
             {
                 var text = JsonKeyElement(dialect, json, key); // OPENJSON's value is nvarchar: the scalar's text, cast to the kind
@@ -102,7 +107,7 @@ internal static partial class SqlCatalog
         SqlDialect.Sqlite => $"EXISTS (SELECT 1 FROM json_each({json}) jk WHERE jk.key = {key})",
         SqlDialect.PostgreSql => $"({json} -> {key}) IS NOT NULL",
         SqlDialect.MySql => $"(JSON_CONTAINS_PATH({json}, 'one', CONCAT('$.', JSON_QUOTE({key}))) = 1)",
-        SqlDialect.Oracle => NoRendering,
+        SqlDialect.Oracle => $"JSON_EXISTS({json}, {OracleKeyPath(key)})",
         _ => $"EXISTS (SELECT 1 FROM OPENJSON({json}) jk WHERE jk.[key] = {key})",
     };
 
@@ -122,7 +127,4 @@ internal static partial class SqlCatalog
 
         return true;
     }
-
-    /// <summary>True when <paramref name="text" /> holds a piece a dialect has no rendering for (<see cref="NoRendering" />).</summary>
-    internal static bool HasNoRendering(string text) => text.IndexOf(NoRendering, StringComparison.Ordinal) >= 0;
 }

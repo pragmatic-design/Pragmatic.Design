@@ -27,10 +27,7 @@ public sealed partial class SqlPlan<T>
             : sorting ? SqlParamKind.String
             : value switch { long or decimal => SqlParamKind.Decimal, bool => SqlParamKind.Boolean, _ => SqlParamKind.String };
         var key = Add(kinds, values, SqlParamKind.String, field[(dot + 1)..]);
-        var text = SqlCatalog.JsonKeyWalk(dialect, "s." + SqlDialects.Quote(dialect, json.Name), [], [key], CatalogKind(kind));
-        if (SqlCatalog.HasNoRendering(text))
-            throw new NotSupportedException($"'{field}' addresses a key in a JSON column on {dialect}: {SqlCatalog.OracleKeys}.");
-        return (text, kind);
+        return (SqlCatalog.JsonKeyWalk(dialect, "s." + SqlDialects.Quote(dialect, json.Name), [], [key], CatalogKind(kind)), kind);
     }
 
     /// <summary>The catalog's name for the kind a JSON value is cast to.</summary>

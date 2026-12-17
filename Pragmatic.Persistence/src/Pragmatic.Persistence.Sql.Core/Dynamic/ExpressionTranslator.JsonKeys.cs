@@ -72,8 +72,6 @@ internal sealed partial class ExpressionTranslator
         for (var i = path.Count; i < keys.Count; i++)
             rendered.Add(KeyArgument(keys[i]));
         var text = SqlCatalog.JsonKeyWalk(_dialect, json, path, rendered, kind);
-        if (SqlCatalog.HasNoRendering(text))
-            throw new NotSupportedException($"'{call}' cannot be translated at runtime on {_dialect}: {SqlCatalog.OracleKeys}.");
         LastColumn = null; // a value of the getter's type, not the column it was read from
         return text;
     }
