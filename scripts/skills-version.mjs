@@ -5,7 +5,8 @@
  * The skills under marketplace/ reference the packages they teach by version: `PackageReference` lines, a
  * `<PragmaticVersion>`, and the version named in prose. After a release they all move together, and the
  * plugin's own version moves with them, in plugin.json and marketplace.json at once: an installed copy of
- * the skills updates only when that number changes.
+ * the skills updates only when that number changes. The plugin's description, its README and the consumer hub
+ * also say which release the skills describe; that sentence is a version too, checked and moved with the rest.
  *
  *   node scripts/skills-version.mjs check            exit 1 when the skills name more than one package
  *                                                    version, or the two manifests disagree (the full tier)
@@ -38,20 +39,30 @@ const VERSION_SITES = [
   /<PragmaticVersion>([^<]+)<\/PragmaticVersion>/g,
 ];
 
+/**
+ * Where the skills say which release they describe, for a reader who would otherwise have to infer it from the
+ * package references: the plugin's description, its README, the consumer hub. Read in the manifests too.
+ */
+const RELEASE_STAMP = /\bdescribes? the Pragmatic\.Design (\d+\.\d+\.\d+(?:-[0-9A-Za-z]+(?:\.[0-9A-Za-z]+)*)?) packages\b/gi;
+
 const MANIFEST_VERSION = /("version":\s*")([^"]+)(")/;
 
 /** Each package version the skills name, with the files that name it. */
 export function packageVersions(files) {
   const versions = new Map();
+  const add = (version, path) => {
+    const paths = versions.get(version) ?? new Set();
+    paths.add(path);
+    versions.set(version, paths);
+  };
   for (const [path, text] of files) {
+    for (const m of text.matchAll(RELEASE_STAMP)) add(m[1], path);
     if (Object.values(MANIFESTS).includes(path)) continue;
     for (const site of VERSION_SITES) {
       for (const m of text.matchAll(site)) {
         // `$(PragmaticVersion)` refers to the version set once in the scaffold; it is not a second one.
         if (m[1].startsWith('$(')) continue;
-        const paths = versions.get(m[1]) ?? new Set();
-        paths.add(path);
-        versions.set(m[1], paths);
+        add(m[1], path);
       }
     }
   }
@@ -76,6 +87,9 @@ export function versionProblems(files) {
   const marketplace = manifestVersion(files, 'marketplace');
   if (plugin !== marketplace)
     problems.push(`the plugin version differs between ${MANIFESTS.plugin} (${plugin}) and ${MANIFESTS.marketplace} (${marketplace})`);
+
+  if (![...(files.get(MANIFESTS.plugin) ?? '').matchAll(RELEASE_STAMP)].length)
+    problems.push(`${MANIFESTS.plugin} does not say which release the skills describe ("Describes the Pragmatic.Design <version> packages")`);
 
   return problems;
 }
@@ -148,10 +162,11 @@ export function setVersion(files, version, { tagExists, documents = new Map() })
     }
   }
 
+  // The manifests name the release in their descriptions; their own "version" is the plugin's, never a package's.
   const pluginFrom = manifestVersion(files, 'plugin');
   const pluginTo = nextPatch(pluginFrom);
   for (const key of Object.keys(MANIFESTS))
-    changed.set(MANIFESTS[key], files.get(MANIFESTS[key]).replace(MANIFEST_VERSION, `$1${pluginTo}$3`));
+    changed.set(MANIFESTS[key], files.get(MANIFESTS[key]).replaceAll(from, version).replace(MANIFEST_VERSION, `$1${pluginTo}$3`));
 
   return { changed, from, plugin: { from: pluginFrom, to: pluginTo } };
 }

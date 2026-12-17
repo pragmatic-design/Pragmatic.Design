@@ -96,7 +96,9 @@ one, while the skills or the published docs still say something is not in the cu
 The public skills repository (`pragmatic-design/skills`) is published from the release tag, never from
 `main`. The tag still names the previous version, since `set` needs the tag to exist: in a worktree of
 `nuget-v<version>`, run `set <version>` (removing the notes it lists, as on `main`), and mirror that
-`marketplace/plugins/pragmatic-design`. An installed skill then describes the packages a consumer can restore. Between releases the skills on `main`
+`marketplace/plugins/pragmatic-design`. The public repository's own `.claude-plugin/marketplace.json` is not part
+of the mirror: copy the plugin's `version` and `description` into it from `marketplace/.claude-plugin/marketplace.json`,
+since the description names the release. An installed skill then describes the packages a consumer can restore. Between releases the skills on `main`
 describe `main`, and everything the last release lacks carries a "not in <version>" note: write it with the
 change, in the same commit, or a reader of `main` is told about code they cannot restore.
 
