@@ -139,6 +139,7 @@ internal static class ResourceMutationModelBuilder
             // SoftDeleteFilter exists. The scaffolded Restore needs it: without it the generated load
             // lifts no filter and the marked row it exists to find is the one the filter hides.
             EntityDeclaresSoftDelete = model.IsSoftDelete,
+            RestoreParents = mode == MutationModeValue.Restore ? model.RestoreParents : EquatableArray<RestoreParentModel>.Empty,
             // What the boundary names; the engine itself is decided where the referenced engines are known (ActionsFeature).
             EntityNamedEngine = model.EntityNamedEngine,
             RequireAllPermissions = DefaultPermission(resource, mode),
@@ -176,9 +177,10 @@ internal static class ResourceMutationModelBuilder
         {
             MutationModeValue.Create => "create",
             MutationModeValue.Update => "update",
-            // Restoring is undoing a delete, and whoever may delete may put it back. A separate verb
-            // would need a constant nothing emits, which is how a permission fails open.
-            MutationModeValue.Delete or MutationModeValue.Restore => "delete",
+            MutationModeValue.Delete => "delete",
+            // Its own verb (#1138): whoever may delete is not thereby trusted to undo somebody else's delete. The
+            // constant exists for every entity (PermissionNaming.EntityCrud), so naming it cannot fail open.
+            MutationModeValue.Restore => Core.PermissionNaming.RestoreVerb,
             _ => null,
         };
 

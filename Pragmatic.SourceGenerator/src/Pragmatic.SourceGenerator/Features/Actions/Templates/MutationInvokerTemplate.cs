@@ -153,6 +153,12 @@ internal sealed partial class MutationInvokerTemplate : CSharpTemplate
         {
             RenderRestoreEntity();
             AppendLine();
+
+            if (_model.RestoreParents.Count > 0)
+            {
+                RenderCheckRestorable();
+                AppendLine();
+            }
         }
 
         if (_model is { HasSoftDelete: true, SoftDelete.HasCascadeTargets: true })

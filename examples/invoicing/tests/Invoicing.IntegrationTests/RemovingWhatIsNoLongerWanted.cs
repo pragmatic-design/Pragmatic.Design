@@ -189,6 +189,37 @@ public sealed class RemovingWhatIsNoLongerWanted(PostgresFixture database) : Inv
     }
 
     /// <summary>
+    ///     A restore that would put back a VAT number another customer has taken since is refused, and the refusal names the
+    ///     field: the unique index holds the live rows only, so the deleted row's number was free to be reused.
+    /// </summary>
+    [Fact]
+    public async Task RestoringACustomerWhoseVatNumberWasTakenSince_IsRefusedNamingIt()
+    {
+        var company = await ACompanyAsync();
+        var vatNumber = (await ReadJsonAsync(await company.Accountant.GetAsync("api/customers"))).GetProperty("items")[0].GetProperty("vatNumber").GetString();
+        await ReadSuccessAsync(await company.Accountant.DeleteAsync($"api/customers/{company.CustomerId}"));
+        await ReadSuccessAsync(await company.Accountant.PostAsJsonAsync("api/customers", new
+        {
+            name = "Who took the number",
+            vatNumber,
+            email = "other@customer.test",
+            preferredCulture = "it-IT",
+            paymentTermsDays = 30,
+            addressStreet = "Via Roma 2",
+            addressPostCode = "20121",
+            addressCity = "Milano",
+            addressCountry = "IT",
+        }));
+
+        var response = await company.Accountant.PostAsync($"api/customers/{company.CustomerId}/restore", null);
+        var body = await response.Content.ReadAsStringAsync();
+
+        response.StatusCode.Should().Be(HttpStatusCode.Conflict, body);
+        body.Should().Contain("VatNumber", "the refusal says which value is taken");
+        (await company.CustomersAsync()).Should().NotContain(company.CustomerId, "and the deleted customer stays deleted");
+    }
+
+    /// <summary>
     ///     The whole purpose of freezing the customer onto the invoice, asserted: what was issued still
     ///     reads after the customer is gone from the register.
     /// </summary>

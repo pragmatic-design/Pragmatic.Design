@@ -20,8 +20,8 @@ relations kept as keys are revisited with that goal, rather than kept as exclusi
 
 | Engine | Test methods run | Of the EF Core suite's | Files left out | Single tests left out |
 |---|---|---|---|---|
-| Sql | **694** | 711 | 14 | 1 |
-| Documents | **623** | 711 | 24 | 41 |
+| Sql | **695** | 712 | 14 | 1 |
+| Documents | **623** | 712 | 24 | 42 |
 
 ## 1. Not measured: the test is bound to EF Core
 
@@ -47,7 +47,7 @@ the boundary's `DbContext`, which is EF Core's by construction.
 
 A document keeps a relation as the related row's key (#479), so the documents engine refuses a `[LoadEntity]` with an `Include`
 (PRAG3111) and a write that cascades through a navigation (PRAG3112). The module files that need them are left out there, and the
-suite's tests that call them: **38 single tests** in 20 files, and 3 files whole.
+suite's tests that call them: **39 single tests** in 21 files, and 3 files whole.
 
 | Module file | Refused as |
 |---|---|
@@ -75,6 +75,7 @@ suite's tests that call them: **38 single tests** in 20 files, and 3 files whole
 | `DomainActions/NestedMutationEventsTests.cs` | 1 |
 | `Endpoints/AutoIncludeTests.cs` | 1 |
 | `Endpoints/EndpointFeatureTests.cs` | 1 |
+| `Endpoints/ResourceSoftDeleteEndpointTests.cs` | 1 |
 | `EntityPersistence/AdvancedEntityTests.cs` | 4 |
 | `EntityPersistence/SoftDeleteTests.cs` | 3 |
 | `EntityPersistence/StateMachineTests.cs` | 5 |

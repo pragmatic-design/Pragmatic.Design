@@ -219,6 +219,9 @@ internal static partial class MutationTransform
             SoftDelete = softDelete,
             EntityDeclaresSoftDelete = entityType is INamedTypeSymbol softDeleteCandidate
                                        && SoftDeleteEnricher.HasGeneratedSoftDeleteFilter(softDeleteCandidate),
+            RestoreParents = mode.Value == MutationModeValue.Restore && entityType is INamedTypeSymbol restored
+                ? SoftDeleteEnricher.RestoreParents(restored)
+                : EquatableArray<RestoreParentModel>.Empty,
             Resilience = resilience,
             Transition = TransitionReader.ForMutation(
                 symbol, entityType, mode.Value == MutationModeValue.Update, context.SemanticModel.Compilation),

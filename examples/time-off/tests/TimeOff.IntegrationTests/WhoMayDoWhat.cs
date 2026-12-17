@@ -185,7 +185,6 @@ public sealed class WhoMayDoWhat(PostgresFixture database) : TimeOffTestBase(dat
             new(LeavePermissions.LeaveRequest.Decide, "Approve or reject the leave requests one can see", "Leave"),
             new(LeavePermissions.LeaveRequest.Withdraw, "Withdraw one's own leave request before it starts", "Leave"),
             new(LeavePermissions.OwnProfile.Manage, "See one's own profile, balances and personal data, and choose one's language", "Leave"),
-            new(LeavePermissions.Employee.Restore, "Restore an employee who was recorded as having left", "Employee"),
             new(LeavePermissions.PersonalData.Erase, "Erase an employee's personal data", "Privacy"),
             new(LeavePermissions.ProcessingRegister.Read, "Read the register of processing activities", "Privacy"),
             new(LeavePermissions.AuditTrail.Verify, "Verify the integrity of the audit trail", "Privacy")

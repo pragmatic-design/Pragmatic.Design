@@ -400,6 +400,12 @@ internal sealed record MutationModel
     /// </remarks>
     public bool EntityDeclaresSoftDelete { get; init; }
 
+    /// <summary>
+    ///     A restore's soft-deletable parents, checked before the row comes back (<c>CheckRestorableAsync</c>). Empty for any other
+    ///     mode. Both builders fill it, from <c>SoftDeleteEnricher.RestoreParents</c>.
+    /// </summary>
+    public EquatableArray<RestoreParentModel> RestoreParents { get; init; } = EquatableArray<RestoreParentModel>.Empty;
+
     /// <summary>Resilience policy contribution from [ResiliencePolicy("name")].</summary>
     public ResilienceContribution? Resilience { get; init; }
 
