@@ -22,9 +22,7 @@ internal sealed partial class PlanBuilder
     public TranslatedPlanModel ToPlan(string className, bool fileScoped = true, string? origin = null, string? site = null)
     {
         // The statements, then the filter families of Pragmatic's entities numbered in them (null: the plan reads none).
-        // A statement with a piece the dialect has no rendering for (a JSON key on Oracle) has no text there: the plan throws on that dialect.
-        var oracle = _returning is not null ? null : Sql(SqlDialect.Oracle);
-        var texts = new[] { Sql(SqlDialect.Sqlite), Sql(SqlDialect.PostgreSql), Sql(SqlDialect.SqlServer), _returning is not null || _rawFrom is not null ? null : Sql(SqlDialect.MySql), oracle is not null && SqlCatalog.HasNoRendering(oracle) ? null : oracle };
+        var texts = new[] { Sql(SqlDialect.Sqlite), Sql(SqlDialect.PostgreSql), Sql(SqlDialect.SqlServer), _returning is not null || _rawFrom is not null ? null : Sql(SqlDialect.MySql), _returning is not null ? null : Sql(SqlDialect.Oracle) };
         var filters = NumberFamilies(texts);
         return new TranslatedPlanModel(
             className,
