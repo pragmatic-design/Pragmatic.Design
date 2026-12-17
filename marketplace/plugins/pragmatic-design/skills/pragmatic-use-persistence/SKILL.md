@@ -408,11 +408,11 @@ the caller's language), `[Audited]`, `[GenerateHierarchy]`, `[Published]`, `[Sea
 ⚠️ An `[Invariant]`, or a field rule (`[MaxLength]`, …), is not checked on every write: a repository
 `Add` from a job, or an action that changed an entity not loaded through `[LoadEntity]`, runs none.
 
-### 13. A recycle bin (not in 1.0.0-alpha.7)
+### 13. A recycle bin, and a record that cannot change (not in 1.0.0-alpha.7)
 
 Do not write one: `[RecycleBin(RetentionDays = 30)]` on the `[Boundary]` lists its `[SoftDelete]` rows at `GET /api/{boundary}/recycle-bin`,
 restores each through its type's own restore (none → **PRAG2613**) and purges with a recurring job (no Pragmatic.Jobs → **PRAG2614**).
-Routes and limits: Persistence docs, `03-attributes.md`, "A recycle bin".
+Nor a "frozen" check in each mutation: `[Freezable]` makes every engine's save refuse a frozen record, its `[PartOf]` parts and trait children (409 `RECORD_FROZEN`), but for `[EditableWhenFrozen]` members and `{entity}.write-frozen`, which only a boundary with an audit trail honours. Both: `03-attributes.md`.
 
 ## Identifiers
 

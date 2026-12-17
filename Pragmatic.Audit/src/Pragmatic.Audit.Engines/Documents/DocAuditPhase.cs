@@ -39,5 +39,19 @@ public sealed class DocAuditPhase(AuditEntryPreparer preparer, ICurrentUser? cur
 
             await save.Session.InsertAsync(DocAuditStore.Document(entry), ct).ConfigureAwait(false);
         }
+
+        // A write a [Freezable] bypass let through: recorded with the save, as on the Sql engine.
+        foreach (var bypass in save.FrozenWriteBypasses)
+        {
+            var entry = AuditedChange.FrozenWrite(bypass.EntityType, bypass.EntityId, bypass.FrozenType, bypass.FrozenId, bypass.Permission, save.Now,
+                currentUser);
+            preparer.Prepare(entry);
+            if ((segments ??= new HashSet<string>(StringComparer.Ordinal)).Add(entry.SegmentId))
+                await DocAuditStore.OpenAsync(save.Session, entry, ct).ConfigureAwait(false);
+            await save.Session.InsertAsync(DocAuditStore.Document(entry), ct).ConfigureAwait(false);
+        }
     }
+
+    /// <inheritdoc />
+    public bool RecordsFrozenWrites => true;
 }

@@ -60,6 +60,9 @@ internal interface ISqlWriter
     /// <summary>The columns whose value differs from the snapshot, a bit each.</summary>
     ulong ChangedColumns(object row, object?[] snapshot, SqlDialect dialect);
 
+    /// <summary>The columns in the snapshot's order: bit <c>i</c> of <see cref="ChangedColumns" /> is column <c>i</c>.</summary>
+    string[] Columns { get; }
+
     /// <summary>The row's insert, its stamps as the caller set them.</summary>
     SqlWriteItem InsertItemAsIs(object row, SqlDialect dialect);
 

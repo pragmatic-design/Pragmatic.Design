@@ -24,6 +24,21 @@ public static class AuditedChange
     /// <summary>A soft-deleted entity was restored.</summary>
     public const string EntityRestored = "Data.EntityRestored";
 
+    /// <summary>A frozen record (<c>[Freezable]</c>), or a child frozen with it, was written by a caller holding the bypass permission.</summary>
+    public const string FrozenWriteBypassed = "Data.FrozenWriteBypassed";
+
+    /// <summary>
+    ///     The entry for a write a frozen record let through: the row written as the target, the frozen record and the permission that let it
+    ///     through in the detail. Recorded in the save that made the write, by whichever store persists it.
+    /// </summary>
+    public static AuditEntry FrozenWrite(
+        string entityType, string entityId, string frozenType, string frozenId, string permission, DateTimeOffset now, ICurrentUser? currentUser)
+    {
+        var entry = Entry(FrozenWriteBypassed, entityType, entityId, now, currentUser);
+        entry.Detail = $"frozen={frozenType}:{frozenId}; permission={permission}";
+        return entry;
+    }
+
     /// <summary>
     ///     The entry for one change: by <paramref name="currentUser" /> (or nobody), at <paramref name="now" />, inside the ambient business
     ///     operation and trace. Its segment is assigned when <see cref="AuditEntryPreparer" /> prepares it.

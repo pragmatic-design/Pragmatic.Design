@@ -26,6 +26,9 @@ internal sealed record NoteTraitModel
     /// <summary>The parent carries <c>[HasOwner]</c>.</summary>
     public bool ParentIsOwned { get; init; }
 
+    /// <summary>The parent carries <c>[Freezable]</c>: the child is frozen with it, and the save refuses to write one while it is.</summary>
+    public bool ParentIsFreezable { get; init; }
+
     /// <summary>The parent carries <c>[HasAccessScopes]</c>.</summary>
     public bool ParentIsScoped { get; init; }
 

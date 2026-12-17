@@ -28,6 +28,9 @@ internal sealed record ResourceCrudModel
     /// </summary>
     public bool IsSoftDelete { get; init; }
 
+    /// <summary>Whether the entity declares <c>[Freezable]</c>. Gates the Freeze capability: there is no state to freeze otherwise.</summary>
+    public bool IsFreezable { get; init; }
+
     /// <summary>The soft-deletable parents a scaffolded Restore checks first; the same answer a hand-written restore gets.</summary>
     public EquatableArray<Actions.Models.RestoreParentModel> RestoreParents { get; init; } = EquatableArray<Actions.Models.RestoreParentModel>.Empty;
 
@@ -218,6 +221,11 @@ internal sealed record ResourceCrudModel
                 yield return $"ResourceDelete{entity}Mutation";
             if ((caps & CapabilityRestore) != 0 && IsSoftDelete)
                 yield return $"ResourceRestore{entity}Mutation";
+            if ((caps & CapabilityFreeze) != 0 && IsFreezable)
+            {
+                yield return $"ResourceFreeze{entity}Mutation";
+                yield return $"ResourceUnfreeze{entity}Mutation";
+            }
         }
     }
 
@@ -266,6 +274,7 @@ internal sealed record ResourceCrudModel
     private const int CapabilityList = 16;
     private const int CapabilitySearch = 32;
     private const int CapabilityRestore = 64;
+    private const int CapabilityFreeze = 128;
 }
 
 /// <summary>

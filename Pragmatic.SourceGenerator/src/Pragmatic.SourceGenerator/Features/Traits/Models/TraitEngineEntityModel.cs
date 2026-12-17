@@ -39,4 +39,7 @@ internal sealed record TraitEngineEntityModel(
 
     /// <summary>The boundary the entity declares with <c>[BelongsTo]</c>, without <c>global::</c>; null to leave it to the assembly's.</summary>
     public string? BelongsTo { get; init; }
+
+    /// <summary>The parent is <c>[Freezable]</c>: the child registers the rule that freezes it with the parent.</summary>
+    public bool ParentIsFreezable { get; init; }
 }

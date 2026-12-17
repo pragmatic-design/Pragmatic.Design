@@ -203,8 +203,15 @@ internal static class ResourceFeature
             {
                 foreach (var model in Transforms.ResourceMutationModelBuilder.Build(crudModel))
                 {
+                    // Freeze and unfreeze are updates: their kind, which names the file, is not their mode.
+                    var kind = model.SetsFrozen switch
+                    {
+                        true => "Freeze",
+                        false => "Unfreeze",
+                        null => model.Mode.ToString(),
+                    };
                     ctx.AddSource(new Templates.ResourceMutationTemplate(
-                        model, model.Mode.ToString(), crudModel.DecorationOf(model.TypeName)).RenderOutput());
+                        model, kind, crudModel.DecorationOf(model.TypeName)).RenderOutput());
                 }
             });
 
@@ -388,12 +395,23 @@ internal static class ResourceFeature
                 "Restore",
                 $"'{resource.TypeName}' is not [SoftDelete], so a delete leaves no row to restore"));
         }
+
+        if ((resource.Capabilities & CapabilityFreeze) != 0 && !crudModel.IsFreezable)
+        {
+            ctx.ReportDiagnostic(Diagnostic.Create(
+                ResourceDiagnostics.CapabilityCannotApply,
+                resource.Location,
+                resource.TypeName,
+                "Freeze",
+                $"'{resource.TypeName}' is not [Freezable], so it has no state to freeze"));
+        }
     }
 
     private const int CapabilityRestore = 64;
+    private const int CapabilityFreeze = 128;
 
-    /// <summary>Create|Read|Update|Delete|List|Search|Restore — the value <c>ResourceCapabilities.All</c> has.</summary>
-    private const int CapabilityAll = 127;
+    /// <summary>Create|Read|Update|Delete|List|Search|Restore|Freeze — the value <c>ResourceCapabilities.All</c> has.</summary>
+    private const int CapabilityAll = 255;
 
     private static void GenerateCrud(SourceProductionContext ctx, ResourceCrudModel crudModel)
     {

@@ -290,6 +290,7 @@ internal sealed record MutationModel
     /// </remarks>
     public bool WritesSomething
         => HasMappedProperties
+           || SetsFrozen is not null
            || HasWritableChildren
            || !RetargetedProperties.IsDefaultOrEmpty
            || !Links.IsDefaultOrEmpty;
@@ -405,6 +406,12 @@ internal sealed record MutationModel
     ///     mode. Both builders fill it, from <c>SoftDeleteEnricher.RestoreParents</c>.
     /// </summary>
     public EquatableArray<RestoreParentModel> RestoreParents { get; init; } = EquatableArray<RestoreParentModel>.Empty;
+
+    /// <summary>
+    ///     The scaffolded freeze (<c>true</c>) or unfreeze (<c>false</c>) of a <c>[Freezable]</c> <c>[Resource]</c>: an update whose whole
+    ///     write is <c>IsFrozen</c>. Null for every other mutation.
+    /// </summary>
+    public bool? SetsFrozen { get; init; }
 
     /// <summary>Resilience policy contribution from [ResiliencePolicy("name")].</summary>
     public ResilienceContribution? Resilience { get; init; }

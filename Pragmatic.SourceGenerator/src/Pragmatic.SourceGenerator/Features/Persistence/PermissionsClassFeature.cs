@@ -67,7 +67,8 @@ internal static class PermissionsClassFeature
                     EntityName = e.TypeName,
                     Namespace = e.Namespace,
                     BoundarySlug = e.BoundaryName?.ToLowerInvariant(),
-                    BoundaryName = e.BoundaryName
+                    BoundaryName = e.BoundaryName,
+                    IsFreezable = e.IsFreezable,
                 })
                 .ToImmutableArray();
 
@@ -113,6 +114,12 @@ internal static class PermissionsClassFeature
             foreach (var (member, _) in PermissionNaming.EntityCrud)
                 taken[PermissionNaming.ForEntityMember(entity.BoundarySlug, entity.TypeName, member)] = by;
             taken[PermissionNaming.ForEntityMember(entity.BoundarySlug, entity.TypeName, PermissionNaming.EntityDelete.Member)] = by;
+            if (entity.IsFreezable)
+            {
+                foreach (var (member, _) in PermissionNaming.FreezableMembers)
+                    taken[PermissionNaming.ForEntityMember(entity.BoundarySlug, entity.TypeName, member)] = by;
+            }
+
             if (entity.BoundarySlug is not null)
                 classes[PermissionNaming.ClassNameFor(entity.BoundarySlug) + "." + entity.TypeName] = $"the entity {entity.EntityName}";
         }

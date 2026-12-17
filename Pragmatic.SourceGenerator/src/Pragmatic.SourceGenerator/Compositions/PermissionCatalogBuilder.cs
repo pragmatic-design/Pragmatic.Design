@@ -113,6 +113,13 @@ internal static class PermissionCatalogBuilder
             // still reported it as fail-open, which is the worst of both answers.
             add(PermissionNaming.ForEntityMember(slug, e.TypeName, PermissionNaming.EntityDelete.Member),
                 PermissionNaming.ValueForEntityMember(slug, e.TypeName, PermissionNaming.EntityDelete.Verb));
+
+            if (e.IsFreezable)
+            {
+                foreach (var (member, verb) in PermissionNaming.FreezableMembers)
+                    add(PermissionNaming.ForEntityMember(slug, e.TypeName, member),
+                        PermissionNaming.ValueForEntityMember(slug, e.TypeName, verb));
+            }
         }
     }
 

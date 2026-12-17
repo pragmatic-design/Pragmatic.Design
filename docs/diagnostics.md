@@ -10,8 +10,8 @@ What each diagnostic means and how to fix it is on the [diagnostics reference](.
 
 | | |
 |---|---|
-| Declared descriptors | **516** |
-| Distinct IDs | **516** |
+| Declared descriptors | **517** |
+| Distinct IDs | **517** |
 | Collisions | **0** |
 | IDs outside the declared ranges | **0** |
 
@@ -226,7 +226,7 @@ What each diagnostic means and how to fix it is on the [diagnostics reference](.
 
 *First free after the last used:* `PRAG0557`.
 
-### Persistence.EFCore: 61 in use · range `PRAG0600`–`PRAG0699`
+### Persistence.EFCore: 62 in use · range `PRAG0600`–`PRAG0699`
 
 | ID | Symbol | Severity | Title |
 |---|---|---|---|
@@ -291,10 +291,11 @@ What each diagnostic means and how to fix it is on the [diagnostics reference](.
 | `PRAG0688` | `BulkUpdateSkipsInterceptors` | Warning | Bulk update skips the interceptors the entity declares |
 | `PRAG0689` | `UpsertByLogicKeyNeedsALogicKey` | Error | An upsert by the domain key needs a [LogicKey] |
 | `PRAG0690` | `InstantsAreNotNormalisedToUtc` | Warning | Stored instants are not normalised to UTC |
+| `PRAG0691` | `EditableWhenFrozenWithoutFreezable` | Warning | [EditableWhenFrozen] needs a [Freezable] entity |
 
 *Free inside the used span:* `PRAG0601`, `PRAG0603`, `PRAG0604`, `PRAG0606`, `PRAG0607`, `PRAG0608`, `PRAG0609`, `PRAG0650`, `PRAG0658`, `PRAG0659`, `PRAG0660`, `PRAG0661`, `PRAG0662`, `PRAG0663`, `PRAG0664`, `PRAG0665`, `PRAG0666`, `PRAG0667`, `PRAG0668`, `PRAG0669`, `PRAG0670`, `PRAG0671`, `PRAG0672`, `PRAG0673`, `PRAG0674`, `PRAG0675`, `PRAG0676`, `PRAG0677`, `PRAG0678`, `PRAG0679`.
 
-*First free after the last used:* `PRAG0691`.
+*First free after the last used:* `PRAG0692`.
 
 ### Persistence.Query: 50 in use · range `PRAG0700`–`PRAG0799`
 

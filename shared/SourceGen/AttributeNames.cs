@@ -130,6 +130,10 @@ internal static class AttributeNames
     // Recycle bin, on a [Boundary] class
     public const string RecycleBin = "Pragmatic.Persistence.Entity.RecycleBinAttribute";
 
+    // Freezing a record (#1139): on an [Entity], and on a member of one
+    public const string Freezable = "Pragmatic.Persistence.Entity.FreezableAttribute";
+    public const string EditableWhenFrozen = "Pragmatic.Persistence.Entity.EditableWhenFrozenAttribute";
+
     // Rich Traits
     public const string HasComments = "Pragmatic.Comments.HasCommentsAttribute";
     public const string HasTags = "Pragmatic.Tags.HasTagsAttribute";

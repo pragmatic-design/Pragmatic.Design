@@ -52,6 +52,7 @@ internal static class ResourceCrudTransform
             LogicKeyName = logicKeyName,
             LogicKeyType = logicKeyType,
             IsSoftDelete = HasSoftDelete(entitySymbol),
+            IsFreezable = Persistence.Transforms.FreezableReader.IsFreezable(entitySymbol),
             RestoreParents = Compositions.Enrichers.SoftDeleteEnricher.RestoreParents(entitySymbol),
             EntityNamedEngine = PersistenceEngineMarker.NamedFor(entitySymbol),
             IsConcurrencyAware = HasConcurrencyToken(entitySymbol),

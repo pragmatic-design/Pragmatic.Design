@@ -250,6 +250,7 @@ internal static partial class SqlInterceptorGenerator
                                         && derived.Exists(d => SymbolEqualityComparer.Default.Equals(d.Type, entity.Type))))
                 continue;
             var softDelete = PragmaticShape.Has(entity.Type, "SoftDeleteAttribute");
+            var freezable = PragmaticShape.Has(entity.Type, "FreezableAttribute");
             var tenant = entity.Type.AllInterfaces.Any(i => i.ToDisplayString() == "Pragmatic.MultiTenancy.ITenantEntity");
             // The shape's members by their columns, which the naming convention may have renamed (tenant_id, is_deleted).
             string ColumnOf(string property) => entity.Column(property)?.Column ?? property;
@@ -360,7 +361,7 @@ internal static partial class SqlInterceptorGenerator
                     type = SchemaTypes.Identity(type, dialect);
                 columns.Add(new ColumnSchemaModel(column.Column, type, nullable, entity.Keys.Contains(column),
                     // A declared default where EF Core's branch writes one: not on an owned member's or a derived type's column.
-                    softDelete && column.Owner is null && column.Property == "IsDeleted" ? falsy : column.Owner is null && column.DerivedOf is null ? SchemaTypes.DeclaredDefault(property, dialect) : null));
+                    column.Owner is null && ((softDelete && column.Property == "IsDeleted") || (freezable && column.Property == "IsFrozen")) ? falsy : column.Owner is null && column.DerivedOf is null ? SchemaTypes.DeclaredDefault(property, dialect) : null));
             }
 
             EquatableArray<CheckSchemaModel> checks = PragmaticShape.Has(entity.Type, "TemporalRelationAttribute")

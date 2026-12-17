@@ -311,6 +311,7 @@ All of them are visible in the IDE (Rider, Visual Studio, VS Code) and in `dotne
 | `PRAG0688` | Warning | `ExecuteUpdate` goes straight to SQL, so the interceptors the entity declares do not run: audit columns are not stamped and the concurrency token does not move. Use the repository, or accept the trade deliberately. |
 | `PRAG0689` | Error | `UpsertByLogicKeyAsync` is called on an entity that declares no `[LogicKey]`, so there is nothing to match the row on. Declare the domain key, or upsert by the primary key with `BulkUpsertAsync`. |
 | `PRAG0690` | Warning | A host stores instant properties and does not reference `Pragmatic.Temporal.EFCore`, so nothing normalises what reaches the column while the rest of the framework reads it as UTC. Add the package. |
+| `PRAG0691` | Warning | A member is `[EditableWhenFrozen]` but its type is not a `[Freezable]` entity (or the member is declared on a type deriving from it, whose members the freeze rule does not read), so the exception names a freeze that never happens. Mark the type `[Freezable]`, or remove the attribute. |
 
 ### Persistence query pipeline: `PRAG0701-0744`
 

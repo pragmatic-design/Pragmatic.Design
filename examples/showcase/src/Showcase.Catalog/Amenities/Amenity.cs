@@ -3,9 +3,15 @@
 /// <summary>
 /// An amenity that can be offered by hotel properties (e.g. WiFi, Pool, Spa).
 /// </summary>
+/// <remarks>
+///     <c>[Freezable]</c>: once frozen (POST /api/catalog/amenities/{id}/freeze, see <c>Amenity.Resource.cs</c>) every write to the
+///     amenity is refused with 409 RECORD_FROZEN, its icon excepted, until it is unfrozen. A caller holding
+///     <c>catalog.amenity.write-frozen</c> writes anyway, and the audit trail records that the freeze was bypassed.
+/// </remarks>
 [Entity]
 [SoftDelete]
 [Audited]
+[Freezable]
 [Relation.ManyToMany<Property>.WithNavigation("Properties", Inverse = "Amenities")]
 [Relation.ManyToMany<RoomType, RoomTypeAmenity>.WithNavigation("RoomTypes")]
 public partial class Amenity : IEntity
@@ -17,6 +23,8 @@ public partial class Amenity : IEntity
 
     public AmenityCategory Category { get; private set; }
 
+    /// <summary>The icon the catalogue shows. Still editable on a frozen amenity: a picture is not what a freeze protects.</summary>
+    [EditableWhenFrozen]
     public string IconName { get; private set; } = "";
 
     /// <summary>

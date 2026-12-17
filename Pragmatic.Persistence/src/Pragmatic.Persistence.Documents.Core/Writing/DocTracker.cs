@@ -17,6 +17,9 @@ public abstract class DocTracker
 
     public abstract ulong Changed(object entity, object?[] snapshot);
 
+    /// <summary>The member each bit of <see cref="Changed" /> names, in the order of the bits.</summary>
+    public abstract string[] Members { get; }
+
     public abstract Task InsertAsync(DocSession session, object entity, CancellationToken ct);
 
     /// <summary>MongoDB: the fields of <paramref name="mask" /> set; Cosmos DB: the document replaced at the etag it was read with.</summary>

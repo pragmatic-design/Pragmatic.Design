@@ -29,6 +29,9 @@ public sealed partial class SqlUnitOfWork
                 entry.State = SqlEntryState.Modified;
         }
 
+        // [Freezable] first, as EF Core's interceptor: it judges the save as the caller made it, and a refusal writes nothing.
+        var bypasses = await JudgeFreezeAsync(now, ct).ConfigureAwait(false);
+
         // The relations' OnSoftDelete, before anything is written: the referrers it changes go in this batch, and a refusal writes nothing.
         await ApplySoftDeleteRulesAsync(ct).ConfigureAwait(false);
 
@@ -79,7 +82,7 @@ public sealed partial class SqlUnitOfWork
             }
 
             foreach (var phase in _phases)
-                await phase.ApplyAsync(new SqlSaveContext(written, batch, now, userId), ct).ConfigureAwait(false);
+                await phase.ApplyAsync(new SqlSaveContext(written, batch, now, userId) { FrozenWriteBypasses = bypasses }, ct).ConfigureAwait(false);
             rows = written.Count; // the entities written, as EF Core counts its entries (a phase's own rows not among them)
             try
             {

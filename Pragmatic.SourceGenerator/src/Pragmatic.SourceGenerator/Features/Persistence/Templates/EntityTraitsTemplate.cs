@@ -41,7 +41,7 @@ internal sealed class EntityTraitsTemplate : CSharpTemplate
     protected override bool Validate()
     {
         // Only generate for valid, non-reference entities that need at least one trait
-        return _model.IsValid && (_model.NeedsTraitGeneration || _declaresRowVersion);
+        return _model.IsValid && (_model.NeedsTraitGeneration || _declaresRowVersion || DeclaresFreeze || RegistersFreezeRules);
     }
 
     public override void RenderFile()
@@ -100,6 +100,24 @@ internal sealed class EntityTraitsTemplate : CSharpTemplate
             needsSeparator = true;
         }
 
+        if (DeclaresFreeze)
+        {
+            if (needsSeparator)
+                AppendLine();
+
+            RenderFreezableProperties();
+            needsSeparator = true;
+        }
+
+        if (RegistersFreezeRules)
+        {
+            if (needsSeparator)
+                AppendLine();
+
+            RenderFreezeRuleRegistration();
+            needsSeparator = true;
+        }
+
         if (_declaresRowVersion)
         {
             if (needsSeparator)
@@ -135,6 +153,46 @@ internal sealed class EntityTraitsTemplate : CSharpTemplate
         AppendLine("public string? UpdatedBy { get; set; }");
     }
 
+    /// <summary>
+    ///     <c>[Freezable]</c>: the state the save judges every write against. Never on a derived entity, which inherits it, nor on one that
+    ///     declares the members itself.
+    /// </summary>
+    private bool DeclaresFreeze
+        => _model is { IsFreezable: true, BaseEntityFullTypeName: null } && !_model.AllSourceMemberNames.Contains("IsFrozen");
+
+    private void RenderFreezableProperties()
+    {
+        Comment("IFreezable — [Freezable]; the save stamps FrozenAt and FrozenBy");
+        AppendLine("public bool IsFrozen { get; set; }");
+        AppendLine("public global::System.DateTimeOffset? FrozenAt { get; set; }");
+        AppendLine("public string? FrozenBy { get; set; }");
+    }
+
+    /// <summary>The entity's own freeze rule, and one per freezable aggregate it is a <c>[PartOf]</c>.</summary>
+    private bool RegistersFreezeRules => DeclaresFreeze || _model.FrozenParents.Length > 0;
+
+    private void RenderFreezeRuleRegistration()
+    {
+        var self = $"global::{_model.FullTypeName}";
+        XmlSummary("Hands the entity's freeze rules to every engine's save.");
+        AppendLine("[global::System.Runtime.CompilerServices.ModuleInitializer]");
+        Method(FreezeRuleSource.MethodName, () =>
+            {
+                if (DeclaresFreeze)
+                {
+                    var bypass = PermissionNaming.ValueForEntityMember(
+                        _model.BoundaryName?.ToLowerInvariant(), _model.TypeName, PermissionNaming.WriteFrozenVerb);
+                    AppendLine(FreezeRuleSource.Own(self, _model.EditableWhenFrozen, bypass));
+                }
+
+                foreach (var parent in _model.FrozenParents)
+                    AppendLine(FreezeRuleSource.Parent(self, parent.ParentFullTypeName, parent.ForeignKeyPropertyName));
+            },
+            "void", [],
+            accessModifier: AccessModifier.Internal,
+            modifiers: new MethodModifiers { IsStatic = true });
+    }
+
     private void RenderSoftDeleteProperties()
     {
         Comment("ISoftDelete");
@@ -161,6 +219,12 @@ internal sealed class EntityTraitsTemplate : CSharpTemplate
         if (_model is { IsSoftDelete: true, HasManualSoftDeleteInterface: false })
         {
             interfaces.Add("global::Pragmatic.Persistence.Entity.ISoftDelete");
+        }
+
+        // [Freezable] → IFreezable, which every engine's save judges by.
+        if (DeclaresFreeze)
+        {
+            interfaces.Add("global::Pragmatic.Persistence.Entity.IFreezable");
         }
 
         // [Audited] → IAuditedEntity marker; the AuditLogInterceptor keys off it.

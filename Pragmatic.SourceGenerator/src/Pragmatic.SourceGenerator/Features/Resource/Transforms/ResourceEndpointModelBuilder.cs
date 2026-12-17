@@ -10,7 +10,7 @@ namespace Pragmatic.SourceGenerator.Features.Resource.Transforms;
 /// Builds <see cref="EndpointModel"/> instances for Resource CRUD operations.
 /// Injected into EndpointsFeature for full handler pipeline generation.
 /// </summary>
-internal static class ResourceEndpointModelBuilder
+internal static partial class ResourceEndpointModelBuilder
 {
     // ResourceCapabilities flags
     private const int CapCreate = 1;
@@ -20,6 +20,7 @@ internal static class ResourceEndpointModelBuilder
     private const int CapList = 16;
     private const int CapSearch = 32;
     private const int CapRestore = 64;
+    private const int CapFreeze = 128;
 
     public static ImmutableArray<EndpointModel> Build(ResourceCrudModel model)
     {
@@ -269,6 +270,10 @@ internal static class ResourceEndpointModelBuilder
                 }),
             });
         }
+
+        // Freeze and unfreeze (#1139): see ResourceEndpointModelBuilder.Freeze.cs.
+        if ((caps & CapFreeze) != 0 && model.IsFreezable)
+            builder.AddRange(FreezeEndpoints(model, ns, baseRoute, paramName, idType, qualifiedEntityType, Requires));
 
         if ((caps & CapList) != 0)
         {

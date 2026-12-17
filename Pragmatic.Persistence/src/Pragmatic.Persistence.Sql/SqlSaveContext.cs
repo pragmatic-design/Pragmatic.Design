@@ -21,4 +21,7 @@ public sealed class SqlSaveContext
 
     /// <summary>The caller, or null when there is no one to attribute the save to (a job, an anonymous caller).</summary>
     public string? UserId { get; }
+
+    /// <summary>The writes to a frozen record the caller's bypass permission let through: each is recorded by the phase that keeps the trail.</summary>
+    public IReadOnlyList<global::Pragmatic.Persistence.Freezing.FrozenWriteBypass> FrozenWriteBypasses { get; init; } = [];
 }

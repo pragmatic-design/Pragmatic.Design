@@ -39,9 +39,11 @@ internal static class DocTrackingEmitter
             type.ContainingNamespace.IsGlobalNamespace ? null : type.ContainingNamespace.ToDisplayString(),
             type.Name,
             name,
-            tracked.Select(f => new TrackedFieldModel(Value(f, name), DocTypeEmitter.WriteField(f, "e." + f.Property.Name))).ToEquatableArray(),
+            tracked.Select(f => new TrackedFieldModel(Value(f, name), DocTypeEmitter.WriteField(f, "e." + f.Property.Name), f.Property.Name)).ToEquatableArray(),
             Sql.Transforms.PragmaticReadRepository.DerivesFromAnEntity(type),
-            softDeleteRules ? SoftDeleteRulesOf(model).ToEquatableArray() : default);
+            softDeleteRules ? SoftDeleteRulesOf(model).ToEquatableArray() : default,
+            // The reader goes through the entity's repository, which exists where the soft delete rules' does.
+            softDeleteRules && Sql.Transforms.PragmaticShape.Has(type, "FreezableAttribute"));
     }
 
     /// <summary>

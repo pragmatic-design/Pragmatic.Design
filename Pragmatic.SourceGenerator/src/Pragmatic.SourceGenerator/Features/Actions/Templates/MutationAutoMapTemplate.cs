@@ -47,7 +47,15 @@ internal sealed partial class MutationAutoMapTemplate : Mapping.Templates.ChildW
         // different attribute, and ApplyToLoaded carries converters, renames and declared targets this
         // template does not. What stays here is the override the invoker calls.
         // The options are judged first, on both paths: before the write the entity still holds the value it is replacing.
-        if (_model.MappingOwnsTheBody && !ChecksOptions && !ChecksTenantOptions)
+        if (_model.SetsFrozen is { } frozen)
+        {
+            // The scaffolded freeze and unfreeze carry no payload, so there is nothing for Mapping to own: the write is the state.
+            ExpressionMethod("ApplyToEntity", $"entity.IsFrozen = {(frozen ? "true" : "false")}", "void",
+                new List<MethodParameter> { new(entityType, "entity") },
+                AccessModifier.Public,
+                new MethodModifiers { IsOverride = true });
+        }
+        else if (_model.MappingOwnsTheBody && !ChecksOptions && !ChecksTenantOptions)
         {
             ExpressionMethod("ApplyToEntity", "ApplyToLoaded(entity)", "void",
                 new List<MethodParameter> { new(entityType, "entity") },

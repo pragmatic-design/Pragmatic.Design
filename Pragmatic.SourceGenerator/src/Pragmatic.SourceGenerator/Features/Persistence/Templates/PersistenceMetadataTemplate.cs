@@ -144,6 +144,9 @@ internal sealed class PersistenceMetadataTemplate : CSharpTemplate
             // And every entity that is not one reads as false when it is absent.
             if (entity.IsDataSubject)
                 builder.Property("isDataSubject", true);
+            // Written only when true, for the same reason: the host's schema adds the freeze's columns (IsFrozen, FrozenAt, FrozenBy).
+            if (entity.IsFreezable)
+                builder.Property("isFreezable", true);
 
             if (!string.IsNullOrEmpty(entity.BoundaryName))
                 builder.Property("boundaryName", entity.BoundaryName);

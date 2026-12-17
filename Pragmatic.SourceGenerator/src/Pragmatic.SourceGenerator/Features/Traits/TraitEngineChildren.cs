@@ -36,7 +36,7 @@ internal static class TraitEngineChildren
         yield return new TraitEngineEntityTemplate(new TraitEngineEntityModel(model.ParentNamespace, model.CommentTypeName,
             new TraitEngineParentModel(model.ParentTypeName, model.ParentFullTypeName, model.ParentFkPropertyName, model.IdType), IsSoftDelete: true,
             ConcurrencyAware: false, TraitColumns.Comment(model.MaxLength), EquatableArray<string>.Empty, EquatableArray<TraitEngineReferenceModel>.Empty,
-            "[HasComments]", rules.Select(r => r.RuleName).ToEquatableArray())).RenderOutput();
+            "[HasComments]", rules.Select(r => r.RuleName).ToEquatableArray()) { ParentIsFreezable = model.ParentIsFreezable }).RenderOutput();
         foreach (var rule in rules)
             yield return new TraitEngineRuleTemplate(rule).RenderOutput();
         foreach (var filter in EntityShapeArtifacts.Filters(Shape(model.ParentNamespace, model.CommentTypeName, model.BoundaryName, model.ParentTypeName, model.ParentIsOwned, model.ParentIsScoped)))
@@ -101,7 +101,7 @@ internal static class TraitEngineChildren
         yield return new TraitEngineEntityTemplate(new TraitEngineEntityModel(model.ParentNamespace, model.NoteTypeName,
             new TraitEngineParentModel(model.ParentTypeName, model.ParentFullTypeName, model.ParentFkPropertyName, model.IdType), IsSoftDelete: true,
             ConcurrencyAware: false, TraitColumns.Note(model.MaxLength), EquatableArray<string>.Empty, EquatableArray<TraitEngineReferenceModel>.Empty,
-            "[HasNotes]", EquatableArray<string>.Empty)).RenderOutput();
+            "[HasNotes]", EquatableArray<string>.Empty) { ParentIsFreezable = model.ParentIsFreezable }).RenderOutput();
         foreach (var filter in EntityShapeArtifacts.Filters(Shape(model.ParentNamespace, model.NoteTypeName, model.BoundaryName, model.ParentTypeName, model.ParentIsOwned, model.ParentIsScoped)))
             yield return filter;
         yield return new ParentNoteNavigationTemplate(model).RenderOutput();
@@ -131,7 +131,7 @@ internal static class TraitEngineChildren
         yield return new TraitEngineEntityTemplate(new TraitEngineEntityModel(model.ParentNamespace, model.JunctionTypeName,
             new TraitEngineParentModel(model.ParentTypeName, model.ParentFullTypeName, model.ParentFkPropertyName, model.IdType), IsSoftDelete: false,
             ConcurrencyAware: false, columns, [model.ParentFkPropertyName, "TagId"], [new TraitEngineReferenceModel("Tag", model.TagFullTypeName)],
-            "[HasTags]", EquatableArray<string>.Empty)).RenderOutput();
+            "[HasTags]", EquatableArray<string>.Empty) { ParentIsFreezable = model.ParentIsFreezable }).RenderOutput();
         foreach (var filter in EntityShapeArtifacts.Filters(Shape(model.ParentNamespace, model.JunctionTypeName, model.BoundaryName, model.ParentTypeName, model.ParentIsOwned, model.ParentIsScoped, softDelete: false)))
             yield return filter;
         yield return new ParentTagNavigationTemplate(model).RenderOutput();
@@ -169,7 +169,7 @@ internal static class TraitEngineChildren
         yield return new TraitEngineEntityTemplate(new TraitEngineEntityModel(model.ParentNamespace, model.AttachmentTypeName,
             new TraitEngineParentModel(model.ParentTypeName, model.ParentFullTypeName, model.ParentFkPropertyName, model.IdType), IsSoftDelete: true,
             ConcurrencyAware: false, columns, EquatableArray<string>.Empty, EquatableArray<TraitEngineReferenceModel>.Empty,
-            "[HasAttachments]", EquatableArray<string>.Empty)).RenderOutput();
+            "[HasAttachments]", EquatableArray<string>.Empty) { ParentIsFreezable = model.ParentIsFreezable }).RenderOutput();
         foreach (var filter in EntityShapeArtifacts.Filters(Shape(model.ParentNamespace, model.AttachmentTypeName, model.BoundaryName, model.ParentTypeName, model.ParentIsOwned, model.ParentIsScoped)))
             yield return filter;
         yield return new ParentAttachmentNavigationTemplate(model).RenderOutput();

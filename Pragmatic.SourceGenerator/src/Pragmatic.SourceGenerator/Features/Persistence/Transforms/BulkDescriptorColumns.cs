@@ -88,6 +88,14 @@ internal static class BulkDescriptorColumns
             Add("DeletedBy", SoftDelete);
         }
 
+        // Written as the entity holds them: a set-based write is not judged by the freeze (Persistence docs, "[Freezable]").
+        if (entity.IsFreezable)
+        {
+            Add("IsFrozen", Regular);
+            Add("FrozenAt", Regular);
+            Add("FrozenBy", Regular);
+        }
+
         if (entity.IsOwnedEntity)
             Add("OwnerId", Regular);
 

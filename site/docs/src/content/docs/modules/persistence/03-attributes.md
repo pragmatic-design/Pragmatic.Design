@@ -236,6 +236,70 @@ many-to-many is not listed, since its row is a link rather than a record anyone 
 
 ---
 
+## `[Freezable]`
+
+> Not in 1.0.0-alpha.7.
+
+### Problem
+
+An approved invoice, a signed contract or a closed case must not change afterwards. A check in each
+mutation misses the paths nobody wrote it into: a patch, a delete, a nested write from the parent, a
+comment added through a trait, a job writing through a repository.
+
+### Solution
+
+```csharp
+// ═══ What YOU write ═══
+[Entity]
+[Freezable]
+[Resource("amenities", Capabilities = ResourceCapabilities.All)]
+public partial class Amenity : IEntity
+{
+    public string Name { get; set; } = "";
+
+    [EditableWhenFrozen]               // still writable on a frozen record
+    public string? IconName { get; set; }
+}
+```
+
+```csharp
+// ═══ What the SG generates ═══
+public partial class Amenity : IFreezable
+{
+    public bool IsFrozen { get; set; }
+    public DateTimeOffset? FrozenAt { get; set; }
+    public string? FrozenBy { get; set; }
+}
+// permissions: catalog.amenity.freeze, catalog.amenity.unfreeze, catalog.amenity.write-frozen
+// on a [Resource] with ResourceCapabilities.Freeze (in All):
+//   POST /api/{boundary}/{segment}/{id}/freeze and /unfreeze, 200 with the read DTO
+```
+
+### What happens automatically
+
+- **The refusal is the save's**, on every engine: EF Core's interceptor, and the Sql and documents
+  engines' unit of work. A save that changes a frozen record, deletes it, or adds, changes or deletes a
+  child frozen with it is refused whole with `FrozenRecordError` (`RECORD_FROZEN`, **409**), and writes
+  nothing.
+- **What freezes with the record**: the parts of its aggregate (`[PartOf<T>]`) and the children of its
+  traits (comments, notes, attachments, tag links).
+- **What stays writable**: the freeze itself (`IsFrozen`, `FrozenAt`, `FrozenBy`, which the save stamps),
+  the audit and concurrency columns, and every member marked `[EditableWhenFrozen]`. `PRAG0691` reports
+  the attribute on a type that is not `[Freezable]`.
+- **The bypass**: a caller holding `{entity}.write-frozen` writes anyway, and the audit trail records the
+  bypass (`AuditedChange.FrozenWriteBypassed`) in the save's transaction. A boundary without an audit
+  trail has no bypass: the write is refused, since it would leave no trace.
+- The generated patch leaves the three freeze members out: freezing goes through its own permissions.
+
+Its limits, as built today: a set-based bulk write (`ExecuteUpdate`, `ExecuteDelete`) is not judged;
+freezing a record and adding a child to it in the same save is refused; the purge of rows already
+soft-deleted is not judged; a hand-written mutation that maps `IsFrozen` is not checked against the
+freeze permission; the freeze routes are scaffolded only for a `[Resource]`; an `[EditableWhenFrozen]`
+member declared on a derived type is not read (`PRAG0691` says so); and a parent hidden from the caller
+by a filter counts as not frozen.
+
+---
+
 ## `[ConcurrencyAware]`
 
 ### Problem

@@ -24,4 +24,5 @@ internal sealed record EntityMapModel(
     bool CallerFiltered,
     EquatableArray<string> CompositeKeyProperties,
     EquatableArray<RollUpModel> RollUps,
-    EquatableArray<SoftDeleteRuleMapModel> SoftDeleteRules);
+    EquatableArray<SoftDeleteRuleMapModel> SoftDeleteRules,
+    bool Freezable);

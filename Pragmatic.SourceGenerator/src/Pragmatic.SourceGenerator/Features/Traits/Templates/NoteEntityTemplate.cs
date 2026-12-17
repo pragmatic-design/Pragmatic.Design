@@ -31,10 +31,25 @@ internal sealed class NoteEntityTemplate : CSharpTemplate
 
     private void RenderBody()
     {
+        RenderFreezeRule();
         XmlSummary($"FK to the parent <see cref=\"{_model.ParentTypeName}\"/>.");
         AppendLine($"public {_model.SimpleIdType} {_model.ParentFkPropertyName} {{ get; set; }}");
         AppendLine();
         XmlSummary("Navigation to the parent entity.");
         AppendLine($"public {_model.ParentTypeName}? {_model.ParentTypeName} {{ get; set; }}");
+    }
+
+    /// <summary>Freezes the child with a <c>[Freezable]</c> parent: the save refuses to add, change or remove one while the parent is frozen.</summary>
+    private void RenderFreezeRule()
+    {
+        if (!_model.ParentIsFreezable)
+            return;
+
+        var child = $"global::{_model.ParentNamespace}.{_model.NoteTypeName}";
+        XmlSummary("Freezes the child with its parent, for every engine's save.");
+        AppendLine("[global::System.Runtime.CompilerServices.ModuleInitializer]");
+        AppendLine($"internal static void {FreezeRuleSource.MethodName}() => "
+                   + FreezeRuleSource.Parent(child, $"global::{_model.ParentFullTypeName}", _model.ParentFkPropertyName));
+        AppendLine();
     }
 }

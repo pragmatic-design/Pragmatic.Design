@@ -36,9 +36,16 @@ public enum ResourceCapabilities
     /// </remarks>
     Restore = 64,
 
+    /// <summary>POST {id}/freeze and POST {id}/unfreeze — freeze a resource, after which the save refuses every write to it, and unfreeze it.</summary>
+    /// <remarks>
+    ///     Only meaningful for an entity with <c>[Freezable]</c>, which carries the state. Asking for it on any other entity is ignored, and
+    ///     reported (PRAG2610) unless it comes from <see cref="All" />.
+    /// </remarks>
+    Freeze = 128,
+
     /// <summary>
-    ///     Everything that applies: Create, Read, Update, Delete, List, Search — and Restore when the
-    ///     entity is soft-deletable.
+    ///     Everything that applies: Create, Read, Update, Delete, List, Search — Restore when the entity is soft-deletable, and Freeze when it
+    ///     is freezable.
     /// </summary>
-    All = Create | Read | Update | Delete | List | Search | Restore,
+    All = Create | Read | Update | Delete | List | Search | Restore | Freeze,
 }

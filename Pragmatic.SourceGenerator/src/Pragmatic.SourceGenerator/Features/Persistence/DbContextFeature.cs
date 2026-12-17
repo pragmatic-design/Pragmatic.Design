@@ -624,6 +624,7 @@ internal static class DbContextFeature
                 BaseEntityFullTypeName = e.BaseEntityFullTypeName,
                 IsTenantEntity = e.IsTenantEntity,
                 IsAudited = e.IsAudited,
+                IsFreezable = e.IsFreezable,
                 IsDataSubject = e.IsDataSubject,
                 LogicKeyPropertyName = e.LogicKey,
                 LogicKeySelector = e.LogicKeys.Length > 0 ? e.LogicKeySelector : null,
@@ -834,6 +835,7 @@ internal static class DbContextFeature
             BaseEntityFullTypeName = e.BaseEntityFullTypeName,
             IsTenantEntity = e.IsTenantEntity,
             IsAudited = e.IsAudited,
+            IsFreezable = e.IsFreezable,
             IsDataSubject = e.IsDataSubject,
             LogicKeyPropertyName = e.LogicKey,
             LogicKeySelector = e.LogicKeys.Length > 0 ? e.LogicKeySelector : null,
@@ -966,7 +968,9 @@ internal static class DbContextFeature
                         DbSetName = StringHelper.Pluralize(e.TypeName),
                         ConfigurationTypeName = $"{e.TypeName}EntityConfig",
                         IsAbstract = false,
-                        IsAudited = e.IsAudited
+                        IsAudited = e.IsAudited,
+                        // The registration wires the FreezeInterceptor for a boundary that has one.
+                        IsFreezable = e.IsFreezable,
                     }).ToImmutableArray()
                 };
             }).ToImmutableArray();

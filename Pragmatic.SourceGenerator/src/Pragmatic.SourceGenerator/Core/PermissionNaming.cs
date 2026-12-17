@@ -185,6 +185,28 @@ internal static class PermissionNaming
     /// <summary>The verb of an entity's restore — the value of its CRUD <c>Restore</c> constant ends with it.</summary>
     public const string RestoreVerb = "restore";
 
+    /// <summary>
+    ///     The permissions of a <c>[Freezable]</c> entity (#1139), beside its CRUD ones: freezing a record, unfreezing it, and writing it while
+    ///     it is frozen, which the audit trail records. Emitted only for a freezable entity: unlike <c>Delete</c> or <c>Restore</c>, these
+    ///     are the declaration's own, and a constant that outlives <c>[Freezable]</c> would name an operation that no longer exists.
+    /// </summary>
+    /// <remarks>The template and the catalogue both read this list, as they read <see cref="EntityCrud" />.</remarks>
+    public static readonly (string Member, string Verb)[] FreezableMembers =
+    [
+        ("Freeze", FreezeVerb),
+        ("Unfreeze", UnfreezeVerb),
+        ("WriteFrozen", WriteFrozenVerb),
+    ];
+
+    /// <summary>The verb of freezing a record.</summary>
+    public const string FreezeVerb = "freeze";
+
+    /// <summary>The verb of unfreezing a record.</summary>
+    public const string UnfreezeVerb = "unfreeze";
+
+    /// <summary>The verb of writing a frozen record anyway.</summary>
+    public const string WriteFrozenVerb = "write-frozen";
+
     /// <summary>The verb of an entity's read — the value of its CRUD <c>Read</c> constant ends with it.</summary>
     public const string ReadVerb = "read";
 
