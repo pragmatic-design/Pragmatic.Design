@@ -13,12 +13,17 @@ import { MANIFESTS, readDocuments, setVersion, versionProblems } from './skills-
 const SKILL = 'marketplace/plugins/pragmatic-design/skills/pragmatic-use-x/SKILL.md';
 const OTHER = 'marketplace/plugins/pragmatic-design/skills/pragmatic-ecosystem/references/packages.md';
 
-function files({ skill = '1.0.0-alpha.1', other = '1.0.0-alpha.1', plugin = '0.11.31', marketplace = '0.11.31' } = {}) {
+const described = (release) => (release ? `Skills. Describes the Pragmatic.Design ${release} packages.` : 'Skills.');
+
+function files({
+  skill = '1.0.0-alpha.1', other = '1.0.0-alpha.1', plugin = '0.11.31', marketplace = '0.11.31',
+  pluginRelease = skill, marketplaceRelease = skill,
+} = {}) {
   return new Map([
     [SKILL, `<PackageReference Include="Pragmatic.Result" Version="${skill}" />\r\nname the version (\`${skill}\`).\r\n`],
     [OTHER, `<PragmaticVersion>${other}</PragmaticVersion>\n<PackageReference Include="Pragmatic.Mapping" Version="${other}" />\n`],
-    [MANIFESTS.plugin, `{\n  "name": "pragmatic-design",\n  "version": "${plugin}",\n  "description": "x"\n}\n`],
-    [MANIFESTS.marketplace, `{\n  "plugins": [\n    {\n      "name": "pragmatic-design",\n      "version": "${marketplace}"\n    }\n  ]\n}\n`],
+    [MANIFESTS.plugin, `{\n  "name": "pragmatic-design",\n  "version": "${plugin}",\n  "description": "${described(pluginRelease)}"\n}\n`],
+    [MANIFESTS.marketplace, `{\n  "plugins": [\n    {\n      "name": "pragmatic-design",\n      "description": "${described(marketplaceRelease)}",\n      "version": "${marketplace}"\n    }\n  ]\n}\n`],
   ]);
 }
 
@@ -51,6 +56,36 @@ test('set rewrites every occurrence, prose included, and raises both manifests',
   assert.match(changed.get(MANIFESTS.plugin), /"version": "0\.11\.32"/);
   assert.match(changed.get(MANIFESTS.marketplace), /"version": "0\.11\.32"/);
   assert.deepEqual(versionProblems(new Map([...files(), ...changed])), []);
+});
+
+// The manifests say which release the skills describe, for whoever installs the plugin (#1167, item 9 of the
+// alpha.6 field report). `set` must move that sentence too, or it names the previous release with the gate green.
+test('set moves the release the manifest descriptions name', () => {
+  const { changed } = setVersion(files(), '1.0.0-alpha.2', { tagExists: () => true });
+
+  assert.match(changed.get(MANIFESTS.plugin), /Describes the Pragmatic\.Design 1\.0\.0-alpha\.2 packages/);
+  assert.match(changed.get(MANIFESTS.marketplace), /Describes the Pragmatic\.Design 1\.0\.0-alpha\.2 packages/);
+});
+
+test('a manifest description that names another release than the skills is refused', () => {
+  const problems = versionProblems(files({ marketplaceRelease: '1.0.0-alpha.0' }));
+
+  assert.equal(problems.length, 1);
+  assert.match(problems[0], /1\.0\.0-alpha\.0.*marketplace\.json/s);
+});
+
+test('a skill that names another release in prose than the packages it references is refused', () => {
+  const stamped = files();
+  stamped.set(OTHER, stamped.get(OTHER) + 'These skills describe the Pragmatic.Design 1.0.0-alpha.0 packages.\n');
+
+  assert.equal(versionProblems(stamped).length, 1);
+});
+
+test('a plugin manifest that does not say which release the skills describe is refused', () => {
+  const problems = versionProblems(files({ pluginRelease: null }));
+
+  assert.equal(problems.length, 1);
+  assert.match(problems[0], /plugin\.json.*release/s);
 });
 
 // The scaffold sets <PragmaticVersion> once and references it: `$(PragmaticVersion)` is the property, not

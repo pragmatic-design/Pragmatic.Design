@@ -10,6 +10,8 @@ user-invocable: false
 
 Use this as the shared context layer for building applications with Pragmatic.Design packages, especially when the agent cannot inspect Pragmatic source code.
 
+**Release:** these skills describe the Pragmatic.Design 1.0.0-alpha.7 packages. Check the version the project restores against it: a project on an older release may lack what a skill names.
+
 ## Read First
 
 - For the blessed cross-module patterns, doctrine, and antipatterns, read [references/patterns-map.md](references/patterns-map.md).

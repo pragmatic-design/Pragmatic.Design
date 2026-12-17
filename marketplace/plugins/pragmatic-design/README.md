@@ -17,6 +17,10 @@ best practices.
 4. `pragmatic-use-persistence`, `pragmatic-use-actions-endpoints`: domain modeling.
 5. The other `pragmatic-use-*` skills, one per feature the application takes up.
 
+These skills describe the Pragmatic.Design 1.0.0-alpha.7 packages. The public skills are published
+from that release's tag; between releases, the copy on the repository's main branch marks each
+thing the release lacks.
+
 The packages are on nuget.org as prereleases (`dotnet add package … --prerelease`).
 `pragmatic-nuget-feed` is only for a restore that fails, or for consuming builds that are not on
 nuget.org yet through a local feed.
