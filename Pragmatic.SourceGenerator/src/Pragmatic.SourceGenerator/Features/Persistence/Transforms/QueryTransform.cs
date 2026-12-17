@@ -314,10 +314,34 @@ internal static class QueryTransform
             if (model.ByLabel && entityType is INamedTypeSymbol entity)
                 model = model with { LabelSource = OptionLabelSources.Of(entity, model.EffectivePropertyPath) };
 
+            // A text operator dereferences the column, so the predicate guards the null of a nullable one, as the [Resource] read does (#1181).
+            if (model.IsFilter && MemberAt(entityType, model.EffectivePropertyPath) is { } target)
+                model = model with { EntityPathIsNullable = target.Type.NullableAnnotation == NullableAnnotation.Annotated };
+
             builder.Add(model);
         }
 
         return builder.ToImmutable();
+    }
+
+    /// <summary>
+    ///     The property a dotted path reaches on the entity, through base types; null when a segment is not a declared property (a member the
+    ///     generator adds is not visible here, and keeps the predicate as it was).
+    /// </summary>
+    private static IPropertySymbol? MemberAt(ITypeSymbol type, string path)
+    {
+        IPropertySymbol? property = null;
+        foreach (var segment in path.Split('.'))
+        {
+            property = null;
+            for (var current = type; current is not null && property is null; current = current.BaseType)
+                property = current.GetMembers(segment).OfType<IPropertySymbol>().FirstOrDefault();
+            if (property is null)
+                return null;
+            type = property.Type;
+        }
+
+        return property;
     }
 
     /// <summary>
