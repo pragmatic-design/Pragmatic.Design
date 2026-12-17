@@ -181,6 +181,17 @@ internal sealed class DbContextRegistrationTemplate : CSharpTemplate
             Comment("Auto-wire EF Core interceptors (provider-agnostic)");
             AppendLine("options.AddInterceptors(");
             IncreaseIndent();
+            if (boundary.Entities.Any(e => e.IsFreezable))
+            {
+                // [Freezable] (#1139): first, so it judges the save as the caller wrote it — a delete still a delete, before the soft
+                // delete below turns it into an update — and stamps the freeze before the audit reads the row.
+                AppendLine("new global::Pragmatic.Persistence.EFCore.Interceptors.FreezeInterceptor(");
+                IncreaseIndent();
+                AppendLine("sp.GetService<global::System.TimeProvider>() ?? global::System.TimeProvider.System,");
+                AppendLine("sp.GetService<global::Pragmatic.Identity.ICurrentUser>()),");
+                DecreaseIndent();
+            }
+
             AppendLine("new global::Pragmatic.Persistence.EFCore.Interceptors.AuditingInterceptor(");
             IncreaseIndent();
             AppendLine("sp.GetService<global::System.TimeProvider>() ?? global::System.TimeProvider.System,");

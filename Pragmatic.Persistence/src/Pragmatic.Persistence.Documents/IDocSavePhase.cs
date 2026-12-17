@@ -15,4 +15,10 @@ public interface IDocSavePhase
     ///     true while an operation's events are staged; a phase that only follows the entities keeps the default.
     /// </summary>
     bool HasPendingWork => false;
+
+    /// <summary>
+    ///     Whether the phase records in an audit trail the writes a <c>[Freezable]</c> bypass let through (<see cref="DocSaveContext.FrozenWriteBypasses" />).
+    ///     Without such a phase a save has nowhere to record a bypass, and the bypass is refused.
+    /// </summary>
+    bool RecordsFrozenWrites => false;
 }

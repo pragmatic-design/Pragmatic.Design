@@ -32,6 +32,9 @@ public sealed partial class DocUnitOfWork
                 entry.State = DocEntryState.Modified;
         }
 
+        // [Freezable] first, as EF Core's interceptor: it judges the save as the caller made it, and a refusal writes nothing.
+        var bypasses = await JudgeFreezeAsync(now, ct).ConfigureAwait(false);
+
         // The relations' OnSoftDelete, before anything is written: the referrers it changes are written with the principal, and a refusal writes
         // nothing, on Cosmos DB too.
         await ApplySoftDeleteRulesAsync(ct).ConfigureAwait(false);
@@ -55,7 +58,7 @@ public sealed partial class DocUnitOfWork
             foreach (var entry in written)
                 await WriteAsync(entry, ct).ConfigureAwait(false);
             foreach (var phase in _phases)
-                await phase.ApplyAsync(new DocSaveContext(written, Session, now, userId), ct).ConfigureAwait(false);
+                await phase.ApplyAsync(new DocSaveContext(written, Session, now, userId) { FrozenWriteBypasses = bypasses }, ct).ConfigureAwait(false);
             if (own is not null)
                 await own.CommitAsync(ct).ConfigureAwait(false);
         }

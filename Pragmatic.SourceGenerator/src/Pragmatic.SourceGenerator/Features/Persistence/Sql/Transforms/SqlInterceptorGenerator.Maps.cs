@@ -83,7 +83,9 @@ internal static partial class SqlInterceptorGenerator
             entity.IsPragmatic, // its rows depend on the caller: the runtime path refuses it until it applies the families
             keys.Count > 1 ? keys.Select(k => k.Property).ToEquatableArray() : EquatableArray<string>.Empty, // what a composite parent's children group on
             rollUps.ToEquatableArray(),
-            SoftDeleteRulesOf(entity).ToEquatableArray());
+            SoftDeleteRulesOf(entity).ToEquatableArray(),
+            // [Freezable]: the save reads a parent by key when it judges a child written under it (SqlFreezeReaders).
+            entity.IsPragmatic && PragmaticShape.Has(entity.Type, "FreezableAttribute"));
     }
 
     /// <summary>

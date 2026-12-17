@@ -43,6 +43,8 @@ internal sealed class DocumentTrackingTemplate(DocumentTrackingModel model) : CS
         AppendLine("        return m;");
         AppendLine("    }");
         AppendLine();
+        AppendLine($"    static string[] {contract}.TrackedMembers {{ get; }} = [{string.Join(", ", fields.Select(f => "\"" + f.Member + "\""))}];");
+        AppendLine();
         AppendLine($"    static void {contract}.WriteSet({Bson}.BsonWriter w, {name} e, ulong m)");
         AppendLine("    {");
         for (var i = 0; i < fields.Count; i++)
@@ -51,7 +53,7 @@ internal sealed class DocumentTrackingTemplate(DocumentTrackingModel model) : CS
         AppendLine();
         AppendLine("    [global::System.Runtime.CompilerServices.ModuleInitializer]");
         var register = $"{Runtime}.Writing.DocTrackers.Register<{name}>();";
-        if (model.SoftDeleteRules.Count == 0)
+        if (model.SoftDeleteRules.Count == 0 && !model.Freezable)
         {
             AppendLine($"    internal static {(model.HidesBase ? "new " : "")}void __RegisterDocumentTracker() => {register}");
         }
@@ -62,6 +64,8 @@ internal sealed class DocumentTrackingTemplate(DocumentTrackingModel model) : CS
             AppendLine($"        {register}");
             foreach (var rule in model.SoftDeleteRules)
                 AppendLine($"        {SoftDeleteRule(rule, name)}");
+            if (model.Freezable)
+                AppendLine($"        {Runtime}.DocFreezeReaders.Register(typeof({name}), static async (unitOfWork, key, ct) => await new DocRepository(unitOfWork).GetByIdAsync(key, ct).ConfigureAwait(false));");
             AppendLine("    }");
         }
 

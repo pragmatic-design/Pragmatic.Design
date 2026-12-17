@@ -13,5 +13,6 @@ namespace Pragmatic.SourceGenerator.Features.Persistence.Documents.Models;
 /// <param name="Fields">The tracked fields, in the order of their bits.</param>
 /// <param name="HidesBase">A hierarchy's derived type: its registration hides the base entity's (#539).</param>
 /// <param name="SoftDeleteRules">The relations of this entity, as the referrer, that declare <c>OnSoftDelete</c>, registered with the tracker.</param>
+/// <param name="Freezable">A <c>[Freezable]</c> entity with a repository: its reader by key is registered with the tracker (<c>DocFreezeReaders</c>).</param>
 internal sealed record DocumentTrackingModel(string Hint, string? Namespace, string TypeName, string FullName, EquatableArray<TrackedFieldModel> Fields, bool HidesBase = false,
-    EquatableArray<DocSoftDeleteRuleModel> SoftDeleteRules = default);
+    EquatableArray<DocSoftDeleteRuleModel> SoftDeleteRules = default, bool Freezable = false);

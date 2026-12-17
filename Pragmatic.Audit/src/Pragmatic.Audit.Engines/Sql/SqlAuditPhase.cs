@@ -36,7 +36,21 @@ public sealed class SqlAuditPhase(AuditEntryPreparer preparer, ICurrentUser? cur
 
             save.Batch.InsertAsIs(AuditRecords.From(new AuditEntryRow(), entry));
         }
+
+        // A write a [Freezable] bypass let through: recorded with the save, or the save does not happen.
+        foreach (var bypass in save.FrozenWriteBypasses)
+        {
+            var entry = AuditedChange.FrozenWrite(bypass.EntityType, bypass.EntityId, bypass.FrozenType, bypass.FrozenId, bypass.Permission, save.Now,
+                currentUser);
+            preparer.Prepare(entry);
+            if ((segments ??= new HashSet<string>(StringComparer.Ordinal)).Add(entry.SegmentId))
+                await OpenAsync(save.Batch, entry, ct).ConfigureAwait(false);
+            save.Batch.InsertAsIs(AuditRecords.From(new AuditEntryRow(), entry));
+        }
     }
+
+    /// <inheritdoc />
+    public bool RecordsFrozenWrites => true;
 
     /// <summary>The entry's segment, inserted with the save when it is the first of its window; refused when sealed.</summary>
     private static async Task OpenAsync(SqlWriteBatch batch, AuditEntry entry, CancellationToken ct)

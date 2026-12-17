@@ -12,4 +12,7 @@ public sealed class DocSaveContext(IReadOnlyList<DocEntry> entries, DocSession s
     public DateTimeOffset Now { get; } = now;
 
     public string? UserId { get; } = userId;
+
+    /// <summary>The writes to a frozen record the caller's bypass permission let through: each is recorded by the phase that keeps the trail.</summary>
+    public IReadOnlyList<global::Pragmatic.Persistence.Freezing.FrozenWriteBypass> FrozenWriteBypasses { get; init; } = [];
 }

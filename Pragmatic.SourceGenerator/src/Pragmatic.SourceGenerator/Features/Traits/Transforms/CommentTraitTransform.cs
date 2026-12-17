@@ -80,6 +80,7 @@ internal static class CommentTraitTransform
         {
             ParentTypeName = symbol.Name,
             ParentIsOwned = Core.TraitDetector.Detect(symbol).IsOwnedEntity,
+            ParentIsFreezable = Persistence.Transforms.FreezableReader.IsFreezable(symbol),
             ParentIsScoped = Core.TraitDetector.Detect(symbol).IsScopedEntity,
             ParentIsTenantScoped = Core.TraitDetector.Detect(symbol).IsMultiTenant,
             ParentNamespace = symbol.ContainingNamespace?.ToDisplayString() ?? "",

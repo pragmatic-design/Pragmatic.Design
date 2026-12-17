@@ -36,6 +36,7 @@ internal sealed class CommentEntityTemplate : CSharpTemplate
 
     private void RenderBody()
     {
+        RenderFreezeRule();
         XmlSummary($"FK to the parent <see cref=\"{_model.ParentTypeName}\"/>.");
         AppendLine($"public {_model.SimpleIdType} {_model.ParentFkPropertyName} {{ get; set; }}");
         AppendLine();
@@ -49,5 +50,19 @@ internal sealed class CommentEntityTemplate : CSharpTemplate
             XmlSummary("Navigation to replies (child comments).");
             AppendLine($"public ICollection<{_model.CommentTypeName}> Replies {{ get; set; }} = new List<{_model.CommentTypeName}>();");
         }
+    }
+
+    /// <summary>Freezes the child with a <c>[Freezable]</c> parent: the save refuses to add, change or remove one while the parent is frozen.</summary>
+    private void RenderFreezeRule()
+    {
+        if (!_model.ParentIsFreezable)
+            return;
+
+        var child = $"global::{_model.ParentNamespace}.{_model.CommentTypeName}";
+        XmlSummary("Freezes the child with its parent, for every engine's save.");
+        AppendLine("[global::System.Runtime.CompilerServices.ModuleInitializer]");
+        AppendLine($"internal static void {FreezeRuleSource.MethodName}() => "
+                   + FreezeRuleSource.Parent(child, $"global::{_model.ParentFullTypeName}", _model.ParentFkPropertyName));
+        AppendLine();
     }
 }

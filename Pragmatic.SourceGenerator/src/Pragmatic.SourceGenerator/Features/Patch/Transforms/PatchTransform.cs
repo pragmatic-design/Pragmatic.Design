@@ -18,7 +18,9 @@ internal static class PatchTransform
     {
         "Id", "PersistenceId", "RowVersion",
         "CreatedAt", "CreatedBy", "UpdatedAt", "UpdatedBy",
-        "DeletedAt", "DeletedBy", "IsDeleted"
+        "DeletedAt", "DeletedBy", "IsDeleted",
+        // [Freezable]'s state: freezing and unfreezing have permissions of their own, which a patch holding update would walk around.
+        "IsFrozen", "FrozenAt", "FrozenBy"
     };
 
     // Interfaces whose members should be excluded. Tenant/owner/scope columns are isolation boundaries:

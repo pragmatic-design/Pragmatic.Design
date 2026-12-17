@@ -21,6 +21,7 @@ public sealed class DocEntry : ISaveEntry
         Snapshot = Tracker.Snapshot(entity);
         OriginalTenantId = (entity as ITenantEntity)?.TenantId;
         OriginalIsDeleted = entity is ISoftDelete { IsDeleted: true };
+        OriginalIsFrozen = entity is IFreezable { IsFrozen: true };
     }
 
     public object Entity { get; }
@@ -37,6 +38,9 @@ public sealed class DocEntry : ISaveEntry
 
     /// <summary>The soft-delete flag the entity was read with (an <see cref="ISoftDelete" />).</summary>
     public bool OriginalIsDeleted { get; private set; }
+
+    /// <summary>The freeze the entity was read with (an <see cref="IFreezable" />): what a save of a frozen record is refused on.</summary>
+    public bool OriginalIsFrozen { get; private set; }
 
     /// <summary>A modified <see cref="ISoftDelete" /> whose flag goes from false to true: a delete, for the lifecycle events and the audit log.</summary>
     public bool IsSoftDeleting => State == DocEntryState.Modified && Entity is ISoftDelete { IsDeleted: true } && !OriginalIsDeleted;
@@ -65,6 +69,7 @@ public sealed class DocEntry : ISaveEntry
         Snapshot = Tracker.Snapshot(Entity);
         OriginalTenantId = (Entity as ITenantEntity)?.TenantId;
         OriginalIsDeleted = Entity is ISoftDelete { IsDeleted: true };
+        OriginalIsFrozen = Entity is IFreezable { IsFrozen: true };
         Visible = null;
         if (Entity is IChangeTracking tracking)
         {

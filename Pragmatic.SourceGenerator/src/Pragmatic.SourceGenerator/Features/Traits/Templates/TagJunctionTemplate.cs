@@ -37,6 +37,7 @@ internal sealed class TagJunctionTemplate : CSharpTemplate
 
     private void RenderBody()
     {
+        RenderFreezeRule();
         XmlSummary($"FK to the parent <see cref=\"{_model.ParentTypeName}\"/>.");
         AppendLine($"public {_model.SimpleIdType} {_model.ParentFkPropertyName} {{ get; set; }}");
         AppendLine();
@@ -47,5 +48,19 @@ internal sealed class TagJunctionTemplate : CSharpTemplate
 
         XmlSummary("Navigation to the Tag entity.");
         AppendLine($"public {_model.TagTypeName}? Tag {{ get; set; }}");
+    }
+
+    /// <summary>Freezes the child with a <c>[Freezable]</c> parent: the save refuses to add, change or remove one while the parent is frozen.</summary>
+    private void RenderFreezeRule()
+    {
+        if (!_model.ParentIsFreezable)
+            return;
+
+        var child = $"global::{_model.ParentNamespace}.{_model.JunctionTypeName}";
+        XmlSummary("Freezes the child with its parent, for every engine's save.");
+        AppendLine("[global::System.Runtime.CompilerServices.ModuleInitializer]");
+        AppendLine($"internal static void {FreezeRuleSource.MethodName}() => "
+                   + FreezeRuleSource.Parent(child, $"global::{_model.ParentFullTypeName}", _model.ParentFkPropertyName));
+        AppendLine();
     }
 }

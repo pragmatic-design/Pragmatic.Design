@@ -103,5 +103,13 @@ internal sealed class TraitEngineEntityTemplate : CSharpTemplate
         AppendLine();
         XmlSummary("Navigation to the parent entity.");
         AppendLine($"public global::{parent.FullTypeName}? {parent.TypeName} {{ get; set; }}");
+
+        if (!_model.ParentIsFreezable)
+            return;
+        AppendLine();
+        XmlSummary("Freezes the child with its parent, for every engine's save.");
+        AppendLine("[global::System.Runtime.CompilerServices.ModuleInitializer]");
+        AppendLine($"internal static void {FreezeRuleSource.MethodName}() => "
+                   + FreezeRuleSource.Parent($"global::{_model.Namespace}.{_model.TypeName}", $"global::{parent.FullTypeName}", parent.ForeignKey));
     }
 }

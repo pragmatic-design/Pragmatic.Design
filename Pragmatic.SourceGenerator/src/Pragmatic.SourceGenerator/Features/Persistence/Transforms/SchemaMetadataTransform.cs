@@ -958,6 +958,14 @@ internal static partial class SchemaMetadataTransform
             TryAdd("DeletedBy", "System.String", true, null);
         }
 
+        if (entity is { IsFreezable: true, BaseEntityFullTypeName: null })
+        {
+            // The same default as IsDeleted's, for the same reason: T-SQL has no boolean literal.
+            TryAdd("IsFrozen", "System.Boolean", false, provider == EfCoreProvider.SqlServer ? "0" : "false");
+            TryAdd("FrozenAt", "System.DateTimeOffset?", true, null);
+            TryAdd("FrozenBy", "System.String", true, null);
+        }
+
         if (entity.IsOwnedEntity)
             TryAdd("OwnerId", "System.String", false, null);
 

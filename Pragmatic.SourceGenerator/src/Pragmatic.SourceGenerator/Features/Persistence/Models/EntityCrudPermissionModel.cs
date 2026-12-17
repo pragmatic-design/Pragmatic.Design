@@ -17,6 +17,9 @@ internal sealed record EntityCrudPermissionModel : GeneratorModel
     /// <summary>The boundary type name (e.g., "BookingBoundary"). Null if no boundary.</summary>
     public string? BoundaryName { get; init; }
 
+    /// <summary>Whether the entity is <c>[Freezable]</c>, which adds <c>PermissionNaming.FreezableMembers</c> to its class.</summary>
+    public bool IsFreezable { get; init; }
+
     // No HasSoftDelete here: soft delete does not decide whether a .delete permission exists. Gating it
     // that way has it backwards — the delete that cannot be undone would be the one with no constant to
     // name it. Every entity gets one, so the flag would have no reader, and having it would invite the

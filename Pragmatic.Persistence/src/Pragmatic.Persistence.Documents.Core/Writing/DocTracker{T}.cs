@@ -13,6 +13,8 @@ public sealed class DocTracker<T> : DocTracker where T : class, IDocumentTracked
 
     public override ulong Changed(object entity, object?[] snapshot) => T.Changed((T)entity, snapshot);
 
+    public override string[] Members => T.TrackedMembers;
+
     public override Task InsertAsync(DocSession session, object entity, CancellationToken ct) => session.InsertAsync((T)entity, ct);
 
     public override Task UpdateAsync(DocSession session, object entity, ulong mask, CancellationToken ct)

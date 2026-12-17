@@ -15,6 +15,9 @@ public interface IDocumentTracked<TSelf> : IDocumentEntity<TSelf> where TSelf : 
     /// <summary>The tracked fields that differ from <paramref name="snapshot" />, a bit each; 0 when none does.</summary>
     static abstract ulong Changed(TSelf entity, object?[] snapshot);
 
+    /// <summary>The member each bit of <see cref="Changed" /> names, in the order of the bits: what a save tells a changed member by.</summary>
+    static abstract string[] TrackedMembers { get; }
+
     /// <summary>The fields of <paramref name="mask" />, each under its name, into a document the caller opened and closes (the <c>$set</c>).</summary>
     static abstract void WriteSet(BsonWriter writer, TSelf entity, ulong mask);
 }

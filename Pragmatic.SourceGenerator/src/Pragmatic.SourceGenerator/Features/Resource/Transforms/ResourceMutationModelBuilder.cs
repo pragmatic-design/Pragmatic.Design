@@ -31,6 +31,7 @@ internal static class ResourceMutationModelBuilder
     private const int CapUpdate = 4;
     private const int CapDelete = 8;
     private const int CapRestore = 64;
+    private const int CapFreeze = 128;
 
     public static ImmutableArray<MutationModel> Build(ResourceCrudModel model)
     {
@@ -54,6 +55,22 @@ internal static class ResourceMutationModelBuilder
         // instead of failing every entity without soft delete.
         if ((caps & CapRestore) != 0 && model.IsSoftDelete)
             builder.Add(Write(model, MutationModeValue.Restore, "Restore", []));
+
+        // Freeze and unfreeze (#1139): updates whose whole write is IsFrozen, each with its own permission. Gated as Restore is, so All keeps
+        // meaning "everything that applies".
+        if ((caps & CapFreeze) != 0 && model.IsFreezable)
+        {
+            builder.Add(Write(model, MutationModeValue.Update, "Freeze", []) with
+            {
+                SetsFrozen = true,
+                RequireAllPermissions = Permission(model.Resource, Core.PermissionNaming.FreezeVerb),
+            });
+            builder.Add(Write(model, MutationModeValue.Update, "Unfreeze", []) with
+            {
+                SetsFrozen = false,
+                RequireAllPermissions = Permission(model.Resource, Core.PermissionNaming.UnfreezeVerb),
+            });
+        }
 
         return builder.ToImmutable();
     }
@@ -184,9 +201,11 @@ internal static class ResourceMutationModelBuilder
             _ => null,
         };
 
-        if (verb is null)
-            return EquatableArray<string>.Empty;
+        return verb is null ? EquatableArray<string>.Empty : Permission(resource, verb);
+    }
 
+    private static EquatableArray<string> Permission(ResourceModel resource, string verb)
+    {
         var value = PermissionNaming.ValueForEntityMember(
             resource.BoundaryName?.ToLowerInvariant(), resource.TypeName, verb);
 

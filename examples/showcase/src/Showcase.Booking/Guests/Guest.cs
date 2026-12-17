@@ -14,6 +14,9 @@ namespace Showcase.Booking.Entities;
 [HasOwner]
 [HasAccessScopes]
 [ConcurrencyAware]
+// A frozen guest refuses its comments, notes and tags too. Booking keeps no audit trail, so nobody writes a frozen guest:
+// the write-frozen permission needs a trail to record its use in.
+[Freezable]
 [Resource("guests", Capabilities = ResourceCapabilities.All)]
 [HasNotes]
 // Moderated comments: guest-facing feedback is held for approval before anyone can read it.

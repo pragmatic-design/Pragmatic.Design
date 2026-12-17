@@ -53,7 +53,12 @@ namespace Conformance.Sales.Entities;
 ///         column name.
 ///     </para>
 /// </remarks>
+/// <remarks>
+///     <c>[Freezable]</c>: a frozen order refuses every write, its lines included, since a line is
+///     <c>[PartOf&lt;Order&gt;]</c> and is written through it (<c>TheFrozenAggregate</c>).
+/// </remarks>
 [Entity]
+[Freezable]
 [GenerateGridBridge]
 [Relation.OneToMany<OrderLine>.WithNavigation("Lines")]
 [Relation.ManyToOne<CatalogItem>.WithNavigation("Item")]

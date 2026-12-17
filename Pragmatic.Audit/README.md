@@ -89,6 +89,17 @@ leaves an existing `__PrunedRanges` in place: rename it (`ALTER TABLE "__PrunedR
 The `__` prefix is what keeps them safe beside an application's own tables: the schema differ never drops
 a framework-prefixed table for being absent from the desired schema.
 
+## A write past a freeze
+
+> Not in 1.0.0-alpha.7.
+
+A caller holding `{entity}.write-frozen` may write a `[Freezable]` record while it is frozen. Every engine's
+save records that write as an entry of its own, `AuditedChange.FrozenWriteBypassed` (`Data.FrozenWriteBypassed`),
+naming the record written, the frozen record it falls under and the permission used, in the save's
+transaction. Where no trail is registered on the save (no `AuditEntry` in the EF Core model, no audit phase on
+an engine's boundary) the bypass is refused with the freeze's own error: a write past a freeze that leaves no
+trace is not allowed.
+
 ## On the Sql and documents engines
 
 A boundary the Sql or documents engine persists audits its `[Audited]` entities with the same attribute;

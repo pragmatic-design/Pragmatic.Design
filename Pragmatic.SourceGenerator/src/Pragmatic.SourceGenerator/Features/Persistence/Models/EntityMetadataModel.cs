@@ -243,6 +243,15 @@ internal sealed record EntityMetadataModel : IEquatable<EntityMetadataModel>
     /// </summary>
     public bool IsAudited { get; init; }
 
+    /// <summary>Whether the entity has <c>[Freezable]</c>: IsFrozen, FrozenAt and FrozenBy, the freeze's permissions and rule.</summary>
+    public bool IsFreezable { get; init; }
+
+    /// <summary>The members of a <c>[Freezable]</c> entity marked <c>[EditableWhenFrozen]</c>, by name.</summary>
+    public EquatableArray<string> EditableWhenFrozen { get; init; } = EquatableArray<string>.Empty;
+
+    /// <summary>The <c>[Freezable]</c> parents this entity is a part of (<c>[PartOf]</c>): it is frozen with each.</summary>
+    public EquatableArray<FrozenParentModel> FrozenParents { get; init; } = EquatableArray<FrozenParentModel>.Empty;
+
     /// <summary>
     ///     Whether the entity is a <c>[DataSubject]</c> — the boundary that holds it maps the subject
     ///     registry's tables when the registry package is referenced.
@@ -728,6 +737,9 @@ internal sealed record EntityMetadataModel : IEquatable<EntityMetadataModel>
                IsAuditable == other.IsAuditable &&
                InheritedCreateSignatures.Equals(other.InheritedCreateSignatures) &&
                IsAudited == other.IsAudited &&
+               IsFreezable == other.IsFreezable &&
+               EditableWhenFrozen.Equals(other.EditableWhenFrozen) &&
+               FrozenParents.Equals(other.FrozenParents) &&
                IsDataSubject == other.IsDataSubject &&
                IsConcurrencyAware == other.IsConcurrencyAware &&
                IsTenantEntity == other.IsTenantEntity &&

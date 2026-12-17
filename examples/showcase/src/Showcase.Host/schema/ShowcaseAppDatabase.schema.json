@@ -83,6 +83,30 @@
           "isPrimaryKey": false,
           "defaultValue": null,
           "renamedFrom": null
+        },
+        {
+          "name": "IsFrozen",
+          "sqlType": "boolean",
+          "isNullable": false,
+          "isPrimaryKey": false,
+          "defaultValue": "false",
+          "renamedFrom": null
+        },
+        {
+          "name": "FrozenAt",
+          "sqlType": "timestamptz",
+          "isNullable": true,
+          "isPrimaryKey": false,
+          "defaultValue": null,
+          "renamedFrom": null
+        },
+        {
+          "name": "FrozenBy",
+          "sqlType": "text",
+          "isNullable": true,
+          "isPrimaryKey": false,
+          "defaultValue": null,
+          "renamedFrom": null
         }
       ],
       "indexes": [
@@ -1765,6 +1789,30 @@
         },
         {
           "name": "UpdatedBy",
+          "sqlType": "text",
+          "isNullable": true,
+          "isPrimaryKey": false,
+          "defaultValue": null,
+          "renamedFrom": null
+        },
+        {
+          "name": "IsFrozen",
+          "sqlType": "boolean",
+          "isNullable": false,
+          "isPrimaryKey": false,
+          "defaultValue": "false",
+          "renamedFrom": null
+        },
+        {
+          "name": "FrozenAt",
+          "sqlType": "timestamptz",
+          "isNullable": true,
+          "isPrimaryKey": false,
+          "defaultValue": null,
+          "renamedFrom": null
+        },
+        {
+          "name": "FrozenBy",
           "sqlType": "text",
           "isNullable": true,
           "isPrimaryKey": false,
@@ -4325,5 +4373,5 @@
   "databaseName": "ShowcaseAppDatabase",
   "providerName": "PostgreSql",
   "configKey": "ConnectionStrings:App",
-  "hash": "8c5e7affc0b0"
+  "hash": "c38c304ede5e"
 }

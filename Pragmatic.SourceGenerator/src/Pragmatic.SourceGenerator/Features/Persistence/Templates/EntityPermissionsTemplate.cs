@@ -144,6 +144,7 @@ internal sealed class EntityPermissionsTemplate : CSharpTemplate
         Class(entity.EntityName, () =>
         {
             RenderCrudConstants(prefix);
+            RenderFreezeConstants(entity, prefix);
             RenderDeclaredMembers(declared, depth: 2);
             RenderDeclaredClasses(declared, depth: 2);
         }, modifiers: new ClassModifiers { IsStatic = true, Partial = true });
@@ -202,6 +203,7 @@ internal sealed class EntityPermissionsTemplate : CSharpTemplate
         Class(className, () =>
         {
             RenderCrudConstants(prefix);
+            RenderFreezeConstants(entity, prefix);
             RenderDeclaredMembers(declared, depth: 1);
             RenderDeclaredClasses(declared, depth: 1);
         }, modifiers: new ClassModifiers { IsStatic = true, Partial = true });
@@ -250,5 +252,24 @@ internal sealed class EntityPermissionsTemplate : CSharpTemplate
         AppendLine();
         XmlSummary("Wildcard: all operations on this entity.");
         AppendLine($"public const string All = \"{prefix}.*\";");
+    }
+
+    /// <summary>A <c>[Freezable]</c> entity's freeze, unfreeze and write-while-frozen permissions.</summary>
+    private void RenderFreezeConstants(EntityCrudPermissionModel entity, string prefix)
+    {
+        if (!entity.IsFreezable)
+            return;
+
+        foreach (var (member, verb) in PermissionNaming.FreezableMembers)
+        {
+            AppendLine();
+            XmlSummary(member switch
+            {
+                "Freeze" => "L1: freeze a record, after which the save refuses every write to it.",
+                "Unfreeze" => "L1: unfreeze a record.",
+                _ => "Bypass: write a frozen record anyway; the audit trail records each such write.",
+            });
+            AppendLine($"public const string {member} = \"{prefix}.{verb}\";");
+        }
     }
 }
