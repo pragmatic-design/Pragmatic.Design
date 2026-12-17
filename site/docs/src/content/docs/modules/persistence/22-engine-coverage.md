@@ -20,8 +20,8 @@ relations kept as keys are revisited with that goal, rather than kept as exclusi
 
 | Engine | Test methods run | Of the EF Core suite's | Files left out | Single tests left out |
 |---|---|---|---|---|
-| Sql | **695** | 712 | 14 | 1 |
-| Documents | **623** | 712 | 24 | 42 |
+| Sql | **701** | 718 | 14 | 1 |
+| Documents | **623** | 718 | 26 | 42 |
 
 ## 1. Not measured: the test is bound to EF Core
 
@@ -47,14 +47,15 @@ the boundary's `DbContext`, which is EF Core's by construction.
 
 A document keeps a relation as the related row's key (#479), so the documents engine refuses a `[LoadEntity]` with an `Include`
 (PRAG3111) and a write that cascades through a navigation (PRAG3112). The module files that need them are left out there, and the
-suite's tests that call them: **39 single tests** in 21 files, and 3 files whole.
+suite's tests that call them: **39 single tests** in 21 files, and 5 files whole.
 
 | Module file | Refused as |
 |---|---|
 | `examples/showcase/src/Showcase.Billing/Invoices/Actions/DownloadInvoicePdfAction.cs` | PRAG3111 |
 | `examples/showcase/src/Showcase.Booking/Reservations/Actions/GetReservationAction.cs` | PRAG3111 |
+| `examples/showcase/src/Showcase.Catalog/CatalogBoundary.RecycleBin.cs` | PRAG3112 |
 | `examples/showcase/src/Showcase.Catalog/Properties/Mutations/DeletePropertyMutation.cs` | PRAG3112 |
-| `examples/showcase/src/Showcase.Catalog/Properties/Mutations/RestorePropertyMutation.cs` | PRAG3112 |
+| `examples/showcase/src/Showcase.Catalog/Properties/Property.Resource.cs` | PRAG3112 |
 | `examples/showcase/src/Showcase.Catalog/RoomTypes/Mutations/UpdateRoomTypeMutation.cs` | PRAG3112 |
 
 | Suite file | Single tests left out |
@@ -80,9 +81,11 @@ suite's tests that call them: **39 single tests** in 21 files, and 3 files whole
 | `EntityPersistence/SoftDeleteTests.cs` | 3 |
 | `EntityPersistence/StateMachineTests.cs` | 5 |
 | `Queries/VisibilityRuleTests.cs` | 1 |
+| `Endpoints/RecycleBinTests.cs` | the whole file, 4 test methods |
 | `Endpoints/TheInvoiceAsAPdfTests.cs` | the whole file, 2 test methods |
 | `Endpoints/TheInvoiceInTheGuestsLanguageTests.cs` | the whole file, 1 test methods |
 | `EntityPersistence/ARowReadWithItsNavigationsStaysInsideTheFiltersTests.cs` | the whole file, 2 test methods |
+| `Jobs/RecycleBinPurgeTests.cs` | the whole file, 2 test methods |
 
 ## 4. Real gaps, each with its issue
 

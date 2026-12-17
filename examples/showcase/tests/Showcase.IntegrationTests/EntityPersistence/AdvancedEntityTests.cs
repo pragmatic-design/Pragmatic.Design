@@ -78,8 +78,8 @@ public class AdvancedEntityTests(PostgresFixture fixture) : IntegrationTestBase(
 
         // Property is deleted → cascaded entities should also be soft-deleted
         // Verify by restoring property and checking that child entities are still deleted
-        var restoreResponse = await PostAsync($"/api/properties/{propertyId}/restore", new { });
-        restoreResponse.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        var restoreResponse = await PostAsync($"/api/catalog/properties/{propertyId}/restore", new { });
+        restoreResponse.StatusCode.Should().Be(HttpStatusCode.OK, "the scaffolded restore answers with the row it brought back");
 
         // After restoring only the property, the cascaded children remain soft-deleted
         // The parent is visible again but children are still deleted

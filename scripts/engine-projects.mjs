@@ -28,8 +28,10 @@ export const PROJECT_REASONS = { EF_ONLY, NO_NAVIGATION, HOST_WIRING, NO_OPTION_
 export const ALLOWED_EXCLUSIONS = {
   'examples/showcase/src/Showcase.Catalog/Amenities/Actions/CountAmenitiesAction.cs': { engines: ['Sql', 'Documents'], reason: EF_ONLY },
   'examples/showcase/src/Showcase.Catalog/Properties/Mutations/DeletePropertyMutation.cs': { engines: ['Documents'], reason: NO_NAVIGATION + ' (PRAG3112)' },
-  'examples/showcase/src/Showcase.Catalog/Properties/Mutations/RestorePropertyMutation.cs': { engines: ['Documents'], reason: NO_NAVIGATION + ' (PRAG3112)' },
+  'examples/showcase/src/Showcase.Catalog/Properties/Property.Resource.cs': { engines: ['Documents'], reason: NO_NAVIGATION + ' (PRAG3112)' },
   'examples/showcase/src/Showcase.Catalog/RoomTypes/Mutations/UpdateRoomTypeMutation.cs': { engines: ['Documents'], reason: NO_NAVIGATION + ' (PRAG3112)' },
+  // The bin would list properties, and the documents engine restores none: the restore cascades into room types.
+  'examples/showcase/src/Showcase.Catalog/CatalogBoundary.RecycleBin.cs': { engines: ['Documents'], reason: NO_NAVIGATION + ' (PRAG3112)' },
   'examples/showcase/src/Showcase.Booking/Reservations/Actions/GetReservationAction.cs': { engines: ['Documents'], reason: NO_NAVIGATION + ' (PRAG3111)' },
   'examples/showcase/src/Showcase.Billing/Invoices/Actions/DownloadInvoicePdfAction.cs': { engines: ['Documents'], reason: NO_NAVIGATION + ' (PRAG3111)' },
   'examples/showcase/src/Showcase.Host/Engine/ShowcaseEngine.EfCore.cs': { engines: ['Sql', 'Documents'], reason: HOST_WIRING },

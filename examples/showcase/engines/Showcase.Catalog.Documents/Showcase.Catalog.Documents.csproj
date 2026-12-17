@@ -30,8 +30,10 @@
        (PRAG3112). Deleting and restoring a property cascade into its room types; updating a room type loads its property. -->
   <ItemGroup>
     <Compile Remove="..\..\src\Showcase.Catalog\Properties\Mutations\DeletePropertyMutation.cs" />
-    <Compile Remove="..\..\src\Showcase.Catalog\Properties\Mutations\RestorePropertyMutation.cs" />
+    <Compile Remove="..\..\src\Showcase.Catalog\Properties\Property.Resource.cs" />
     <Compile Remove="..\..\src\Showcase.Catalog\RoomTypes\Mutations\UpdateRoomTypeMutation.cs" />
+    <!-- The recycle bin would list properties it cannot restore here (PRAG2613), for the reason above. -->
+    <Compile Remove="..\..\src\Showcase.Catalog\CatalogBoundary.RecycleBin.cs" />
   </ItemGroup>
 
   <!-- An option's label is read on EF Core and the Sql engine (#1134); the documents engine is outside that work by the owner's decision, and

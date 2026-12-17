@@ -1,5 +1,6 @@
 ﻿using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
+using Pragmatic.SourceGen;
 using Pragmatic.SourceGenerator.Core;
 
 namespace Pragmatic.SourceGenerator.Features.Resource.Models;
@@ -70,22 +71,10 @@ internal sealed record ResourceModel
     public LocationInfo? LocationInfo { get; init; }
     public Location? Location => LocationInfo?.ToLocation();
 
-    /// <summary>Computed: the route parameter name. Falls back to {singularSegment}Id.</summary>
-    public string ResolvedParamName => ParamName ?? DeriveSingularParam();
-
-    private string DeriveSingularParam()
-    {
-        var seg = Segment.TrimEnd('s');
-        // kebab-case → camelCase: "room-type" → "roomType"
-        if (seg.Contains('-'))
-        {
-            var parts = seg.Split('-');
-            return parts[0] + string.Concat(parts.Skip(1).Select(Capitalize)) + "Id";
-        }
-
-        return seg + "Id";
-    }
-
-    private static string Capitalize(string s)
-        => string.IsNullOrEmpty(s) ? s : char.ToUpperInvariant(s[0]) + s.Substring(1);
+    /// <summary>
+    ///     Computed: the route parameter name. Falls back to {singularSegment}Id, by the rule the traits under the same segment use
+    ///     (<c>TraitEndpointModelBuilder</c>), so the two agree on <c>properties/{propertyId}</c>.
+    /// </summary>
+    public string ResolvedParamName
+        => ParamName ?? StringHelper.ToCamelCaseIdentifier(StringHelper.Singularize(Segment)) + "Id";
 }

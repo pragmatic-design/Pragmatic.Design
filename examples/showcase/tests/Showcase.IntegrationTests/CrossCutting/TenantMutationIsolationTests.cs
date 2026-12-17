@@ -134,14 +134,14 @@ public class TenantMutationIsolationTests(PostgresFixture fixture) : Integration
         // bypasses the "SoftDelete" filter to find the row but keeps the "Tenant" filter, so the row
         // is invisible to Tenant A. Regression guard for MT-H1: a blanket IgnoreQueryFilters() dropped
         // tenant isolation too, letting one tenant un-delete another tenant's row.
-        var restoreByA = await tenantAClient.PostAsync($"/api/properties/{propertyId}/restore", null);
+        var restoreByA = await tenantAClient.PostAsync($"/api/catalog/properties/{propertyId}/restore", null);
         restoreByA.StatusCode.Should().BeOneOf(
             [HttpStatusCode.NotFound, HttpStatusCode.Forbidden],
             "Tenant A must not be able to restore Tenant B's soft-deleted property");
 
         // Tenant B restores its own — proves the row still exists, so A's failure was isolation, not
         // a row that was already gone.
-        var restoreByB = await tenantBClient.PostAsync($"/api/properties/{propertyId}/restore", null);
+        var restoreByB = await tenantBClient.PostAsync($"/api/catalog/properties/{propertyId}/restore", null);
         restoreByB.StatusCode.Should().BeOneOf(
             [HttpStatusCode.OK, HttpStatusCode.NoContent],
             "Tenant B should be able to restore its own soft-deleted property");

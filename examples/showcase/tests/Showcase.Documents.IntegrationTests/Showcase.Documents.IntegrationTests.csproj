@@ -117,4 +117,11 @@
     <Compile Remove="..\Showcase.IntegrationTests\Endpoints\TheInvoiceInTheGuestsLanguageTests.cs" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Refused by the documents engine by design (#479): the catalog's recycle bin is left out of Showcase.Catalog.Documents, since
+         it would list properties it cannot restore there (their restore cascades through a navigation, PRAG3112). -->
+    <Compile Remove="..\Showcase.IntegrationTests\Endpoints\RecycleBinTests.cs" />
+    <Compile Remove="..\Showcase.IntegrationTests\Jobs\RecycleBinPurgeTests.cs" />
+  </ItemGroup>
+
 </Project>

@@ -14,10 +14,6 @@ namespace Showcase.Catalog.Entities;
 ///         entity in the Showcase that is a scaffolded resource, which is what makes the soft
 ///         Delete/Restore pair reachable over HTTP rather than covered at the model level alone.
 ///     </para>
-///     <para>
-///         Read is in the set because the delete and restore answer with the read shape, and that
-///         shape is only generated when Read is among the capabilities.
-///     </para>
 /// </remarks>
 [Entity]
 [Auditable]

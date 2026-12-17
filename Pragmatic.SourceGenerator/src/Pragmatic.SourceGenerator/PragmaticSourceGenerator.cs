@@ -63,6 +63,8 @@ public sealed class PragmaticSourceGenerator : IIncrementalGenerator
         // Each feature guards itself via the DetectedFeatures snapshot.
         var (resourceModels, resourceQueries, resourceEndpoints, resourceMutations, resourceMappings, resourceManifestTypes, resourceEngineSources) = ResourceFeature.Register(context, features);
         var traitOutput = TraitFeature.Register(context, features);
+        // [RecycleBin] writes actions, routes and a job the way the traits do, and is wired beside them below.
+        var recycleBin = Features.RecycleBin.RecycleBinFeature.Register(context, features);
         MigrationsFeature.Register(context, features);
         // Caching contributes the [InvalidatesCache] domain-event handlers it generates, so Composition
         // can register them: a generator cannot resolve a symbol it creates in the same compilation, so
@@ -108,7 +110,11 @@ public sealed class PragmaticSourceGenerator : IIncrementalGenerator
         // Only traits contribute actions now: [Resource] scaffolds mutations for the writes and
         // Single queries for the reads, so its operations reach the pipelines a hand-written one does.
         var (actionsRegistrations, derivedPermissions, localDomainModules, permissionDerivation, invokerSources, engineReads) = ActionsFeature.Register(
-            context, features, traitActions: traitOutput.Actions, permissionCatalog: permissionCatalog,
+            context, features,
+            traitActions: traitOutput.Actions is { } traitActions
+                ? traitActions.Combine(recycleBin.Actions).Select(static (pair, _) => pair.Left.AddRange(pair.Right))
+                : recycleBin.Actions,
+            permissionCatalog: permissionCatalog,
             programmaticMutations: resourceMutations, queries: queryModels, currentUsers: bindableUsers);
         var patchManifestTypes = PatchFeature.Register(context, features, platform);
 
@@ -129,6 +135,8 @@ public sealed class PragmaticSourceGenerator : IIncrementalGenerator
         // …and the routes derived from specifications, which are in the same position: a model, because
         // the type they execute is written by this generator and is not a symbol anything can resolve.
         allProgrammaticEndpoints = allProgrammaticEndpoints.Combine(derivedQueryEndpoints)
+            .Select(static (pair, _) => pair.Left.AddRange(pair.Right))
+            .Combine(recycleBin.Endpoints)
             .Select(static (pair, _) => pair.Left.AddRange(pair.Right));
         // Every type this generator creates has to describe itself to the manifest: nothing can resolve a
         // symbol that does not exist yet in the compilation being analysed.
@@ -198,7 +206,10 @@ public sealed class PragmaticSourceGenerator : IIncrementalGenerator
         // Standalone features — no runtime package dependency needed
         var optionSets = Features.Persistence.OptionSets.OptionSetFeature.Register(context);
         var fastEnumRegistrations = FastEnumFeature.Register(context, optionSets);
-        var (jobsRegistrations, jobServices) = JobsFeature.Register(context, platform, programmaticJobs: traitOutput.Jobs);
+        var (jobsRegistrations, jobServices) = JobsFeature.Register(context, platform,
+            programmaticJobs: traitOutput.Jobs is { } traitJobs
+                ? traitJobs.Combine(recycleBin.Jobs).Select(static (pair, _) => pair.Left.AddRange(pair.Right))
+                : recycleBin.Jobs);
 
         // Registrations these features generate into THIS compilation, for framework types declared in
         // the host project itself. They cannot travel as [assembly: PragmaticMetadata]: the attribute is
@@ -257,7 +268,12 @@ public sealed class PragmaticSourceGenerator : IIncrementalGenerator
         // The trait children the engines persist too: TraitFeature writes them, as entities the engines read off their declarations. And the
         // privacy adapters of the entities they persist, which read through Spec<T>.Where as the invokers do. And the read DTOs and queries
         // [Resource] scaffolds, which an engine compiles only where it sees them.
-        var bindingSources = shapeSources.Combine(invokerSources).Combine(traitOutput.EngineSources).Combine(privacySources).Combine(resourceEngineSources)
+        // And the recycle bins' actions and purge jobs, which read the same way.
+        var engineGeneratedSources = traitOutput.EngineSources.Combine(recycleBin.EngineSources)
+            .Select(static (pair, _) => pair.Right.Count == 0
+                ? pair.Left
+                : pair.Left.AsImmutableArray().AddRange(pair.Right.AsImmutableArray()).ToEquatableArray());
+        var bindingSources = shapeSources.Combine(invokerSources).Combine(engineGeneratedSources).Combine(privacySources).Combine(resourceEngineSources)
             .Select(static (pair, _) => pair.Left.Left.Left.Left.IsDefaultOrEmpty
                 ? pair.Left.Left.Left.Left
                 : new EquatableArray<Features.Persistence.Models.ShapeSourceModel>(pair.Left.Left.Left.Left.AsImmutableArray()

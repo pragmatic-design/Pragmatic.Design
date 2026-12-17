@@ -10,8 +10,8 @@ What each diagnostic means and how to fix it is on the [diagnostics reference](.
 
 | | |
 |---|---|
-| Declared descriptors | **514** |
-| Distinct IDs | **514** |
+| Declared descriptors | **516** |
+| Distinct IDs | **516** |
 | Collisions | **0** |
 | IDs outside the declared ranges | **0** |
 
@@ -633,7 +633,7 @@ What each diagnostic means and how to fix it is on the [diagnostics reference](.
 
 *First free after the last used:* `PRAG2510`.
 
-### Traits + Resource: 14 in use · range `PRAG2600`–`PRAG2699`
+### Traits + Resource: 16 in use · range `PRAG2600`–`PRAG2699`
 
 | ID | Symbol | Severity | Title |
 |---|---|---|---|
@@ -649,10 +649,12 @@ What each diagnostic means and how to fix it is on the [diagnostics reference](.
 | `PRAG2610` | `CapabilityCannotApply` | Warning | This capability cannot apply to this entity |
 | `PRAG2611` | `ResourceOnAggregatePart` | Error | This entity is part of another aggregate and cannot be a resource |
 | `PRAG2612` | `NoCapabilities` | Warning | Resource scaffolds nothing |
+| `PRAG2613` | `RecycleBinTypeNotRestorable` | Warning | The recycle bin cannot restore this entity |
+| `PRAG2614` | `RecycleBinCannotApply` | Warning | This recycle bin cannot apply |
 | `PRAG2650` | `TraitNavigationCollides` | Error | Trait navigation name already used |
 | `PRAG2651` | `TraitThumbnailRequiresImaging` | Warning | Thumbnails need Pragmatic.Imaging |
 
-*Free inside the used span:* `PRAG2604`, `PRAG2613`, `PRAG2614`, `PRAG2615`, `PRAG2616`, `PRAG2617`, `PRAG2618`, `PRAG2619`, `PRAG2620`, `PRAG2621`, `PRAG2622`, `PRAG2623`, `PRAG2624`, `PRAG2625`, `PRAG2626`, `PRAG2627`, `PRAG2628`, `PRAG2629`, `PRAG2630`, `PRAG2631`, `PRAG2632`, `PRAG2633`, `PRAG2634`, `PRAG2635`, `PRAG2636`, `PRAG2637`, `PRAG2638`, `PRAG2639`, `PRAG2640`, `PRAG2641`, `PRAG2642`, `PRAG2643`, `PRAG2644`, `PRAG2645`, `PRAG2646`, `PRAG2647`, `PRAG2648`, `PRAG2649`.
+*Free inside the used span:* `PRAG2604`, `PRAG2615`, `PRAG2616`, `PRAG2617`, `PRAG2618`, `PRAG2619`, `PRAG2620`, `PRAG2621`, `PRAG2622`, `PRAG2623`, `PRAG2624`, `PRAG2625`, `PRAG2626`, `PRAG2627`, `PRAG2628`, `PRAG2629`, `PRAG2630`, `PRAG2631`, `PRAG2632`, `PRAG2633`, `PRAG2634`, `PRAG2635`, `PRAG2636`, `PRAG2637`, `PRAG2638`, `PRAG2639`, `PRAG2640`, `PRAG2641`, `PRAG2642`, `PRAG2643`, `PRAG2644`, `PRAG2645`, `PRAG2646`, `PRAG2647`, `PRAG2648`, `PRAG2649`.
 
 *First free after the last used:* `PRAG2652`.
 
