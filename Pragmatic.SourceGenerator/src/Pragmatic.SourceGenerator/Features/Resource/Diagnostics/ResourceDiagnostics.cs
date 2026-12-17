@@ -107,6 +107,31 @@ internal static class ResourceDiagnostics
         "Remove the capability, or give the entity what it needs — [SoftDelete] is what makes a "
         + "delete leave a row that Restore can bring back.");
 
+    /// <summary>PRAG2613: an entity in a boundary's recycle bin that the bin cannot restore.</summary>
+    /// <remarks>
+    ///     The bin restores through the restore the boundary already has for the type, so a type without one is listed and cannot be
+    ///     brought back from there. Listed rather than hidden, because a deleted row nobody can find is worse than one nobody can restore
+    ///     here; said at build time, because otherwise the first to notice is the user pressing a button that does nothing.
+    /// </remarks>
+    public static readonly DiagnosticDescriptor RecycleBinTypeNotRestorable = DiagnosticFactory.Warning(
+        "PRAG2613",
+        "The recycle bin cannot restore this entity",
+        "The recycle bin of '{0}' lists '{1}' but cannot restore it: {2}. Its rows show Restorable = false.",
+        "Give the entity a restore the bin can call with the row's key alone: ResourceCapabilities.Restore on its [Resource], "
+        + "or a [Mutation(Mode = MutationMode.Restore)] whose only required member is a Guid 'Id'.");
+
+    /// <summary>PRAG2614: <c>[RecycleBin]</c> that cannot do what it says.</summary>
+    /// <remarks>
+    ///     Two ways for the attribute to generate less than it reads: placed on a class that is not a <c>[Boundary]</c>, where there is no
+    ///     set of entities to collect; or asking for a retention with nothing to run the purge, which without a word would keep every
+    ///     deleted row forever under a declaration that says otherwise.
+    /// </remarks>
+    public static readonly DiagnosticDescriptor RecycleBinCannotApply = DiagnosticFactory.Warning(
+        "PRAG2614",
+        "This recycle bin cannot apply",
+        "[RecycleBin] on '{0}': {1}.",
+        "Put [RecycleBin] on the [Boundary] class, and reference Pragmatic.Jobs where RetentionDays asks for a purge.");
+
     /// <summary>PRAG2611: the entity is a resource and part of another aggregate at the same time.</summary>
     /// <remarks>
     ///     <para>

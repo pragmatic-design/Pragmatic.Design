@@ -16,10 +16,6 @@ namespace Showcase.IntegrationTests.Endpoints;
 ///         <c>RoomType</c> is that entity, with Read, Delete and Restore only: create and update stay
 ///         hand-written on <c>/api/room-types</c>, and the scaffolding fills the rest.
 ///     </para>
-///     <para>
-///         Read is in the capability set because the two writes answer with the read shape, and that
-///         shape is generated only when Read is asked for.
-///     </para>
 /// </remarks>
 public class ResourceSoftDeleteEndpointTests(PostgresFixture fixture) : IntegrationTestBase(fixture)
 {
@@ -103,7 +99,7 @@ public class ResourceSoftDeleteEndpointTests(PostgresFixture fixture) : Integrat
         (await GetRawAsync($"{ScaffoldedUrl}/{id}")).StatusCode.Should().Be(HttpStatusCode.NotFound,
             "a refused restore leaves the row deleted");
 
-        (await PostAsync($"/api/properties/{propertyId}/restore", new { })).IsSuccessStatusCode.Should().BeTrue();
+        (await PostAsync($"/api/catalog/properties/{propertyId}/restore", new { })).IsSuccessStatusCode.Should().BeTrue();
         var restored = await PostAsync($"{ScaffoldedUrl}/{id}/restore", new { });
 
         restored.StatusCode.Should().Be(HttpStatusCode.OK, "once the property is back, so may the room type be");

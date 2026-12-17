@@ -435,9 +435,9 @@ var all = services.GetAllBoundaryConfigurations();
 The Showcase application demonstrates a multi-boundary architecture:
 
 ```
-Showcase.Catalog/          [CatalogBoundary]
-  Amenities/Mutations/       CreateAmenityMutation, UpdateAmenityMutation, DeleteAmenityMutation
-  Properties/Mutations/      CreatePropertyMutation, UpdatePropertyMutation, DeletePropertyMutation, RestorePropertyMutation
+Showcase.Catalog/          [CatalogBoundary] [RecycleBin]
+  Amenities/Mutations/       CreateAmenityMutation, UpdateAmenityMutation, DeleteAmenityMutation, RestoreAmenityMutation
+  Properties/Mutations/      CreatePropertyMutation, UpdatePropertyMutation, DeletePropertyMutation (the restore: [Resource])
   RoomTypes/Mutations/       CreateRoomTypeMutation, UpdateRoomTypeMutation
   CancellationPolicies/     CreateCancellationPolicyMutation, UpdateCancellationPolicyMutation
 

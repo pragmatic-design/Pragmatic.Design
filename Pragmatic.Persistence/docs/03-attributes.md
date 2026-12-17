@@ -190,6 +190,45 @@ applies on top. Use the toggle above, or `Query(QueryStrategy.Raw)`.
 
 See [Query Filters](07-query-filters.md) for full details on the filter toggle mechanism.
 
+### A recycle bin: `[RecycleBin]`
+
+> Not in 1.0.0-alpha.7.
+
+A bin across the entities of a boundary is generated, not written. Put `[RecycleBin]` on the
+`[Boundary]` class:
+
+```csharp
+[Boundary]
+[RecycleBin(RetentionDays = 30)]
+public partial class CatalogBoundary;
+```
+
+Every `[SoftDelete]` entity of the boundary is in it, and two routes are mapped:
+
+| Route | Answers |
+|---|---|
+| `GET /api/{boundary}/recycle-bin` | the deleted rows, newest first: `type`, `id`, `name`, `deletedBy`, `deletedAt`, `restorable`. Optional `type`, `from` (inclusive), `to` (exclusive), `page`, `pageSize` (20 by default, 200 at most) |
+| `POST /api/{boundary}/recycle-bin/{type}/{id}/restore` | **204**, having run the type's own restore |
+
+- **What a caller sees** is what they may read: a type is listed only to a caller holding its read
+  permission, and one holding none of them is refused. The bin lifts the soft delete and nothing else,
+  so the tenant filter still applies.
+- **A row deleted with its parent is not listed**: restoring the parent is what brings it back.
+- **The restore is the type's own**, the scaffolded one of its `[Resource]` or a hand-written
+  `MutationMode.Restore`, so it asks for that type's `{entity}.restore` permission and refuses what it
+  refuses (a parent still deleted, a unique value taken since). An entity with no restore is listed with
+  `restorable: false`, and `PRAG2613` names it at build.
+- **The purge** is a recurring job, `PurgeCron` (`0 3 * * *` by default), that hard-deletes rows deleted
+  more than `RetentionDays` ago, children before parents. A row something still points at stays until
+  its referrer expires too. `RetentionDays = 0` purges nothing; `Pragmatic:RecycleBin:{Boundary}:RetentionDays`
+  overrides the attribute without a rebuild. The job needs Pragmatic.Jobs: without it `PRAG2614` says
+  the bin cannot purge.
+
+Its limits, as built today: the rows are gathered and paged in memory, so a bin of many thousands of
+rows is read whole for every page; a parent in another boundary is not seen, so its children are
+listed; `name` is the key until an entity can declare a name of its own; and the join entity of a
+many-to-many is not listed, since its row is a link rather than a record anyone looks for.
+
 ---
 
 ## `[ConcurrencyAware]`

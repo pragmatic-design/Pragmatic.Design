@@ -181,7 +181,7 @@ public sealed class RemovingWhatIsNoLongerWanted(PostgresFixture database) : Inv
         await ReadSuccessAsync(await company.Accountant.DeleteAsync($"api/customers/{company.CustomerId}"));
         var afterDelete = await company.CustomersAsync();
 
-        await ReadSuccessAsync(await company.Accountant.PostAsync($"api/customers/{company.CustomerId}/restore", null));
+        await ReadSuccessAsync(await company.Accountant.PostAsync($"api/registry/customers/{company.CustomerId}/restore", null));
         var afterRestore = await company.CustomersAsync();
 
         afterDelete.Should().BeEmpty("a soft-deleted customer is out of every read");
@@ -211,7 +211,7 @@ public sealed class RemovingWhatIsNoLongerWanted(PostgresFixture database) : Inv
             addressCountry = "IT",
         }));
 
-        var response = await company.Accountant.PostAsync($"api/customers/{company.CustomerId}/restore", null);
+        var response = await company.Accountant.PostAsync($"api/registry/customers/{company.CustomerId}/restore", null);
         var body = await response.Content.ReadAsStringAsync();
 
         response.StatusCode.Should().Be(HttpStatusCode.Conflict, body);

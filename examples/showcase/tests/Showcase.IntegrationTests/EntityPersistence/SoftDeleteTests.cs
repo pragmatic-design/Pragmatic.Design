@@ -73,9 +73,9 @@ public class SoftDeleteTests(PostgresFixture fixture) : IntegrationTestBase(fixt
         await DeleteAsync($"/api/properties/{id}");
         (await GetRawAsync($"/api/properties/{id}")).StatusCode.Should().Be(HttpStatusCode.NotFound,
             "the control: while deleted, the read does not find the row");
-        var restoreResponse = await PostAsync($"/api/properties/{id}/restore", new { });
+        var restoreResponse = await PostAsync($"/api/catalog/properties/{id}/restore", new { });
 
-        restoreResponse.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        restoreResponse.StatusCode.Should().Be(HttpStatusCode.OK, "the scaffolded restore answers with the row it brought back");
 
         var restored = await GetRawAsync($"/api/properties/{id}");
         restored.StatusCode.Should().Be(HttpStatusCode.OK, "a soft-deleted row is filtered out of the read");

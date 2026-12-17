@@ -127,6 +127,9 @@ internal static class AttributeNames
     // Resource
     public const string Resource = "Pragmatic.Persistence.Entity.ResourceAttribute";
 
+    // Recycle bin, on a [Boundary] class
+    public const string RecycleBin = "Pragmatic.Persistence.Entity.RecycleBinAttribute";
+
     // Rich Traits
     public const string HasComments = "Pragmatic.Comments.HasCommentsAttribute";
     public const string HasTags = "Pragmatic.Tags.HasTagsAttribute";

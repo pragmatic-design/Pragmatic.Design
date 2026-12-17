@@ -126,11 +126,15 @@ Restores a soft-deleted entity by resetting `ISoftDelete` fields. The invoker di
 
 ```csharp
 [Mutation(Mode = MutationMode.Restore)]
-public partial class RestorePropertyMutation : Mutation<Property>
+[RequirePermission(CatalogPermissions.Amenity.Restore)]
+public partial class RestoreAmenityMutation : Mutation<Amenity>
 {
     public required Guid Id { get; init; }
 }
 ```
+
+An entity with a `[Resource]` gets the same restore from `ResourceCapabilities.Restore`, with its route and
+its `{entity}.restore` permission, and nothing to write.
 
 ### Mode Inference
 

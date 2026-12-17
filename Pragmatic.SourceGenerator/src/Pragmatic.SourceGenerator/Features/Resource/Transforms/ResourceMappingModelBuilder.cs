@@ -26,21 +26,19 @@ namespace Pragmatic.SourceGenerator.Features.Resource.Transforms;
 /// </remarks>
 internal static class ResourceMappingModelBuilder
 {
-    private const int CapRead = 2;
-    private const int CapList = 16;
-
     public static ImmutableArray<MappingModel> Build(ResourceCrudModel model)
     {
-        var caps = model.Resource.Capabilities;
         var builder = ImmutableArray.CreateBuilder<MappingModel>();
 
         // Only for the shapes this generator still writes. A DTO the developer declared with
         // [ReturnsDto<T>] carries its own [MapFrom] and is mapped by the syntax-driven path; describing
-        // it here too would render the mapping twice into the same partial.
-        if ((caps & CapRead) != 0 && model.NeedsScaffoldedReadDto)
+        // it here too would render the mapping twice into the same partial. Read is not the condition: a soft delete or a restore answers
+        // with the read shape too, and NeedsScaffoldedReadDto already counts only the operations in force.
+        if (model.NeedsScaffoldedReadDto)
             builder.Add(For(model, model.ScaffoldedReadDto, model.ReadProperties));
 
-        if ((caps & CapList) != 0 && model.NeedsScaffoldedListItemDto)
+        // The same for the list shape, which a search answers with as well as a list.
+        if (model.NeedsScaffoldedListItemDto)
             builder.Add(For(model, model.ScaffoldedListItemDto, model.ListProperties));
 
         return builder.ToImmutable();

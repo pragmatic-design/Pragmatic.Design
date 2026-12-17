@@ -17,11 +17,17 @@ namespace Invoicing.Registry.Entities;
 ///         it later rewrites the schema and every read, and an invoice outlives the relationship it was
 ///         issued for.
 ///     </para>
+///     <para>
+///         A customer deleted by mistake comes back through the restore <c>[Resource]</c> scaffolds:
+///         <c>POST api/customers/{id}/restore</c>, under its own permission, refused while a live customer
+///         holds the same VAT number. Every other operation on a customer is written by hand.
+///     </para>
 /// </remarks>
 [Entity]
 [Auditable]
 [Audited]
 [SoftDelete]
+[Resource("customers", Capabilities = ResourceCapabilities.Restore)]
 [ConcurrencyAware]
 [Unique(nameof(VatNumber))]
 public partial class Customer : IEntity, ITenantEntity

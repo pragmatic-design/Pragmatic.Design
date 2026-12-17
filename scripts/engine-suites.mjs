@@ -80,6 +80,10 @@ export const ALLOWED_FILE_EXCLUSIONS = {
   [s('Endpoints/TheInvoiceAsAPdfTests.cs')]: {
     engines: ['Documents'], reason: NO_NAVIGATION, follows: ['examples/showcase/src/Showcase.Billing/Invoices/Actions/DownloadInvoicePdfAction.cs'],
   },
+  // The catalog's recycle bin, its list, restore and purge: CatalogBoundary.RecycleBin.cs is left out of the documents engine's Catalog project,
+  // because the bin would list properties whose restore that engine refuses (PRAG3112).
+  [s('Endpoints/RecycleBinTests.cs')]: { engines: ['Documents'], reason: NO_NAVIGATION, follows: [catalog('CatalogBoundary.RecycleBin.cs')] },
+  [s('Jobs/RecycleBinPurgeTests.cs')]: { engines: ['Documents'], reason: NO_NAVIGATION, follows: [catalog('CatalogBoundary.RecycleBin.cs')] },
   // A read by key with navigations (#887): the documents engine keeps a relation as its key, so its repository refuses every include path.
   [s('EntityPersistence/ARowReadWithItsNavigationsStaysInsideTheFiltersTests.cs')]: { engines: ['Documents'], reason: NO_NAVIGATION },
   // Composes the document with DownloadInvoicePdfAction, from the invoice read with its lines through IIncludingReadRepository (#887).
@@ -169,24 +173,24 @@ export const ALLOWED_TEST_EXCLUSIONS = {
     ],
   }),
 
-  // A property deleted (and restored): DeletePropertyMutation and RestorePropertyMutation, which the documents engine refuses (PRAG3112: a
+  // A property deleted (and restored): DeletePropertyMutation and the restore Property.Resource.cs scaffolds, which the documents engine refuses (PRAG3112: a
   // write that cascades through a navigation) and the Catalog project leaves out there.
   [test('Queries/VisibilityRuleTests.cs', 'TheAdminRead_StillDoesNotSeeDeletedRows')]: deletesAProperty('Queries/VisibilityRuleTests.cs'),
   [test('EntityPersistence/AdvancedEntityTests.cs', 'SoftDeleteCascade_DeleteProperty_CancellationPolicyExcluded')]: deletesAProperty('EntityPersistence/AdvancedEntityTests.cs'),
   [test('EntityPersistence/AdvancedEntityTests.cs', 'SoftDeleteCascade_DeleteProperty_RoomTypesExcludedFromSearch')]: deletesAProperty('EntityPersistence/AdvancedEntityTests.cs'),
   [test('CrossCutting/TenantMutationIsolationTests.cs', 'RestoreProperty_CrossTenant_CannotRestoreAnotherTenantsSoftDeletedRow')]: {
     ...deletesAProperty('CrossCutting/TenantMutationIsolationTests.cs'),
-    follows: [catalog('Properties/Mutations/DeletePropertyMutation.cs'), catalog('Properties/Mutations/RestorePropertyMutation.cs')],
+    follows: [catalog('Properties/Mutations/DeletePropertyMutation.cs'), catalog('Properties/Property.Resource.cs')],
   },
   [test('EntityPersistence/SoftDeleteTests.cs', 'DeleteProperty_SetsIsDeletedTrue')]: deletesAProperty('EntityPersistence/SoftDeleteTests.cs'),
   [test('EntityPersistence/SoftDeleteTests.cs', 'DeletedProperty_NotVisibleInSearch')]: deletesAProperty('EntityPersistence/SoftDeleteTests.cs'),
   [test('EntityPersistence/SoftDeleteTests.cs', 'RestoreProperty_ResetsDeletedFields_VisibleAgain')]: {
     ...deletesAProperty('EntityPersistence/SoftDeleteTests.cs'),
-    follows: [catalog('Properties/Mutations/DeletePropertyMutation.cs'), catalog('Properties/Mutations/RestorePropertyMutation.cs')],
+    follows: [catalog('Properties/Mutations/DeletePropertyMutation.cs'), catalog('Properties/Property.Resource.cs')],
   },
   [test('Endpoints/ResourceSoftDeleteEndpointTests.cs', 'ResourceRestore_UnderAPropertyStillDeleted_IsRefusedNamingIt')]: {
     ...deletesAProperty('Endpoints/ResourceSoftDeleteEndpointTests.cs'),
-    follows: [catalog('Properties/Mutations/DeletePropertyMutation.cs'), catalog('Properties/Mutations/RestorePropertyMutation.cs')],
+    follows: [catalog('Properties/Mutations/DeletePropertyMutation.cs'), catalog('Properties/Property.Resource.cs')],
   },
 
   // The repository's own delete, in and out of SoftDeleteScope.Suspend(), runs on both engines; its bulk form, on the documents one.

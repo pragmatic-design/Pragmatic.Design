@@ -192,9 +192,9 @@ public partial class DeleteAmenityMutation : Mutation<Amenity>
 
 ```csharp
 [Mutation(Mode = MutationMode.Restore)]
-[Endpoint(HttpVerb.Post, "api/v1/properties/{id}/restore")]
-[RequirePermission(CatalogPermissions.Property.Update)]
-public partial class RestorePropertyMutation : Mutation<Property>
+[Endpoint(HttpVerb.Post, "api/v1/amenities/{id}/restore")]
+[RequirePermission(CatalogPermissions.Amenity.Restore)]
+public partial class RestoreAmenityMutation : Mutation<Amenity>
 {
     public required Guid Id { get; init; }
 }

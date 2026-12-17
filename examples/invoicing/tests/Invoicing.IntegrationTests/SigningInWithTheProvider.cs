@@ -59,7 +59,7 @@ public sealed class SigningInWithTheProvider(PostgresFixture database) : Invoici
         new("POST", "api/customers", Accountants),
         new("PUT", "api/customers/{id}", Accountants),
         new("DELETE", "api/customers/{id}", Accountants),
-        new("POST", "api/customers/{id}/restore", Accountants),
+        new("POST", "api/registry/customers/{customerId}/restore", Accountants),
         new("GET", "api/customers", Everyone),
         new("GET", "api/customers/{id}", Everyone),
         new("GET", "api/invoices", Everyone),
