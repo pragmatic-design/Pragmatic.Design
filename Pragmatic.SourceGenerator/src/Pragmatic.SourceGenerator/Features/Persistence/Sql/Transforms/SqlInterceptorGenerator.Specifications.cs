@@ -35,7 +35,7 @@ internal static partial class SqlInterceptorGenerator
             foreach (var invocation in tree.GetRoot().DescendantNodes().OfType<InvocationExpressionSyntax>())
             {
                 if (invocation.Expression is not MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Where" }
-                    || model.GetSymbolInfo(invocation).Symbol is not IMethodSymbol method
+                    || BoundOrCandidate(model.GetSymbolInfo(invocation), spec) is not { } method
                     || !SymbolEqualityComparer.Default.Equals(method.ContainingType.OriginalDefinition, spec)
                     || method.ContainingType.TypeArguments[0] is not INamedTypeSymbol entityType
                     // A Pragmatic entity this engine serves (another engine's: its generator compiles the leaf), or one of the engine's own
@@ -43,6 +43,13 @@ internal static partial class SqlInterceptorGenerator
                     || !(PragmaticShape.IsPragmaticEntity(entityType) ? engines.Serves(entityType, PragmaticEngine.Sql) : EntityModel.IsEntity(entityType))
                     || lookup(entityType) is not { } entity)
                     continue;
+                if (model.GetSymbolInfo(invocation) is { Symbol: null, CandidateReason: var reason })
+                {
+                    diagnostics.Add(Diagnostic.Create(Diagnostics.SpecificationNotCompiled, invocation.GetLocation(), entityType.Name,
+                        $"the call does not bind ({reason}), so there is no predicate to translate: fix the error the compiler reports at it"));
+                    continue;
+                }
+
                 if (CompileLeaf(invocation, model, entity, lookup, out var why) is not var (texts, kinds, values))
                 {
                     diagnostics.Add(Diagnostic.Create(Diagnostics.SpecificationNotCompiled, invocation.GetLocation(), entityType.Name, why));
@@ -60,6 +67,15 @@ internal static partial class SqlInterceptorGenerator
             }
         }
     }
+
+    /// <summary>
+    ///     The method a <c>Where</c> call binds to, or, when it does not bind, its <c>Spec&lt;T&gt;.Where</c> candidate: a call on a specification
+    ///     whose lambda names a type the compilation lacks (a query shape translated in a compilation of its own) is still the engine's leaf,
+    ///     and must be reported rather than skipped as an unrelated <c>Where</c>.
+    /// </summary>
+    private static IMethodSymbol? BoundOrCandidate(SymbolInfo info, INamedTypeSymbol spec)
+        => info.Symbol as IMethodSymbol
+           ?? info.CandidateSymbols.OfType<IMethodSymbol>().FirstOrDefault(c => SymbolEqualityComparer.Default.Equals(c.ContainingType.OriginalDefinition, spec));
 
     /// <summary>
     ///     The predicate of <c>Spec&lt;T&gt;.Where(lambda)</c> on the entity's row: its texts per dialect, its values' kinds, and the C# that reads
