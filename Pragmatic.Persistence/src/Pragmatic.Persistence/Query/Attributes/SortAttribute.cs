@@ -89,12 +89,14 @@ public sealed class SortAttribute : Attribute
     /// <summary>
     ///     Order by the label of the option the entity's member holds, in the caller's language, instead of the key:
     ///     <c>[Sort(MapTo = "Segment", ByLabel = true)]</c>. The member is an enum marked <c>[OptionSet]</c>, a member marked
-    ///     <c>[TenantOptions]</c>, or a foreign key to a <c>[Lookup(Label = …)]</c>; anything else is an error, <c>PRAG0654</c>.
+    ///     <c>[TenantOptions]</c>, or a foreign key to a <c>[Lookup(Label = …)]</c>; or a <c>LocalizedString</c> of the entity itself, such as
+    ///     the <c>DisplayName</c> of a <c>[HasDisplayName]</c> entity, ordered by its text in the caller's language. Anything else is an error,
+    ///     <c>PRAG0654</c>.
     /// </summary>
     /// <remarks>
     ///     The label is computed by the query, on EF Core and the Sql engine: a <c>CASE</c> over an enum's labels, a subquery into the
-    ///     option's table. A translated label is read in the caller's culture, then its language, then <c>en</c>; a row with no label
-    ///     orders as a null key.
+    ///     option's table, the entity's own JSON column. A translated label is read in the caller's culture, then its language, then
+    ///     <c>en</c>; a row with no label orders as a null key.
     /// </remarks>
     public bool ByLabel { get; set; }
 }

@@ -203,7 +203,10 @@ export function writesAttribute(text, name) {
   const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const qualifier = '(?:global::)?(?:[A-Za-z_]\\w*\\s*\\.\\s*)*';
   const use = `${qualifier}${escaped}(?:Attribute)?\\s*[(<\\]\\r\\n]`;
-  return new RegExp(`\\[\\s*(?:assembly|module|return|type|method|property|field|param|event)?\\s*:?\\s*${use}`).test(text)
+  // The target and its colon are one optional group: three optional whitespace runs side by side
+  // backtrack cubically over a long blank run, which generated code produces.
+  const target = '(?:(?:assembly|module|return|type|method|property|field|param|event)\\s*:\\s*)?';
+  return new RegExp(`\\[\\s*${target}${use}`).test(text)
     || new RegExp(`\\[[^\\]\\n]*,\\s*${use}`).test(text);
 }
 

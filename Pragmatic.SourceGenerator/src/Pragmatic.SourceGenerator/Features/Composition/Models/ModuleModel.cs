@@ -163,6 +163,12 @@ internal sealed record DiscoveredModuleInfo
     public string? DocumentSchemaTypeName { get; init; }
 
     /// <summary>
+    ///     The boundary's display names, <c>{Boundary}DisplayNames</c> in the boundary's namespace and assembly, fully qualified: present when the
+    ///     boundary has a <c>[HasDisplayName]</c> entity, and the host installs its triggers with the migrations. Null otherwise.
+    /// </summary>
+    public string? DisplayNamesTypeName { get; init; }
+
+    /// <summary>
     ///     The session the Sql or documents engine persists the boundary through, fully qualified
     ///     (<c>global::Pragmatic.Persistence.Sql.SqlSession</c>), read off the <c>{Boundary}Persistence</c> class the engine wrote in the
     ///     boundary's assembly: the application registers it keyed by the boundary's type. Null when no engine persists the boundary.

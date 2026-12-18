@@ -153,3 +153,12 @@ the caller may not write). A query answers only the fields the caller may read, 
 `CustomFields` needs a setter (**PRAG0751**). A `[GridAdapter<T>]` filters and sorts on
 `customFields.<id>` when the endpoint passes `CustomFieldSources.ColumnsAsync(...)`. The documents
 engine refuses the attribute (**PRAG3115**).
+
+**`[HasDisplayName("@Code @Customer.Name")]` on an entity** (not in 1.0.0-alpha.7) gives it a `DisplayName`
+(`LocalizedString`) the database composes at every save, from each tenant's pattern per entity type, per
+category (`[ClassifiedBy("CategoryId")]`) and per language, written at `PUT /api/{boundary}/display-names/{entityType}`.
+Do not build the name in C#, nor write it from a mutation: a pattern written recomputes every name in the
+database by a job, and a change to the parent or the children a token reads rewrites them by a trigger.
+A token is a member, a direct parent's member or a direct children's `.Count` (deeper: **PRAG0752**; unknown:
+**PRAG0753**). Sort a grid by it with `[Sort(MapTo = "DisplayName", ByLabel = true)]`. The triggers are installed
+by the host after Pragmatic.Migrations; the documents engine refuses the attribute (**PRAG3116**).

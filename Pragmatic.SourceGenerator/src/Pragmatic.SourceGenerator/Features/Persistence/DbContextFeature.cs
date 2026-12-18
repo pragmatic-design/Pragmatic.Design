@@ -626,6 +626,7 @@ internal static class DbContextFeature
                 IsAudited = e.IsAudited,
                 IsFreezable = e.IsFreezable,
                 HasCustomFields = e.HasCustomFields,
+                HasDisplayName = e.HasDisplayName,
                 IsDataSubject = e.IsDataSubject,
                 LogicKeyPropertyName = e.LogicKey,
                 LogicKeySelector = e.LogicKeys.Length > 0 ? e.LogicKeySelector : null,
@@ -838,6 +839,7 @@ internal static class DbContextFeature
             IsAudited = e.IsAudited,
             IsFreezable = e.IsFreezable,
             HasCustomFields = e.HasCustomFields,
+            HasDisplayName = e.HasDisplayName,
             IsDataSubject = e.IsDataSubject,
             LogicKeyPropertyName = e.LogicKey,
             LogicKeySelector = e.LogicKeys.Length > 0 ? e.LogicKeySelector : null,
@@ -974,6 +976,7 @@ internal static class DbContextFeature
                         // The registration wires the FreezeInterceptor for a boundary that has one.
                         IsFreezable = e.IsFreezable,
                         HasCustomFields = e.HasCustomFields,
+                        HasDisplayName = e.HasDisplayName,
                     }).ToImmutableArray()
                 };
             }).ToImmutableArray();
@@ -1051,6 +1054,7 @@ internal static class DbContextFeature
                 // The values column needs its conversion in this context too, or EF maps CustomFieldValues as an entity and rejects the
                 // model; and the DbSet is writable, so the reader's saves are judged like the owner's.
                 HasCustomFields = entity.HasCustomFields,
+                HasDisplayName = entity.HasDisplayName,
                 // A many-to-many pointing back at the read entity: the target survives — it is the
                 // entity being read — while its join entity is ignored, and EF rejects the model at
                 // first use. Named here so the reading context can drop the navigation itself.

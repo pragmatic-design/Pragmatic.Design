@@ -249,6 +249,15 @@ internal sealed record EntityMetadataModel : IEquatable<EntityMetadataModel>
     /// <summary>Whether the entity has <c>[HasCustomFields]</c>: the <c>CustomFields</c> column, judged by every engine's save.</summary>
     public bool HasCustomFields { get; init; }
 
+    /// <summary>Whether the entity has <c>[HasDisplayName]</c>: the <c>DisplayName</c> column, composed in the database by every engine.</summary>
+    public bool HasDisplayName { get; init; }
+
+    /// <summary>The pattern <c>[HasDisplayName]</c> names, the type's own; null without one (the record's key is the name then).</summary>
+    public string? DisplayNamePattern { get; init; }
+
+    /// <summary>The member <c>[ClassifiedBy]</c> names: its value picks a tenant's pattern for the record; null without the attribute.</summary>
+    public string? ClassifiedBy { get; init; }
+
     /// <summary>The members of a <c>[Freezable]</c> entity marked <c>[EditableWhenFrozen]</c>, by name.</summary>
     public EquatableArray<string> EditableWhenFrozen { get; init; } = EquatableArray<string>.Empty;
 
@@ -742,6 +751,9 @@ internal sealed record EntityMetadataModel : IEquatable<EntityMetadataModel>
                IsAudited == other.IsAudited &&
                IsFreezable == other.IsFreezable &&
                HasCustomFields == other.HasCustomFields &&
+               HasDisplayName == other.HasDisplayName &&
+               DisplayNamePattern == other.DisplayNamePattern &&
+               ClassifiedBy == other.ClassifiedBy &&
                EditableWhenFrozen.Equals(other.EditableWhenFrozen) &&
                FrozenParents.Equals(other.FrozenParents) &&
                IsDataSubject == other.IsDataSubject &&

@@ -25,7 +25,13 @@ namespace Pragmatic.SourceGenerator.Features.Persistence.Sql.Transforms;
 ///     The save phase that judges custom field values, registered for a boundary with a <c>[HasCustomFields]</c> entity; null when the engine does
 ///     not judge them (the documents engine refuses the attribute, PRAG3115).
 /// </param>
-internal sealed class PragmaticRegistration(EngineRegistrationModel engine, string? userLookup = null, string? customFieldPhase = null)
+/// <param name="displayNamePhase">
+///     The save phase that recomputes a row's display name, registered for a boundary with a <c>[HasDisplayName]</c> entity; null when the engine
+///     does not compose names (the documents engine refuses the attribute).
+/// </param>
+/// <param name="displayNameDatabase">The display name database over the boundary's session, registered with <paramref name="displayNamePhase" />.</param>
+internal sealed class PragmaticRegistration(EngineRegistrationModel engine, string? userLookup = null, string? customFieldPhase = null,
+    string? displayNamePhase = null, string? displayNameDatabase = null)
 {
     public static readonly PragmaticRegistration Sql = new(new(
         "global::Pragmatic.Persistence.Sql.SqlSession", "global::Pragmatic.Persistence.Sql.Filters.ISqlFilters", "global::Pragmatic.Persistence.Sql.PragmaticSqlFilters",
@@ -36,7 +42,9 @@ internal sealed class PragmaticRegistration(EngineRegistrationModel engine, stri
         "global::Pragmatic.Notifications.Engines.Sql.SqlNotificationStoreExtensions.AddSqlNotificationStore",
         "global::Pragmatic.Jobs.Engines.Sql.SqlJobStoreExtensions.AddSqlJobStore",
         "SqlPersistence", "Pragmatic.Persistence.Sql", "global::Pragmatic.Persistence.Sql.SqlCommitObservers.Attach"), userLookup: "SqlReadRepository",
-        customFieldPhase: "global::Pragmatic.Persistence.Sql.SqlCustomFieldPhase");
+        customFieldPhase: "global::Pragmatic.Persistence.Sql.SqlCustomFieldPhase",
+        displayNamePhase: "global::Pragmatic.Persistence.Sql.SqlDisplayNamePhase",
+        displayNameDatabase: "global::Pragmatic.Persistence.Sql.SqlDisplayNameDatabase");
 
     public static readonly PragmaticRegistration Documents = new(new(
         "global::Pragmatic.Persistence.Documents.DocSession", "global::Pragmatic.Persistence.Documents.Filters.IDocFilters", "global::Pragmatic.Persistence.Documents.PragmaticDocFilters",
@@ -145,6 +153,8 @@ internal sealed class PragmaticRegistration(EngineRegistrationModel engine, stri
                 UserLookupRepository = userLookup,
                 LookupRegistration = group.Any(p => IsLookup(p.Entity)) ? lookupRegistration : null,
                 CustomFieldPhase = group.Any(p => HasCustomFields(p.Entity)) ? customFieldPhase : null,
+                DisplayNamePhase = group.Any(p => Core.TraitPropertyResolver.HasDisplayName(p.Entity)) ? displayNamePhase : null,
+                DisplayNameDatabase = group.Any(p => Core.TraitPropertyResolver.HasDisplayName(p.Entity)) ? displayNameDatabase : null,
             };
             sources.Add((model.Hint, new BoundaryPersistenceTemplate(model).ToSourceText().ToString()));
         }

@@ -481,6 +481,9 @@ internal sealed partial class BoundaryDbContextTemplate : CSharpTemplate
                 // Custom field values — a JSON column, jsonb on PostgreSQL
                 RenderCustomFieldsConfiguration();
 
+                // Display names — the localized JSON column the database composes
+                RenderDisplayNameConfiguration();
+
                 // Logic-key partial unique indexes — raw SQL filter is provider-specific
                 RenderLogicKeyFilteredIndexes();
                 RenderDeclaredFilteredUniqueIndexes();

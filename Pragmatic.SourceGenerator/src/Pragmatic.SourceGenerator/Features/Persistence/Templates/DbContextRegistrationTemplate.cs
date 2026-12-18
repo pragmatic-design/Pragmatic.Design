@@ -265,6 +265,13 @@ internal sealed class DbContextRegistrationTemplate : CSharpTemplate
             AppendLine("sp.GetService<global::Pragmatic.MultiTenancy.ITenantContext>()),");
             DecreaseIndent();
 
+            if (boundary.Entities.Any(e => e.HasDisplayName) || boundary.ReadAccessEntities.Any(e => e.HasDisplayName))
+            {
+                // [HasDisplayName] (#1136): after the save, the names of the rows it wrote are composed in the database. Before the roll-up,
+                // so the transaction a save without one needs is this interceptor's, and the roll-ups' increments run inside it.
+                AppendLine("new global::Pragmatic.Persistence.EFCore.DisplayNames.DisplayNameInterceptor(sp),");
+            }
+
             // Roll-up (#2) sits BEFORE DomainEvents:
             // its owned transaction (relational aggregate increments) commits in SavedChanges before
             // the domain-event dispatch runs, so handlers in fresh scopes read committed data.
@@ -411,6 +418,15 @@ internal sealed class DbContextRegistrationTemplate : CSharpTemplate
                 AppendLine(
                     $"services.AddKeyedScoped<global::Microsoft.EntityFrameworkCore.DbContext>(typeof({qualifiedBoundaryType}),");
                 AppendLine($"    (sp, _) => sp.GetRequiredService<{boundary.ClassName}>());");
+
+                if (boundary.Entities.Any(e => e.HasDisplayName))
+                {
+                    // [HasDisplayName] (#1136): the database the boundary's generated recompute and trigger install run their statements in.
+                    Comment("The database the display name recompute and triggers run in, keyed by the boundary ([HasDisplayName])");
+                    AppendLine(
+                        $"services.AddKeyedScoped<global::Pragmatic.Persistence.DisplayNames.IDisplayNameDatabase>(typeof({qualifiedBoundaryType}),");
+                    AppendLine($"    (sp, _) => new global::Pragmatic.Persistence.EFCore.DisplayNames.EfDisplayNameDatabase(sp.GetRequiredService<{boundary.ClassName}>()));");
+                }
             }
 
             AppendLine();

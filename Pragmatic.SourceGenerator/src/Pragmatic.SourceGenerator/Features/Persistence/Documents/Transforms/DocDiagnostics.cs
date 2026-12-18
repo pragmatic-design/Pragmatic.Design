@@ -150,6 +150,18 @@ internal static class DocDiagnostics
         DiagnosticSeverity.Error,
         isEnabledByDefault: true);
 
+    /// <summary>
+    ///     An error: a <c>[HasDisplayName]</c> entity of a boundary the documents engine serves (#1136). The name is composed by one SQL statement
+    ///     over the record, its parent and its children; a document store has no such statement, so the name would never be written.
+    /// </summary>
+    public static readonly DiagnosticDescriptor DisplayNameNotSupported = new(
+        "PRAG3116",
+        "[HasDisplayName] on the documents engine",
+        "{0} declares [HasDisplayName] and its boundary {1} is persisted by the documents engine, which cannot compose a name in the database: persist the boundary on EF Core or the Sql engine",
+        Category,
+        DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
     /// <summary>Information: the call site's query as the generator wrote it (shown with -p:PragmaticCensus=true promoted, or in the IDE).</summary>
     public static readonly DiagnosticDescriptor Translated = new(
         "PRAG3199",

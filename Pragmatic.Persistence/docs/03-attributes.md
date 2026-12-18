@@ -355,6 +355,75 @@ SQL Server and SQLite.
 
 ---
 
+## `[HasDisplayName]`
+
+> Not in 1.0.0-alpha.7.
+
+### Problem
+
+A record is shown by a name made of its own data and its neighbours': `A1 - Acme (2024)`, the order's
+code and its customer's name. Each customer wants its own layout, in its own languages, and a
+different one per kind of record. Composing the name in the application means loading every record
+it names, and every record whose name reads a parent's, each time the layout or the parent changes.
+
+### Solution
+
+```csharp
+// ═══ What YOU write ═══
+[HasDisplayName("@Code @Name")]      // the pattern a tenant without its own gets, in the host's default language
+[ClassifiedBy("CategoryId")]         // optional: the member whose value picks a category's pattern
+public partial class Property;
+```
+
+```csharp
+// ═══ What the SG generates ═══
+public partial class Property : IHasDisplayName
+{
+    public LocalizedString DisplayName { get; set; }   // written by the database, never by a mutation
+}
+// once per boundary: the CatalogDisplayNamePattern table (tenant, entity type, category, language, parts)
+// CatalogDisplayNames: each dialect's statements, the triggers, RecomputeAsync, EnsureTriggersAsync
+// permissions: catalog.display-names.read, catalog.display-names.manage
+// PUT /api/catalog/display-names/{entityType}   write a pattern (an empty one removes it)
+// GET /api/catalog/display-names/{entityType}   the tenant's patterns
+// RecomputeCatalogDisplayNamesJob               queued by every pattern written (with Pragmatic.Jobs)
+```
+
+A pattern is text with tokens: `@Code`, a member of the entity; `@Category.Title`, a member of its
+direct parent; `@RoomTypes.Count`, the number of its direct children; `@{CustomFields.floor}`, a
+custom field, when the entity has `[HasCustomFields]`; `@@` is the character `@`. A token deeper
+than that is refused when the entity compiles (`PRAG0752`), an unknown one too (`PRAG0753`), and
+so is a `[ClassifiedBy]` member the entity does not have (`PRAG0754`). The endpoint refuses the same
+tokens with 422.
+
+### What happens automatically
+
+- **The database composes the name**, in one statement, at every save on EF Core and the Sql
+  engine: the tenant's pattern for the record's category in each language it has one, else the
+  tenant's pattern for the type. A tenant with no pattern at all gets the attribute's, in the host's
+  default language, and without one the record's key. The tenant's patterns replace the attribute's: a name
+  holds the languages the tenant wrote. A localized token is read in the pattern's language, then the
+  default one.
+- **A pattern written recomputes the names** in the database, in batches of 500 keys of the key's
+  order, by an `UPDATE` each: no record is read into the application. With Pragmatic.Jobs the action
+  queues the boundary's job; without it, the request recomputes. The job is parameterless, so it
+  writes every name of the boundary, every tenant's.
+- **A change to a table a token reads** (the parent's member, a child added, moved or removed)
+  rewrites the names that read it, by a trigger on that table, whatever wrote the change: the
+  application, a script, another service. The host installs the triggers after its migrations
+  (`EnsureTriggersAsync`, dropping the previous ones first).
+- **A grid sorts by the name in the caller's language**, then its language, then `en`:
+  `[Sort(MapTo = "DisplayName", ByLabel = true)]` on a query.
+
+Its limits, as built today: the documents engine refuses the attribute (`PRAG3116`); the triggers are
+installed only where Pragmatic.Migrations runs, since it declares no trigger or function as a
+migration object: a host that creates its schema another way calls
+`{Boundary}DisplayNames.EnsureTriggersAsync` itself, and the same holds for EF Core, whose migrations
+have no form of them. A hand-written write to the entity's own table is not renamed: only the
+application's save names its own row. Names copied into other records are out of scope.
+
+---
+
 ## `[ConcurrencyAware]`
 
 ### Problem

@@ -686,6 +686,72 @@
       "checkConstraints": []
     },
     {
+      "name": "CatalogDisplayNamePatterns",
+      "schemaName": "public",
+      "columns": [
+        {
+          "name": "PersistenceId",
+          "sqlType": "uuid",
+          "isNullable": false,
+          "isPrimaryKey": true,
+          "defaultValue": null,
+          "renamedFrom": null
+        },
+        {
+          "name": "TenantId",
+          "sqlType": "text",
+          "isNullable": false,
+          "isPrimaryKey": false,
+          "defaultValue": null,
+          "renamedFrom": null
+        },
+        {
+          "name": "EntityType",
+          "sqlType": "text",
+          "isNullable": false,
+          "isPrimaryKey": false,
+          "defaultValue": null,
+          "renamedFrom": null
+        },
+        {
+          "name": "Category",
+          "sqlType": "text",
+          "isNullable": true,
+          "isPrimaryKey": false,
+          "defaultValue": null,
+          "renamedFrom": null
+        },
+        {
+          "name": "Language",
+          "sqlType": "text",
+          "isNullable": false,
+          "isPrimaryKey": false,
+          "defaultValue": null,
+          "renamedFrom": null
+        },
+        {
+          "name": "Parts",
+          "sqlType": "text",
+          "isNullable": false,
+          "isPrimaryKey": false,
+          "defaultValue": null,
+          "renamedFrom": null
+        }
+      ],
+      "indexes": [
+        {
+          "name": "IX_CatalogDisplayNamePatterns_TenantId",
+          "columns": [
+            "TenantId"
+          ],
+          "isUnique": false,
+          "filter": null
+        }
+      ],
+      "foreignKeys": [],
+      "checkConstraints": []
+    },
+    {
       "name": "CatalogOptions",
       "schemaName": "public",
       "columns": [
@@ -2148,6 +2214,14 @@
         {
           "name": "CustomFields",
           "sqlType": "jsonb",
+          "isNullable": false,
+          "isPrimaryKey": false,
+          "defaultValue": "\u0027{}\u0027",
+          "renamedFrom": null
+        },
+        {
+          "name": "DisplayName",
+          "sqlType": "text",
           "isNullable": false,
           "isPrimaryKey": false,
           "defaultValue": "\u0027{}\u0027",
@@ -4505,5 +4579,5 @@
   "databaseName": "ShowcaseAppDatabase",
   "providerName": "PostgreSql",
   "configKey": "ConnectionStrings:App",
-  "hash": "d5ed78778530"
+  "hash": "5a958ddf3520"
 }

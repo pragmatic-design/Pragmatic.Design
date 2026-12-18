@@ -94,8 +94,19 @@ internal static partial class TraitPropertyResolver
         if (HasCustomFields(entitySymbol))
             AddIfMissing(builder, existingMembers, CustomFieldsMember, "Pragmatic.Persistence.CustomFields.CustomFieldValues");
 
+        // [HasDisplayName]: the name the database composes, one localized column (EntityTraitsTemplate writes it on the root of a hierarchy).
+        if (HasDisplayName(entitySymbol))
+            AddIfMissing(builder, existingMembers, DisplayNameMember, LocalizedStringType.FullName);
+
         return builder.ToImmutable();
     }
+
+    /// <summary>The member <c>[HasDisplayName]</c> adds.</summary>
+    public const string DisplayNameMember = "DisplayName";
+
+    /// <summary>Whether <paramref name="entitySymbol" /> declares <c>[HasDisplayName]</c>.</summary>
+    public static bool HasDisplayName(INamedTypeSymbol entitySymbol)
+        => entitySymbol.GetAttributes().Any(a => a.AttributeClass?.ToDisplayString() == AttributeNames.HasDisplayName);
 
     /// <summary>The member <c>[HasCustomFields]</c> adds.</summary>
     public const string CustomFieldsMember = "CustomFields";

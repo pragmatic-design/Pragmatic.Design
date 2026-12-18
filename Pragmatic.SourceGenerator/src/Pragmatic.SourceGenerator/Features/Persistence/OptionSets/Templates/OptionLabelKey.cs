@@ -37,6 +37,10 @@ internal static class OptionLabelKey
             return $"({string.Concat(arms)}(string?)null)";
         }
 
+        // The row's own LocalizedString (a [HasDisplayName] name, #1136): read in one language as a table's label is, without the subquery.
+        if (source.IsOwnText)
+            return $"{Labels}.Text(e.{source.Member}, {Labels}.Culture)";
+
         var set = source.Set is null ? "" : $"option.Set == {SymbolDisplay.FormatLiteral(source.Set, quote: true)} && ";
         var rows = $"{Queryable}.Where({Labels}.Table<global::{source.Table}>(), option => {set}option.{source.TableKey} == e.{source.Member})";
         var label = source.Localized ? $"{Labels}.Text(option.{source.TableLabel}, {Labels}.Culture)" : $"option.{source.TableLabel}";

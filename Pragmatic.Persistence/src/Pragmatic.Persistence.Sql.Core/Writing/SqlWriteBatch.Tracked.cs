@@ -42,6 +42,20 @@ public sealed partial class SqlWriteBatch
         return this;
     }
 
+    /// <summary>
+    ///     A statement about the row seen as an object, after the writes recorded so far: <paramref name="sql" /> takes the row's key from <c>@p0</c>
+    ///     (one parameter per key column), its count is not checked, and <paramref name="read" /> receives each row it returns (null for a
+    ///     statement that returns none). What a save phase adds about a row it wrote (the name a <c>[HasDisplayName]</c> row recomputes, #1136).
+    /// </summary>
+    /// <remarks>The key is bound when the batch runs: a key the database assigns at the insert (an identity) is not known yet there.</remarks>
+    public SqlWriteBatch Keyed(object row, Func<SqlDialect, string> sql, Action<System.Data.Common.DbDataReader, SqlDialect>? read = null)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        ArgumentNullException.ThrowIfNull(sql);
+        _items.Add(SqlSnapshots.WriterOf(row).KeyedItem(row, sql, read));
+        return this;
+    }
+
     /// <summary>True when <see cref="DeleteRow" /> may delete a <c>[SoftDelete]</c> row for good (Pragmatic's <c>SoftDeleteScope.Suspend()</c>, an erasure).</summary>
     public bool SoftDeleteAsIs { get; set; }
 

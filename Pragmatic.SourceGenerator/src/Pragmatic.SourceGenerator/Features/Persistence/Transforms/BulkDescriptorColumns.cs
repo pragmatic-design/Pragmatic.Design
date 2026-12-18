@@ -100,6 +100,10 @@ internal static class BulkDescriptorColumns
         if (entity is { HasCustomFields: true, BaseEntityFullTypeName: null })
             Add("CustomFields", Regular);
 
+        // And the display name: a set-based write carries the value the row holds and composes none (Persistence docs, "[HasDisplayName]").
+        if (entity is { HasDisplayName: true, BaseEntityFullTypeName: null })
+            Add("DisplayName", Regular);
+
         if (entity.IsOwnedEntity)
             Add("OwnerId", Regular);
 
