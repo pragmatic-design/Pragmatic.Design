@@ -27,7 +27,7 @@ internal sealed partial class PragmaticQuery
     private string? LabelOf(IPropertySymbol property, string path)
     {
         LabelProperties.Add(property.Name);
-        if (path.Contains('.') || OptionLabelSources.Of(Entity, path) is null)
+        if (path.Contains('.') || OptionLabelSources.ForQuery(Entity, path) is null)
         {
             Unsupported ??= $"{property.Name} sorts or filters by the label of {path}, which holds no option (PRAG0654)";
             return null;

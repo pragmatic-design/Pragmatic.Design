@@ -36,6 +36,21 @@ internal static class OptionLabelSources
             : null;
     }
 
+    /// <summary>
+    ///     What a query's <c>[Sort(ByLabel = true)]</c> or <c>[Filter(ByLabel = true)]</c> reads of <paramref name="member" />: the label of the option
+    ///     it holds (<see cref="Of" />), or the member's own text in the caller's language when it is a <c>LocalizedString</c>, the generated
+    ///     <c>DisplayName</c> of a <c>[HasDisplayName]</c> entity included (#1136). Null when it is neither.
+    /// </summary>
+    /// <remarks>A DTO's <c>[OptionLabel]</c> reads <see cref="Of" /> only: a localized member is projected as itself, not as a label.</remarks>
+    public static OptionLabelSource? ForQuery(INamedTypeSymbol entity, string member)
+    {
+        if (Of(entity, member) is { } option)
+            return option;
+        var localized = member == Core.TraitPropertyResolver.DisplayNameMember && Core.TraitPropertyResolver.HasDisplayName(entity)
+                        || PropertyOf(entity, member) is { } property && Core.LocalizedStringType.Matches(property.Type.ToDisplayString());
+        return localized ? new OptionLabelSource(member, null, null, [], null, null, null, null, true) : null;
+    }
+
     /// <summary>The entity's property of that name, declared on it or inherited.</summary>
     public static IPropertySymbol? PropertyOf(INamedTypeSymbol type, string name)
     {

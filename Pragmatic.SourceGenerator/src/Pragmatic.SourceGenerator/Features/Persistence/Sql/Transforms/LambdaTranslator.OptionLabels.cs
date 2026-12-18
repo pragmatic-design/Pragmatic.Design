@@ -31,10 +31,18 @@ internal sealed partial class LambdaTranslator
             || Strip(member.Expression) is not IdentifierNameSyntax || _row is not EntityRow { Alias: "t", Derived: false } row)
             return Fail(invocation, "the label is of a member of the row: OptionLabels.Label(x.Member)");
         var name = member.Name.Identifier.ValueText;
-        if (OptionLabelSources.Of(row.Entity.Type, name) is not { } source)
-            return Fail(invocation, $"{name} is not an enum marked [OptionSet], a member marked [TenantOptions] or a foreign key to a [Lookup] that names its Label");
+        if (OptionLabelSources.ForQuery(row.Entity.Type, name) is not { } source)
+            return Fail(invocation, $"{name} is not an enum marked [OptionSet], a member marked [TenantOptions], a foreign key to a [Lookup] that names its Label, or a LocalizedString");
         if (source.IsEnum)
             return EnumLabel(invocation, source, row);
+        if (source.IsOwnText)
+        {
+            // The row's own LocalizedString (a [HasDisplayName] name, #1136): its JSON's member in the caller's language, no other table read.
+            if (row.Entity.Column(source.Member) is not { } own)
+                return Fail(invocation, $"{source.Member} is not a column of {row.Entity.Type.Name}");
+            return LocalizedText(own.Select("t"), static text => text);
+        }
+
         if (OptionTableRow.Composed(source, row.Entity, _entities, _model.Compilation, out var problem) is not { } table)
             return Fail(invocation, problem ?? "the option's table is not read");
 
@@ -45,6 +53,15 @@ internal sealed partial class LambdaTranslator
             return table.Subquery(label);
         }
 
+        return LocalizedText(label, table.Subquery);
+    }
+
+    /// <summary>
+    ///     <paramref name="label" />, a JSON column, read in the caller's culture, then its language, then <c>en</c>; each key written into the text,
+    ///     the whole placed by <paramref name="around" /> (the option table's subquery, or nothing for the row's own column).
+    /// </summary>
+    private string LocalizedText(string label, Func<string, string> around)
+    {
         var keys = new string[3];
         for (var i = 0; i < keys.Length; i++)
         {
@@ -54,11 +71,11 @@ internal sealed partial class LambdaTranslator
 
         string Coalesced(string format) => "COALESCE(" + string.Join(", ", System.Array.ConvertAll(keys, k => string.Format(System.Globalization.CultureInfo.InvariantCulture, format, label, k))) + ")";
         DialectPieces.Add(new DialectPiece(
-            table.Subquery(Coalesced("json_extract({0}, {1})")),
-            table.Subquery(Coalesced("json_extract_path_text(CAST({0} AS json), {1})")),
-            table.Subquery(Coalesced("JSON_VALUE({0}, {1})")),
-            table.Subquery(Coalesced("JSON_UNQUOTE(JSON_EXTRACT({0}, {1}))")),
-            table.Subquery(Coalesced("JSON_VALUE({0}, {1})"))));
+            around(Coalesced("json_extract({0}, {1})")),
+            around(Coalesced("json_extract_path_text(CAST({0} AS json), {1})")),
+            around(Coalesced("JSON_VALUE({0}, {1})")),
+            around(Coalesced("JSON_UNQUOTE(JSON_EXTRACT({0}, {1}))")),
+            around(Coalesced("JSON_VALUE({0}, {1})"))));
         LastColumn = null;
         return "{d" + (DialectPieces.Count - 1) + "}";
     }

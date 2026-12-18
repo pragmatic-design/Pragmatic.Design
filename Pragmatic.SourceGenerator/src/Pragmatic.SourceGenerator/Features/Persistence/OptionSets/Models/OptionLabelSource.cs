@@ -27,6 +27,12 @@ internal sealed record OptionLabelSource(
     string? TableLabel,
     bool Localized)
 {
-    /// <summary>True when the label is an enum's, false when it is read from a table.</summary>
+    /// <summary>True when the label is an enum's, false when it is read from a table or is the row's own text.</summary>
     public bool IsEnum => OptionsClass is not null;
+
+    /// <summary>
+    ///     True when the "label" is the row's own <c>LocalizedString</c> member (a <c>[HasDisplayName]</c> name, #1136): a query's sort or filter
+    ///     by label reads it in the caller's language, as it reads a table's localized label, with no other table involved.
+    /// </summary>
+    public bool IsOwnText => OptionsClass is null && Table is null;
 }

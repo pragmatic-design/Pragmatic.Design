@@ -118,6 +118,15 @@ internal sealed class BoundaryPersistenceTemplate(BoundaryPersistenceModel model
             AppendLine($"            static (sp, _) => new {model.CustomFieldPhase}(sp, Get<global::Pragmatic.Identity.ICurrentUser>(sp)));");
         }
 
+        if (model is { DisplayNamePhase: { } displayNamePhase, DisplayNameDatabase: { } displayNameDatabase })
+        {
+            AppendLine($"        // [HasDisplayName]: the name of each row a save writes is composed in the database (the phase, keyed by {name}), and the");
+            AppendLine("        // recompute and the triggers run their statements through the boundary's session.");
+            AppendLine($"        {Services}.AddKeyedScoped<{e.Phase}>(services, {key}, static (sp, _) => new {displayNamePhase}(sp));");
+            AppendLine($"        {Services}.AddKeyedScoped<global::Pragmatic.Persistence.DisplayNames.IDisplayNameDatabase>(services, {key},");
+            AppendLine($"            static (sp, k) => new {displayNameDatabase}({Keyed}.GetRequiredKeyedService<{e.Session}>(sp, k)));");
+        }
+
         if (model.LookupRegistration is not null)
         {
             AppendLine($"        // [Lookup]: the caches of the assembly's lookups, their preload and their reload after a commit (idempotent: each boundary calls it).");

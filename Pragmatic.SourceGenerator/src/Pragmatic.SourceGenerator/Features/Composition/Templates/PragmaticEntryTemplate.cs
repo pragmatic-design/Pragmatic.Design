@@ -387,6 +387,38 @@ internal sealed partial class PragmaticEntryTemplate : CSharpTemplate
             if (migratable.Count > 0)
                 RenderDatabaseInitBlock(migratable);
             RenderDocumentSchemas(documents);
+            RenderDisplayNameTriggers();
+        });
+    }
+
+    /// <summary>
+    ///     Installs the display name triggers of each included boundary with a <c>[HasDisplayName]</c> entity
+    ///     (<see cref="DiscoveredModuleInfo.DisplayNamesTypeName" />), after the migrations have created the tables they read. Like the documents
+    ///     schemas, only where Pragmatic.Migrations runs: a host that creates its schema another way installs them itself.
+    /// </summary>
+    private void RenderDisplayNameTriggers()
+    {
+        if (!_model.DetectedFeatures.HasMigrations)
+            return;
+        var included = _model.IncludedAssemblyNames.IsDefaultOrEmpty
+            ? null
+            : new HashSet<string>(_model.IncludedAssemblyNames.AsImmutableArray(), StringComparer.Ordinal);
+        var named = _model.DomainModules
+            .Where(m => m.DisplayNamesTypeName is not null && (included is null || included.Contains(m.AssemblyName)))
+            .Select(m => m.DisplayNamesTypeName!)
+            .Distinct(StringComparer.Ordinal)
+            .OrderBy(t => t, StringComparer.Ordinal)
+            .ToList();
+        if (named.Count == 0)
+            return;
+
+        Comment("Display name triggers — installed with the migrations, in the host's default culture");
+        AppendLine($"if ({_appServicesExpr}.GetService<global::Pragmatic.Migrations.Runner.IMigrationRunner>() is not null)");
+        Block(() =>
+        {
+            AppendLine($"using var displayNamesScope = global::Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.CreateScope({_appServicesExpr});");
+            foreach (var displayNames in named)
+                AppendLine($"await {displayNames}.EnsureTriggersAsync(displayNamesScope.ServiceProvider);");
         });
     }
 

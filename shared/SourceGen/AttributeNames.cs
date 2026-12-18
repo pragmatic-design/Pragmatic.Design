@@ -137,6 +137,10 @@ internal static class AttributeNames
     // Custom fields (#1135): on an [Entity]
     public const string HasCustomFields = "Pragmatic.Persistence.CustomFields.HasCustomFieldsAttribute";
 
+    // Display names (#1136): on an [Entity]
+    public const string HasDisplayName = "Pragmatic.Persistence.DisplayNames.HasDisplayNameAttribute";
+    public const string ClassifiedBy = "Pragmatic.Persistence.DisplayNames.ClassifiedByAttribute";
+
     // Rich Traits
     public const string HasComments = "Pragmatic.Comments.HasCommentsAttribute";
     public const string HasTags = "Pragmatic.Tags.HasTagsAttribute";

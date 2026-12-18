@@ -37,4 +37,13 @@ internal sealed record BoundaryPersistenceModel(string Hint, string? Namespace, 
     ///     the engine judges them (#1135); null otherwise.
     /// </summary>
     public string? CustomFieldPhase { get; init; }
+
+    /// <summary>
+    ///     The phase that recomputes the display name of each row a save writes, fully qualified, when the boundary has a <c>[HasDisplayName]</c>
+    ///     entity and the engine composes names (#1136); null otherwise.
+    /// </summary>
+    public string? DisplayNamePhase { get; init; }
+
+    /// <summary>The display name database over the boundary's session, fully qualified; null with <see cref="DisplayNamePhase" />.</summary>
+    public string? DisplayNameDatabase { get; init; }
 }

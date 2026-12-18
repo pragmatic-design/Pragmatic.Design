@@ -167,6 +167,14 @@ internal static partial class MutationTransform
                     continue;
                 }
 
+                // The display name is composed by the database from the tenant's pattern: no operation writes it, so an input named after it
+                // maps to nothing, as an input with no member does.
+                if (willBeGenerated.Name == TraitPropertyResolver.DisplayNameMember && TraitPropertyResolver.HasDisplayName(entityType))
+                {
+                    unmappedBuilder.Add(new UnmappedMutationPropertyModel { PropertyName = mutProp.Name, EntityTypeName = entityType.Name });
+                    continue;
+                }
+
                 var mergesCustomFields = willBeGenerated.Name == TraitPropertyResolver.CustomFieldsMember
                                          && TraitPropertyResolver.HasCustomFields(entityType);
                 builder.Add(new MutationPropertyMapModel

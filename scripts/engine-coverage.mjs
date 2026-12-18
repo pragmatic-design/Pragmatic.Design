@@ -178,6 +178,8 @@ export function coveragePage(read, suiteFiles) {
   const noLabelFiles = files.filter(([, a]) => a.reason === SUITE_REASONS.NO_OPTION_LABEL).sort(([x], [y]) => x.localeCompare(y));
   const noCustomFieldModules = modules.filter(([, a]) => a.reason === PROJECT_REASONS.NO_CUSTOM_FIELDS).map(([path]) => path).sort();
   const noCustomFieldFiles = files.filter(([, a]) => a.reason === SUITE_REASONS.NO_CUSTOM_FIELDS).sort(([x], [y]) => x.localeCompare(y));
+  const noDisplayNameModules = modules.filter(([, a]) => a.reason === PROJECT_REASONS.NO_DISPLAY_NAME).map(([path]) => path).sort();
+  const noDisplayNameFiles = files.filter(([, a]) => a.reason === SUITE_REASONS.NO_DISPLAY_NAME).sort(([x], [y]) => x.localeCompare(y));
   add(
     '',
     '## 5. The smaller kinds',
@@ -220,6 +222,12 @@ export function coveragePage(read, suiteFiles) {
     '',
     ...noCustomFieldModules.map((path) => `- \`${path}\` (${engines(ALLOWED_EXCLUSIONS[path].engines)})`),
     ...noCustomFieldFiles.map(([path, a]) => `- \`${suitePath(path)}\` (${engines(a.engines)}), ${methodsOf(path)} test methods`),
+    '',
+    '**A display name is composed on EF Core and the Sql engine only** (#1136): one SQL statement composes it, which a document store has',
+    'no form of; the documents engine refuses `[HasDisplayName]` (PRAG3116), so its variant of the module leaves the property\'s name out.',
+    '',
+    ...noDisplayNameModules.map((path) => `- \`${path}\` (${engines(ALLOWED_EXCLUSIONS[path].engines)})`),
+    ...noDisplayNameFiles.map(([path, a]) => `- \`${suitePath(path)}\` (${engines(a.engines)}), ${methodsOf(path)} test methods`),
     '',
     '**Infrastructure each engine replaces with its own**, not a gap: the host\'s wiring on EF Core, and the suite\'s web factory and fixture.',
     '',

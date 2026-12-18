@@ -55,6 +55,8 @@ const NO_OPTION_LABEL = 'an option\'s label is read on EF Core and the Sql engin
   + 'decision, and the query the test reads through is left out there';
 const NO_CUSTOM_FIELDS = 'custom field values are judged at the save on EF Core and the Sql engine (#1135); the documents engine is outside that '
   + 'work by owner decision, and the property\'s custom fields are left out there';
+const NO_DISPLAY_NAME = 'a display name is composed by one SQL statement on EF Core and the Sql engine (#1136); a document store has no such '
+  + 'statement, and the property\'s display name is left out there';
 const COMPILED_AT_CALL ='a bulk write the test calls itself: the Sql engine compiles one where it is called, and the test assembly is not one its '
   + 'generator runs on; the bulk write is tested where it is compiled (Pragmatic.Persistence.Sql.Tests, BulkWritesTests), not a gap';
 
@@ -65,7 +67,7 @@ const COMPILED_AT_CALL ='a bulk write the test calls itself: the Sql engine comp
 const REAL_GAP = 'a real gap, which its issue implements on the engines: ';
 
 /** The reasons an exclusion gives, by name: what the coverage page (engine-coverage.mjs) sorts the exclusions by. */
-export const SUITE_REASONS = { REPLACED, REPLACED_FIXTURE, REPLACED_COMMITS, REPLACED_JOB_STORE, EF_ONLY, EF_PROVIDER, NO_NAVIGATION, TEST_ON_EF, TEST_ON_SQL, LIMIT_BEST_EFFORT, REAL_GAP, COPY_NAMESPACE, COMPILED_AT_CALL, NO_TRANSACTION, NO_OPTION_LABEL, NO_CUSTOM_FIELDS };
+export const SUITE_REASONS = { REPLACED, REPLACED_FIXTURE, REPLACED_COMMITS, REPLACED_JOB_STORE, EF_ONLY, EF_PROVIDER, NO_NAVIGATION, TEST_ON_EF, TEST_ON_SQL, LIMIT_BEST_EFFORT, REAL_GAP, COPY_NAMESPACE, COMPILED_AT_CALL, NO_TRANSACTION, NO_OPTION_LABEL, NO_CUSTOM_FIELDS, NO_DISPLAY_NAME };
 
 const both = ['Sql', 'Documents'];
 const s = (path) => `${SUITE_DIR}/${path}`;
@@ -106,6 +108,12 @@ export const ALLOWED_FILE_EXCLUSIONS = {
   [s('CrossCutting/AGridReadsAPropertysCustomFieldTests.cs')]: {
     engines: ['Documents'], reason: NO_CUSTOM_FIELDS, follows: [catalog('Properties/Endpoints/DevExpressSearchPropertiesEndpoint.CustomFields.cs')],
   },
+  // The property's display name: the attribute and the query that sorts by it, which the documents variant of the module leaves out.
+  [s('CrossCutting/APropertysDisplayNameIsComposedTests.cs')]: {
+    engines: ['Documents'], reason: NO_DISPLAY_NAME,
+    follows: [catalog('Properties/Property.DisplayName.cs'), catalog('Properties/Queries/SearchPropertyNamesQuery.cs')],
+  },
+  [s('Jobs/DisplayNameRecomputeTests.cs')]: { engines: ['Documents'], reason: NO_DISPLAY_NAME, follows: [catalog('Properties/Property.DisplayName.cs')] },
 
   // The set [ReadAccess] adds to the reading boundary's DbContext, and its tenant filter. On the engines the reader reads through the
   // owning boundary's repository: there is no second set to filter.

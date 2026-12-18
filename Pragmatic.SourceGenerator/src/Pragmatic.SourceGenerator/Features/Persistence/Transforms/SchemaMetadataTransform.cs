@@ -976,6 +976,14 @@ internal static partial class SchemaMetadataTransform
             has.Add("CustomFields");
         }
 
+        // [HasDisplayName]: the name the database composes, the JSON of a LocalizedString like every localized column. Never null: a row holds
+        // '{}' until the save or the recompute writes it, which is also what a table gets when the column is added to it. On the root only.
+        if (entity is { HasDisplayName: true, BaseEntityFullTypeName: null } && !has.Contains("DisplayName"))
+        {
+            columns.Add(new ColumnSchemaModel("DisplayName", SqlTypeMapper.MapToSqlType(LocalizedStringType.FullName, provider), false, false, "'{}'"));
+            has.Add("DisplayName");
+        }
+
         if (entity.IsOwnedEntity)
             TryAdd("OwnerId", "System.String", false, null);
 

@@ -151,6 +151,10 @@ internal sealed class PersistenceMetadataTemplate : CSharpTemplate
             if (entity.HasCustomFields)
                 builder.Property("hasCustomFields", true);
 
+            // And for the display name's column (DisplayName), which the host's schema and its EF Core model add.
+            if (entity.HasDisplayName)
+                builder.Property("hasDisplayName", true);
+
             if (!string.IsNullOrEmpty(entity.BoundaryName))
                 builder.Property("boundaryName", entity.BoundaryName);
             if (!string.IsNullOrEmpty(entity.BoundaryTypeFullName))

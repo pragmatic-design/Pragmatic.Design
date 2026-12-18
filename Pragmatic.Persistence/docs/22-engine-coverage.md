@@ -15,8 +15,8 @@ relations kept as keys are revisited with that goal, rather than kept as exclusi
 
 | Engine | Test methods run | Of the EF Core suite's | Files left out | Single tests left out |
 |---|---|---|---|---|
-| Sql | **725** | 742 | 14 | 1 |
-| Documents | **632** | 742 | 28 | 42 |
+| Sql | **731** | 748 | 14 | 1 |
+| Documents | **632** | 748 | 30 | 42 |
 
 ## 1. Not measured: the test is bound to EF Core
 
@@ -146,6 +146,15 @@ decision): the documents engine refuses `[HasCustomFields]` (PRAG3115), so its v
 - `examples/showcase/src/Showcase.Catalog/Properties/Property.CustomFields.cs` (Documents)
 - `CrossCutting/AGridReadsAPropertysCustomFieldTests.cs` (Documents), 3 test methods
 - `CrossCutting/APropertysCustomFieldsAreJudgedTests.cs` (Documents), 12 test methods
+
+**A display name is composed on EF Core and the Sql engine only** (#1136): one SQL statement composes it, which a document store has
+no form of; the documents engine refuses `[HasDisplayName]` (PRAG3116), so its variant of the module leaves the property's name out.
+
+- `examples/showcase/src/Showcase.Catalog/Properties/Dtos/PropertyNameDto.cs` (Documents)
+- `examples/showcase/src/Showcase.Catalog/Properties/Property.DisplayName.cs` (Documents)
+- `examples/showcase/src/Showcase.Catalog/Properties/Queries/SearchPropertyNamesQuery.cs` (Documents)
+- `CrossCutting/APropertysDisplayNameIsComposedTests.cs` (Documents), 5 test methods
+- `Jobs/DisplayNameRecomputeTests.cs` (Documents), 1 test methods
 
 **Infrastructure each engine replaces with its own**, not a gap: the host's wiring on EF Core, and the suite's web factory and fixture.
 

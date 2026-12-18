@@ -53,6 +53,14 @@
     <Compile Remove="..\..\src\Showcase.Catalog\Properties\Endpoints\DevExpressSearchPropertiesEndpoint.CustomFields.cs" />
   </ItemGroup>
 
+  <!-- A property's display name is composed by the database on EF Core and the Sql engine (#1136); a document store has no statement to
+       compose it with, and the documents engine refuses [HasDisplayName] (PRAG3116). -->
+  <ItemGroup>
+    <Compile Remove="..\..\src\Showcase.Catalog\Properties\Property.DisplayName.cs" />
+    <Compile Remove="..\..\src\Showcase.Catalog\Properties\Queries\SearchPropertyNamesQuery.cs" />
+    <Compile Remove="..\..\src\Showcase.Catalog\Properties\Dtos\PropertyNameDto.cs" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\..\..\..\Pragmatic.Result\src\Pragmatic.Result\Pragmatic.Result.csproj" />
     <ProjectReference Include="..\..\..\..\Pragmatic.Ensure\src\Pragmatic.Ensure\Pragmatic.Ensure.csproj" />

@@ -110,6 +110,7 @@ internal static partial class MetadataReader
         return module with
         {
             DocumentSchemaTypeName = documentSchemaTypeName,
+            DisplayNamesTypeName = boundarySymbol is null ? null : DisplayNamesOf(boundarySymbol),
             EngineSessionTypeName = engineSessionTypeName,
             HasBoundaryRegistration = boundarySymbol is not null && BoundaryRegistrationOf(boundarySymbol, module.Name) is not null
         };
@@ -145,6 +146,19 @@ internal static partial class MetadataReader
                 return factory.TypeArguments[factory.TypeArguments.Length - 1].ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
 
         return null;
+    }
+
+    /// <summary>
+    ///     The boundary's display names, <c>{Boundary}DisplayNames</c> beside the boundary's class (the boundary's name without its suffix, as the
+    ///     pattern table is named), fully qualified; null when the boundary has no <c>[HasDisplayName]</c> entity.
+    /// </summary>
+    private static string? DisplayNamesOf(INamedTypeSymbol boundary)
+    {
+        var ns = boundary.ContainingNamespace.IsGlobalNamespace ? "" : boundary.ContainingNamespace.ToDisplayString() + ".";
+        var name = Pragmatic.SourceGen.NamingHelper.AppendSuffix(Core.BoundaryOwnershipReader.StripBoundarySuffix(boundary.Name), "DisplayNames");
+        return boundary.ContainingAssembly.GetTypeByMetadataName(ns + name) is { } displayNames
+            ? displayNames.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)
+            : null;
     }
 
     private static string? DocumentSchemaOf(INamedTypeSymbol boundary)

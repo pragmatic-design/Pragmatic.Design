@@ -48,6 +48,9 @@
     <!-- A property's custom fields (#1135) are judged on EF Core and the Sql engine only: the module's documents variant leaves them out. -->
     <Compile Remove="..\Showcase.IntegrationTests\CrossCutting\APropertysCustomFieldsAreJudgedTests.cs" />
     <Compile Remove="..\Showcase.IntegrationTests\CrossCutting\AGridReadsAPropertysCustomFieldTests.cs" />
+    <!-- A property's display name (#1136) is composed on EF Core and the Sql engine only: the module's documents variant leaves it out. -->
+    <Compile Remove="..\Showcase.IntegrationTests\CrossCutting\APropertysDisplayNameIsComposedTests.cs" />
+    <Compile Remove="..\Showcase.IntegrationTests\Jobs\DisplayNameRecomputeTests.cs" />
   </ItemGroup>
 
   <ItemGroup>

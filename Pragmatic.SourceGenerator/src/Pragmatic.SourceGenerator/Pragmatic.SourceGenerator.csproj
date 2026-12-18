@@ -53,6 +53,9 @@
     <Compile Include="..\..\..\Pragmatic.Persistence\src\Pragmatic.Persistence.Sql.Core\Schema\SqlCatalog.Json.cs" Link="Shared\Sql\Schema\SqlCatalog.Json.cs" />
     <Compile Include="..\..\..\Pragmatic.Persistence\src\Pragmatic.Persistence.Sql.Core\Schema\SqlCatalog.JsonKeys.cs" Link="Shared\Sql\Schema\SqlCatalog.JsonKeys.cs" />
     <Compile Include="..\..\..\Pragmatic.Persistence\src\Pragmatic.Persistence.Sql.Core\Schema\SqlCatalog.FullText.cs" Link="Shared\Sql\Schema\SqlCatalog.FullText.cs" />
+    <Compile Include="..\..\..\Pragmatic.Persistence\src\Pragmatic.Persistence.Sql.Core\Functions\SqlDisplayName*.cs" Link="Shared\Sql\Functions\%(Filename)%(Extension)" />
+    <Compile Include="..\..\..\Pragmatic.Persistence\src\Pragmatic.Persistence\DisplayNames\DisplayNamePatterns.cs" Link="Shared\DisplayNames\DisplayNamePatterns.cs" />
+    <Compile Include="..\..\..\Pragmatic.Persistence\src\Pragmatic.Persistence\DisplayNames\DisplayNamePart.cs" Link="Shared\DisplayNames\DisplayNamePart.cs" />
   </ItemGroup>
 
   <!-- MetadataCategory is deliberately NOT linked in as source. Doing so puts a second public

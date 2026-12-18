@@ -79,6 +79,20 @@ test('a longer attribute does not count as the shorter one it starts with', () =
     'and the longer one still counts as itself');
 });
 
+/**
+ * ⚠️ Generated code can hold a collection of long string literals on one line, which the scanner
+ * blanks into a bracket followed by tens of thousands of spaces. Three adjacent optional whitespace
+ * runs made that cubic: one such line took the gate's coverage check past an hour.
+ */
+test('a bracket followed by a long blank run is decided in linear time', () => {
+  // Short enough that the cubic form fails the assertion instead of hanging the run.
+  const text = `Triggers = [${' '.repeat(3_000)},${' '.repeat(3_000)}];`;
+  const started = Date.now();
+
+  assert.ok(!writesAttribute(text, 'Permission'));
+  assert.ok(Date.now() - started < 1_000, `took ${Date.now() - started} ms`);
+});
+
 test('a commented-out attribute is not a use', () => {
   const text = blankCommentsAndStrings('// [Sse]\n/* [ResponseCache(30)] */\npublic sealed class Foo;');
 

@@ -315,7 +315,7 @@ internal static class QueryTransform
 
             // The label's source is the entity's: a [Relation]'s foreign key is generated, so it is read from the declaration (#1134).
             if (model.ByLabel && entityType is INamedTypeSymbol entity)
-                model = model with { LabelSource = OptionLabelSources.Of(entity, model.EffectivePropertyPath) };
+                model = model with { LabelSource = OptionLabelSources.ForQuery(entity, model.EffectivePropertyPath) };
 
             // A text operator dereferences the column, so the predicate guards the null of a nullable one, as the [Resource] read does (#1181).
             if (model.IsFilter && MemberAt(entityType, model.EffectivePropertyPath) is { } target)

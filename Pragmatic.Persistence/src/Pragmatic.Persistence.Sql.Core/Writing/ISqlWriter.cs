@@ -71,4 +71,7 @@ internal interface ISqlWriter
 
     /// <summary>True when an update of these columns moves a roll-up this table feeds.</summary>
     bool ColumnsMoveRollUps(ulong mask);
+
+    /// <summary>A statement about the row, its key bound from <c>@p0</c>, its count not checked; <paramref name="read" /> receives the rows it returns.</summary>
+    SqlWriteItem KeyedItem(object row, Func<SqlDialect, string> sql, Action<System.Data.Common.DbDataReader, SqlDialect>? read);
 }
