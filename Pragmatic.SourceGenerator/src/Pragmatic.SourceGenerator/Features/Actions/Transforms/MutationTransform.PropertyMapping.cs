@@ -167,12 +167,17 @@ internal static partial class MutationTransform
                     continue;
                 }
 
+                var mergesCustomFields = willBeGenerated.Name == TraitPropertyResolver.CustomFieldsMember
+                                         && TraitPropertyResolver.HasCustomFields(entityType);
                 builder.Add(new MutationPropertyMapModel
                 {
                     MutationPropertyName = mutProp.Name,
                     MutationPropertyTypeName = mutProp.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
                     EntityPropertyName = willBeGenerated.Name,
                     IsNullable = mutProp.Type.NullableAnnotation == NullableAnnotation.Annotated,
+                    // The trait's member has a public setter, and no Set{Name} is generated for it.
+                    EntityHasPublicSetter = mergesCustomFields,
+                    MergesCustomFields = mergesCustomFields,
                     LookupCheck = LookupCheckFor(entityType, willBeGenerated.Name, mutProp.Type),
                 });
                 continue;

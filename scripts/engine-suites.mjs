@@ -53,6 +53,8 @@ const NO_TRANSACTION = 'a transaction the test opens: the documents host\'s Mong
   + 'what a commit and an abort report on that engine is tested on a replica set (DocCommitHooksTests)';
 const NO_OPTION_LABEL = 'an option\'s label is read on EF Core and the Sql engine (#1134); the documents engine is outside that work by owner '
   + 'decision, and the query the test reads through is left out there';
+const NO_CUSTOM_FIELDS = 'custom field values are judged at the save on EF Core and the Sql engine (#1135); the documents engine is outside that '
+  + 'work by owner decision, and the property\'s custom fields are left out there';
 const COMPILED_AT_CALL ='a bulk write the test calls itself: the Sql engine compiles one where it is called, and the test assembly is not one its '
   + 'generator runs on; the bulk write is tested where it is compiled (Pragmatic.Persistence.Sql.Tests, BulkWritesTests), not a gap';
 
@@ -63,7 +65,7 @@ const COMPILED_AT_CALL ='a bulk write the test calls itself: the Sql engine comp
 const REAL_GAP = 'a real gap, which its issue implements on the engines: ';
 
 /** The reasons an exclusion gives, by name: what the coverage page (engine-coverage.mjs) sorts the exclusions by. */
-export const SUITE_REASONS = { REPLACED, REPLACED_FIXTURE, REPLACED_COMMITS, REPLACED_JOB_STORE, EF_ONLY, EF_PROVIDER, NO_NAVIGATION, TEST_ON_EF, TEST_ON_SQL, LIMIT_BEST_EFFORT, REAL_GAP, COPY_NAMESPACE, COMPILED_AT_CALL, NO_TRANSACTION, NO_OPTION_LABEL };
+export const SUITE_REASONS = { REPLACED, REPLACED_FIXTURE, REPLACED_COMMITS, REPLACED_JOB_STORE, EF_ONLY, EF_PROVIDER, NO_NAVIGATION, TEST_ON_EF, TEST_ON_SQL, LIMIT_BEST_EFFORT, REAL_GAP, COPY_NAMESPACE, COMPILED_AT_CALL, NO_TRANSACTION, NO_OPTION_LABEL, NO_CUSTOM_FIELDS };
 
 const both = ['Sql', 'Documents'];
 const s = (path) => `${SUITE_DIR}/${path}`;
@@ -95,6 +97,14 @@ export const ALLOWED_FILE_EXCLUSIONS = {
   // GET /api/properties/labels is SearchPropertyLabelsQuery, whose DTO reads the labels of a property's segment and category from their tables.
   [s('CrossCutting/AnOptionsLabelIsReadWithThePropertyTests.cs')]: {
     engines: ['Documents'], reason: NO_OPTION_LABEL, follows: [catalog('Properties/Queries/SearchPropertyLabelsQuery.cs')],
+  },
+  // The property's custom fields: the attribute and the mutations' member, which the documents variant of the module leaves out.
+  [s('CrossCutting/APropertysCustomFieldsAreJudgedTests.cs')]: {
+    engines: ['Documents'], reason: NO_CUSTOM_FIELDS, follows: [catalog('Properties/Property.CustomFields.cs')],
+  },
+  // The grid on a custom field: the endpoint's page with custom fields, which the documents variant of the module leaves out.
+  [s('CrossCutting/AGridReadsAPropertysCustomFieldTests.cs')]: {
+    engines: ['Documents'], reason: NO_CUSTOM_FIELDS, follows: [catalog('Properties/Endpoints/DevExpressSearchPropertiesEndpoint.CustomFields.cs')],
   },
 
   // The set [ReadAccess] adds to the reading boundary's DbContext, and its tenant filter. On the engines the reader reads through the

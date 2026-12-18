@@ -68,7 +68,14 @@ internal static class SqlTranslatableAnalyzer
     ///     attribute. It is the same hole the attribute had, found the same way: a list of payments read
     ///     through a projection answered <c>0</c> for every amount, with the rows holding the right ones.
     /// </remarks>
-    public static bool IsProjectedWhole(ITypeSymbol type) => IsValueObject(type) || IsMoney(type);
+    public static bool IsProjectedWhole(ITypeSymbol type) => IsValueObject(type) || IsMoney(type) || IsCustomFieldValues(type);
+
+    /// <summary>
+    ///     A <c>[HasCustomFields]</c> entity's values: one JSON column behind a value converter, read whole. Left out, a projected DTO
+    ///     answered with no value at all while the row held them (#1135).
+    /// </summary>
+    private static bool IsCustomFieldValues(ITypeSymbol type)
+        => type.WithNullableAnnotation(NullableAnnotation.NotAnnotated).ToDisplayString() == "Pragmatic.Persistence.CustomFields.CustomFieldValues";
 
     /// <summary>The type the persistence generator configures as a complex type, nullable or not.</summary>
     private static bool IsMoney(ITypeSymbol type)

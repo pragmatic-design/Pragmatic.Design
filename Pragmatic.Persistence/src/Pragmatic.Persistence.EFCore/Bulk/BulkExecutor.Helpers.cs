@@ -30,6 +30,7 @@ public static partial class BulkExecutor
 
         var columns = new (string PropertyName, string ColumnName, BulkColumnRole Role)[descriptor.Columns.Length];
         var converters = new Dictionary<string, ValueConverter>(StringComparer.Ordinal);
+        var storeCasts = new Dictionary<string, string>(StringComparer.Ordinal);
 
         for (var i = 0; i < descriptor.Columns.Length; i++)
         {
@@ -42,6 +43,10 @@ public static partial class BulkExecutor
 
             if (property.GetTypeMapping().Converter is { } converter)
                 converters[propertyName] = converter;
+
+            // A JSON column on PostgreSQL refuses a text parameter ("column is of type jsonb but expression is of type text").
+            if (provider == ProviderType.PostgreSql && property.GetColumnType(storeObject) is { } storeType and ("jsonb" or "json"))
+                storeCasts[propertyName] = storeType;
         }
 
         RefuseUncoveredColumns(entityType, storeObject, columns);
@@ -53,6 +58,7 @@ public static partial class BulkExecutor
             Schema = schema,
             Columns = columns,
             Converters = converters,
+            StoreCasts = storeCasts,
             Provider = provider,
             LogicKeyIndexColumns = logicKeyIndex?.Columns,
             LogicKeyIndexFilter = logicKeyIndex?.Filter,

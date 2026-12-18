@@ -147,6 +147,9 @@ internal sealed class PersistenceMetadataTemplate : CSharpTemplate
             // Written only when true, for the same reason: the host's schema adds the freeze's columns (IsFrozen, FrozenAt, FrozenBy).
             if (entity.IsFreezable)
                 builder.Property("isFreezable", true);
+            // And for the custom fields' column (CustomFields), which the host's schema and its EF Core model add.
+            if (entity.HasCustomFields)
+                builder.Property("hasCustomFields", true);
 
             if (!string.IsNullOrEmpty(entity.BoundaryName))
                 builder.Property("boundaryName", entity.BoundaryName);

@@ -41,7 +41,7 @@ internal sealed class EntityTraitsTemplate : CSharpTemplate
     protected override bool Validate()
     {
         // Only generate for valid, non-reference entities that need at least one trait
-        return _model.IsValid && (_model.NeedsTraitGeneration || _declaresRowVersion || DeclaresFreeze || RegistersFreezeRules);
+        return _model.IsValid && (_model.NeedsTraitGeneration || _declaresRowVersion || DeclaresFreeze || RegistersFreezeRules || DeclaresCustomFields);
     }
 
     public override void RenderFile()
@@ -118,6 +118,16 @@ internal sealed class EntityTraitsTemplate : CSharpTemplate
             needsSeparator = true;
         }
 
+        if (DeclaresCustomFields)
+        {
+            if (needsSeparator)
+                AppendLine();
+
+            Comment("IHasCustomFields — [HasCustomFields]; every engine's save judges the values against the tenant's definitions");
+            AppendLine("public global::Pragmatic.Persistence.CustomFields.CustomFieldValues CustomFields { get; set; } = new();");
+            needsSeparator = true;
+        }
+
         if (_declaresRowVersion)
         {
             if (needsSeparator)
@@ -167,6 +177,9 @@ internal sealed class EntityTraitsTemplate : CSharpTemplate
         AppendLine("public global::System.DateTimeOffset? FrozenAt { get; set; }");
         AppendLine("public string? FrozenBy { get; set; }");
     }
+
+    /// <summary><c>[HasCustomFields]</c>: the values column. Never on a derived entity, which inherits it.</summary>
+    private bool DeclaresCustomFields => _model is { HasCustomFields: true, BaseEntityFullTypeName: null };
 
     /// <summary>The entity's own freeze rule, and one per freezable aggregate it is a <c>[PartOf]</c>.</summary>
     private bool RegistersFreezeRules => DeclaresFreeze || _model.FrozenParents.Length > 0;
@@ -226,6 +239,9 @@ internal sealed class EntityTraitsTemplate : CSharpTemplate
         {
             interfaces.Add("global::Pragmatic.Persistence.Entity.IFreezable");
         }
+
+        if (DeclaresCustomFields)
+            interfaces.Add("global::Pragmatic.Persistence.CustomFields.IHasCustomFields");
 
         // [Audited] → IAuditedEntity marker; the AuditLogInterceptor keys off it.
         if (_model.IsAudited)

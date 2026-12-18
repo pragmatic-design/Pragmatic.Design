@@ -26,6 +26,12 @@ internal sealed class CachedEntityMetadata
     /// </summary>
     public IReadOnlyDictionary<string, ValueConverter> Converters { get; init; } = new Dictionary<string, ValueConverter>();
 
+    /// <summary>
+    ///     The store type a value is cast to in the statement, by the descriptor's property name: a PostgreSQL <c>jsonb</c> or <c>json</c>
+    ///     column, which does not take the text parameter its converter produces without one.
+    /// </summary>
+    public IReadOnlyDictionary<string, string> StoreCasts { get; init; } = new Dictionary<string, string>();
+
     /// <summary>The detected database provider type.</summary>
     public required ProviderType Provider { get; init; }
 

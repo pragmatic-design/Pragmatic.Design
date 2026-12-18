@@ -23,26 +23,26 @@ internal sealed partial class GridAdapterTemplate
         IncreaseIndent();
         AppendLine($"IQueryable<{_model.EntityTypeFullName}> query,");
         AppendLine("IReadOnlyList<object?> filter,");
-        AppendLine("ref int terms)");
+        AppendLine($"ref int terms{FieldsParameter})");
         DecreaseIndent();
-        Block(() => AppendLine("return query.Where(ParseFilterExpression(filter, ref terms));"));
+        Block(() => AppendLine($"return query.Where(ParseFilterExpression(filter, ref terms{FieldsArgument}));"));
         AppendLine();
 
         // Recursive filter expression parser
-        AppendLine($"private static Expression<Func<{_model.EntityTypeFullName}, bool>> ParseFilterExpression(IReadOnlyList<object?> filter, ref int terms)");
+        AppendLine($"private static Expression<Func<{_model.EntityTypeFullName}, bool>> ParseFilterExpression(IReadOnlyList<object?> filter, ref int terms{FieldsParameter})");
         Block(() =>
         {
             AppendLine("// A group of one: the clause or the group it holds. A filter builder wraps a single condition this way.");
             AppendLine("if (filter.Count == 1 && Group(filter[0]) is { } only)");
             IncreaseIndent();
-            AppendLine("return ParseFilterExpression(only, ref terms);");
+            AppendLine($"return ParseFilterExpression(only, ref terms{FieldsArgument});");
             DecreaseIndent();
             AppendLine();
             AppendLine("// A negation: [\"!\", group]");
             AppendLine("if (filter.Count == 2 && Unwrap(filter[0]) is \"!\" && Group(filter[1]) is { } negated)");
             Block(() =>
             {
-                AppendLine("var inner = ParseFilterExpression(negated, ref terms);");
+                AppendLine($"var inner = ParseFilterExpression(negated, ref terms{FieldsArgument});");
                 AppendLine($"return Expression.Lambda<Func<{_model.EntityTypeFullName}, bool>>(Expression.Not(inner.Body), inner.Parameters);");
             });
             AppendLine();
@@ -54,14 +54,14 @@ internal sealed partial class GridAdapterTemplate
             Block(() =>
             {
                 AppendLine("terms = CountedTerms(terms + 1);");
-                AppendLine("return CreateFieldFilter(field, Unwrap(filter[1]) as string, Unwrap(filter[2]));");
+                AppendLine($"return CreateFieldFilter(field, Unwrap(filter[1]) as string, Unwrap(filter[2]){FieldsArgument});");
             });
             AppendLine();
             AppendLine("// Composite filter: [group, \"and\"/\"or\", group, ...], ending on a group");
             AppendLine("if (filter.Count >= 3 && filter.Count % 2 == 1)");
             Block(() =>
             {
-                AppendLine("var combined = ParseFilterExpression(GroupAt(filter, 0), ref terms);");
+                AppendLine($"var combined = ParseFilterExpression(GroupAt(filter, 0), ref terms{FieldsArgument});");
                 AppendLine("for (var i = 1; i < filter.Count; i += 2)");
                 Block(() =>
                 {
@@ -71,7 +71,7 @@ internal sealed partial class GridAdapterTemplate
                     AppendLine("throw Malformed();");
                     DecreaseIndent();
                     AppendLine();
-                    AppendLine("combined = CombineExpressions(combined, ParseFilterExpression(GroupAt(filter, i + 1), ref terms), connective);");
+                    AppendLine($"combined = CombineExpressions(combined, ParseFilterExpression(GroupAt(filter, i + 1), ref terms{FieldsArgument}), connective);");
                 });
                 AppendLine();
                 AppendLine("return combined;");
@@ -106,7 +106,7 @@ internal sealed partial class GridAdapterTemplate
         AppendLine($"private static IQueryable<{_model.EntityTypeFullName}> ApplySimpleFilter(");
         IncreaseIndent();
         AppendLine($"IQueryable<{_model.EntityTypeFullName}> query,");
-        AppendLine("IReadOnlyList<object?> filter)");
+        AppendLine($"IReadOnlyList<object?> filter{FieldsParameter})");
         DecreaseIndent();
         Block(() =>
         {
@@ -116,7 +116,7 @@ internal sealed partial class GridAdapterTemplate
             AppendLine("throw Malformed();");
             DecreaseIndent();
             AppendLine();
-            AppendLine("return query.Where(CreateFieldFilter(field, Unwrap(filter[1]) as string, Unwrap(filter[2])));");
+            AppendLine($"return query.Where(CreateFieldFilter(field, Unwrap(filter[1]) as string, Unwrap(filter[2]){FieldsArgument}));");
         });
     }
 
@@ -151,7 +151,7 @@ internal sealed partial class GridAdapterTemplate
                 AppendLine("foreach (var value in values)");
                 Block(() =>
                 {
-                    AppendLine("var equal = CreateFieldFilter(field, \"=\", value);");
+                    AppendLine($"var equal = CreateFieldFilter(field, \"=\", value{NoFields});");
                     AppendLine($"any = any is null ? equal : {Adapters}.GridPredicate.Or(any, equal);");
                 });
                 AppendLine();
@@ -166,7 +166,7 @@ internal sealed partial class GridAdapterTemplate
                 AppendLine("throw Unusable(field);");
                 DecreaseIndent();
                 AppendLine();
-                AppendLine($"return query.Where({Adapters}.GridPredicate.And(CreateFieldFilter(field, \">=\", bounds[0]), CreateFieldFilter(field, \"<=\", bounds[1])));");
+                AppendLine($"return query.Where({Adapters}.GridPredicate.And(CreateFieldFilter(field, \">=\", bounds[0]{NoFields}), CreateFieldFilter(field, \"<=\", bounds[1]{NoFields})));");
             });
             AppendLine();
             AppendLine("// A match mode the adapter does not know is refused: read as equals, dateBefore answered with the");
@@ -188,7 +188,7 @@ internal sealed partial class GridAdapterTemplate
             DecreaseIndent();
             AppendLine("};");
             AppendLine();
-            AppendLine("return query.Where(CreateFieldFilter(field, op, filterMeta.Value));");
+            AppendLine($"return query.Where(CreateFieldFilter(field, op, filterMeta.Value{NoFields}));");
         });
     }
 

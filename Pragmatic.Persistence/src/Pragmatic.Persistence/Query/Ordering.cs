@@ -38,6 +38,22 @@ public sealed class Ordering<T>
             : descending ? ((IOrderedQueryable<T>)query).ThenByDescending(key) : ((IOrderedQueryable<T>)query).ThenBy(key))]);
     }
 
+    /// <summary>
+    ///     This ordering, then the value at <paramref name="jsonKey" /> of the JSON column <paramref name="member" />, read as
+    ///     <paramref name="kind" /> (a custom field's: #1135). <paramref name="key" /> is the same read as an expression, a call of
+    ///     <see cref="Expressions.JsonKeyReads" />; the Sql engine orders by the column, the key and the kind instead.
+    /// </summary>
+    public Ordering<T> Then<TKey>(string member, string jsonKey, Expressions.JsonKeyKind kind, Expression<Func<T, TKey>> key, bool descending)
+    {
+        Ensure.Ensure.ThrowIfNullOrWhiteSpace(member);
+        Ensure.Ensure.ThrowIfNullOrWhiteSpace(jsonKey);
+        Ensure.Ensure.ThrowIfNull(key);
+        var ordered = Then(member, key, descending);
+        var last = ordered._keys[^1];
+        ordered._keys[^1] = (last.Key with { JsonKey = jsonKey, JsonKind = kind }, last.Apply);
+        return ordered;
+    }
+
     /// <summary>The keys applied to <paramref name="query" />: the first an <c>OrderBy</c>, the next ones <c>ThenBy</c>.</summary>
     public IQueryable<T> ApplyTo(IQueryable<T> query)
     {

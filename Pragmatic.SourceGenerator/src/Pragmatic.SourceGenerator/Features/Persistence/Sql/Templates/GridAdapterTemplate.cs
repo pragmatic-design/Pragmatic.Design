@@ -34,17 +34,19 @@ internal sealed partial class GridAdapterTemplate(GridAdapterModel model) : CSha
         AppendLine($"partial class {model.TypeName}");
         AppendLine("{");
         AppendLine($"    /// <summary>The DevExpress filter as a specification of {model.EntityName}: no filter is every row, a part that cannot apply is refused.</summary>");
-        AppendLine($"    public static {Specification} ToSpecification(global::System.Collections.Generic.IReadOnlyList<object?>? filter)");
+        AppendLine($"    public static {Specification} ToSpecification(global::System.Collections.Generic.IReadOnlyList<object?>? filter{FieldsParameter})");
         AppendLine("    {");
         AppendLine("        var terms = 0;");
-        AppendLine($"        return filter is {{ Count: > 0 }} ? Parse(filter, ref terms) : {Spec}.True;");
+        AppendLine($"        return filter is {{ Count: > 0 }} ? Parse(filter, ref terms{FieldsArgument}) : {Spec}.True;");
         AppendLine("    }");
         AppendLine();
+        RenderEntryPointsWithoutFields();
         RenderLoad();
         if (model.HasRepository)
             RenderRepositoryLoad();
         RenderParse();
         RenderClause();
+        RenderCustomFieldClause();
         foreach (var field in model.Fields.Where(f => f.Filterable))
             RenderFieldFilter(field);
         RenderOrdering();
@@ -58,12 +60,12 @@ internal sealed partial class GridAdapterTemplate(GridAdapterModel model) : CSha
         var load = model.Load;
         var query = $"session.Query<{model.EntityType}>().Matching(predicate)";
         AppendLine("    /// <summary>The page a DevExpress grid asked for, read inside the session's filters: its rows, and its total when RequireTotalCount.</summary>");
-        AppendLine($"    public static async global::System.Threading.Tasks.Task<{load.Page}> LoadAsync({load.Session} session, {Adapters}.DevExpressLoadOptions options, global::System.Threading.CancellationToken ct = default)");
+        AppendLine($"    public static async global::System.Threading.Tasks.Task<{load.Page}> LoadAsync({load.Session} session, {Adapters}.DevExpressLoadOptions options{FieldsParameter}, global::System.Threading.CancellationToken ct = default)");
         AppendLine("    {");
         AppendLine("        // Every clause and every sort is a term; past the bound the request is refused before anything is built (GridFilterTooLargeException).");
         AppendLine("        var terms = 0;");
-        AppendLine($"        var specification = options.Filter is {{ Count: > 0 }} filter ? Parse(filter, ref terms) : {Spec}.True;");
-        AppendLine("        var ordering = Ordering(options.Sort, ref terms);");
+        AppendLine($"        var specification = options.Filter is {{ Count: > 0 }} filter ? Parse(filter, ref terms{FieldsArgument}) : {Spec}.True;");
+        AppendLine($"        var ordering = Ordering(options.Sort, ref terms{FieldsArgument});");
         AppendLine($"        var predicate = {load.ToPredicate}(specification);");
         AppendLine("        var skip = options.Skip ?? 0;");
         AppendLine("        var rows = options.Take is { } take");
@@ -78,7 +80,7 @@ internal sealed partial class GridAdapterTemplate(GridAdapterModel model) : CSha
 
     private void RenderParse()
     {
-        AppendLine($"    private static {Specification} Parse(global::System.Collections.Generic.IReadOnlyList<object?> filter, ref int terms)");
+        AppendLine($"    private static {Specification} Parse(global::System.Collections.Generic.IReadOnlyList<object?> filter, ref int terms{FieldsParameter})");
         AppendLine("    {");
         if (!model.Nested)
         {
@@ -86,7 +88,7 @@ internal sealed partial class GridAdapterTemplate(GridAdapterModel model) : CSha
             AppendLine("        if (filter.Count != 3 || Unwrap(filter[0]) is not string field)");
             AppendLine("            throw Malformed();");
             AppendLine("        terms = CountedTerms(terms + 1);");
-            AppendLine("        return Clause(field, Unwrap(filter[1]) as string, Unwrap(filter[2]));");
+            AppendLine($"        return Clause(field, Unwrap(filter[1]) as string, Unwrap(filter[2]){FieldsArgument});");
             AppendLine("    }");
             AppendLine();
             return;
@@ -94,25 +96,25 @@ internal sealed partial class GridAdapterTemplate(GridAdapterModel model) : CSha
 
         AppendLine("        // A group of one: the clause or the group it holds. A filter builder wraps a single condition this way.");
         AppendLine("        if (filter.Count == 1 && Group(filter[0]) is { } only)");
-        AppendLine("            return Parse(only, ref terms);");
+        AppendLine($"            return Parse(only, ref terms{FieldsArgument});");
         AppendLine("        if (filter.Count == 2 && Unwrap(filter[0]) is \"!\" && Group(filter[1]) is { } negated)");
-        AppendLine("            return !Parse(negated, ref terms);");
+        AppendLine($"            return !Parse(negated, ref terms{FieldsArgument});");
         AppendLine("        if (filter.Count == 3 && Unwrap(filter[0]) is string field && field is not (\"and\" or \"or\" or \"!\"))");
         AppendLine("        {");
         AppendLine("            terms = CountedTerms(terms + 1);");
-        AppendLine("            return Clause(field, Unwrap(filter[1]) as string, Unwrap(filter[2]));");
+        AppendLine($"            return Clause(field, Unwrap(filter[1]) as string, Unwrap(filter[2]){FieldsArgument});");
         AppendLine("        }");
         AppendLine();
         AppendLine("        // A composite: [group, \"and\"/\"or\", group, ...], ending on a group.");
         AppendLine("        if (filter.Count >= 3 && filter.Count % 2 == 1)");
         AppendLine("        {");
-        AppendLine("            var combined = Parse(GroupAt(filter, 0), ref terms);");
+        AppendLine($"            var combined = Parse(GroupAt(filter, 0), ref terms{FieldsArgument});");
         AppendLine("            for (var i = 1; i < filter.Count; i += 2)");
         AppendLine("            {");
         AppendLine("                var connective = (Unwrap(filter[i]) as string)?.ToLowerInvariant();");
         AppendLine("                if (connective is not (\"and\" or \"or\"))");
         AppendLine("                    throw Malformed();");
-        AppendLine("                var next = Parse(GroupAt(filter, i + 1), ref terms);");
+        AppendLine($"                var next = Parse(GroupAt(filter, i + 1), ref terms{FieldsArgument});");
         AppendLine("                combined = connective == \"and\" ? combined & next : combined | next;");
         AppendLine("            }");
         AppendLine();
@@ -127,8 +129,15 @@ internal sealed partial class GridAdapterTemplate(GridAdapterModel model) : CSha
     /// <summary>The field first, so neither the operator nor the value says whether a withheld column exists.</summary>
     private void RenderClause()
     {
-        AppendLine($"    private static {Specification} Clause(string field, string? op, object? value)");
+        AppendLine($"    private static {Specification} Clause(string field, string? op, object? value{FieldsParameter})");
         AppendLine("    {");
+        if (HasCustomFields)
+        {
+            AppendLine("        // A custom field: one the caller may read, typed by its definition; any other customFields.<id> is unknown.");
+            AppendLine($"        if ({Columns}.Names(field))");
+            AppendLine("            return CustomFieldClause(field, op, value, customFields);");
+        }
+
         AppendLine("        if (!IsFilterable(field))");
         AppendLine("            throw RejectedField(field);");
         AppendLine("        if (op is null)");
@@ -225,7 +234,7 @@ internal sealed partial class GridAdapterTemplate(GridAdapterModel model) : CSha
     private void RenderOrdering()
     {
         var ordering = model.Ordering;
-        AppendLine($"    private static {ordering.Ordering} Ordering(global::System.Collections.Generic.IReadOnlyList<{Adapters}.DevExpressSortDescriptor>? sort, ref int terms)");
+        AppendLine($"    private static {ordering.Ordering} Ordering(global::System.Collections.Generic.IReadOnlyList<{Adapters}.DevExpressSortDescriptor>? sort, ref int terms{FieldsParameter})");
         AppendLine("    {");
         AppendLine($"        var ordering = {ordering.Ordering}.By(__OrderBy_PersistenceId);");
         AppendLine("        if (sort is null)");
@@ -236,6 +245,8 @@ internal sealed partial class GridAdapterTemplate(GridAdapterModel model) : CSha
         AppendLine("            // A null in the array is a malformed request, refused like a malformed filter.");
         AppendLine("            if (descriptor is null)");
         AppendLine("                throw Malformed();");
+        if (HasCustomFields)
+            RenderCustomFieldOrderKey();
         AppendLine("            var key = descriptor.Selector?.ToLowerInvariant() switch");
         AppendLine("            {");
         foreach (var field in model.Fields.Where(f => f.Sortable))
@@ -251,6 +262,7 @@ internal sealed partial class GridAdapterTemplate(GridAdapterModel model) : CSha
         AppendLine();
         foreach (var key in ordering.Keys)
             AppendLine($"    private static readonly {ordering.Key} __OrderBy_{key.Key} = new({string.Join(", ", key.Texts.Select(SqlInterceptorGenerator.Literal))});");
+        RenderCustomFieldStatics();
         AppendLine();
     }
 }

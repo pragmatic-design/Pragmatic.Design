@@ -21,7 +21,11 @@ namespace Pragmatic.SourceGenerator.Features.Persistence.Sql.Transforms;
 ///     The nested read repository that is a <c>[PragmaticUser]</c>'s <c>IUserLookup&lt;TUser&gt;</c> on this engine, registered as it over the
 ///     boundary's session; null when the engine's read repository is not one yet.
 /// </param>
-internal sealed class PragmaticRegistration(EngineRegistrationModel engine, string? userLookup = null)
+/// <param name="customFieldPhase">
+///     The save phase that judges custom field values, registered for a boundary with a <c>[HasCustomFields]</c> entity; null when the engine does
+///     not judge them (the documents engine refuses the attribute, PRAG3115).
+/// </param>
+internal sealed class PragmaticRegistration(EngineRegistrationModel engine, string? userLookup = null, string? customFieldPhase = null)
 {
     public static readonly PragmaticRegistration Sql = new(new(
         "global::Pragmatic.Persistence.Sql.SqlSession", "global::Pragmatic.Persistence.Sql.Filters.ISqlFilters", "global::Pragmatic.Persistence.Sql.PragmaticSqlFilters",
@@ -31,7 +35,8 @@ internal sealed class PragmaticRegistration(EngineRegistrationModel engine, stri
         "global::Pragmatic.Audit.Engines.Sql.SqlAuditExtensions.AddSqlAuditedEntities",
         "global::Pragmatic.Notifications.Engines.Sql.SqlNotificationStoreExtensions.AddSqlNotificationStore",
         "global::Pragmatic.Jobs.Engines.Sql.SqlJobStoreExtensions.AddSqlJobStore",
-        "SqlPersistence", "Pragmatic.Persistence.Sql", "global::Pragmatic.Persistence.Sql.SqlCommitObservers.Attach"), userLookup: "SqlReadRepository");
+        "SqlPersistence", "Pragmatic.Persistence.Sql", "global::Pragmatic.Persistence.Sql.SqlCommitObservers.Attach"), userLookup: "SqlReadRepository",
+        customFieldPhase: "global::Pragmatic.Persistence.Sql.SqlCustomFieldPhase");
 
     public static readonly PragmaticRegistration Documents = new(new(
         "global::Pragmatic.Persistence.Documents.DocSession", "global::Pragmatic.Persistence.Documents.Filters.IDocFilters", "global::Pragmatic.Persistence.Documents.PragmaticDocFilters",
@@ -139,6 +144,7 @@ internal sealed class PragmaticRegistration(EngineRegistrationModel engine, stri
                         .Select(e => e.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)).OrderBy(t => t, System.StringComparer.Ordinal).ToEquatableArray(),
                 UserLookupRepository = userLookup,
                 LookupRegistration = group.Any(p => IsLookup(p.Entity)) ? lookupRegistration : null,
+                CustomFieldPhase = group.Any(p => HasCustomFields(p.Entity)) ? customFieldPhase : null,
             };
             sources.Add((model.Hint, new BoundaryPersistenceTemplate(model).ToSourceText().ToString()));
         }
@@ -165,6 +171,10 @@ internal sealed class PragmaticRegistration(EngineRegistrationModel engine, stri
     /// <summary>True when <paramref name="entity" /> carries <c>[Lookup]</c> (Pragmatic.Persistence's): its rows are cached in memory.</summary>
     internal static bool IsLookup(INamedTypeSymbol entity)
         => entity.GetAttributes().Any(a => a.AttributeClass?.ToDisplayString() == "Pragmatic.Persistence.Entity.LookupAttribute");
+
+    /// <summary>True when <paramref name="entity" /> declares <c>[HasCustomFields]</c>: its saves are judged against the tenant's definitions.</summary>
+    private static bool HasCustomFields(INamedTypeSymbol entity)
+        => entity.GetAttributes().Any(a => a.AttributeClass?.ToDisplayString() == AttributeNames.HasCustomFields);
 
     /// <summary>
     ///     The <c>Add{Prefix}LookupCaches</c> the generator writes for this assembly's <c>[Lookup]</c> entities (<c>AdvancedFeature</c>), by the

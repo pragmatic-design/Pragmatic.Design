@@ -56,7 +56,8 @@ internal static class PragmaticReadRepository
             DerivesFromAnEntity(entity),
             Identity.Transforms.UserEntityTransform.MatchPropertyOf(entity),
             PageKeysOf(entity, sortMembers ?? [], snakeCase),
-            Persistence.Transforms.LogicKeyRead.Of(entity, "entity"));
+            Persistence.Transforms.LogicKeyRead.Of(entity, "entity"),
+            Core.TraitPropertyResolver.HasCustomFields(entity) ? PragmaticQuery.ColumnOf(entity, Core.TraitPropertyResolver.CustomFieldsMember, snakeCase) : null);
         return (model.Hint, new ReadRepositoryTemplate(model).ToSourceText().ToString());
     }
 

@@ -366,6 +366,7 @@
           "Pragmatic.Ensure": "[1.0.0, )",
           "Pragmatic.Internationalization": "[1.0.0, )",
           "Pragmatic.Mapping": "[1.0.0, )",
+          "Pragmatic.Persistence.Expressions": "[1.0.0, )",
           "Pragmatic.Result": "[1.0.0, )",
           "Pragmatic.Specification": "[1.0.0, )",
           "Pragmatic.Validation": "[1.0.0, )"
@@ -395,6 +396,9 @@
           "Pragmatic.Persistence.Caching": "[1.0.0, )",
           "Pragmatic.Result.EFCore": "[1.0.0, )"
         }
+      },
+      "pragmatic.persistence.expressions": {
+        "type": "Project"
       },
       "pragmatic.persistence.fuzz": {
         "type": "Project",
@@ -925,6 +929,7 @@
           "Pragmatic.Ensure": "[1.0.0, )",
           "Pragmatic.Internationalization": "[1.0.0, )",
           "Pragmatic.Mapping": "[1.0.0, )",
+          "Pragmatic.Persistence.Expressions": "[1.0.0, )",
           "Pragmatic.Result": "[1.0.0, )",
           "Pragmatic.Specification": "[1.0.0, )",
           "Pragmatic.Validation": "[1.0.0, )"
@@ -952,6 +957,9 @@
           "Pragmatic.Persistence.Caching": "[1.0.0, )",
           "Pragmatic.Result.EFCore": "[1.0.0, )"
         }
+      },
+      "pragmatic.persistence.expressions": {
+        "type": "Project"
       },
       "pragmatic.persistence.fuzz": {
         "type": "Project",

@@ -15,6 +15,9 @@ internal sealed class BulkSqlTemplates
     /// <summary>The converter EF Core applies to a column before it is written, by property name (see <see cref="CachedEntityMetadata.Converters" />).</summary>
     public IReadOnlyDictionary<string, ValueConverter> Converters { get; init; } = new Dictionary<string, ValueConverter>();
 
+    /// <summary>The store type a value is cast to, by property name (see <see cref="CachedEntityMetadata.StoreCasts" />).</summary>
+    public IReadOnlyDictionary<string, string> StoreCasts { get; init; } = new Dictionary<string, string>();
+
     /// <summary>Pre-filtered columns included in UPDATE SET (Regular, UpdateOnly).</summary>
     public required (string PropertyName, string ColumnName, BulkColumnRole Role)[] UpdateColumns { get; init; }
 

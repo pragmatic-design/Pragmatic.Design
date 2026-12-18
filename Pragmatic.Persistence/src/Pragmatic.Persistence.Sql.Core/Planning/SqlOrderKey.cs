@@ -21,4 +21,22 @@ public sealed class SqlOrderKey(string sqlite, string postgreSql, string sqlServ
     public SqlParamKind[] Kinds { get; } = kinds;
 
     public string Text(SqlDialect dialect) => _texts[(int)dialect];
+
+    /// <summary>
+    ///     A key on the value at a key of the JSON column <paramref name="column" /> known only at runtime (a custom field's id, #1135), read as
+    ///     <paramref name="kind" />: the JSON key is the key's one value, a parameter, never part of the statement's text. A row without the key
+    ///     orders as NULL.
+    /// </summary>
+    public static SqlOrderKey OnJsonKey(string column, Pragmatic.Persistence.Expressions.JsonKeyKind kind)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(column);
+        var read = kind switch
+        {
+            Pragmatic.Persistence.Expressions.JsonKeyKind.Number => "double",
+            Pragmatic.Persistence.Expressions.JsonKeyKind.Boolean => "bool",
+            _ => "text",
+        };
+        string On(SqlDialect dialect) => Schema.SqlCatalog.JsonKeyWalk(dialect, "t." + SqlDialects.Quote(dialect, column), [], ["{v:0}"], read);
+        return new(On(SqlDialect.Sqlite), On(SqlDialect.PostgreSql), On(SqlDialect.SqlServer), On(SqlDialect.MySql), On(SqlDialect.Oracle), [SqlParamKind.String]);
+    }
 }

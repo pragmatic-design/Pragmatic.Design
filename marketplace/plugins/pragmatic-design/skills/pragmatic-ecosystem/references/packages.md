@@ -232,7 +232,7 @@ from a release tag lists that release.
 | Pragmatic.Notifications.Testing | PolyForm Small Business 1.0.0 | Pragmatic.Notifications | Microsoft.Extensions.DependencyInjection.Abstractions 10.0.10 |
 | Pragmatic.Notifications.Webhook | PolyForm Small Business 1.0.0 | Pragmatic.Notifications, Pragmatic.Resilience | Microsoft.Extensions.Http 10.0.10, Microsoft.Extensions.Logging.Abstractions 10.0.10, Microsoft.Extensions.Options 10.0.10 |
 | Pragmatic.Patch | MIT | — | — |
-| Pragmatic.Persistence | PolyForm Small Business 1.0.0 | Pragmatic.Abstractions, Pragmatic.Ensure, Pragmatic.Internationalization, Pragmatic.Mapping, Pragmatic.Result, Pragmatic.Specification, Pragmatic.Validation | — |
+| Pragmatic.Persistence | PolyForm Small Business 1.0.0 | Pragmatic.Abstractions, Pragmatic.Ensure, Pragmatic.Internationalization, Pragmatic.Mapping, Pragmatic.Persistence.Expressions, Pragmatic.Result, Pragmatic.Specification, Pragmatic.Validation | — |
 | Pragmatic.Persistence.Caching | PolyForm Small Business 1.0.0 | Pragmatic.Caching, Pragmatic.Persistence | Microsoft.Extensions.Hosting.Abstractions 10.0.10 |
 | Pragmatic.Persistence.CodeFixers | PolyForm Small Business 1.0.0 | — | — |
 | Pragmatic.Persistence.Documents | PolyForm Small Business 1.0.0 | Pragmatic.Actions, Pragmatic.Events, Pragmatic.Persistence, Pragmatic.Persistence.Caching, Pragmatic.Persistence.Documents.Core, Pragmatic.Persistence.Engines, Pragmatic.Persistence.Expressions, Pragmatic.Result | — |

@@ -144,3 +144,12 @@ And on a filter property, **`[ComplexFilter]`** receives a whole filter object a
 parameter: the property's type must be a `[FilterDto<TEntity>]`, and the generated `Apply()` delegates
 to that DTO's own `ApplyFilter`. It is how a rich client sends a nested AND/OR structure, not an escape
 hatch to arbitrary code.
+
+**`[HasCustomFields]` on an entity** (not in 1.0.0-alpha.7) gives it the fields each tenant defines,
+instead of a JSON bag or a column per customer request: a `CustomFields` column on the entity, and on the
+boundary a definitions table with its endpoints (`/api/{boundary}/custom-fields`, and a `/form` for the
+UI). Every save on EF Core and the Sql engine is judged against the definitions (422, or 403 for a field
+the caller may not write). A query answers only the fields the caller may read, and its result's
+`CustomFields` needs a setter (**PRAG0751**). A `[GridAdapter<T>]` filters and sorts on
+`customFields.<id>` when the endpoint passes `CustomFieldSources.ColumnsAsync(...)`. The documents
+engine refuses the attribute (**PRAG3115**).

@@ -19,6 +19,8 @@
     <ProjectReference Include="..\..\..\Pragmatic.Validation\src\Pragmatic.Validation\Pragmatic.Validation.csproj" />
     <!-- An option's label is a LocalizedString: the label a user reads, in each language, next to the key that is stored. -->
     <ProjectReference Include="..\..\..\Pragmatic.Internationalization\src\Pragmatic.Internationalization\Pragmatic.Internationalization.csproj" />
+    <!-- A grid on a custom field reads a key of its JSON column through JsonKeys, the reads every engine translates. -->
+    <ProjectReference Include="..\Pragmatic.Persistence.Expressions\Pragmatic.Persistence.Expressions.csproj" />
   </ItemGroup>
   <!-- The names EntityJsonModifier strips, shared with Pragmatic.SourceGenerator as source so the
        manifest and the OpenAPI document cannot publish what the wire does not carry. See the file's

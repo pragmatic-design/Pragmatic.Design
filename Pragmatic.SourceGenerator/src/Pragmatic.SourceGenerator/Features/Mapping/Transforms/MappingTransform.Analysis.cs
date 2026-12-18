@@ -570,6 +570,9 @@ internal static partial class MappingTransform
                 TypeConversionHelper.IsEnumType(dtoProp.Type) ? dtoProp.Type : entityProp?.Type),
             TargetFullTypeName = entityProp?.Type.ToDisplayString(
                 SymbolDisplayFormat.FullyQualifiedFormat),
+            TargetMergesCustomFields = entityProp is null && !hasTargetPath
+                && string.Equals(dtoProp.Name, TraitPropertyResolver.CustomFieldsMember, StringComparison.OrdinalIgnoreCase)
+                && TraitPropertyResolver.HasCustomFields(entitySymbol),
             // ⚠️ The write side computes its own conversion. The roles invert here — the DTO
             // property is the source and the entity property the target — and without this a
             // `string` mapped onto an enum column would emit `entity.X = this.X`, which is CS0029

@@ -162,6 +162,7 @@ internal sealed partial class QueryInvokerTemplate : CSharpTemplate
         {
             AppendLine($"var answer = await executor.ExecuteSingleAsync<{entity}, {result}>("
                        + "q, source, cancellationToken).ConfigureAwait(false);");
+            RenderCustomFieldReads("answer.IsSuccess && answer.Value is { } row ? [row] : []");
             AppendLine();
             // Result<T> already carries the failure; unwrapping keeps the handler's answer identical to
             // the one it produced when it called the executor itself.
@@ -177,6 +178,7 @@ internal sealed partial class QueryInvokerTemplate : CSharpTemplate
         {
             AppendLine($"var answer = await executor.ExecuteAsync<{entity}, {result}>("
                        + "q, source, cancellationToken).ConfigureAwait(false);");
+            RenderCustomFieldReads("answer.Items");
             AppendLine();
             // The page is handed back whole, failure included: the endpoint answers 400 from it, and
             // an in-process caller reads Items and Error the same way it always has.
@@ -187,6 +189,7 @@ internal sealed partial class QueryInvokerTemplate : CSharpTemplate
         {
             AppendLine($"var answer = await executor.ExecuteAllAsync<{entity}, {result}>("
                        + "q, source, cancellationToken).ConfigureAwait(false);");
+            RenderCustomFieldReads("answer");
             AppendLine();
             AppendLine($"return global::Pragmatic.Result.Result<{answer}, global::Pragmatic.Result.IError>"
                        + ".Success(answer);");
@@ -224,6 +227,7 @@ internal sealed partial class QueryInvokerTemplate : CSharpTemplate
             AppendLine("var answer = await repository.RunAsync(q, cancellationToken).ConfigureAwait(false);");
         }
 
+        RenderCustomFieldReads(_model.IsPaged && !_model.IsSingle ? "answer.Items" : "answer");
         AppendLine();
 
         var result = $"global::Pragmatic.Result.Result<{answer}, global::Pragmatic.Result.IError>";

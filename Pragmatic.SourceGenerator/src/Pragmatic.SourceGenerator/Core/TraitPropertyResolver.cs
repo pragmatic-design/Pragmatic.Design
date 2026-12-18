@@ -90,8 +90,19 @@ internal static partial class TraitPropertyResolver
             AddIfMissing(builder, existingMembers, "AccessScopes", "System.Collections.Generic.List<string>");
         }
 
+        // [HasCustomFields]: the tenant's own fields, one JSON column (EntityTraitsTemplate writes it on the root of a hierarchy).
+        if (HasCustomFields(entitySymbol))
+            AddIfMissing(builder, existingMembers, CustomFieldsMember, "Pragmatic.Persistence.CustomFields.CustomFieldValues");
+
         return builder.ToImmutable();
     }
+
+    /// <summary>The member <c>[HasCustomFields]</c> adds.</summary>
+    public const string CustomFieldsMember = "CustomFields";
+
+    /// <summary>Whether <paramref name="entitySymbol" /> declares <c>[HasCustomFields]</c>.</summary>
+    public static bool HasCustomFields(INamedTypeSymbol entitySymbol)
+        => entitySymbol.GetAttributes().Any(a => a.AttributeClass?.ToDisplayString() == AttributeNames.HasCustomFields);
 
     /// <summary>
     ///     Quick check: will the entity have an "Id" property (either manual or trait-generated)?

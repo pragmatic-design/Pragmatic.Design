@@ -582,6 +582,12 @@ internal sealed record MutationPropertyMapModel
     public bool EntityHasPublicSetter { get; init; }
 
     /// <summary>
+    ///     The member is the custom field values of a <c>[HasCustomFields]</c> entity: what the caller sends is merged into the row's values
+    ///     (<c>CustomFieldValues.With</c>), so a field the caller leaves out, including one it cannot read, keeps its value.
+    /// </summary>
+    public bool MergesCustomFields { get; init; }
+
+    /// <summary>
     ///     The test that says this property's value can be converted, when the conversion can fail.
     /// </summary>
     /// <remarks>

@@ -299,6 +299,7 @@ internal static partial class EntityMetadataReader
             IsAuditable = GetJsonBool(element, "isAuditable"),
             IsAudited = GetJsonBool(element, "isAudited"),
             IsFreezable = GetJsonBool(element, "isFreezable"),
+            HasCustomFields = GetJsonBool(element, "hasCustomFields"),
             IsDataSubject = GetJsonBool(element, "isDataSubject"),
             IsConcurrencyAware = GetJsonBool(element, "isConcurrencyAware"),
             IsSoftDelete = isSoftDelete,

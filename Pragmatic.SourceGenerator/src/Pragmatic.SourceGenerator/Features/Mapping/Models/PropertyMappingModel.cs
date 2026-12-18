@@ -202,6 +202,16 @@ internal sealed record PropertyMappingModel
     public string? TargetFullTypeName { get; init; }
 
     /// <summary>
+    ///     The target is the custom field values <c>[HasCustomFields]</c> adds, written by merging (<c>CustomFieldValues.With</c>) rather than by
+    ///     assignment.
+    /// </summary>
+    /// <remarks>
+    ///     A write carries the fields it changes. Assigned whole, a field the caller left out — one it may not even be allowed to read — would be
+    ///     removed, and the save would refuse the write for touching a field the caller cannot write.
+    /// </remarks>
+    public bool TargetMergesCustomFields { get; init; }
+
+    /// <summary>
     ///     This property's own type, fully qualified — the target of a read-side conversion.
     /// </summary>
     /// <remarks>

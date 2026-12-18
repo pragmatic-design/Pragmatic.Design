@@ -48,12 +48,15 @@ internal sealed partial class GridAdapterTemplate : CSharpTemplate
     private void RenderClassBody()
     {
         // Generate DevExpress adapter
+        RenderCustomFieldGrid();
         if (_model.Framework.HasFlag(GridFrameworkFlags.DevExpress))
         {
+            RenderDevExpressApplyWithoutFields();
             RenderDevExpressApply();
             AppendLine();
             if (_model.HasRepository)
             {
+                RenderDevExpressLoadWithoutFields();
                 RenderDevExpressLoad();
                 AppendLine();
             }
@@ -84,11 +87,13 @@ internal sealed partial class GridAdapterTemplate : CSharpTemplate
         XmlSummary($"Applies DevExpress LoadOptions to the query with compile-time optimized filtering.");
         XmlParam("query", "The source query.");
         XmlParam("options", "The DevExpress load options from frontend.");
+        if (_model.HasCustomFields)
+            XmlParam("customFields", "The custom fields the caller may read, which a field named customFields.<id> filters and sorts on.");
         XmlReturns("The filtered, sorted, and paged query.");
         AppendLine($"public static IQueryable<{_model.EntityTypeFullName}> Apply(");
         IncreaseIndent();
         AppendLine($"IQueryable<{_model.EntityTypeFullName}> query,");
-        AppendLine("DevExpressLoadOptions options)");
+        AppendLine($"DevExpressLoadOptions options{FieldsParameter})");
         DecreaseIndent();
         Block(() =>
         {
@@ -103,12 +108,12 @@ internal sealed partial class GridAdapterTemplate : CSharpTemplate
             {
                 if (_model.SupportNestedFilters)
                 {
-                    AppendLine("query = ApplyNestedFilter(query, options.Filter, ref terms);");
+                    AppendLine($"query = ApplyNestedFilter(query, options.Filter, ref terms{FieldsArgument});");
                 }
                 else
                 {
                     AppendLine("terms = CountedTerms(terms + 1);");
-                    AppendLine("query = ApplySimpleFilter(query, options.Filter);");
+                    AppendLine($"query = ApplySimpleFilter(query, options.Filter{FieldsArgument});");
                 }
             });
             AppendLine();
@@ -128,7 +133,7 @@ internal sealed partial class GridAdapterTemplate : CSharpTemplate
                     AppendLine("// A column the adapter does not know is skipped and returns the query as it was: only a sort");
                     AppendLine("// that applied makes the next one a ThenBy, which needs an ordered query under it.");
                     AppendLine("var before = query;");
-                    AppendLine("query = ApplySort(query, sort.Selector, sort.Desc, isFirst);");
+                    AppendLine($"query = ApplySort(query, sort.Selector, sort.Desc, isFirst{FieldsArgument});");
                     AppendLine("if (!ReferenceEquals(query, before)) isFirst = false;");
                 });
             });
@@ -208,7 +213,7 @@ internal sealed partial class GridAdapterTemplate : CSharpTemplate
             AppendLine("if (!string.IsNullOrEmpty(lazyEvent.SortField))");
             Block(() =>
             {
-                AppendLine("query = ApplySort(query, lazyEvent.SortField, lazyEvent.SortOrder == -1, true);");
+                AppendLine($"query = ApplySort(query, lazyEvent.SortField, lazyEvent.SortOrder == -1, true{NoFields});");
             });
             AppendLine("else if (lazyEvent.MultiSortMeta != null)");
             Block(() =>
@@ -221,7 +226,7 @@ internal sealed partial class GridAdapterTemplate : CSharpTemplate
                     AppendLine("if (string.IsNullOrEmpty(sort.Field)) continue;");
                     AppendLine("// Only a sort that applied makes the next one a ThenBy (see the DevExpress Apply).");
                     AppendLine("var before = query;");
-                    AppendLine("query = ApplySort(query, sort.Field, sort.Order == -1, isFirst);");
+                    AppendLine($"query = ApplySort(query, sort.Field, sort.Order == -1, isFirst{NoFields});");
                     AppendLine("if (!ReferenceEquals(query, before)) isFirst = false;");
                 });
             });
@@ -315,7 +320,7 @@ internal sealed partial class GridAdapterTemplate : CSharpTemplate
         AppendLine($"IQueryable<{_model.EntityTypeFullName}> query,");
         AppendLine("string field,");
         AppendLine("bool descending,");
-        AppendLine("bool isFirst)");
+        AppendLine($"bool isFirst{FieldsParameter})");
         DecreaseIndent();
         Block(() =>
         {
@@ -326,6 +331,8 @@ internal sealed partial class GridAdapterTemplate : CSharpTemplate
             {
                 AppendLine($"\"{field.JsonField.ToLowerInvariant()}\" => ApplySort{field.PropertyName}(query, descending, isFirst),");
             }
+            if (_model.HasCustomFields)
+                AppendLine($"_ when {Columns}.Names(field) => s_customFields.Sort(query, customFields, field, descending, isFirst),");
             AppendLine("_ => query");
             DecreaseIndent();
             AppendLine("};");
@@ -369,9 +376,19 @@ internal sealed partial class GridAdapterTemplate : CSharpTemplate
 
         // Generate the main CreateFieldFilter dispatcher: the field first, so neither the operator nor the value
         // says whether a withheld column exists.
-        AppendLine($"private static Expression<Func<{_model.EntityTypeFullName}, bool>> CreateFieldFilter(string field, string? op, object? value)");
+        AppendLine($"private static Expression<Func<{_model.EntityTypeFullName}, bool>> CreateFieldFilter(string field, string? op, object? value{FieldsParameter})");
         Block(() =>
         {
+            if (_model.HasCustomFields)
+            {
+                AppendLine("// A custom field: one the caller may read, typed by its definition; any other customFields.<id> is unknown.");
+                AppendLine($"if ({Columns}.Names(field))");
+                IncreaseIndent();
+                AppendLine("return s_customFields.Filter(customFields, field, op, value);");
+                DecreaseIndent();
+                AppendLine();
+            }
+
             AppendLine("if (!IsFilterable(field))");
             IncreaseIndent();
             AppendLine("throw RejectedField(field);");

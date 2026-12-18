@@ -96,6 +96,10 @@ internal static class BulkDescriptorColumns
             Add("FrozenBy", Regular);
         }
 
+        // The same for the custom fields: a set-based write is not judged by their definitions (Persistence docs, "[HasCustomFields]").
+        if (entity is { HasCustomFields: true, BaseEntityFullTypeName: null })
+            Add("CustomFields", Regular);
+
         if (entity.IsOwnedEntity)
             Add("OwnerId", Regular);
 

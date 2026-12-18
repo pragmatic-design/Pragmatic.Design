@@ -1,4 +1,5 @@
 using Pragmatic.SourceGen;
+using Pragmatic.SourceGenerator.Core;
 using Pragmatic.SourceGenerator.Features.Mapping.Models;
 
 namespace Pragmatic.SourceGenerator.Features.Mapping.Templates;
@@ -43,6 +44,9 @@ internal sealed partial class MappingTemplate
         // Separate properties: direct vs nested (with TargetPath). A property the entity keeps private
         // cannot appear in an object initializer at all — it is written after construction, through
         // the setter the entity generator produced for exactly this.
+        // Custom field values are merged into what the entity starts with, after it exists.
+        var mergedProps = propsToMap.Where(p => p.TargetMergesCustomFields).ToList();
+        propsToMap = propsToMap.Where(p => !p.TargetMergesCustomFields).ToList();
         var directProps = propsToMap
             .Where(p => string.IsNullOrEmpty(p.TargetPath) && !p.TargetHasNonPublicSetter).ToList();
         var guardedProps = propsToMap
@@ -117,6 +121,9 @@ internal sealed partial class MappingTemplate
             foreach (var prop in guardedProps)
                 AppendLine($"entity.Set{prop.PropertyName}({GenerateToEntityExpression(prop)});");
         }
+
+        foreach (var prop in mergedProps)
+            RenderCustomFieldMerge(prop);
 
         // Assign nested properties after creation
         if (nestedProps.Count > 0)
@@ -507,6 +514,20 @@ internal sealed partial class MappingTemplate
         DecreaseIndent();
     }
 
+    /// <summary>
+    ///     Merges the sent custom field values into the entity's: a value sets a field, a JSON null removes it, a field left out keeps its value.
+    ///     The source is any set of id/value pairs, a <c>CustomFieldValues</c> or a <c>Dictionary&lt;string, JsonElement&gt;</c>.
+    /// </summary>
+    private void RenderCustomFieldMerge(PropertyMappingModel prop)
+    {
+        var name = TraitPropertyResolver.CustomFieldsMember;
+        if (prop.IsNullable)
+            If($"this.{prop.PropertyName} is {{ }} customFields", () =>
+                AppendLine($"entity.{name} = entity.{name}.With(customFields);"));
+        else
+            AppendLine($"entity.{name} = entity.{name}.With(this.{prop.PropertyName});");
+    }
+
     private void RenderApplyToProperty(PropertyMappingModel prop, ApplyMode mode)
     {
         // The entity computes it; there is no setter to call. PRAG0336 reports the declaration.
@@ -543,6 +564,12 @@ internal sealed partial class MappingTemplate
         if (prop is { IsNestedDto: true, NestedDtoType: not null and not "" })
         {
             RenderSingleNavigationMerge(prop, mode);
+            return;
+        }
+
+        if (prop.TargetMergesCustomFields)
+        {
+            RenderCustomFieldMerge(prop);
             return;
         }
 

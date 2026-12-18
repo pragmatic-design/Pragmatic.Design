@@ -16,19 +16,19 @@ internal sealed partial class GridAdapterTemplate
     private void RenderRepositoryLoad()
     {
         AppendLine("    /// <summary>The page a DevExpress grid asked for, read through the entity's repository with its total: the same call on every engine.</summary>");
-        AppendLine($"    public static global::System.Threading.Tasks.Task<global::Pragmatic.Persistence.Query.Results.PagedResult<{model.EntityType}>> LoadAsync({Repository}<{model.EntityType}> repository, {Adapters}.DevExpressLoadOptions options, global::System.Threading.CancellationToken ct = default)");
+        AppendLine($"    public static global::System.Threading.Tasks.Task<global::Pragmatic.Persistence.Query.Results.PagedResult<{model.EntityType}>> LoadAsync({Repository}<{model.EntityType}> repository, {Adapters}.DevExpressLoadOptions options{FieldsParameter}, global::System.Threading.CancellationToken ct = default)");
         AppendLine("    {");
         AppendLine("        global::Pragmatic.Ensure.Ensure.ThrowIfNull(repository);");
         AppendLine("        global::Pragmatic.Ensure.Ensure.ThrowIfNull(options);");
         AppendLine("        var terms = 0;");
-        AppendLine($"        var specification = options.Filter is {{ Count: > 0 }} filter ? Parse(filter, ref terms) : {Spec}.True;");
-        AppendLine("        var ordering = PageOrdering(options.Sort, ref terms);");
+        AppendLine($"        var specification = options.Filter is {{ Count: > 0 }} filter ? Parse(filter, ref terms{FieldsArgument}) : {Spec}.True;");
+        AppendLine($"        var ordering = PageOrdering(options.Sort, ref terms{FieldsArgument});");
         AppendLine("        var (page, size) = PageOf(options);");
         AppendLine("        return repository.PageAsync(specification, ordering, page, size, ct);");
         AppendLine("    }");
         AppendLine();
         AppendLine("    /// <summary>The sort as an ordering every engine reads: a column the adapter does not sort on is passed over, as LoadAsync's sort passes it.</summary>");
-        AppendLine($"    private static {NeutralOrdering} PageOrdering(global::System.Collections.Generic.IReadOnlyList<{Adapters}.DevExpressSortDescriptor>? sort, ref int terms)");
+        AppendLine($"    private static {NeutralOrdering} PageOrdering(global::System.Collections.Generic.IReadOnlyList<{Adapters}.DevExpressSortDescriptor>? sort, ref int terms{FieldsParameter})");
         AppendLine("    {");
         AppendLine($"        var ordering = {NeutralOrdering}.Unordered;");
         AppendLine("        if (sort is null)");
@@ -42,6 +42,8 @@ internal sealed partial class GridAdapterTemplate
         AppendLine("            {");
         foreach (var field in model.Fields.Where(f => f.Sortable))
             AppendLine($"                \"{field.Json.ToLowerInvariant()}\" => ordering.Then(\"{field.Property}\", e => e.{field.Property}, descriptor.Desc),");
+        if (HasCustomFields)
+            AppendLine($"                _ when {Columns}.Names(descriptor.Selector ?? \"\") => s_customFields.Then(ordering, customFields, descriptor.Selector!, descriptor.Desc),");
         AppendLine("                _ => ordering,");
         AppendLine("            };");
         AppendLine("        }");

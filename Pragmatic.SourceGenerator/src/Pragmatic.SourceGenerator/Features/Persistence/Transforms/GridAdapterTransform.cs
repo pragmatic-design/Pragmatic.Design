@@ -61,6 +61,7 @@ internal static class GridAdapterTransform
             SupportNestedFilters = supportNestedFilters,
             SupportGrouping = supportGrouping,
             HasRepository = entityType.AllInterfaces.Any(i => i.ToDisplayString() == "Pragmatic.Persistence.Entity.IEntity"),
+            HasCustomFields = entityType is INamedTypeSymbol named && Core.TraitPropertyResolver.HasCustomFields(named),
             Fields = fields,
             ExcludedProperties = excludedProperties,
             WithheldProperties = GetAllProperties(entityType)

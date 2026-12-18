@@ -23,7 +23,7 @@ namespace Pragmatic.SourceGenerator.Tests.Features.Manifest;
 ///         break anywhere along transform → model → writer shows up here.
 ///     </para>
 /// </remarks>
-public class ModuleManifestFromSourceTests
+public partial class ModuleManifestFromSourceTests
 {
     private static JsonElement RequestBodyProperties(string declaration, string operationSuffix)
     {

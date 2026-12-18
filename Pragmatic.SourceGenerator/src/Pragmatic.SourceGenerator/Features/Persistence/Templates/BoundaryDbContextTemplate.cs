@@ -478,6 +478,9 @@ internal sealed partial class BoundaryDbContextTemplate : CSharpTemplate
                 // Concurrency tokens — provider-specific strategy applied at Host level
                 RenderConcurrencyConfiguration();
 
+                // Custom field values — a JSON column, jsonb on PostgreSQL
+                RenderCustomFieldsConfiguration();
+
                 // Logic-key partial unique indexes — raw SQL filter is provider-specific
                 RenderLogicKeyFilteredIndexes();
                 RenderDeclaredFilteredUniqueIndexes();

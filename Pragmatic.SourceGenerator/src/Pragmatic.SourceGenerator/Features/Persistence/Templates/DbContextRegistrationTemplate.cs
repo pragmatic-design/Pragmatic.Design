@@ -192,6 +192,17 @@ internal sealed class DbContextRegistrationTemplate : CSharpTemplate
                 DecreaseIndent();
             }
 
+            if (boundary.Entities.Any(e => e.HasCustomFields) || boundary.ReadAccessEntities.Any(e => e.HasCustomFields))
+            {
+                // [HasCustomFields] (#1135): the values are judged against the tenant's definitions, read in this scope. A [ReadAccess]
+                // entity counts too, since the set its reader gets is writable.
+                AppendLine("new global::Pragmatic.Persistence.EFCore.Interceptors.CustomFieldInterceptor(");
+                IncreaseIndent();
+                AppendLine("sp,");
+                AppendLine("sp.GetService<global::Pragmatic.Identity.ICurrentUser>()),");
+                DecreaseIndent();
+            }
+
             AppendLine("new global::Pragmatic.Persistence.EFCore.Interceptors.AuditingInterceptor(");
             IncreaseIndent();
             AppendLine("sp.GetService<global::System.TimeProvider>() ?? global::System.TimeProvider.System,");

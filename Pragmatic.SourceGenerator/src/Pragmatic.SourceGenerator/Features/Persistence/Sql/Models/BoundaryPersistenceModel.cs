@@ -31,4 +31,10 @@ internal sealed record BoundaryPersistenceModel(string Hint, string? Namespace, 
     ///     engine's module carries no persistence metadata for a host to read the registration from, so its boundary's registration calls it.
     /// </summary>
     public string? LookupRegistration { get; init; }
+
+    /// <summary>
+    ///     The phase that judges the custom field values a save writes, fully qualified, when the boundary has a <c>[HasCustomFields]</c> entity and
+    ///     the engine judges them (#1135); null otherwise.
+    /// </summary>
+    public string? CustomFieldPhase { get; init; }
 }
