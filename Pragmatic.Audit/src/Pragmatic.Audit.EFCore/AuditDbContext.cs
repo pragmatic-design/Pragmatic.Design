@@ -17,6 +17,9 @@ public class AuditDbContext(DbContextOptions<AuditDbContext> options) : DbContex
     /// <summary>Declared gaps left by retention.</summary>
     public DbSet<PrunedRange> PrunedRanges => Set<PrunedRange>();
 
+    /// <summary>The member changes of the writes to <c>[Audited]</c> entities, kept beside the trail.</summary>
+    public DbSet<AuditFieldChange> FieldChanges => Set<AuditFieldChange>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
@@ -32,5 +35,6 @@ public class AuditDbContext(DbContextOptions<AuditDbContext> options) : DbContex
         modelBuilder.ApplyConfiguration(new AuditEntryEntityTypeConfiguration());
         modelBuilder.ApplyConfiguration(new AuditSegmentEntityTypeConfiguration());
         modelBuilder.ApplyConfiguration(new PrunedRangeEntityTypeConfiguration());
+        modelBuilder.ApplyConfiguration(new AuditFieldChangeEntityTypeConfiguration());
     }
 }

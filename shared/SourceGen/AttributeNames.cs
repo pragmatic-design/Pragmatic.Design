@@ -145,6 +145,10 @@ internal static class AttributeNames
     public const string Associates = "Pragmatic.Persistence.Associations.AssociatesAttribute`2";
     public const string AssociationRole = "Pragmatic.Persistence.Associations.AssociationRoleAttribute";
 
+    // History, member by member (#1137): on a member of an [Audited] entity
+    public const string AuditHistory = "Pragmatic.Persistence.Entity.AuditHistoryAttribute";
+    public const string Audited = "Pragmatic.Persistence.Entity.AuditedAttribute";
+
     // Rich Traits
     public const string HasComments = "Pragmatic.Comments.HasCommentsAttribute";
     public const string HasTags = "Pragmatic.Tags.HasTagsAttribute";

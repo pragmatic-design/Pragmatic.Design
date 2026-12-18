@@ -159,6 +159,7 @@ internal static class PersistenceFeature
         var cascadeSources = EntityCoreFeature.Register(context, perEntityWithFeatures, entitiesWithFeatures);
         FreezableFeature.Register(context);
         AssociationFeature.Register(context);
+        AuditHistoryFeature.Register(context);
 
         // Per-entity: Repositories, Query filters; Aggregate: FilterMapRegistry, Metadata
         var localRegistrations =

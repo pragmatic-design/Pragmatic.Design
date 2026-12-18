@@ -57,8 +57,10 @@ internal sealed partial class PragmaticHostTemplate
                     string.IsNullOrEmpty(configKey) ? null : $"configuration[\"{configKey}\"]", configKey, retry: false);
 
             Comment($"Audit trail — [Audited] entities live in {dbSimpleName}, whose migration creates its tables");
+            // The [Audited] entities' history, field by field (#1137), is kept beside the trail and read through the same context.
             RenderUnlessRegistered("global::Pragmatic.Audit.EFCore.AuditDbContext", useMethod, arguments,
-                "global::Pragmatic.Audit.EFCore.AuditEfCoreExtensions.AddAuditTrail(services);");
+                "global::Pragmatic.Audit.EFCore.AuditEfCoreExtensions.AddAuditTrail(services);",
+                "global::Pragmatic.Persistence.EFCore.Auditing.AuditHistoryEfCoreExtensions.AddAuditHistory(services);");
         }
 
         // One place in all, as the trail's: an engine's boundary that also holds [DataSubject] entities makes two, and the application chooses.
@@ -87,13 +89,14 @@ internal sealed partial class PragmaticHostTemplate
         }
     }
 
-    private void RenderUnlessRegistered(string contextType, string useMethod, string arguments, string wiring)
+    private void RenderUnlessRegistered(string contextType, string useMethod, string arguments, params string[] wiring)
     {
         AppendLine($"if (!global::System.Linq.Enumerable.Any(services, d => d.ServiceType == typeof({contextType})))");
         AppendLine("{");
         IncreaseIndent();
         AppendLine($"services.AddDbContext<{contextType}>(options => options.{useMethod}({arguments}));");
-        AppendLine(wiring);
+        foreach (var line in wiring)
+            AppendLine(line);
         DecreaseIndent();
         AppendLine("}");
     }

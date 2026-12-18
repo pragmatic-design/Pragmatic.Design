@@ -32,12 +32,17 @@ public sealed class DocAuditPhase(AuditEntryPreparer preparer, ICurrentUser? cur
 
             var entry = AuditedChange.Entry(operation, written.Entity.GetType().Name, AuditedEntries.TargetIdOf(written.Entity), save.Now, currentUser);
             preparer.Prepare(entry);
+            // After the preparer, as EF Core's interceptor does: the changes copy the entry's tenant and instant as it settles them.
+            var changes = AuditedEntries.FieldChangesOf(entry, written.Entity, written.OriginalAuditValues, written.State == DocEntryState.Added,
+                written.State == DocEntryState.Deleted);
 
             // Once per segment and save: several entries of one save share it, and the second must not insert it again.
             if ((segments ??= new HashSet<string>(StringComparer.Ordinal)).Add(entry.SegmentId))
                 await DocAuditStore.OpenAsync(save.Session, entry, ct).ConfigureAwait(false);
 
             await save.Session.InsertAsync(DocAuditStore.Document(entry), ct).ConfigureAwait(false);
+            foreach (var change in changes)
+                await save.Session.InsertAsync(AuditRecords.From(new AuditFieldChangeDocument(), change), ct).ConfigureAwait(false);
         }
 
         // A write a [Freezable] bypass let through: recorded with the save, as on the Sql engine.

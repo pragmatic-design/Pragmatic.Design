@@ -28,6 +28,17 @@ permissions, personal data, decisions.
   `ValueHash`, not the old value. There is no payload field. That is what lets the trail stay complete
   after the person it is about has been erased.
 
+## Member by member (not in 1.0.0-alpha.7)
+
+Beside the trail, an `[Audited]` entity keeps the history of its members: each write records which members
+changed, from what to what, in `__AuditFieldChanges`, outside the hash chain; the entry carries a hash of its
+rows. Read it at `GET /api/{boundary}/{entities}/{id}/history` (the entity's read permission; 404 for a record
+the caller cannot see) or `Entity.ReadHistoryAsync(services, id, query)`. Per member,
+`[AuditHistory(AuditValue.ChangedOnly)]` keeps no value, `AuditValue.Omitted` records nothing, and
+`ReadPermission = "..."` shows the values only to its holders. `[PersonalData]` values are recorded and the
+subject's erasure redacts them. Scalars and foreign keys only; anything else, or an entity that is not
+`[Audited]`, is **PRAG0758**.
+
 ## Turning it on
 
 In a Pragmatic host with an `[Audited]` entity and `Pragmatic.Audit.EFCore` referenced there is nothing

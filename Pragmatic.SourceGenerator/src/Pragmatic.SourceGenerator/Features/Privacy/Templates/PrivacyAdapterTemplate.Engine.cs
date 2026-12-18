@@ -38,13 +38,25 @@ internal abstract partial class PrivacyAdapterTemplate
 
         AppendLine("private readonly global::Pragmatic.Privacy.ISubjectRegistry _subjects;");
         parameters.Add(new MethodParameter("global::Pragmatic.Privacy.ISubjectRegistry", "subjects"));
+        var required = parameters.Count;
+        if (RedactsHistory(writes))
+        {
+            AppendLine($"private readonly {HistoryEraser}? _auditHistory;");
+            parameters.Add(HistoryEraserParameter());
+        }
+
         AppendLine();
 
         XmlSummary($"Creates a new {typeName}.");
         Constructor(typeName, () =>
         {
-            foreach (var parameter in parameters)
-                AppendLine($"_{parameter.Name} = {parameter.Name} ?? throw new global::System.ArgumentNullException(nameof({parameter.Name}));");
+            for (var i = 0; i < parameters.Count; i++)
+            {
+                var name = parameters[i].Name;
+                AppendLine(i < required
+                    ? $"_{name} = {name} ?? throw new global::System.ArgumentNullException(nameof({name}));"
+                    : $"_{name} = {name};");
+            }
         }, parameters);
     }
 

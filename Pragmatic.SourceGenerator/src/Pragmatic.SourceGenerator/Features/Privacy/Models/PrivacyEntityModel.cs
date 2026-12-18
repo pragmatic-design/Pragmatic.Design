@@ -46,6 +46,12 @@ internal sealed record PrivacyEntityModel
     /// <summary>The entity is <c>[SoftDelete]</c>: an engine's adapter lifts its <c>SoftDeleteFilter</c>, as EF Core lifts the named filter.</summary>
     public bool IsSoftDelete { get; init; }
 
+    /// <summary>
+    ///     The entity is <c>[Audited]</c>: its history keeps the values of its members (#1137), and the erasure redacts those of its personal
+    ///     data there too.
+    /// </summary>
+    public bool IsAudited { get; init; }
+
     /// <summary>Every property, classified or not.</summary>
     public EquatableArray<ClassifiedPropertyModel> Properties { get; init; }
         = EquatableArray<ClassifiedPropertyModel>.Empty;

@@ -43,6 +43,7 @@ internal static class PrivacyEntityTransform
                 ? key.TypeFullName.StartsWith("global::", StringComparison.Ordinal) ? key.TypeFullName : "global::" + key.TypeFullName
                 : null,
             IsSoftDelete = type.GetAttributes().Any(a => a.AttributeClass?.ToDisplayString() == "Pragmatic.Persistence.Entity.SoftDeleteAttribute"),
+            IsAudited = type.GetAttributes().Any(a => a.AttributeClass?.ToDisplayString() == AttributeNames.Audited),
             Properties = properties,
             FoldedTypeFullNames = owned.ToEquatableArray(),
             IsPersistenceEntity = IsPersistenceEntity(type),

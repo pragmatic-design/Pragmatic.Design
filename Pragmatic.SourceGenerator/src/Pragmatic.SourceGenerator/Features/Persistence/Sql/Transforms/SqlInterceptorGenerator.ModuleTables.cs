@@ -48,6 +48,17 @@ internal static partial class SqlInterceptorGenerator
                 .ToEquatableArray(),
         };
 
+    private const string AuditFieldChangeRowType = "Pragmatic.Audit.Engines.Sql.AuditFieldChangeRow";
+
+    /// <summary>The member changes kept beside the trail (#1137), with the index a record's history, newest first, and its erasure read.</summary>
+    private static TableSchemaModel WithAuditFieldChangeIndexes(TableSchemaModel table)
+        => table with
+        {
+            Indexes = table.Indexes
+                .Append(new IndexSchemaModel($"IX_{table.Name}_TargetType_TargetId_OccurredAt", ["TargetType", "TargetId", "OccurredAt"], false, null))
+                .ToEquatableArray(),
+        };
+
     /// <summary>The trail's segments with the index verification walks sealed segments by.</summary>
     private static TableSchemaModel WithAuditSegmentIndexes(TableSchemaModel table)
         => table with { Indexes = table.Indexes.Append(new IndexSchemaModel($"IX_{table.Name}_SealedAt", ["SealedAt"], false, null)).ToEquatableArray() };

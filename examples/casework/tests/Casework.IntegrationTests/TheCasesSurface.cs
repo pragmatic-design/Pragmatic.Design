@@ -162,6 +162,11 @@ public sealed class TheCasesSurface(PostgresFixture databases, RabbitMqFixture b
             // The same letter as a Word file. Two renderers over one DocumentModel, which
             // is what the PDF endpoint's remark claims.
             "GET /api/cases/{id}/letter.docx",
+            // Each [Audited] entity's history, member by member: reads, generated from the attribute.
+            "GET /api/intake/cases/{id}/history",
+            "GET /api/intake/correspondence-settingses/{id}/history",
+            "GET /api/intake/letter-templates/{id}/history",
+            "GET /api/intake/organisations/{id}/history",
             "POST /api/cases",
             "POST /api/cases/{id}/documents",
             "POST /api/cases/{id}/verifications",

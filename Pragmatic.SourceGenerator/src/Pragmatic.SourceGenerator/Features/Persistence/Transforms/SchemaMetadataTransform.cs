@@ -80,6 +80,7 @@ internal static partial class SchemaMetadataTransform
             entityTables.Add(auditTable);
             entityTables.Add(BuildAuditSegmentsTable(provider));
             entityTables.Add(BuildAuditPrunedRangesTable(provider));
+            entityTables.Add(BuildAuditFieldChangesTable(provider));
         }
 
         // The subject registry's tables when this database holds a [DataSubject] and the host references

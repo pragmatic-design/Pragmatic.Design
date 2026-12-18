@@ -1,3 +1,4 @@
+using Pragmatic.Persistence.Auditing;
 using Pragmatic.Persistence.Entity;
 
 namespace Pragmatic.Audit.Engines;
@@ -27,4 +28,19 @@ internal static class AuditedEntries
 
     /// <summary>The entity's key, as EF Core's interceptor writes a client-assigned one.</summary>
     public static string TargetIdOf(object entity) => entity is IEntity keyed ? keyed.PersistenceId.ToString() : "";
+
+    /// <summary>
+    ///     The member changes of the write <paramref name="entry" /> records, tied to it (<see cref="AuditFieldChangeSet.Attach" />): what
+    ///     EF Core's interceptor stages beside the entry. Empty when the entity's history records no member that changed.
+    /// </summary>
+    public static IReadOnlyList<AuditFieldChange> FieldChangesOf(AuditEntry entry, object entity, object?[]? original, bool added, bool deleted)
+    {
+        if (entity is not IAuditedEntity audited)
+            return [];
+        var changes = AuditMemberChanges.Of(audited, added ? null : original, deleted);
+        var rows = new List<AuditFieldChange>(changes.Count);
+        foreach (var change in changes)
+            rows.Add(AuditFieldChange.Of(change.Member, (int)change.Recorded, change.PersonalData, change.OldValue, change.NewValue));
+        return AuditFieldChangeSet.Attach(entry, rows);
+    }
 }

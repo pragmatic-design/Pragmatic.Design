@@ -172,3 +172,9 @@ side and an overlapping period (409), as `ASSOCIATION_REFUSED`. Deleting a side 
 `OnParentDeleted`/`OnChildDeleted`: `Refuse` (default, 409), `Cascade`, or `Hide`. Read a record's links,
 with the other side's current `DisplayName`, through the generated `ListAssociationsAsync`. Not an entity:
 **PRAG0755**; two linked types with one name: **PRAG0756**; two roles: **PRAG0757**.
+
+**`[AuditHistory]` on a member of an `[Audited]` entity** (not in 1.0.0-alpha.7) says how its history keeps
+it: in full (the default, no attribute needed), `AuditValue.ChangedOnly` (no value), `AuditValue.Omitted`
+(not recorded), and `ReadPermission` for who reads its values. The history is read at
+`GET /api/{boundary}/{entities}/{id}/history`; see `pragmatic-use-audit`. Not recordable, or not audited:
+**PRAG0758**.

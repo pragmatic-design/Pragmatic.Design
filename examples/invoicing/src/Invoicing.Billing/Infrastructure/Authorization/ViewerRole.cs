@@ -15,5 +15,6 @@ namespace Invoicing.Billing.Infrastructure.Authorization;
     RegistryPermissions.OwnAccess.Read,
     RegistryPermissions.Organization.Read,
     RegistryPermissions.Customer.Read,
-    BillingPermissions.Invoice.Read)]
+    BillingPermissions.Invoice.Read,
+    BillingPermissions.Payment.Read)]
 public sealed partial class ViewerRole;

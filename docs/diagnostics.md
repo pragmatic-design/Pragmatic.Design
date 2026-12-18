@@ -10,8 +10,8 @@ What each diagnostic means and how to fix it is on the [diagnostics reference](.
 
 | | |
 |---|---|
-| Declared descriptors | **526** |
-| Distinct IDs | **526** |
+| Declared descriptors | **527** |
+| Distinct IDs | **527** |
 | Collisions | **0** |
 | IDs outside the declared ranges | **0** |
 
@@ -297,7 +297,7 @@ What each diagnostic means and how to fix it is on the [diagnostics reference](.
 
 *First free after the last used:* `PRAG0692`.
 
-### Persistence.Query: 57 in use · range `PRAG0700`–`PRAG0799`
+### Persistence.Query: 58 in use · range `PRAG0700`–`PRAG0799`
 
 | ID | Symbol | Severity | Title |
 |---|---|---|---|
@@ -358,8 +358,9 @@ What each diagnostic means and how to fix it is on the [diagnostics reference](.
 | `PRAG0755` | `NotAnEntity` | Error | An association links a type that is not an entity |
 | `PRAG0756` | `SideNameCollides` | Error | Two types an association links share a name |
 | `PRAG0757` | `RoleDeclaredTwice` | Error | An association has more than one role |
+| `PRAG0758` | `NothingRecorded` | Warning | A member marked [AuditHistory] is not recorded |
 
-*First free after the last used:* `PRAG0758`.
+*First free after the last used:* `PRAG0759`.
 
 ### Messaging: 19 in use · range `PRAG0800`–`PRAG0899`
 

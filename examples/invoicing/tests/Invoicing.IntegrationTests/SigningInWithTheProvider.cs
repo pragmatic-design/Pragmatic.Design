@@ -73,7 +73,12 @@ public sealed class SigningInWithTheProvider(PostgresFixture database) : Invoici
         new("GET", "api/invoices/{id}/pdf", Accountants),
         new("POST", "api/invoices/{id}/payments", Accountants),
         new("DELETE", "api/invoices/{invoiceId}/payments/{id}", Accountants),
-        new("GET", "api/invoices/{id}/payments", Everyone)
+        new("GET", "api/invoices/{id}/payments", Everyone),
+        // Each [Audited] entity's history, behind the entity's read permission.
+        new("GET", "api/billing/invoices/{id}/history", Everyone),
+        new("GET", "api/billing/payments/{id}/history", Everyone),
+        new("GET", "api/registry/customers/{id}/history", Everyone),
+        new("GET", "api/registry/organizations/{id}/history", Everyone)
     ];
 
     /// <summary>

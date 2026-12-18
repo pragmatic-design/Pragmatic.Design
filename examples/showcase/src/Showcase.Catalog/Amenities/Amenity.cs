@@ -21,10 +21,17 @@ public partial class Amenity : IEntity
     [Autocomplete]
     public string Name { get; private set; } = "";
 
+    /// <summary>
+    ///     The history keeps its old and new values for whoever holds <c>catalog.amenity.read-category-history</c>; any other reader of the
+    ///     history sees that it changed, and not from what to what.
+    /// </summary>
+    [AuditHistory(ReadPermission = "catalog.amenity.read-category-history")]
     public AmenityCategory Category { get; private set; }
 
     /// <summary>The icon the catalogue shows. Still editable on a frozen amenity: a picture is not what a freeze protects.</summary>
+    /// <remarks>The history records that it changed, and keeps no value: which picture it was is not worth a row of its own.</remarks>
     [EditableWhenFrozen]
+    [AuditHistory(AuditValue.ChangedOnly)]
     public string IconName { get; private set; } = "";
 
     /// <summary>

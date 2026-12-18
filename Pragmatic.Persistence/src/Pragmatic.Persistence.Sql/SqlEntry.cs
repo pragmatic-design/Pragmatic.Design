@@ -25,6 +25,7 @@ public sealed class SqlEntry : ISaveEntry
         OriginalIsDeleted = entity is ISoftDelete { IsDeleted: true };
         OriginalIsFrozen = entity is IFreezable { IsFrozen: true };
         OriginalCustomFields = (entity as IHasCustomFields)?.CustomFields?.Clone();
+        OriginalAuditValues = (entity as IAuditedEntity)?.AuditValues();
     }
 
     public object Entity { get; }
@@ -48,6 +49,12 @@ public sealed class SqlEntry : ISaveEntry
     ///     against, since the entity's own instance is changed in place. Null for an added entity.
     /// </summary>
     public CustomFieldValues? OriginalCustomFields { get; private set; }
+
+    /// <summary>
+    ///     The values of the history's members (an <see cref="IAuditedEntity" />) as the entity was read or last saved: what the audit phase
+    ///     compares the written ones with, field by field. Null for an added entity.
+    /// </summary>
+    public object?[]? OriginalAuditValues { get; private set; }
 
     /// <summary>A modified <see cref="ISoftDelete" /> whose flag goes from false to true: a delete, for the lifecycle events and the audit log.</summary>
     public bool IsSoftDeleting => State == SqlEntryState.Modified && Entity is ISoftDelete { IsDeleted: true } && !OriginalIsDeleted;
@@ -90,6 +97,7 @@ public sealed class SqlEntry : ISaveEntry
         OriginalIsDeleted = Entity is ISoftDelete { IsDeleted: true };
         OriginalIsFrozen = Entity is IFreezable { IsFrozen: true };
         OriginalCustomFields = (Entity as IHasCustomFields)?.CustomFields?.Clone();
+        OriginalAuditValues = (Entity as IAuditedEntity)?.AuditValues();
         Visible = null;
         if (Entity is global::Pragmatic.Persistence.Entity.IChangeTracking tracking) // Pragmatic's: the enclosing namespace has the Sql engine's own
         {

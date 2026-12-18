@@ -54,8 +54,10 @@ public sealed class ErasingAnEmployee(PostgresFixture database) : TimeOffTestBas
         // is declared on LocalIdentity's BASE, and both the privacy reader and the redaction map read
         // what a type declares — so this list named a column nothing masked and nothing erased, beside
         // two that were, and said nothing about the difference.
+        // The fourth is the Employee's history (#1137): it keeps the value the hire set, and the erasure
+        // redacts it there, which the search after the erasure proves.
         (await DatabaseText.FindAsync(_connectionString, leaver.Account.WorkEmail)).Should().BeEquivalentTo(
-            ["Employees.WorkEmail", "Employees.Identity_Email", "Employees.Identity_ExternalIdentityKey"]);
+            ["Employees.WorkEmail", "Employees.Identity_Email", "Employees.Identity_ExternalIdentityKey", "__AuditFieldChanges.NewValue"]);
         // ⚠️ The reason is NOT in any text column, before the erasure or after: it is encrypted under
         // this employee's own key (LeaveRequest.Reason is ErasureStrategy.DestroyKey), so the column
         // holds ciphertext — which is what makes a backup taken today unreadable after tomorrow's

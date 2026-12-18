@@ -33,6 +33,9 @@ public sealed class AuditTrailOnTwoEnginesTests(MongoServer mongo) : IClassFixtu
         CREATE TABLE "__AuditSegments" ("SegmentId" TEXT PRIMARY KEY, "OpenedAt" INTEGER NOT NULL, "SealedAt" INTEGER NULL, "EntryCount" INTEGER NOT NULL,
             "MerkleRoot" BLOB NULL, "PreviousHash" BLOB NULL, "SegmentHash" BLOB NULL);
         CREATE TABLE "__AuditPrunedRanges" ("FromSegmentId" TEXT PRIMARY KEY, "UntilSegmentId" TEXT NOT NULL, "PrunedAt" INTEGER NOT NULL, "LinkHash" BLOB NOT NULL);
+        CREATE TABLE "__AuditFieldChanges" ("Id" TEXT PRIMARY KEY, "ValueHash" BLOB NOT NULL, "OccurredAt" INTEGER NOT NULL, "TenantId" TEXT NULL,
+            "TargetType" TEXT NOT NULL, "TargetId" TEXT NOT NULL, "Operation" TEXT NOT NULL, "ActorRef" TEXT NULL, "OnBehalfOfRef" TEXT NULL,
+            "Member" TEXT NOT NULL, "Recorded" INTEGER NOT NULL, "PersonalData" INTEGER NOT NULL, "OldValue" TEXT NULL, "NewValue" TEXT NULL);
         """;
 
     private static readonly DateTimeOffset Start = new(2026, 3, 2, 9, 0, 0, TimeSpan.Zero);
@@ -79,6 +82,9 @@ public sealed class AuditTrailOnTwoEnginesTests(MongoServer mongo) : IClassFixtu
         // The invoice's entry is in its own database, not in the letters'; the letters' entries are not in SQLite.
         Assert.Equal(1, Scalar(invoices, "SELECT COUNT(*) FROM \"__AuditEntries\" WHERE \"TargetType\" = 'Invoice' AND \"Operation\" = 'Data.EntityCreated' AND \"ActorRef\" = 'anna'"));
         Assert.Equal(0, Scalar(invoices, "SELECT COUNT(*) FROM \"__AuditEntries\" WHERE \"TargetType\" = 'Letter'"));
+
+        // The member's history beside the entry (#1137), in the same database and the same save.
+        Assert.Equal(1, Scalar(invoices, "SELECT COUNT(*) FROM \"__AuditFieldChanges\" WHERE \"TargetType\" = 'Invoice' AND \"Member\" = 'Number' AND \"NewValue\" = 'F-1'"));
 
         await using var scope = provider.CreateAsyncScope();
         var reader = scope.ServiceProvider.GetRequiredService<IAuditTrailReader>();
