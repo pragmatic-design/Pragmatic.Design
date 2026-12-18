@@ -267,6 +267,9 @@ internal sealed record EntityMetadataModel : IEquatable<EntityMetadataModel>
     /// <summary>What <c>[Associates&lt;TParent, TChild&gt;]</c> declares: the link's columns, checked by every engine's save. Null without it.</summary>
     public AssociationModel? Association { get; init; }
 
+    /// <summary>The members an <c>[Audited]</c> entity's history records, value by value (#1137); empty when it is not audited.</summary>
+    public EquatableArray<AuditMemberModel> AuditMembers { get; init; } = EquatableArray<AuditMemberModel>.Empty;
+
     /// <summary>
     ///     Whether the entity is a <c>[DataSubject]</c> — the boundary that holds it maps the subject
     ///     registry's tables when the registry package is referenced.
@@ -760,6 +763,7 @@ internal sealed record EntityMetadataModel : IEquatable<EntityMetadataModel>
                EditableWhenFrozen.Equals(other.EditableWhenFrozen) &&
                FrozenParents.Equals(other.FrozenParents) &&
                Equals(Association, other.Association) &&
+               AuditMembers.Equals(other.AuditMembers) &&
                IsDataSubject == other.IsDataSubject &&
                IsConcurrencyAware == other.IsConcurrencyAware &&
                IsTenantEntity == other.IsTenantEntity &&

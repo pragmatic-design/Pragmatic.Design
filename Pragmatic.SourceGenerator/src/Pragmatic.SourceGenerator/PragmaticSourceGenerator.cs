@@ -93,6 +93,24 @@ public sealed class PragmaticSourceGenerator : IIncrementalGenerator
         var customValues = customPermissions.Select(static (declared, _) =>
             declared.Select(static d => d.Value).ToImmutableArray());
 
+        // The read of each [Audited] entity's history: an action and a route, wired beside the recycle bin's (#1137).
+        var historyInput = entityModels.Combine(features);
+        context.RegisterSourceOutputSafe(historyInput, static (ctx, pair) =>
+        {
+            if (!pair.Right.HasActions)
+                return;
+            foreach (var artifact in Features.Persistence.AuditHistoryActions.Files(pair.Left))
+                ctx.AddSource(artifact);
+        });
+        var historyActions = historyInput.Select(static (pair, _) => pair.Right.HasActions
+            ? Features.Persistence.AuditHistoryActions.Actions(pair.Left)
+            : ImmutableArray<Features.Actions.Models.ActionModel>.Empty);
+        // A route only where the host can serve one: every [Audited] entity reaches here, including in a module with actions and no endpoints.
+        var historyEndpoints = historyInput.Select(static (pair, _) => pair.Right.HasActions && pair.Right.HasEndpoints
+            ? Features.Persistence.AuditHistoryActions.Endpoints(pair.Left)
+            : ImmutableArray<Features.Endpoints.Models.EndpointModel>.Empty);
+        var generatedActions = recycleBin.Actions.Combine(historyActions).Select(static (pair, _) => pair.Left.AddRange(pair.Right));
+
         var permissionCatalog = entityModels.Combine(customValues)
             .Select(static (pair, _) => new EquatableArray<PermissionConstEntry>(
                 PermissionCatalogBuilder.Build(pair.Left, pair.Right)));
@@ -112,8 +130,8 @@ public sealed class PragmaticSourceGenerator : IIncrementalGenerator
         var (actionsRegistrations, derivedPermissions, localDomainModules, permissionDerivation, invokerSources, engineReads) = ActionsFeature.Register(
             context, features,
             traitActions: traitOutput.Actions is { } traitActions
-                ? traitActions.Combine(recycleBin.Actions).Select(static (pair, _) => pair.Left.AddRange(pair.Right))
-                : recycleBin.Actions,
+                ? traitActions.Combine(generatedActions).Select(static (pair, _) => pair.Left.AddRange(pair.Right))
+                : generatedActions,
             permissionCatalog: permissionCatalog,
             programmaticMutations: resourceMutations, queries: queryModels, currentUsers: bindableUsers);
         var patchManifestTypes = PatchFeature.Register(context, features, platform);
@@ -137,6 +155,8 @@ public sealed class PragmaticSourceGenerator : IIncrementalGenerator
         allProgrammaticEndpoints = allProgrammaticEndpoints.Combine(derivedQueryEndpoints)
             .Select(static (pair, _) => pair.Left.AddRange(pair.Right))
             .Combine(recycleBin.Endpoints)
+            .Select(static (pair, _) => pair.Left.AddRange(pair.Right))
+            .Combine(historyEndpoints)
             .Select(static (pair, _) => pair.Left.AddRange(pair.Right));
         // Every type this generator creates has to describe itself to the manifest: nothing can resolve a
         // symbol that does not exist yet in the compilation being analysed.

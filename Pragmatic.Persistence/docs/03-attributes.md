@@ -81,6 +81,49 @@ Each `AuditLogEntry` captures: `EntityType`, `EntityId`, `Action` (`Created`/`Up
   boundary DbContext; the two stay in sync (dual-source).
 - The `AuditLogInterceptor` is registered for any boundary that owns at least one `[Audited]` entity.
 
+### Member by member: `[AuditHistory]`
+
+> Not in 1.0.0-alpha.7.
+
+The trail says that a record changed. An `[Audited]` entity's history also says **which members**
+changed, from what to what: every write records one row per changed member in `__AuditFieldChanges`,
+in the same save, on EF Core and on both engines. The rows sit outside the trail's hash chain, so a
+value can be redacted without breaking it; the trail's entry carries a hash of its rows, so a row
+cannot be changed or dropped unseen.
+
+Every scalar member is recorded in full unless it says otherwise:
+
+```csharp
+[Entity]
+[Audited]
+public partial class Amenity : IEntity
+{
+    public string Name { get; private set; } = "";               // old and new value
+
+    [AuditHistory(ReadPermission = "catalog.amenity.read-category-history")]
+    public AmenityCategory Category { get; private set; }        // values only for that permission
+
+    [AuditHistory(AuditValue.ChangedOnly)]
+    public string IconName { get; private set; } = "";           // "it changed", no value
+
+    [AuditHistory(AuditValue.Omitted)]
+    public DateTimeOffset LastSeen { get; private set; }         // not recorded
+}
+```
+
+- **Reading it.** `GET /api/{boundary}/{entities}/{id}/history` (here `/api/catalog/amenities/{id}/history`),
+  behind the entity's read permission, pages the changes newest first and filters them by `member`,
+  `from` and `until`. The record is read first, through its repository: a record the caller cannot see,
+  in another tenant or outside their scope, answers **404**. A deleted record's history still reads. From
+  code, `Amenity.ReadHistoryAsync(services, id, query)`.
+- **A member's permission.** A caller without it reads that the member changed, with `valuesHidden` and
+  no values.
+- **Personal data.** A `[PersonalData]` member is recorded like any other, and the subject's erasure
+  redacts its values in the history; the erasure's own write records them as `Redacted`.
+- **What is recorded.** Scalars: strings, numbers, booleans, enums, dates and times, `Guid`, and the
+  foreign keys of relations. Collections, owned and value objects and navigations are not;
+  `[AuditHistory]` on one of them, or on an entity that is not `[Audited]`, is `PRAG0758`.
+
 **`[Audited]` vs `[Auditable]`**: `[Auditable]` = last-change stamp on the row; `[Audited]` = full
 append-only change log in a separate table ("event-sourcing-light"). They compose: use both when you
 want both the current stamp and the history.

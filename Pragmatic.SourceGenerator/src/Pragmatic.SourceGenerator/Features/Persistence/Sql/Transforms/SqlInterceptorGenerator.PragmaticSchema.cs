@@ -116,11 +116,12 @@ internal static partial class SqlInterceptorGenerator
         ModuleTable(PragmaticRegistration.EngineJobStore, PragmaticRegistration.EnablesJobPersistence, WithJobIndexes);
         ModuleTable(PragmaticRegistration.EngineRecurringJobRow, PragmaticRegistration.EnablesJobPersistence, WithRecurringJobIndexes);
 
-        // [Audited]: the trail's three tables in each database that holds an audited entity, as EF Core's schema puts them there.
+        // [Audited]: the trail's three tables, and the member changes kept beside it, in each database that holds an audited entity, as EF Core's schema puts them there.
         var auditedDatabases = new HashSet<string>(served.Where(PragmaticRegistration.IsAudited).Select(t => DatabaseOf(t)!), StringComparer.Ordinal);
         ModuleTableIn(AuditEntryRowType, auditedDatabases, WithAuditEntryIndexes);
         ModuleTableIn(AuditSegmentRowType, auditedDatabases, WithAuditSegmentIndexes);
         ModuleTableIn(AuditPrunedRangeRowType, auditedDatabases, static table => table);
+        ModuleTableIn(AuditFieldChangeRowType, auditedDatabases, WithAuditFieldChangeIndexes);
 
         // [DataSubject]: the subject registry's two tables in each database that holds a data subject, as EF Core's schema puts them there.
         var subjectDatabases = new HashSet<string>(served.Where(PragmaticRegistration.IsDataSubject).Select(t => DatabaseOf(t)!), StringComparer.Ordinal);

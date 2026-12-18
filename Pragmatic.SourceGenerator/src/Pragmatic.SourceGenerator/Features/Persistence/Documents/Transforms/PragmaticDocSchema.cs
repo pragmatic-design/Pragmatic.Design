@@ -65,12 +65,13 @@ internal static class PragmaticDocSchema
                 collections.Add("global::Pragmatic.Jobs.Engines.Documents.JobDocument.Schema");
                 collections.Add("global::Pragmatic.Jobs.Engines.Documents.RecurringJobDocument.Schema");
             }
-            // [Audited]: the trail's three collections, beside the boundary's audited entities, as Pragmatic.Audit.Engines describes them.
+            // [Audited]: the trail's three collections and the member changes kept beside it (#1137), beside the boundary's audited entities, as Pragmatic.Audit.Engines describes them.
             if (group.Any(PragmaticRegistration.IsAudited) && compilation.GetTypeByMetadataName(PragmaticRegistration.EngineAuditTrail) is not null)
             {
                 collections.Add("global::Pragmatic.Audit.Engines.Documents.AuditEntryDocument.Schema");
                 collections.Add("global::Pragmatic.Audit.Engines.Documents.AuditSegmentDocument.Schema");
                 collections.Add("global::Pragmatic.Audit.Engines.Documents.AuditPrunedRangeDocument.Schema");
+                collections.Add("global::Pragmatic.Audit.Engines.Documents.AuditFieldChangeDocument.Schema");
             }
             // [DataSubject]: the subject registry's collections, beside the boundary's data subjects, as Pragmatic.Privacy.Engines describes them.
             if (group.Any(PragmaticRegistration.IsDataSubject) && compilation.GetTypeByMetadataName(PragmaticRegistration.EngineSubjectRegistry) is not null)

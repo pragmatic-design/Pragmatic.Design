@@ -62,6 +62,24 @@ public sealed class SqliteAuditDialect : IAuditSqlDialect
             "LinkHash" BLOB NOT NULL,
             PRIMARY KEY ("FromSegmentId", "UntilSegmentId")
         );
+        CREATE TABLE IF NOT EXISTS "__AuditFieldChanges" (
+            "Id" TEXT PRIMARY KEY,
+            "ValueHash" BLOB NOT NULL,
+            "OccurredAt" INTEGER NOT NULL,
+            "TenantId" VARCHAR(128) NULL,
+            "TargetType" VARCHAR(256) NOT NULL,
+            "TargetId" VARCHAR(128) NOT NULL,
+            "Operation" VARCHAR(128) NOT NULL,
+            "ActorRef" VARCHAR(128) NULL,
+            "OnBehalfOfRef" VARCHAR(128) NULL,
+            "Member" VARCHAR(128) NOT NULL,
+            "Recorded" INTEGER NOT NULL,
+            "PersonalData" INTEGER NOT NULL,
+            "OldValue" TEXT NULL,
+            "NewValue" TEXT NULL
+        );
+        CREATE INDEX IF NOT EXISTS "IX___AuditFieldChanges_TargetType_TargetId_OccurredAt"
+            ON "__AuditFieldChanges" ("TargetType", "TargetId", "OccurredAt");
         CREATE INDEX IF NOT EXISTS "IX___AuditEntries_SegmentId_Seq"
             ON "__AuditEntries" ("SegmentId", "Seq");
         CREATE INDEX IF NOT EXISTS "IX___AuditEntries_OccurredAt"

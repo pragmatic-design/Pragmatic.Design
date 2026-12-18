@@ -77,6 +77,25 @@ public sealed class SqlServerAuditDialect : IAuditSqlDialect
             [LinkHash] VARBINARY(MAX) NOT NULL,
             PRIMARY KEY ([FromSegmentId], [UntilSegmentId])
         );
+        IF OBJECT_ID(N'[__AuditFieldChanges]', N'U') IS NULL
+        CREATE TABLE [__AuditFieldChanges] (
+            [Id] UNIQUEIDENTIFIER PRIMARY KEY,
+            [ValueHash] VARBINARY(32) NOT NULL,
+            [OccurredAt] BIGINT NOT NULL,
+            [TenantId] NVARCHAR(128) NULL,
+            [TargetType] NVARCHAR(256) NOT NULL,
+            [TargetId] NVARCHAR(128) NOT NULL,
+            [Operation] NVARCHAR(128) NOT NULL,
+            [ActorRef] NVARCHAR(128) NULL,
+            [OnBehalfOfRef] NVARCHAR(128) NULL,
+            [Member] NVARCHAR(128) NOT NULL,
+            [Recorded] INT NOT NULL,
+            [PersonalData] BIT NOT NULL,
+            [OldValue] NVARCHAR(MAX) NULL,
+            [NewValue] NVARCHAR(MAX) NULL
+        );
+        IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX___AuditFieldChanges_TargetType_TargetId_OccurredAt' AND object_id = OBJECT_ID(N'[__AuditFieldChanges]'))
+        CREATE INDEX [IX___AuditFieldChanges_TargetType_TargetId_OccurredAt] ON [__AuditFieldChanges] ([TargetType], [TargetId], [OccurredAt]);
         IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX___AuditEntries_SegmentId_Seq' AND object_id = OBJECT_ID(N'[__AuditEntries]'))
         CREATE INDEX [IX___AuditEntries_SegmentId_Seq] ON [__AuditEntries] ([SegmentId], [Seq]);
         IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX___AuditEntries_OccurredAt' AND object_id = OBJECT_ID(N'[__AuditEntries]'))

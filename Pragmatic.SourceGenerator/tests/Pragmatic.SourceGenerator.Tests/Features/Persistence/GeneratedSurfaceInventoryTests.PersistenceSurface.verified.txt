@@ -1157,6 +1157,10 @@ public partial class AuditableSoftDeleted : IAuditable, ISoftDelete
     public DateTimeOffset? DeletedAt { get; set; }
     public string? DeletedBy { get; set; }
 
+## Inventory.Audited.AuditHistory.g.cs
+public partial class Audited : IAuditedEntity
+    public static Task<PagedResult<AuditHistoryEntry>> ReadHistoryAsync(IServiceProvider services, Guid id, AuditHistoryQuery? query = null, CancellationToken ct = default)
+
 ## Inventory.Audited.Create.g.cs
 public partial class Audited : ICreatable<Audited>
     public static Audited Create()
@@ -1214,6 +1218,10 @@ public static partial class AuditedSpecifications
 public partial class Audited : IAuditedEntity
     public Guid PersistenceId { get; set; }
     public Guid Id { get; }
+
+## Inventory.AuditedSoftDeleted.AuditHistory.g.cs
+public partial class AuditedSoftDeleted : IAuditedEntity
+    public static Task<PagedResult<AuditHistoryEntry>> ReadHistoryAsync(IServiceProvider services, Guid id, AuditHistoryQuery? query = null, CancellationToken ct = default)
 
 ## Inventory.AuditedSoftDeleted.Create.g.cs
 public partial class AuditedSoftDeleted : ICreatable<AuditedSoftDeleted>
@@ -1855,6 +1863,10 @@ public partial class EntityResultQuery
     public sealed class EntityResultQuery.Invoker : QueryInvoker<EntityResultQuery>
         public Invoker(IServiceProvider services)
         public Task<Result<PagedResult<Plain>, IError>> RunAsync(EntityResultQuery query, CancellationToken cancellationToken = default)
+
+## Inventory.EveryTrait.AuditHistory.g.cs
+public partial class EveryTrait : IAuditedEntity
+    public static Task<PagedResult<AuditHistoryEntry>> ReadHistoryAsync(IServiceProvider services, Guid id, AuditHistoryQuery? query = null, CancellationToken ct = default)
 
 ## Inventory.EveryTrait.Create.g.cs
 public partial class EveryTrait : ICreatable<EveryTrait>
@@ -3231,6 +3243,72 @@ public partial class ReachesAcrossBoundaryDto
     public struct ReachesAcrossBoundaryDto.ReachesAcrossBoundaryDtoMappingContext
         public Guid Id
         public string Name
+
+## Inventory.ReadAuditedHistoryAction.Action.g.cs
+public sealed partial class ReadAuditedHistoryAction : DomainAction<PagedResult<AuditHistoryEntry>>
+    public Guid Id { get; init; }
+    public string? Member { get; init; }
+    public DateTimeOffset? From { get; init; }
+    public DateTimeOffset? Until { get; init; }
+    public int Page { get; init; }
+    public int PageSize { get; init; }
+    public override async Task<Result<PagedResult<AuditHistoryEntry>, IError>> Execute(CancellationToken ct = default)
+
+## Inventory.ReadAuditedHistoryAction.Invoker.g.cs
+public partial class ReadAuditedHistoryAction
+    public sealed class ReadAuditedHistoryAction.Invoker : DomainActionInvoker<ReadAuditedHistoryAction, PagedResult<AuditHistoryEntry>>
+        public Invoker(IUnitOfWork unitOfWork, IServiceProvider services, IServiceProvider serviceProvider, IQueryFilterToggle? filterToggle = null)
+        protected override void InjectDependencies(ReadAuditedHistoryAction action)
+        protected override Task SaveChangesAsync(CancellationToken ct)
+        protected override IUnitOfWork? UnitOfWork { get; }
+
+## Inventory.ReadAuditedHistoryAction.SetDependencies.g.cs
+public partial class ReadAuditedHistoryAction
+    internal void SetDependencies(IServiceProvider services, IQueryFilterToggle? filterToggle)
+
+## Inventory.ReadAuditedSoftDeletedHistoryAction.Action.g.cs
+public sealed partial class ReadAuditedSoftDeletedHistoryAction : DomainAction<PagedResult<AuditHistoryEntry>>
+    public Guid Id { get; init; }
+    public string? Member { get; init; }
+    public DateTimeOffset? From { get; init; }
+    public DateTimeOffset? Until { get; init; }
+    public int Page { get; init; }
+    public int PageSize { get; init; }
+    public override async Task<Result<PagedResult<AuditHistoryEntry>, IError>> Execute(CancellationToken ct = default)
+
+## Inventory.ReadAuditedSoftDeletedHistoryAction.Invoker.g.cs
+public partial class ReadAuditedSoftDeletedHistoryAction
+    public sealed class ReadAuditedSoftDeletedHistoryAction.Invoker : DomainActionInvoker<ReadAuditedSoftDeletedHistoryAction, PagedResult<AuditHistoryEntry>>
+        public Invoker(IUnitOfWork unitOfWork, IServiceProvider services, IServiceProvider serviceProvider, IQueryFilterToggle? filterToggle = null)
+        protected override void InjectDependencies(ReadAuditedSoftDeletedHistoryAction action)
+        protected override Task SaveChangesAsync(CancellationToken ct)
+        protected override IUnitOfWork? UnitOfWork { get; }
+
+## Inventory.ReadAuditedSoftDeletedHistoryAction.SetDependencies.g.cs
+public partial class ReadAuditedSoftDeletedHistoryAction
+    internal void SetDependencies(IServiceProvider services, IQueryFilterToggle? filterToggle)
+
+## Inventory.ReadEveryTraitHistoryAction.Action.g.cs
+public sealed partial class ReadEveryTraitHistoryAction : DomainAction<PagedResult<AuditHistoryEntry>>
+    public Guid Id { get; init; }
+    public string? Member { get; init; }
+    public DateTimeOffset? From { get; init; }
+    public DateTimeOffset? Until { get; init; }
+    public int Page { get; init; }
+    public int PageSize { get; init; }
+    public override async Task<Result<PagedResult<AuditHistoryEntry>, IError>> Execute(CancellationToken ct = default)
+
+## Inventory.ReadEveryTraitHistoryAction.Invoker.g.cs
+public partial class ReadEveryTraitHistoryAction
+    public sealed class ReadEveryTraitHistoryAction.Invoker : DomainActionInvoker<ReadEveryTraitHistoryAction, PagedResult<AuditHistoryEntry>>
+        public Invoker(IUnitOfWork unitOfWork, IServiceProvider services, IServiceProvider serviceProvider, IQueryFilterToggle? filterToggle = null)
+        protected override void InjectDependencies(ReadEveryTraitHistoryAction action)
+        protected override Task SaveChangesAsync(CancellationToken ct)
+        protected override IUnitOfWork? UnitOfWork { get; }
+
+## Inventory.ReadEveryTraitHistoryAction.SetDependencies.g.cs
+public partial class ReadEveryTraitHistoryAction
+    internal void SetDependencies(IServiceProvider services, IQueryFilterToggle? filterToggle)
 
 ## Inventory.RecordQuery.Query.g.cs
 public partial record RecordQuery : IQuery<Plain, PlainDto>
@@ -5923,6 +6001,18 @@ public partial class WithValueObject
     public Guid PersistenceId { get; set; }
     public Guid Id { get; }
 
+## _History.Inventory.Audited.Read.Endpoint.g.cs
+public partial class ReadAuditedHistoryAction
+    public static IEndpointConventionBuilder MapEndpoint(IEndpointRouteBuilder endpoints)
+
+## _History.Inventory.AuditedSoftDeleted.Read.Endpoint.g.cs
+public partial class ReadAuditedSoftDeletedHistoryAction
+    public static IEndpointConventionBuilder MapEndpoint(IEndpointRouteBuilder endpoints)
+
+## _History.Inventory.EveryTrait.Read.Endpoint.g.cs
+public partial class ReadEveryTraitHistoryAction
+    public static IEndpointConventionBuilder MapEndpoint(IEndpointRouteBuilder endpoints)
+
 ## _Infra.Actions.ActionPermissionCatalog.g.cs
 public static partial class ActionPermissionCatalogRegistration
     public static IReadOnlyList<PermissionInfo> All { get; }
@@ -5935,6 +6025,10 @@ internal sealed class GeneratedPermissionRequirementRegistry : IPermissionRequir
 ## _Infra.Actions.PolicyRegistry.g.cs
 internal sealed class GeneratedPolicyRegistry : IPolicyRegistry
     public ResourcePolicy? GetPolicy(Type actionType)
+
+## _Infra.Actions.Registration.g.cs
+public static partial class InventoryActionsRegistrationExtensions
+    public static IServiceCollection AddInventoryActions(this IServiceCollection services)
 
 ## _Infra.AsyncApi.Generated.g.cs
 public static class PragmaticAsyncApi
@@ -5951,6 +6045,15 @@ public static class PragmaticEndpointsRegistrationExtensions
 ## _Infra.Endpoints.Routes.g.cs
 public static class ApiRoutes
     public static class ApiRoutes.Inventory
+        public const string ReadAuditedHistoryMethod
+        public const string ReadAuditedHistoryTemplate
+        public static string ReadAuditedHistory(Guid id, string? member = null, DateTimeOffset? from = null, DateTimeOffset? until = null, int? page = null, int? pageSize = null)
+        public const string ReadAuditedSoftDeletedHistoryMethod
+        public const string ReadAuditedSoftDeletedHistoryTemplate
+        public static string ReadAuditedSoftDeletedHistory(Guid id, string? member = null, DateTimeOffset? from = null, DateTimeOffset? until = null, int? page = null, int? pageSize = null)
+        public const string ReadEveryTraitHistoryMethod
+        public const string ReadEveryTraitHistoryTemplate
+        public static string ReadEveryTraitHistory(Guid id, string? member = null, DateTimeOffset? from = null, DateTimeOffset? until = null, int? page = null, int? pageSize = null)
         public const string RenameWidgetMethod
         public const string RenameWidgetTemplate
         public static string RenameWidget(Guid id)

@@ -84,6 +84,26 @@ internal static class AuditRecords
         return record;
     }
 
+    /// <summary><paramref name="record" />, filled from a member change <see cref="AuditFieldChangeSet.Attach" /> tied to its entry.</summary>
+    public static T From<T>(T record, AuditFieldChange change) where T : IAuditFieldChangeRecord
+    {
+        record.Id = change.Id;
+        record.ValueHash = change.ValueHash;
+        record.OccurredAt = change.OccurredAt.UtcTicks;
+        record.TenantId = change.TenantId;
+        record.TargetType = change.TargetType;
+        record.TargetId = change.TargetId;
+        record.Operation = change.Operation;
+        record.ActorRef = change.ActorRef;
+        record.OnBehalfOfRef = change.OnBehalfOfRef;
+        record.Member = change.Member;
+        record.Recorded = change.Recorded;
+        record.PersonalData = change.PersonalData;
+        record.OldValue = change.OldValue;
+        record.NewValue = change.NewValue;
+        return record;
+    }
+
     public static DateTimeOffset Instant(long ticks) => new(ticks, TimeSpan.Zero);
 
     /// <summary>A hash a document stores in Base64, as bytes.</summary>

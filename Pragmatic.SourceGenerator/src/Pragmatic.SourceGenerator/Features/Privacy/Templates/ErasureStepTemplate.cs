@@ -128,6 +128,7 @@ internal sealed class ErasureStepTemplate : PrivacyAdapterTemplate
 
         AppendLine("if (rows.Count == 0) return global::Pragmatic.Privacy.ErasureStepResult.Nothing;");
         AppendLine();
+        RenderRedactHistory();
 
         if (_deletesRow)
         {
@@ -151,11 +152,11 @@ internal sealed class ErasureStepTemplate : PrivacyAdapterTemplate
             // without stepping out of it a subject's request would flag the rows, report the count it
             // erased, and leave the data in the table.
             AppendLine("using (global::Pragmatic.Persistence.Entity.SoftDeleteScope.Suspend())");
-            Block(() => AppendLine("await _db.SaveChangesAsync(ct).ConfigureAwait(false);"));
+            Block(() => RenderSave("await _db.SaveChangesAsync(ct).ConfigureAwait(false);"));
         }
         else
         {
-            AppendLine("await _db.SaveChangesAsync(ct).ConfigureAwait(false);");
+            RenderSave("await _db.SaveChangesAsync(ct).ConfigureAwait(false);");
         }
 
         AppendLine();
@@ -174,6 +175,7 @@ internal sealed class ErasureStepTemplate : PrivacyAdapterTemplate
         AppendLine();
         AppendLine("if (rows.Count == 0) return global::Pragmatic.Privacy.ErasureStepResult.Nothing;");
         AppendLine();
+        RenderRedactHistory();
         if (_deletesRow)
         {
             Comment("A field classified ErasureStrategy.Delete makes the whole row personal data, so the row goes rather than being blanked.");
@@ -184,7 +186,7 @@ internal sealed class ErasureStepTemplate : PrivacyAdapterTemplate
                 IncreaseIndent();
                 AppendLine("_rows.Remove(row);");
                 DecreaseIndent();
-                AppendLine("await _unitOfWork.SaveChangesAsync(ct).ConfigureAwait(false);");
+                RenderSave("await _unitOfWork.SaveChangesAsync(ct).ConfigureAwait(false);");
             });
         }
         else
@@ -193,11 +195,47 @@ internal sealed class ErasureStepTemplate : PrivacyAdapterTemplate
             IncreaseIndent();
             AppendLine($"global::{Sibling(_planName)}.Apply(row, subjectRef);");
             DecreaseIndent();
-            AppendLine("await _unitOfWork.SaveChangesAsync(ct).ConfigureAwait(false);");
+            RenderSave("await _unitOfWork.SaveChangesAsync(ct).ConfigureAwait(false);");
         }
 
         AppendLine();
         RenderResult();
+    }
+
+    /// <summary>
+    ///     Redacts the values the entity's history (#1137) kept of the subject's personal data, before the rows change: done twice, it finds
+    ///     nothing left the second time, so an erasure retried after a failed save redacts the same and no more.
+    /// </summary>
+    private void RenderRedactHistory()
+    {
+        if (!RedactsHistory(writes: true))
+            return;
+
+        var members = string.Join(", ", PersonalHistoryMembers.Select(static m => $"\"{m}\""));
+        Comment("The history keeps old and new values member by member: the personal ones go from there too, or the erasure leaves copies.");
+        AppendLine("if (_auditHistory is not null)");
+        IncreaseIndent();
+        AppendLine($"await _auditHistory.RedactAsync(\"{Model.TypeName}\", rows.Select(static row => row.PersistenceId.ToString()).ToList(), new[] {{ {members} }}, ct).ConfigureAwait(false);");
+        DecreaseIndent();
+        AppendLine();
+    }
+
+    /// <summary>
+    ///     The save, inside <c>AuditHistoryScope.Erasing()</c> when the entity's history keeps personal values: the erasure's own write is recorded
+    ///     too, and what it would record of a personal member is the value it erases.
+    /// </summary>
+    private void RenderSave(string save)
+    {
+        if (!RedactsHistory(writes: true))
+        {
+            AppendLine(save);
+            return;
+        }
+
+        AppendLine("using (global::Pragmatic.Persistence.Auditing.AuditHistoryScope.Erasing())");
+        IncreaseIndent();
+        AppendLine(save);
+        DecreaseIndent();
     }
 
     /// <summary>

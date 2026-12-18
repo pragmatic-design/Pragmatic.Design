@@ -35,4 +35,17 @@ internal static class AuditEngineRegistration
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IHostedService, AuditSealingWorker>());
         return services;
     }
+
+    /// <summary>
+    ///     The history of the <c>[Audited]</c> entities, kept beside the trail (#1137): read and redacted through the same store, one instance behind
+    ///     both contracts, the first an application registers kept (<c>TryAdd</c>).
+    /// </summary>
+    public static IServiceCollection History<THistory>(IServiceCollection services, Func<IServiceProvider, THistory> history)
+        where THistory : class, Pragmatic.Persistence.Auditing.IAuditHistoryReader, Pragmatic.Persistence.Auditing.IAuditHistoryEraser
+    {
+        services.TryAddScoped(history);
+        services.TryAddScoped<Pragmatic.Persistence.Auditing.IAuditHistoryReader>(sp => sp.GetRequiredService<THistory>());
+        services.TryAddScoped<Pragmatic.Persistence.Auditing.IAuditHistoryEraser>(sp => sp.GetRequiredService<THistory>());
+        return services;
+    }
 }

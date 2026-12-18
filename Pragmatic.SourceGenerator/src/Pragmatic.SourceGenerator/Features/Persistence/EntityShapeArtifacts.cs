@@ -36,6 +36,9 @@ internal static class EntityShapeArtifacts
         // A link's columns and the specifications every engine's save reads the links through (#1140).
         if (entity.Association is not null)
             yield return new AssociationTemplate(entity).RenderOutput();
+        // What the history records member by member, and the read of it, on every engine's writer (#1137).
+        if (entity.IsAudited)
+            yield return new AuditHistoryTemplate(entity).RenderOutput();
         // The check a mutation's invoker makes on a create, through specifications every engine serves (#512).
         if (entity.IsTemporalRelation)
         {

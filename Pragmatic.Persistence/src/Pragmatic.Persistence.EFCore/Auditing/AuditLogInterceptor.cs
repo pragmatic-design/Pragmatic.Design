@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 using Pragmatic.Audit;
 using Pragmatic.Audit.EFCore;
 using Pragmatic.Identity;
+using Pragmatic.Persistence.Auditing;
 using Pragmatic.Persistence.Entity;
 
 namespace Pragmatic.Persistence.EFCore.Auditing;
@@ -88,11 +89,28 @@ public sealed class AuditLogInterceptor : SaveChangesInterceptor
                 _ => AuditedChange.EntityUpdated
             };
 
-            AuditEntryStaging.Stage(
-                context,
-                AuditedChange.Entry(operation, entry.Entity.GetType().Name, GetPrimaryKey(entry), now, _currentUser),
-                preparer);
+            var audit = AuditedChange.Entry(operation, entry.Entity.GetType().Name, GetPrimaryKey(entry), now, _currentUser);
+            var changes = AuditMemberChanges.Of(
+                entry.Entity, entry.State == EntityState.Added ? null : OriginalValues(entry), entry.State == EntityState.Deleted);
+            var rows = changes.Select(c => AuditFieldChange.Of(c.Member, (int)c.Recorded, c.PersonalData, c.OldValue, c.NewValue)).ToList();
+            AuditEntryStaging.Stage(context, audit, preparer);
+            foreach (var row in AuditFieldChangeSet.Attach(audit, rows))
+                context.Add(row);
         }
+    }
+
+    /// <summary>
+    ///     The values the entity's history members had when it was read, from EF Core's original values; a member EF does not map as a property
+    ///     reads its current value, so it is never reported as changed.
+    /// </summary>
+    private static object?[] OriginalValues(EntityEntry<IAuditedEntity> entry)
+    {
+        var members = entry.Entity.AuditMembers;
+        var current = entry.Entity.AuditValues();
+        var original = new object?[members.Count];
+        for (var i = 0; i < members.Count; i++)
+            original[i] = entry.Metadata.FindProperty(members[i].Name) is { } property ? entry.OriginalValues[property] : current[i];
+        return original;
     }
 
     private static string GetPrimaryKey(EntityEntry entry)

@@ -374,6 +374,7 @@ All of them are visible in the IDE (Rider, Visual Studio, VS Code) and in `dotne
 | `PRAG0755` | Error | An `[Associates<TParent, TChild>]` names a side that is not an `[Entity]`, or is declared on a type that is not one. A link is a row and its sides are records the save reads by key: link entities, or make the type an entity. |
 | `PRAG0756` | Error | Two types an association links have the same simple name, in different namespaces. A link stores each side by its type's name, so the two could not be told apart: rename one of them, or declare them on two associations. |
 | `PRAG0757` | Error | More than one member of an association is `[AssociationRole]`. A link has one role, the member that tells two links of the same records apart and that the overlap check compares: keep the attribute on one member. |
+| `PRAG0758` | Warning | A member is `[AuditHistory]` and the history records nothing of it: the entity is not `[Audited]`, or the member holds no single value (a collection, an owned or value object, a navigation, a computed or `[NotMapped]` member). Mark the entity `[Audited]`, or take the attribute off the member. `AuditValue.Omitted` is the one setting that reports nothing, since recording nothing is what it asks for. |
 
 ### Messaging: `PRAG0800-0835`
 

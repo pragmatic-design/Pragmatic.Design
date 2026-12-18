@@ -74,6 +74,9 @@ public sealed class WhoMayDoWhat(PostgresFixture database) : TimeOffTestBase(dat
         new("POST", "api/leave-requests/{id}/reject", [Manager]),
         new("POST", "api/leave-requests/{id}/withdraw", Everyone),
         new("GET", "api/leave-requests/{id}/decisions", [Hr]),
+        // Each [Audited] entity's history, behind the entity's read permission; a request the caller cannot see answers 404.
+        new("GET", "api/leave/employees/{id}/history", [Hr]),
+        new("GET", "api/leave/leave-requests/{id}/history", Everyone),
         new("GET", "api/team-calendar", Everyone),
         new("GET", "api/me", Everyone),
         new("GET", "api/me/balances", Everyone),

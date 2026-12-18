@@ -29,12 +29,17 @@ public sealed class SqlAuditPhase(AuditEntryPreparer preparer, ICurrentUser? cur
 
             var entry = AuditedChange.Entry(operation, written.Entity.GetType().Name, AuditedEntries.TargetIdOf(written.Entity), save.Now, currentUser);
             preparer.Prepare(entry);
+            // After the preparer, as EF Core's interceptor does: the changes copy the entry's tenant and instant as it settles them.
+            var changes = AuditedEntries.FieldChangesOf(entry, written.Entity, written.OriginalAuditValues, written.State == SqlEntryState.Added,
+                written.State == SqlEntryState.Deleted);
 
             // Once per segment and save: several entries of one save share it, and the second must not insert it again.
             if ((segments ??= new HashSet<string>(StringComparer.Ordinal)).Add(entry.SegmentId))
                 await OpenAsync(save.Batch, entry, ct).ConfigureAwait(false);
 
             save.Batch.InsertAsIs(AuditRecords.From(new AuditEntryRow(), entry));
+            foreach (var change in changes)
+                save.Batch.InsertAsIs(AuditRecords.From(new AuditFieldChangeRow(), change));
         }
 
         // A write a [Freezable] bypass let through: recorded with the save, or the save does not happen.

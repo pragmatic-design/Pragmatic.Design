@@ -25,11 +25,14 @@ public static class SqlAuditExtensions
     ///     <c>AddAuditTrail</c>: when the <c>[Audited]</c> entities live in more than one database, the application names the one the trail is read from.
     /// </summary>
     public static IServiceCollection AddSqlAuditTrail<TBoundary>(this IServiceCollection services)
-        => AuditEngineRegistration.Trail(services,
+    {
+        AuditEngineRegistration.Trail(services,
             static sp => new SqlAuditTrail(Session<TBoundary>(sp), sp.GetRequiredService<AuditEntryPreparer>()),
             static sp => new SqlAuditTrailReader(Session<TBoundary>(sp)),
             static sp => new SqlAuditSealer(Session<TBoundary>(sp), sp.GetRequiredService<IAuditSegmentNaming>(), sp.GetRequiredService<TimeProvider>()),
             static sp => new SqlAuditRetention(Session<TBoundary>(sp), sp.GetRequiredService<TimeProvider>()));
+        return AuditEngineRegistration.History(services, static sp => new SqlAuditHistory(Session<TBoundary>(sp)));
+    }
 
     private static SqlSession Session<TBoundary>(IServiceProvider sp) => sp.GetRequiredKeyedService<SqlSession>(typeof(TBoundary));
 }

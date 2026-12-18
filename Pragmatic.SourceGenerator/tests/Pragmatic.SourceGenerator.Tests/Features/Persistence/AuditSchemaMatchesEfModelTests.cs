@@ -58,6 +58,7 @@ public class AuditSchemaMatchesEfModelTests
         builder.ApplyConfiguration(new AuditEntryEntityTypeConfiguration());
         builder.ApplyConfiguration(new AuditSegmentEntityTypeConfiguration());
         builder.ApplyConfiguration(new PrunedRangeEntityTypeConfiguration());
+        builder.ApplyConfiguration(new AuditFieldChangeEntityTypeConfiguration());
 
         var type = builder.Model.GetEntityTypes()
             .First(e => e.GetTableName() == tableName);
@@ -69,6 +70,7 @@ public class AuditSchemaMatchesEfModelTests
     [InlineData(AuditEntryEntityTypeConfiguration.TableName)]
     [InlineData(AuditSegmentEntityTypeConfiguration.TableName)]
     [InlineData(PrunedRangeEntityTypeConfiguration.TableName)]
+    [InlineData(AuditFieldChangeEntityTypeConfiguration.TableName)]
     public void TheSchemaAndTheEfModel_DescribeTheSameColumns(string tableName)
     {
         SchemaColumns(tableName).Should().Equal(EfColumns(tableName));
@@ -83,6 +85,7 @@ public class AuditSchemaMatchesEfModelTests
     [InlineData(AuditEntryEntityTypeConfiguration.TableName)]
     [InlineData(AuditSegmentEntityTypeConfiguration.TableName)]
     [InlineData(PrunedRangeEntityTypeConfiguration.TableName)]
+    [InlineData(AuditFieldChangeEntityTypeConfiguration.TableName)]
     public void TheSchemaAndTheEfModel_DescribeTheSameIndexes(string tableName)
     {
         var schema = AuditTables().First(t => t.TableName == tableName).Indexes.AsImmutableArray()
@@ -105,6 +108,7 @@ public class AuditSchemaMatchesEfModelTests
         builder.ApplyConfiguration(new AuditEntryEntityTypeConfiguration());
         builder.ApplyConfiguration(new AuditSegmentEntityTypeConfiguration());
         builder.ApplyConfiguration(new PrunedRangeEntityTypeConfiguration());
+        builder.ApplyConfiguration(new AuditFieldChangeEntityTypeConfiguration());
 
         var type = builder.Model.GetEntityTypes().First(e => e.GetTableName() == tableName);
 
@@ -127,7 +131,8 @@ public class AuditSchemaMatchesEfModelTests
         [
             AuditEntryEntityTypeConfiguration.TableName,
             AuditSegmentEntityTypeConfiguration.TableName,
-            PrunedRangeEntityTypeConfiguration.TableName
+            PrunedRangeEntityTypeConfiguration.TableName,
+            AuditFieldChangeEntityTypeConfiguration.TableName
         ];
 
         AuditTables().Select(t => t.TableName).Should().BeEquivalentTo(expected);

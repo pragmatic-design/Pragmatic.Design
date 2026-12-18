@@ -297,7 +297,7 @@ public class AdoNetAuditTrailTests : IDisposable
             var expected = builder.Model.GetEntityTypes().SelectMany(e => e.GetIndexes())
                 .Select(i => (Name: i.GetDatabaseName()!, Columns: string.Join(",", i.Properties.Select(p => p.GetColumnName()))))
                 .ToList();
-            expected.Should().HaveCount(5, "the control: four indexes on the entries and one on the segments");
+            expected.Should().HaveCount(6, "the control: four indexes on the entries, one on the segments and one on the members' history");
 
             foreach (var (name, columns) in expected)
             {

@@ -64,6 +64,9 @@ internal abstract partial class PrivacyAdapterTemplate : CSharpTemplate
 
         AppendLine("private readonly global::Microsoft.EntityFrameworkCore.DbContext _db;");
         AppendLine("private readonly global::Pragmatic.Privacy.ISubjectRegistry _subjects;");
+        var redacts = RedactsHistory(writes);
+        if (redacts)
+            AppendLine($"private readonly {HistoryEraser}? _auditHistory;");
         AppendLine();
 
         var dbParameter = new MethodParameter(
@@ -75,17 +78,43 @@ internal abstract partial class PrivacyAdapterTemplate : CSharpTemplate
         XmlSummary($"Creates a new {typeName}.");
         XmlParam("db", "The database context holding this entity's rows.");
         XmlParam("subjects", "Resolves a subject reference back to the identity the rows carry.");
+        if (redacts)
+            XmlParam("auditHistory", "The history of the entity's members, where the erasure redacts its personal data; absent without an audit trail.");
+
+        List<MethodParameter> parameters =
+        [
+            dbParameter,
+            new MethodParameter("global::Pragmatic.Privacy.ISubjectRegistry", "subjects")
+        ];
+        if (redacts)
+            parameters.Add(HistoryEraserParameter());
 
         Constructor(typeName, () =>
         {
             AppendLine("_db = db ?? throw new global::System.ArgumentNullException(nameof(db));");
             AppendLine("_subjects = subjects ?? throw new global::System.ArgumentNullException(nameof(subjects));");
-        },
-        [
-            dbParameter,
-            new MethodParameter("global::Pragmatic.Privacy.ISubjectRegistry", "subjects")
-        ]);
+            if (redacts)
+                AppendLine("_auditHistory = auditHistory;");
+        }, parameters);
     }
+
+    /// <summary>The store of the members' history (#1137), which an erasure redacts personal values in.</summary>
+    protected const string HistoryEraser = "global::Pragmatic.Persistence.Auditing.IAuditHistoryEraser";
+
+    /// <summary>
+    ///     The members of an <c>[Audited]</c> entity classified as personal data, its own and not an owned type's: the ones its history keeps the
+    ///     values of, and an erasure redacts there. Empty for an entity that is not audited.
+    /// </summary>
+    protected IReadOnlyList<string> PersonalHistoryMembers
+        => Model is { IsAudited: true, IsPersistenceEntity: true }
+            ? Model.Properties.Where(static p => p.IsClassified && p.OwnerPath.Length == 0).Select(static p => p.Name).ToList()
+            : [];
+
+    /// <summary>Whether a step that <paramref name="writes" /> redacts the entity's history too.</summary>
+    protected bool RedactsHistory(bool writes) => writes && PersonalHistoryMembers.Count > 0;
+
+    /// <summary>The optional eraser: an application without an audit trail registers none, and has no history to redact.</summary>
+    protected static MethodParameter HistoryEraserParameter() => new(HistoryEraser, "auditHistory", nullable: true) { DefaultValue = "null" };
 
     /// <summary>
     ///     Emits the reference → identity step, and the early exit for a subject that is unknown or

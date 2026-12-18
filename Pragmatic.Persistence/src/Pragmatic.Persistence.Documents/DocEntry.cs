@@ -22,6 +22,7 @@ public sealed class DocEntry : ISaveEntry
         OriginalTenantId = (entity as ITenantEntity)?.TenantId;
         OriginalIsDeleted = entity is ISoftDelete { IsDeleted: true };
         OriginalIsFrozen = entity is IFreezable { IsFrozen: true };
+        OriginalAuditValues = (entity as IAuditedEntity)?.AuditValues();
     }
 
     public object Entity { get; }
@@ -41,6 +42,12 @@ public sealed class DocEntry : ISaveEntry
 
     /// <summary>The freeze the entity was read with (an <see cref="IFreezable" />): what a save of a frozen record is refused on.</summary>
     public bool OriginalIsFrozen { get; private set; }
+
+    /// <summary>
+    ///     The values of the history's members (an <see cref="IAuditedEntity" />) as the entity was read or last saved, as <c>SqlEntry</c> keeps
+    ///     them. Null for an added entity.
+    /// </summary>
+    public object?[]? OriginalAuditValues { get; private set; }
 
     /// <summary>A modified <see cref="ISoftDelete" /> whose flag goes from false to true: a delete, for the lifecycle events and the audit log.</summary>
     public bool IsSoftDeleting => State == DocEntryState.Modified && Entity is ISoftDelete { IsDeleted: true } && !OriginalIsDeleted;
@@ -70,6 +77,7 @@ public sealed class DocEntry : ISaveEntry
         OriginalTenantId = (Entity as ITenantEntity)?.TenantId;
         OriginalIsDeleted = Entity is ISoftDelete { IsDeleted: true };
         OriginalIsFrozen = Entity is IFreezable { IsFrozen: true };
+        OriginalAuditValues = (Entity as IAuditedEntity)?.AuditValues();
         Visible = null;
         if (Entity is IChangeTracking tracking)
         {

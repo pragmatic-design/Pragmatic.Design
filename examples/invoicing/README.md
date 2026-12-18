@@ -167,12 +167,12 @@ and are not in that 24,175. Measured on 2026-12-17.
 Behind those lines: **6 entities** (`Organization`, `Customer`, `Invoice`, `InvoiceLine`,
 `InvoiceNumberSeries`, `Payment`), **25 operations** — 8 mutations (one of them, the customer's restore,
 scaffolded by `[Resource]` rather than written), 8 actions and 9 queries — and one
-endpoint class of its own (the PDF download), behind **23 routes**. Three of the operations serve no
+endpoint class of its own (the PDF download), plus the history the generator adds to each of the four
+`[Audited]` entities, behind **27 routes**. Three of the operations serve no
 route: `WriteInvoiceLineMutation` is the invoice's nested line, and two queries are `[Published]`
-contracts that Billing calls in process and nobody maps. So 7 + 8 + 7 + 1 is the 23, and the test that
-walks the access table asserts that those 23 are exactly the routes the application maps, each
-declaring the permission it needs — 20 of them belong to a company and three to none, which is the
-same 23 as in *Run it*.
+contracts that Billing calls in process and nobody maps. So 7 + 8 + 7 + 1 + 4 is the 27, and the test that
+walks the access table asserts that those 27 are exactly the routes the application maps, each
+declaring the permission it needs — 24 of them belong to a company and three to none.
 
 `OutstandingByCustomerQuery` answers with `OutstandingByCustomerLine`, a `[QueryView<Invoice>]` that
 aggregates in SQL: the view is the shape of the answer, not a tenth query.
