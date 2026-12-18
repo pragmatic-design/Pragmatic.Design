@@ -155,6 +155,10 @@ internal sealed class PersistenceMetadataTemplate : CSharpTemplate
             if (entity.HasDisplayName)
                 builder.Property("hasDisplayName", true);
 
+            // And for an association's link columns (ParentType, ParentId, ChildType, ChildId), which the host's schema adds.
+            if (entity.Association is not null)
+                builder.Property("isAssociation", true);
+
             if (!string.IsNullOrEmpty(entity.BoundaryName))
                 builder.Property("boundaryName", entity.BoundaryName);
             if (!string.IsNullOrEmpty(entity.BoundaryTypeFullName))

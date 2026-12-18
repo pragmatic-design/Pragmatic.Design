@@ -162,3 +162,13 @@ database by a job, and a change to the parent or the children a token reads rewr
 A token is a member, a direct parent's member or a direct children's `.Count` (deeper: **PRAG0752**; unknown:
 **PRAG0753**). Sort a grid by it with `[Sort(MapTo = "DisplayName", ByLabel = true)]`. The triggers are installed
 by the host after Pragmatic.Migrations; the documents engine refuses the attribute (**PRAG3116**).
+
+**`[Associates<TParent, TChild>]` on an entity** (not in 1.0.0-alpha.7) makes it a link table for several
+pairs of types, one attribute per pair, instead of a join table per pair or an unchecked `(Type, Id)` table.
+The generator adds `ParentType`, `ParentId`, `ChildType` and `ChildId`; mark the member that tells two links
+apart `[AssociationRole]`, and implement `ITemporalRelation` to give a link a period. Every engine's save
+refuses an undeclared pair (422), a side it cannot read (404: deleted, filtered out, never written), a frozen
+side and an overlapping period (409), as `ASSOCIATION_REFUSED`. Deleting a side applies the pair's
+`OnParentDeleted`/`OnChildDeleted`: `Refuse` (default, 409), `Cascade`, or `Hide`. Read a record's links,
+with the other side's current `DisplayName`, through the generated `ListAssociationsAsync`. Not an entity:
+**PRAG0755**; two linked types with one name: **PRAG0756**; two roles: **PRAG0757**.

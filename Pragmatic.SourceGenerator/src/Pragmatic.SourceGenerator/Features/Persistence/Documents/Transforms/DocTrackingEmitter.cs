@@ -21,9 +21,10 @@ internal static class DocTrackingEmitter
 
     /// <summary>
     ///     The model, or null (reported) when the entity has more fields than a mask holds. <paramref name="softDeleteRules" />: the runtime has
-    ///     <c>DocSoftDeleteRules</c> and the entity its repository, which the rules read the referrers through.
+    ///     <c>DocSoftDeleteRules</c> and the entity its repository, which the rules read the referrers through. <paramref name="associationSides" />:
+    ///     the types an <c>[Associates]</c> pair of this compilation links, which the save reads by key.
     /// </summary>
-    public static DocumentTrackingModel? Model(DocModel model, List<Diagnostic> diagnostics, bool softDeleteRules = false)
+    public static DocumentTrackingModel? Model(DocModel model, List<Diagnostic> diagnostics, bool softDeleteRules = false, ISet<string>? associationSides = null)
     {
         var type = model.Type;
         var tracked = Tracked(model);
@@ -42,8 +43,9 @@ internal static class DocTrackingEmitter
             tracked.Select(f => new TrackedFieldModel(Value(f, name), DocTypeEmitter.WriteField(f, "e." + f.Property.Name), f.Property.Name)).ToEquatableArray(),
             Sql.Transforms.PragmaticReadRepository.DerivesFromAnEntity(type),
             softDeleteRules ? SoftDeleteRulesOf(model).ToEquatableArray() : default,
-            // The reader goes through the entity's repository, which exists where the soft delete rules' does.
-            softDeleteRules && Sql.Transforms.PragmaticShape.Has(type, "FreezableAttribute"));
+            // The readers go through the entity's repository, which exists where the soft delete rules' does.
+            softDeleteRules && (Sql.Transforms.PragmaticShape.Has(type, "FreezableAttribute") || associationSides?.Contains(type.ToDisplayString()) == true),
+            softDeleteRules && Persistence.Transforms.AssociationReader.IsAssociation(type));
     }
 
     /// <summary>

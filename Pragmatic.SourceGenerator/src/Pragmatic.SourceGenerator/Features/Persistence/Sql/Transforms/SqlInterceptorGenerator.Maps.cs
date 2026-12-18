@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Microsoft.CodeAnalysis;
 using Pragmatic.SourceGenerator.Features.Persistence.Sql.Models;
+using Pragmatic.SourceGenerator.Features.Persistence.Transforms;
 using Pragmatic.SourceGen;
 
 namespace Pragmatic.SourceGenerator.Features.Persistence.Sql.Transforms;
@@ -18,12 +19,15 @@ internal static partial class SqlInterceptorGenerator
     {
         // The pools of the [Interned] columns this assembly reads: one per column, shared by the entity's reader, the projections and the runtime path.
         var pools = entities.SelectMany(e => e.Columns).Where(c => c.InternPool is not null).Select(c => (Field: c.InternPool!, Key: c.InternKey!)).Distinct().OrderBy(p => p.Field, StringComparer.Ordinal).Select(p => new InternPoolModel(p.Field, p.Key));
-        var maps = entities.Where(e => !e.IsRawShape && SymbolEqualityComparer.Default.Equals(e.Type.ContainingAssembly, compilation.Assembly)).Select(e => MapOf(e, lookup));
+        // The sides of the [Associates] pairs these entities declare: the save reads each by key when it judges a link (#1140).
+        var sides = new HashSet<ISymbol>(entities.SelectMany(e => AssociationReader.Declarations(e.Type)).SelectMany(d => new ISymbol[] { d.Parent, d.Child }),
+            SymbolEqualityComparer.Default);
+        var maps = entities.Where(e => !e.IsRawShape && SymbolEqualityComparer.Default.Equals(e.Type.ContainingAssembly, compilation.Assembly)).Select(e => MapOf(e, lookup, sides));
         var readers = entities.Select(e => new EntityReaderModel(e.FullName, Safe(e), e.Construct("r", "d", static i => i.ToString())));
         return new EntityMapsModel(pools.ToEquatableArray(), maps.ToEquatableArray(), projections.Select(ProjectionMapOf).ToEquatableArray(), FunctionRegistrations(functions).ToEquatableArray(), readers.ToEquatableArray(), PrivateSetters(entities).ToEquatableArray());
     }
 
-    private static EntityMapModel MapOf(EntityModel entity, Func<INamedTypeSymbol, EntityModel?> lookup)
+    private static EntityMapModel MapOf(EntityModel entity, Func<INamedTypeSymbol, EntityModel?> lookup, HashSet<ISymbol> associationSides)
     {
         var keys = entity.Keys;
         // [DatabaseGenerated] columns stay out of every write and come back by key after it.
@@ -84,8 +88,10 @@ internal static partial class SqlInterceptorGenerator
             keys.Count > 1 ? keys.Select(k => k.Property).ToEquatableArray() : EquatableArray<string>.Empty, // what a composite parent's children group on
             rollUps.ToEquatableArray(),
             SoftDeleteRulesOf(entity).ToEquatableArray(),
-            // [Freezable]: the save reads a parent by key when it judges a child written under it (SqlFreezeReaders).
-            entity.IsPragmatic && PragmaticShape.Has(entity.Type, "FreezableAttribute"));
+            // The save reads it by key (SqlRecordReaders): a [Freezable] parent when it judges a child written under it, a side when it judges a link.
+            entity.IsPragmatic && (PragmaticShape.Has(entity.Type, "FreezableAttribute") || associationSides.Contains(entity.Type)),
+            // [Associates]: the save reads the links of a record, and the links a new one overlaps, through its specifications (SqlSpecificationReaders).
+            entity.IsPragmatic && AssociationReader.IsAssociation(entity.Type));
     }
 
     /// <summary>

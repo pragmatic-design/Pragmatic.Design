@@ -138,6 +138,9 @@ internal static partial class DocumentGenerator
         // A relation's OnSoftDelete reads its referrers through their repository, which exists where the read repositories are generated.
         var softDeleteRules = DocReadRepository.Applies(compilation) && shadow.GetTypeByMetadataName("Pragmatic.Persistence.Documents.DocSoftDeleteRules") is not null;
         var documents = new List<DocModel>();
+        // The sides of the [Associates] pairs these entities declare, by name (a symbol of the shaped compilation is not equal to this one's).
+        var associationSides = new HashSet<string>(entities.SelectMany(Persistence.Transforms.AssociationReader.Declarations)
+            .SelectMany(d => new[] { d.Parent.ToDisplayString(), d.Child.ToDisplayString() }), StringComparer.Ordinal);
         foreach (var entity in entities)
         {
             if (shadow.GetTypeByMetadataName(entity.ToDisplayString()) is not { } shapedEntity || DocModel.Read(shapedEntity, diagnostics, snakeCase) is not { } model)
@@ -147,7 +150,7 @@ internal static partial class DocumentGenerator
             if (DocTypeEmitter.Model(model, hint, diagnostics, DocFamiliesEmitter.Families(model, shadow, diagnostics)) is not { } typeModel)
                 continue;
             spc.AddSource(new DocumentTypeTemplate(typeModel).RenderOutput());
-            if (DocTrackingEmitter.Model(model, diagnostics, softDeleteRules) is { } tracking)
+            if (DocTrackingEmitter.Model(model, diagnostics, softDeleteRules, associationSides) is { } tracking)
                 spc.AddSource(new DocumentTrackingTemplate(tracking).RenderOutput());
             if (bridged)
                 scopeRules.AddRange(DocFamiliesEmitter.ScopeRuleRegistrations(model, shadow));

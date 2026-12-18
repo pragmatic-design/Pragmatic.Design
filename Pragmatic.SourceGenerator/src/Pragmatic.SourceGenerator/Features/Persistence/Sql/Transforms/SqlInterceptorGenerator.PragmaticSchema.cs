@@ -311,6 +311,13 @@ internal static partial class SqlInterceptorGenerator
                 Index([ColumnOf("OwnerId")]);
             if (tenant)
                 Index([tenantColumn]);
+            // [Associates]: a record's links are read by its side's type and key, as EF Core's branch indexes them.
+            if (AssociationReader.IsAssociation(entity.Type))
+            {
+                Index([ColumnOf("ParentType"), ColumnOf("ParentId")]);
+                Index([ColumnOf("ChildType"), ColumnOf("ChildId")]);
+            }
+
             var foreignKeys = new List<ForeignKeySchemaModel>();
             foreach (var navigation in entity.Navigations.Where(n => !n.IsComposite && !n.Principal && entity.Column(n.ForeignKey) is not null))
             {

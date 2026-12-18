@@ -33,6 +33,9 @@ internal static class EntityShapeArtifacts
             yield return new OwnershipPropertyTemplate(entity).RenderOutput();
         if (entity.IsScopedEntity)
             yield return new ScopedPropertyTemplate(entity).RenderOutput();
+        // A link's columns and the specifications every engine's save reads the links through (#1140).
+        if (entity.Association is not null)
+            yield return new AssociationTemplate(entity).RenderOutput();
         // The check a mutation's invoker makes on a create, through specifications every engine serves (#512).
         if (entity.IsTemporalRelation)
         {

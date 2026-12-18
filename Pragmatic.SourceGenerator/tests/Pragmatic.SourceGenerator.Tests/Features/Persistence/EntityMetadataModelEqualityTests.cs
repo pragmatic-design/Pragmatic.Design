@@ -151,6 +151,8 @@ public class EntityMetadataModelEqualityTests
             return new TraitParentModel(((TraitParentModel?)current)?.TypeName + "Changed", true, false);
         if (type == typeof(TenantSourceModel))
             return new TenantSourceModel(((TenantSourceModel?)current)?.Id + "Changed", "Name", "State", null, false);
+        if (type == typeof(AssociationModel))
+            return new AssociationModel([], ((AssociationModel?)current)?.RoleMember + "Changed", "string", false);
 
         // EquatableArray<T>: one element where there were none. Equality compares the lengths first, so the
         // element's own contents are never read and an uninitialised one is enough.

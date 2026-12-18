@@ -371,6 +371,9 @@ All of them are visible in the IDE (Rider, Visual Studio, VS Code) and in `dotne
 | `PRAG0752` | Error | A `[HasDisplayName]` pattern names a token deeper than the entity reaches: a member of the parent's parent, or a third segment. A token is a member of the entity, a member of its direct parent (`@Customer.Name`), or the count of its direct children (`@Lines.Count`). Store the value on the parent, or name the parent's own member. |
 | `PRAG0753` | Error | A `[HasDisplayName]` pattern does not parse (an `@` that starts no token, an unclosed `@{`), or names a token the entity does not have: a member it does not declare, a child's member other than its count, or a custom field of an entity without `[HasCustomFields]`. The message lists the tokens it has. |
 | `PRAG0754` | Error | `[ClassifiedBy]` names a member the entity does not have. The classifier is the member whose value picks a category's pattern: a property of the entity, or the foreign key a `[Relation]` generates (`CategoryId`). |
+| `PRAG0755` | Error | An `[Associates<TParent, TChild>]` names a side that is not an `[Entity]`, or is declared on a type that is not one. A link is a row and its sides are records the save reads by key: link entities, or make the type an entity. |
+| `PRAG0756` | Error | Two types an association links have the same simple name, in different namespaces. A link stores each side by its type's name, so the two could not be told apart: rename one of them, or declare them on two associations. |
+| `PRAG0757` | Error | More than one member of an association is `[AssociationRole]`. A link has one role, the member that tells two links of the same records apart and that the overlap check compares: keep the attribute on one member. |
 
 ### Messaging: `PRAG0800-0835`
 

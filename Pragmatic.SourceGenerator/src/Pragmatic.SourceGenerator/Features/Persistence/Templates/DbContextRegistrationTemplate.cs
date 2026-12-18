@@ -192,6 +192,12 @@ internal sealed class DbContextRegistrationTemplate : CSharpTemplate
                 DecreaseIndent();
             }
 
+            if (boundary.Entities.Any(e => e.IsAssociation))
+            {
+                // [Associates] (#1140): after the freeze and before the soft delete, which then flags a link a delete cascades to.
+                AppendLine("new global::Pragmatic.Persistence.EFCore.Interceptors.AssociationInterceptor(),");
+            }
+
             if (boundary.Entities.Any(e => e.HasCustomFields) || boundary.ReadAccessEntities.Any(e => e.HasCustomFields))
             {
                 // [HasCustomFields] (#1135): the values are judged against the tenant's definitions, read in this scope. A [ReadAccess]

@@ -264,6 +264,9 @@ internal sealed record EntityMetadataModel : IEquatable<EntityMetadataModel>
     /// <summary>The <c>[Freezable]</c> parents this entity is a part of (<c>[PartOf]</c>): it is frozen with each.</summary>
     public EquatableArray<FrozenParentModel> FrozenParents { get; init; } = EquatableArray<FrozenParentModel>.Empty;
 
+    /// <summary>What <c>[Associates&lt;TParent, TChild&gt;]</c> declares: the link's columns, checked by every engine's save. Null without it.</summary>
+    public AssociationModel? Association { get; init; }
+
     /// <summary>
     ///     Whether the entity is a <c>[DataSubject]</c> — the boundary that holds it maps the subject
     ///     registry's tables when the registry package is referenced.
@@ -756,6 +759,7 @@ internal sealed record EntityMetadataModel : IEquatable<EntityMetadataModel>
                ClassifiedBy == other.ClassifiedBy &&
                EditableWhenFrozen.Equals(other.EditableWhenFrozen) &&
                FrozenParents.Equals(other.FrozenParents) &&
+               Equals(Association, other.Association) &&
                IsDataSubject == other.IsDataSubject &&
                IsConcurrencyAware == other.IsConcurrencyAware &&
                IsTenantEntity == other.IsTenantEntity &&

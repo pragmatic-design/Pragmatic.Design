@@ -20,8 +20,8 @@ relations kept as keys are revisited with that goal, rather than kept as exclusi
 
 | Engine | Test methods run | Of the EF Core suite's | Files left out | Single tests left out |
 |---|---|---|---|---|
-| Sql | **731** | 748 | 14 | 1 |
-| Documents | **632** | 748 | 30 | 42 |
+| Sql | **743** | 760 | 14 | 1 |
+| Documents | **643** | 760 | 31 | 42 |
 
 ## 1. Not measured: the test is bound to EF Core
 
@@ -159,6 +159,7 @@ no form of; the documents engine refuses `[HasDisplayName]` (PRAG3116), so its v
 - `examples/showcase/src/Showcase.Catalog/Properties/Property.DisplayName.cs` (Documents)
 - `examples/showcase/src/Showcase.Catalog/Properties/Queries/SearchPropertyNamesQuery.cs` (Documents)
 - `CrossCutting/APropertysDisplayNameIsComposedTests.cs` (Documents), 5 test methods
+- `EntityPersistence/AnAssociationIsListedWithTheCurrentNameTests.cs` (Documents), 1 test methods
 - `Jobs/DisplayNameRecomputeTests.cs` (Documents), 1 test methods
 
 **Infrastructure each engine replaces with its own**, not a gap: the host's wiring on EF Core, and the suite's web factory and fixture.

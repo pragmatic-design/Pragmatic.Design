@@ -53,7 +53,7 @@ internal sealed class DocumentTrackingTemplate(DocumentTrackingModel model) : CS
         AppendLine();
         AppendLine("    [global::System.Runtime.CompilerServices.ModuleInitializer]");
         var register = $"{Runtime}.Writing.DocTrackers.Register<{name}>();";
-        if (model.SoftDeleteRules.Count == 0 && !model.Freezable)
+        if (model.SoftDeleteRules.Count == 0 && !model.ReadsByKey && !model.ReadsBySpecification)
         {
             AppendLine($"    internal static {(model.HidesBase ? "new " : "")}void __RegisterDocumentTracker() => {register}");
         }
@@ -64,8 +64,10 @@ internal sealed class DocumentTrackingTemplate(DocumentTrackingModel model) : CS
             AppendLine($"        {register}");
             foreach (var rule in model.SoftDeleteRules)
                 AppendLine($"        {SoftDeleteRule(rule, name)}");
-            if (model.Freezable)
-                AppendLine($"        {Runtime}.DocFreezeReaders.Register(typeof({name}), static async (unitOfWork, key, ct) => await new DocRepository(unitOfWork).GetByIdAsync(key, ct).ConfigureAwait(false));");
+            if (model.ReadsByKey)
+                AppendLine($"        {Runtime}.DocRecordReaders.Register(typeof({name}), static async (unitOfWork, key, ct) => await new DocRepository(unitOfWork).GetByIdAsync(key, ct).ConfigureAwait(false));");
+            if (model.ReadsBySpecification)
+                AppendLine($"        {Runtime}.DocSpecificationReaders.Register<{name}>(static async (unitOfWork, spec, ct) => await new DocRepository(unitOfWork).FindAsync(spec, ct).ConfigureAwait(false));");
             AppendLine("    }");
         }
 

@@ -984,6 +984,15 @@ internal static partial class SchemaMetadataTransform
             has.Add("DisplayName");
         }
 
+        // [Associates<TParent, TChild>]: the link's two sides, each its type's name and its key. On the root only.
+        if (entity is { Association: not null, BaseEntityFullTypeName: null })
+        {
+            TryAdd("ParentType", "System.String", false, null);
+            TryAdd("ParentId", "System.Guid", false, null);
+            TryAdd("ChildType", "System.String", false, null);
+            TryAdd("ChildId", "System.Guid", false, null);
+        }
+
         if (entity.IsOwnedEntity)
             TryAdd("OwnerId", "System.String", false, null);
 
@@ -1255,6 +1264,13 @@ internal static partial class SchemaMetadataTransform
         if (entity.IsTenantEntity)
             indexes.Add(new IndexSchemaModel($"IX_{tableName}_TenantId",
                 ImmutableArray.Create("TenantId")));
+
+        // [Associates]: a record's links are read by its side's type and key, in both directions.
+        if (entity is { Association: not null, BaseEntityFullTypeName: null })
+        {
+            indexes.Add(new IndexSchemaModel($"IX_{tableName}_ParentType_ParentId", ImmutableArray.Create("ParentType", "ParentId")));
+            indexes.Add(new IndexSchemaModel($"IX_{tableName}_ChildType_ChildId", ImmutableArray.Create("ChildType", "ChildId")));
+        }
 
         // FK indexes (for ManyToOne navigations)
         foreach (var nav in entity.Navigations)

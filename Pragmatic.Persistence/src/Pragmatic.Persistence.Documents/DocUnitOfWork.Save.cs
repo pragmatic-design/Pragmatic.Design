@@ -35,6 +35,9 @@ public sealed partial class DocUnitOfWork
         // [Freezable] first, as EF Core's interceptor: it judges the save as the caller made it, and a refusal writes nothing.
         var bypasses = await JudgeFreezeAsync(now, ct).ConfigureAwait(false);
 
+        // [Associates] next, as EF Core's interceptor: a link is judged, and a delete applies its pairs' policies, before the soft delete rules run.
+        await JudgeAssociationsAsync(ct).ConfigureAwait(false);
+
         // The relations' OnSoftDelete, before anything is written: the referrers it changes are written with the principal, and a refusal writes
         // nothing, on Cosmos DB too.
         await ApplySoftDeleteRulesAsync(ct).ConfigureAwait(false);
