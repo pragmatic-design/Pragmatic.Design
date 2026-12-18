@@ -429,6 +429,78 @@ application's save names its own row. Names copied into other records are out of
 
 ---
 
+## `[Associates<TParent, TChild>]`
+
+> Not in 1.0.0-alpha.7.
+
+### Problem
+
+One kind of link joins records of several types: a property and a room type both put an amenity
+forward, a contact belongs to a company or to a project. A join table per pair multiplies tables and
+reads; a generic `(Type, Id)` table that nobody checks links records that do not exist, that the caller
+cannot see, or that were deleted after the link was written.
+
+### Solution
+
+```csharp
+// ═══ What YOU write ═══
+[Entity]
+[Associates<Property, Amenity>(OnParentDeleted = AssociationDelete.Cascade)]
+[Associates<RoomType, Amenity>(OnParentDeleted = AssociationDelete.Hide, OnChildDeleted = AssociationDelete.Hide)]
+public partial class Highlight : IEntity, ITenantEntity, ITemporalRelation
+{
+    [AssociationRole]                        // optional: tells two links of the same records apart
+    public string Placement { get; set; } = "headline";
+
+    public DateTimeOffset ValidFrom { get; set; }    // optional: ITemporalRelation gives a link a period
+    public DateTimeOffset? ValidTo { get; set; }
+
+    public string TenantId { get; set; } = "";
+}
+```
+
+```csharp
+// ═══ What the SG generates ═══
+public partial class Highlight : IAssociation
+{
+    public string ParentType { get; set; } = "";   // the type's name: "Property", "RoomType"
+    public Guid ParentId { get; set; }
+    public string ChildType { get; set; } = "";
+    public Guid ChildId { get; set; }
+
+    public static Specification<Highlight> AssociationLinksOf(AssociationSide side, string type, Guid key);
+    public static Task<PagedResult<AssociatedRecord>> ListAssociationsAsync(
+        IServiceProvider services, AssociationSide side, string type, Guid key, int page, int pageSize, CancellationToken ct = default);
+}
+// indexes: IX_Highlights_ParentType_ParentId, IX_Highlights_ChildType_ChildId
+```
+
+The attribute is repeatable: each one declares a pair. `PRAG0755` reports a side that is not an
+entity, `PRAG0756` two linked types stored under the same name, `PRAG0757` more than one
+`[AssociationRole]`.
+
+### What happens automatically
+
+- **The save judges every link** it adds or changes, on EF Core and on both engines, whatever wrote it:
+  a pair the entity does not declare (**422**), a side that is not found (**404**: never written,
+  deleted, or outside the caller's filters), a frozen side (**409**), and, for a link with a period,
+  another link of the same records and role whose period meets this one's (**409**). The refusal is an
+  `AssociationError` (`ASSOCIATION_REFUSED`) and nothing is written.
+- **Deleting a record applies each pair's policy** for its side, a soft delete included:
+  `Refuse` (the default) refuses the delete while a link remains (**409**); `Cascade` removes the links
+  in the same save; `Hide` leaves them, and the list no longer names the record.
+- **The list reads a page of a record's links**, each with the record on the other side read through
+  its repository, under the caller's filters: a record the caller cannot see is left out, and the
+  display name (`[HasDisplayName]`) is the current one.
+
+Its limits, as built today: two links added in the same save are not checked against each other for an
+overlap; both sides must be in the boundary of the association; the page is cut on the links, so a
+page with hidden records holds fewer, and `TotalCount` counts the links; the other sides are read one
+by key each; the documents engine creates no index on the link columns; a set-based bulk write is not
+judged.
+
+---
+
 ## `[ConcurrencyAware]`
 
 ### Problem

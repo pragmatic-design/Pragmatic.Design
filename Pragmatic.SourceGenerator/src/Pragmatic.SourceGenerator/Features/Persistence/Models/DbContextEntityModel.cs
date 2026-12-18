@@ -112,6 +112,9 @@ internal sealed record DbContextEntityModel
     /// <summary>Whether the entity has <c>[HasDisplayName]</c>: the boundary DbContext maps <c>DisplayName</c> and wires the recompute.</summary>
     public bool HasDisplayName { get; init; }
 
+    /// <summary>Whether the entity declares <c>[Associates&lt;TParent, TChild&gt;]</c>: the boundary DbContext wires the <c>AssociationInterceptor</c>.</summary>
+    public bool IsAssociation { get; init; }
+
     /// <summary>
     ///     Whether the entity is a <c>[DataSubject]</c> — the boundary DbContext maps the subject
     ///     registry's tables, when the registry package is referenced.

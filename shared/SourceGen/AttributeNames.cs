@@ -141,6 +141,10 @@ internal static class AttributeNames
     public const string HasDisplayName = "Pragmatic.Persistence.DisplayNames.HasDisplayNameAttribute";
     public const string ClassifiedBy = "Pragmatic.Persistence.DisplayNames.ClassifiedByAttribute";
 
+    // Polymorphic associations (#1140): on an [Entity], and on a member of one
+    public const string Associates = "Pragmatic.Persistence.Associations.AssociatesAttribute`2";
+    public const string AssociationRole = "Pragmatic.Persistence.Associations.AssociationRoleAttribute";
+
     // Rich Traits
     public const string HasComments = "Pragmatic.Comments.HasCommentsAttribute";
     public const string HasTags = "Pragmatic.Tags.HasTagsAttribute";

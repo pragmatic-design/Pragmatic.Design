@@ -627,6 +627,7 @@ internal static class DbContextFeature
                 IsFreezable = e.IsFreezable,
                 HasCustomFields = e.HasCustomFields,
                 HasDisplayName = e.HasDisplayName,
+                IsAssociation = e.Association is not null,
                 IsDataSubject = e.IsDataSubject,
                 LogicKeyPropertyName = e.LogicKey,
                 LogicKeySelector = e.LogicKeys.Length > 0 ? e.LogicKeySelector : null,
@@ -840,6 +841,7 @@ internal static class DbContextFeature
             IsFreezable = e.IsFreezable,
             HasCustomFields = e.HasCustomFields,
             HasDisplayName = e.HasDisplayName,
+            IsAssociation = e.Association is not null,
             IsDataSubject = e.IsDataSubject,
             LogicKeyPropertyName = e.LogicKey,
             LogicKeySelector = e.LogicKeys.Length > 0 ? e.LogicKeySelector : null,
@@ -977,6 +979,7 @@ internal static class DbContextFeature
                         IsFreezable = e.IsFreezable,
                         HasCustomFields = e.HasCustomFields,
                         HasDisplayName = e.HasDisplayName,
+                        IsAssociation = e.Association is not null,
                     }).ToImmutableArray()
                 };
             }).ToImmutableArray();

@@ -301,6 +301,8 @@ internal static partial class EntityMetadataReader
             IsFreezable = GetJsonBool(element, "isFreezable"),
             HasCustomFields = GetJsonBool(element, "hasCustomFields"),
             HasDisplayName = GetJsonBool(element, "hasDisplayName"),
+            // Only that it is one: its pairs are the declaring module's, and the host needs no more than the columns.
+            Association = GetJsonBool(element, "isAssociation") ? new AssociationModel(EquatableArray<AssociationPairModel>.Empty, null, null, false) : null,
             IsDataSubject = GetJsonBool(element, "isDataSubject"),
             IsConcurrencyAware = GetJsonBool(element, "isConcurrencyAware"),
             IsSoftDelete = isSoftDelete,

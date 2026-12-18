@@ -114,6 +114,10 @@ export const ALLOWED_FILE_EXCLUSIONS = {
     follows: [catalog('Properties/Property.DisplayName.cs'), catalog('Properties/Queries/SearchPropertyNamesQuery.cs')],
   },
   [s('Jobs/DisplayNameRecomputeTests.cs')]: { engines: ['Documents'], reason: NO_DISPLAY_NAME, follows: [catalog('Properties/Property.DisplayName.cs')] },
+  // The name an association's list reads is the property's display name (#1140); the links are judged and listed on the documents engine too.
+  [s('EntityPersistence/AnAssociationIsListedWithTheCurrentNameTests.cs')]: {
+    engines: ['Documents'], reason: NO_DISPLAY_NAME, follows: [catalog('Properties/Property.DisplayName.cs')],
+  },
 
   // The set [ReadAccess] adds to the reading boundary's DbContext, and its tenant filter. On the engines the reader reads through the
   // owning boundary's repository: there is no second set to filter.

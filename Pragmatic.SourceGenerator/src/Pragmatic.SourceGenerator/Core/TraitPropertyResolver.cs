@@ -98,6 +98,15 @@ internal static partial class TraitPropertyResolver
         if (HasDisplayName(entitySymbol))
             AddIfMissing(builder, existingMembers, DisplayNameMember, LocalizedStringType.FullName);
 
+        // [Associates<TParent, TChild>]: the link's two sides (AssociationTemplate writes them on the root of a hierarchy).
+        if (Features.Persistence.Transforms.AssociationReader.IsAssociation(entitySymbol))
+        {
+            AddIfMissing(builder, existingMembers, "ParentType", "string");
+            AddIfMissing(builder, existingMembers, "ParentId", "System.Guid");
+            AddIfMissing(builder, existingMembers, "ChildType", "string");
+            AddIfMissing(builder, existingMembers, "ChildId", "System.Guid");
+        }
+
         return builder.ToImmutable();
     }
 

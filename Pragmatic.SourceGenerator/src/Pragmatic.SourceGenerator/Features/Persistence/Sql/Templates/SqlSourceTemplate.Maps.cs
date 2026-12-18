@@ -31,8 +31,10 @@ internal sealed partial class SqlSourceTemplate
             AppendLine($"            {Sql}.Schema.SqlEntityMap<{map.EntityType}>.Register(new(\"{map.Table}\", {Strings(map.KeyColumns)}, new {Sql}.Schema.SqlColumn[] {{ {Join(map.Columns.Select(Column))} }}, new {Sql}.Schema.SqlNavigation[] {{ {Join(map.Navigations.Select(Navigation))} }}, new {Sql}.Schema.SqlCollection[] {{ {Join(map.Collections.Select(Collection))} }}, new global::System.Func<global::System.Linq.Expressions.LambdaExpression>[] {{ {Join(map.RuleTypes.Select(r => $"static () => new {r}().ToExpression()"))} }}, Read_{map.ReaderName}, static e => e.{map.KeySelectorProperty}, {LiteralOrNull(map.FixedPredicate)}) {{ {MapTail(map)} }});");
             foreach (var rule in map.SoftDeleteRules)
                 AppendLine(SoftDeleteRule(rule));
-            if (map.Freezable)
-                AppendLine($"            {Sql}.SqlFreezeReaders.Register(typeof({map.EntityType}), static async (unitOfWork, key, ct) => await new {map.EntityType}.SqlRepository(unitOfWork).GetByIdAsync(key, ct).ConfigureAwait(false));");
+            if (map.ReadsByKey)
+                AppendLine($"            {Sql}.SqlRecordReaders.Register(typeof({map.EntityType}), static async (unitOfWork, key, ct) => await new {map.EntityType}.SqlRepository(unitOfWork).GetByIdAsync(key, ct).ConfigureAwait(false));");
+            if (map.ReadsBySpecification)
+                AppendLine($"            {Sql}.SqlSpecificationReaders.Register<{map.EntityType}>(static async (unitOfWork, spec, ct) => await new {map.EntityType}.SqlRepository(unitOfWork).FindAsync(spec, ct).ConfigureAwait(false));");
         }
 
         foreach (var projection in maps.Projections)

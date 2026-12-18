@@ -413,7 +413,7 @@ the caller's language), `[Audited]`, `[GenerateHierarchy]`, `[Published]`, `[Sea
 Do not write one: `[RecycleBin(RetentionDays = 30)]` on the `[Boundary]` lists its `[SoftDelete]` rows at `GET /api/{boundary}/recycle-bin`,
 restores each through its type's own restore (none → **PRAG2613**) and purges with a recurring job (no Pragmatic.Jobs → **PRAG2614**).
 Nor a "frozen" check in each mutation: `[Freezable]` makes every engine's save refuse a frozen record, its `[PartOf]` parts and trait children (409 `RECORD_FROZEN`), but for `[EditableWhenFrozen]` members and `{entity}.write-frozen`, which only a boundary with an audit trail honours. Both: `03-attributes.md`.
-Nor a JSON bag per customer request, nor a name built in C# from a record and its parent: `[HasCustomFields]` and `[HasDisplayName]` are in [references/entity-declarations.md](references/entity-declarations.md).
+Nor a JSON bag per customer request, nor a name built in C# from a record and its parent, nor a join table per pair of linked types: `[HasCustomFields]`, `[HasDisplayName]` and `[Associates<TParent, TChild>]` are in [references/entity-declarations.md](references/entity-declarations.md).
 
 ## Identifiers
 

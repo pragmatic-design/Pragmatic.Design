@@ -51,6 +51,8 @@
     <!-- A property's display name (#1136) is composed on EF Core and the Sql engine only: the module's documents variant leaves it out. -->
     <Compile Remove="..\Showcase.IntegrationTests\CrossCutting\APropertysDisplayNameIsComposedTests.cs" />
     <Compile Remove="..\Showcase.IntegrationTests\Jobs\DisplayNameRecomputeTests.cs" />
+    <!-- So is the name an association's list reads (#1140); the links themselves are judged and read here too. -->
+    <Compile Remove="..\Showcase.IntegrationTests\EntityPersistence\AnAssociationIsListedWithTheCurrentNameTests.cs" />
   </ItemGroup>
 
   <ItemGroup>

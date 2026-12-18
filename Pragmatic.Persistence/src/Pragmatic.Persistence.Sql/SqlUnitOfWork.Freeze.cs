@@ -11,7 +11,7 @@ namespace Pragmatic.Persistence.Sql;
 /// <remarks>
 ///     <para>
 ///         A frozen record's changed members are its changed columns, an owned member's columns counted as the member. A child's parent is the
-///         tracked row when the unit of work holds it, else a read through the parent's repository (<see cref="SqlFreezeReaders" />), under the
+///         tracked row when the unit of work holds it, else a read through the parent's repository (<see cref="SqlRecordReaders" />), under the
 ///         caller's filters.
 ///     </para>
 ///     <para>
@@ -51,7 +51,7 @@ public sealed partial class SqlUnitOfWork
     {
         var parent = _byKey.TryGetValue((type, key), out var tracked)
             ? tracked.Entity
-            : await SqlFreezeReaders.ReadAsync(this, type, key, ct).ConfigureAwait(false);
+            : await SqlRecordReaders.ReadAsync(this, type, key, ct).ConfigureAwait(false);
         return parent is IFreezable { IsFrozen: true };
     }
 }
