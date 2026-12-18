@@ -613,6 +613,13 @@ internal static class QueryFeature
                 QueryOrderingDiagnostics.PagedByTheKey, model.Location?.ToLocation(), model.TypeName, key));
         }
 
+        // PRAG0751: the read could not keep the caller's part of the values, so it would answer all of them.
+        if (model.CustomFieldsNotSettable)
+        {
+            context.ReportDiagnostic(Diagnostic.Create(
+                QueryCustomFieldDiagnostics.CustomFieldsNotSettable, model.Location?.ToLocation(), model.TypeName, model.ResultTypeName));
+        }
+
         ReportUnrenderableFilters(context, model);
 
         var template = new QueryApplyTemplate(model);

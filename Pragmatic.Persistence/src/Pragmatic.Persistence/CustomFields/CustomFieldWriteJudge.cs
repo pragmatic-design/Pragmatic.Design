@@ -28,19 +28,19 @@ namespace Pragmatic.Persistence.CustomFields;
 /// <param name="currentUser">Whose write it is.</param>
 /// <param name="definitionsOf">The definitions of the caller's tenant for an entity type, read by the engine under the caller's filters.</param>
 /// <param name="optionOf">
-///     Whether the caller's tenant holds <c>key</c> in the option set <c>set</c>: true when active, false when inactive, null when it does not
-///     hold it.
+///     Whether the caller's tenant holds <c>key</c> in the option set <c>set</c> of the entity type's boundary: true when active, false when
+///     inactive, null when it does not hold it.
 /// </param>
 public sealed class CustomFieldWriteJudge(
     ICurrentUser? currentUser,
-    Func<Type, CancellationToken, ValueTask<IReadOnlyList<CustomFieldDefinitionBase>>> definitionsOf,
-    Func<string, string, CancellationToken, ValueTask<bool?>> optionOf)
+    Func<Type, CancellationToken, ValueTask<IReadOnlyList<CustomFieldDefinition>>> definitionsOf,
+    Func<Type, string, string, CancellationToken, ValueTask<bool?>> optionOf)
 {
     /// <summary>Judges the save's rows and throws the first refusal.</summary>
     public async ValueTask JudgeAsync(IEnumerable<CustomFieldWrite> writes, CancellationToken ct)
     {
         Ensure.Ensure.ThrowIfNull(writes);
-        Dictionary<Type, Dictionary<string, CustomFieldDefinitionBase>>? byType = null;
+        Dictionary<Type, Dictionary<string, CustomFieldDefinition>>? byType = null;
         foreach (var write in writes)
         {
             var current = write.Entity.CustomFields ?? new CustomFieldValues();
@@ -52,7 +52,7 @@ public sealed class CustomFieldWriteJudge(
             byType ??= [];
             if (!byType.TryGetValue(type, out var definitions))
             {
-                definitions = new Dictionary<string, CustomFieldDefinitionBase>(StringComparer.Ordinal);
+                definitions = new Dictionary<string, CustomFieldDefinition>(StringComparer.Ordinal);
                 foreach (var definition in await definitionsOf(type, ct).ConfigureAwait(false))
                     definitions[definition.FieldId] = definition;
                 byType[type] = definitions;
@@ -82,7 +82,7 @@ public sealed class CustomFieldWriteJudge(
         }
     }
 
-    private async ValueTask JudgeChangeAsync(Type type, CustomFieldDefinitionBase definition, JsonElement value, CancellationToken ct)
+    private async ValueTask JudgeChangeAsync(Type type, CustomFieldDefinition definition, JsonElement value, CancellationToken ct)
     {
         EnsureWritable(type, definition);
         if (!CustomFieldKinds.Accepts(definition.Kind, value))
@@ -102,7 +102,7 @@ public sealed class CustomFieldWriteJudge(
         }
         else if (!string.IsNullOrEmpty(definition.OptionSet))
         {
-            active = await optionOf(definition.OptionSet, key, ct).ConfigureAwait(false);
+            active = await optionOf(type, definition.OptionSet, key, ct).ConfigureAwait(false);
         }
 
         if (active is null)
@@ -111,7 +111,7 @@ public sealed class CustomFieldWriteJudge(
             Refuse(type, definition.FieldId, CustomFieldRefusal.InactiveOption);
     }
 
-    private void EnsureWritable(Type type, CustomFieldDefinitionBase definition)
+    private void EnsureWritable(Type type, CustomFieldDefinition definition)
     {
         if (!string.IsNullOrEmpty(definition.WritePermission) && currentUser?.Authorization.HasPermission(definition.WritePermission) != true)
             Refuse(type, definition.FieldId, CustomFieldRefusal.NotWritable);

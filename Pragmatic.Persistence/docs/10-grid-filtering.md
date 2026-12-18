@@ -554,6 +554,40 @@ not refusals, on a column that can hold it.
 A sort on a column the adapter does not sort on is still passed over: it changes the order of the page, not which
 rows are in it.
 
+### A custom field as a column
+
+> Not in 1.0.0-alpha.7.
+
+On a `[HasCustomFields]` entity ([Entity Attributes](03-attributes.md#hascustomfields)) the DevExpress side of a
+`[GridAdapter<T>]` also filters and sorts on the fields a tenant defined, named `customFields.<id>`:
+
+```json
+{ "filter": [["name", "contains", "Rimini"], "and", ["customFields.floor", ">", 2]],
+  "sort": [{ "selector": "customFields.floor", "desc": false }] }
+```
+
+Which fields exist, and which the caller may read, is known only at runtime, so the endpoint passes them in. The
+rows it answers carry every value, so it also leaves out the ones the caller may not read:
+
+```csharp
+var fields = await CustomFieldSources.ColumnsAsync(typeof(Property), services, caller, ct);
+var page = await ThePropertyGrid.LoadAsync(repository, options, fields, ct);
+List<PropertySummaryDto> rows = [.. page.Items.Select(PropertySummaryDto.Selector)];
+await CustomFieldSources.KeepReadableAsync(typeof(Property), rows, static r => r.CustomFields,
+    static (r, values) => r.CustomFields = values, services, caller, ct);
+```
+
+- **Typed by the definition**: a `Number` compares and sorts as a number (9 before 10), a `Boolean` as a boolean,
+  the other kinds as text. A `Date` also takes `<`, `<=`, `>` and `>=`, since its `yyyy-MM-dd` text orders as the
+  calendar does. A `TranslatedText` is refused.
+- **A row without the field** reads `null`: `["customFields.floor", "=", null]` selects it, and a sort keeps it on
+  the page, where the provider puts its nulls.
+- **The key is a parameter.** On EF Core the reads are `JsonKeyReads` functions the generated context translates
+  (PostgreSQL, SQL Server, SQLite); on the Sql engine the generator compiles them like any other clause.
+- **A field the caller may not read is unknown**: a filter on it is refused exactly like a field nobody defined,
+  so the answer does not tell that it exists; a sort on it is passed over.
+- The overloads without `fields` refuse every `customFields.<id>`, and so does the PrimeNG side of the adapter.
+
 ### The width of a request
 
 Every adapter, runtime or generated, refuses a request with more than

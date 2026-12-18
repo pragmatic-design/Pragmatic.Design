@@ -966,6 +966,16 @@ internal static partial class SchemaMetadataTransform
             TryAdd("FrozenBy", "System.String", true, null);
         }
 
+        // [HasCustomFields]: the values as a JSON object, jsonb on PostgreSQL where the grid reads a key with jsonb_extract_path_text; the
+        // context maps the same type (BoundaryDbContextTemplate). Never null: a row without values holds '{}', which is also what a table
+        // gets when the column is added to it, so no engine reads a null into the entity's non-nullable member. On the root only.
+        if (entity is { HasCustomFields: true, BaseEntityFullTypeName: null } && !has.Contains("CustomFields"))
+        {
+            columns.Add(new ColumnSchemaModel("CustomFields",
+                provider == EfCoreProvider.PostgreSql ? "jsonb" : SqlTypeMapper.MapToSqlType("System.String", provider), false, false, "'{}'"));
+            has.Add("CustomFields");
+        }
+
         if (entity.IsOwnedEntity)
             TryAdd("OwnerId", "System.String", false, null);
 

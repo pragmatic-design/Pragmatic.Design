@@ -12,8 +12,6 @@ public sealed class ARuntimeFieldKeyIsQueriedOnSqlServerTests(SqlServerContainer
 {
     protected override bool NullsSortFirst => true;
 
-    protected override bool FindsAnEscapedKey => false;
-
     protected override FieldedContext CreateContext()
     {
         var connection = new SqlConnectionStringBuilder(fixture.ConnectionString)

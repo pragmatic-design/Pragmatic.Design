@@ -57,6 +57,9 @@
           "Pragmatic.Ensure": "[1.0.0, )"
         }
       },
+      "pragmatic.persistence.expressions": {
+        "type": "Project"
+      },
       "pragmatic.result": {
         "type": "Project",
         "dependencies": {
@@ -165,6 +168,9 @@
         "dependencies": {
           "Pragmatic.Ensure": "[1.0.0, )"
         }
+      },
+      "pragmatic.persistence.expressions": {
+        "type": "Project"
       },
       "pragmatic.result": {
         "type": "Project",

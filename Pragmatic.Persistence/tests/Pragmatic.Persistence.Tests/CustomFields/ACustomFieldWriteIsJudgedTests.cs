@@ -20,14 +20,8 @@ public sealed class ACustomFieldWriteIsJudgedTests
         public CustomFieldValues CustomFields { get; set; } = new();
     }
 
-    private sealed class Definition : CustomFieldDefinitionBase;
-
-    private static Definition Field(string id, CustomFieldKind kind, bool required = false, string? write = null, string? optionSet = null, params Option[] options)
-        => new()
-        {
-            EntityType = nameof(Customer), FieldId = id, Kind = kind, Required = required, WritePermission = write, OptionSet = optionSet,
-            Options = [.. options],
-        };
+    private static CustomFieldDefinition Field(string id, CustomFieldKind kind, bool required = false, string? write = null, string? optionSet = null, params Option[] options)
+        => new(id, kind, LocalizedString.From(id), required, [.. options], optionSet, 0, null, write);
 
     private static Option Opt(string key, bool active = true) => new(key, LocalizedString.From(key), active);
 
@@ -38,13 +32,13 @@ public sealed class ACustomFieldWriteIsJudgedTests
     }
 
     /// <summary>The set "segment" holds "retail" (active) and "legacy" (inactive).</summary>
-    private static ValueTask<bool?> SegmentOptions(string set, string key, CancellationToken _)
+    private static ValueTask<bool?> SegmentOptions(Type _, string set, string key, CancellationToken __)
         => ValueTask.FromResult<bool?>(set != "segment" ? null : key switch { "retail" => true, "legacy" => false, _ => null });
 
-    private static async Task<CustomFieldError?> JudgeAsync(Customer row, Definition[] definitions, string[]? permissions = null, CustomFieldValues? original = null)
+    private static async Task<CustomFieldError?> JudgeAsync(Customer row, CustomFieldDefinition[] definitions, string[]? permissions = null, CustomFieldValues? original = null)
     {
         var judge = new CustomFieldWriteJudge(new FakeCurrentUser(true, permissions),
-            (_, _) => ValueTask.FromResult<IReadOnlyList<CustomFieldDefinitionBase>>(definitions), SegmentOptions);
+            (_, _) => ValueTask.FromResult<IReadOnlyList<CustomFieldDefinition>>(definitions), SegmentOptions);
         try
         {
             await judge.JudgeAsync([new CustomFieldWrite(row, original is null, original ?? new CustomFieldValues())], CancellationToken.None);
@@ -72,7 +66,7 @@ public sealed class ACustomFieldWriteIsJudgedTests
     [InlineData(CustomFieldKind.Link, "\"https://example.com/a\"", "\"ftp://example.com/a\"")]
     public async Task EachKind_TakesItsValue_AndRefusesAnother(CustomFieldKind kind, string valid, string invalid)
     {
-        Definition[] fields = [Field("f", kind)];
+        CustomFieldDefinition[] fields = [Field("f", kind)];
 
         (await JudgeAsync(With("f", valid), fields)).Should().BeNull();
         (await JudgeAsync(With("f", invalid), fields))!.Reason.Should().Be(CustomFieldRefusal.WrongKind);
@@ -98,7 +92,7 @@ public sealed class ACustomFieldWriteIsJudgedTests
     [Fact]
     public async Task ARequiredField_IsRefusedOnANewRowWithoutIt_AndTakenWithIt()
     {
-        Definition[] fields = [Field("f", CustomFieldKind.Text, required: true)];
+        CustomFieldDefinition[] fields = [Field("f", CustomFieldKind.Text, required: true)];
 
         (await JudgeAsync(new Customer(), fields))!.Reason.Should().Be(CustomFieldRefusal.Required);
         (await JudgeAsync(With("f", "\"x\""), fields)).Should().BeNull();
@@ -108,7 +102,7 @@ public sealed class ACustomFieldWriteIsJudgedTests
     [Fact]
     public async Task ARequiredField_DoesNotRefuseASaveThatLeavesTheValuesAlone()
     {
-        Definition[] fields = [Field("f", CustomFieldKind.Text, required: true), Field("g", CustomFieldKind.Text)];
+        CustomFieldDefinition[] fields = [Field("f", CustomFieldKind.Text, required: true), Field("g", CustomFieldKind.Text)];
         var row = With("g", "\"x\"");
 
         (await JudgeAsync(row, fields, original: row.CustomFields.Clone())).Should().BeNull();
@@ -120,7 +114,7 @@ public sealed class ACustomFieldWriteIsJudgedTests
     [Fact]
     public async Task AChoice_TakesAnActiveInlineOption_AndRefusesAnUnknownOrInactiveOne()
     {
-        Definition[] fields = [Field("tier", CustomFieldKind.Choice, options: [Opt("gold"), Opt("tin", active: false)])];
+        CustomFieldDefinition[] fields = [Field("tier", CustomFieldKind.Choice, options: [Opt("gold"), Opt("tin", active: false)])];
 
         (await JudgeAsync(With("tier", "\"gold\""), fields)).Should().BeNull();
         (await JudgeAsync(With("tier", "\"silver\""), fields))!.Reason.Should().Be(CustomFieldRefusal.UnknownOption);
@@ -130,7 +124,7 @@ public sealed class ACustomFieldWriteIsJudgedTests
     [Fact]
     public async Task AChoice_FromAnOptionSet_AsksTheSet()
     {
-        Definition[] fields = [Field("segment", CustomFieldKind.Choice, optionSet: "segment")];
+        CustomFieldDefinition[] fields = [Field("segment", CustomFieldKind.Choice, optionSet: "segment")];
 
         (await JudgeAsync(With("segment", "\"retail\""), fields)).Should().BeNull();
         (await JudgeAsync(With("segment", "\"wholesale\""), fields))!.Reason.Should().Be(CustomFieldRefusal.UnknownOption);
@@ -141,7 +135,7 @@ public sealed class ACustomFieldWriteIsJudgedTests
     [Fact]
     public async Task AnInactiveOption_AlreadyHeld_IsKept()
     {
-        Definition[] fields = [Field("tier", CustomFieldKind.Choice, options: [Opt("tin", active: false)]), Field("note", CustomFieldKind.Text)];
+        CustomFieldDefinition[] fields = [Field("tier", CustomFieldKind.Choice, options: [Opt("tin", active: false)]), Field("note", CustomFieldKind.Text)];
         var row = With("tier", "\"tin\"");
         var original = row.CustomFields.Clone();
         row.CustomFields.SetText("note", "unrelated");
@@ -152,7 +146,7 @@ public sealed class ACustomFieldWriteIsJudgedTests
     [Fact]
     public async Task AFieldWithAWritePermission_RefusesACallerWithoutIt_WhenTheSaveChangesIt()
     {
-        Definition[] fields = [Field("salary", CustomFieldKind.Number, write: "hr.salary.write"), Field("note", CustomFieldKind.Text)];
+        CustomFieldDefinition[] fields = [Field("salary", CustomFieldKind.Number, write: "hr.salary.write"), Field("note", CustomFieldKind.Text)];
         var row = With("salary", "100");
 
         var refusal = await JudgeAsync(row, fields);
@@ -164,7 +158,7 @@ public sealed class ACustomFieldWriteIsJudgedTests
     [Fact]
     public async Task AFieldWithAWritePermission_IsNotJudgedWhenTheSaveLeavesItAlone()
     {
-        Definition[] fields = [Field("salary", CustomFieldKind.Number, write: "hr.salary.write"), Field("note", CustomFieldKind.Text)];
+        CustomFieldDefinition[] fields = [Field("salary", CustomFieldKind.Number, write: "hr.salary.write"), Field("note", CustomFieldKind.Text)];
         var row = With("salary", "100");
         var original = row.CustomFields.Clone();
         row.CustomFields.SetText("note", "x");
@@ -175,7 +169,7 @@ public sealed class ACustomFieldWriteIsJudgedTests
     [Fact]
     public async Task RemovingAValue_NeedsTheWritePermissionToo()
     {
-        Definition[] fields = [Field("salary", CustomFieldKind.Number, write: "hr.salary.write")];
+        CustomFieldDefinition[] fields = [Field("salary", CustomFieldKind.Number, write: "hr.salary.write")];
         var original = With("salary", "100").CustomFields;
 
         (await JudgeAsync(new Customer(), fields, original: original))!.Reason.Should().Be(CustomFieldRefusal.NotWritable);
@@ -188,7 +182,7 @@ public sealed class ACustomFieldWriteIsJudgedTests
         var judge = new CustomFieldWriteJudge(null, (_, _) =>
         {
             reads++;
-            return ValueTask.FromResult<IReadOnlyList<CustomFieldDefinitionBase>>([]);
+            return ValueTask.FromResult<IReadOnlyList<CustomFieldDefinition>>([]);
         }, SegmentOptions);
         var row = With("f", "\"x\"");
 

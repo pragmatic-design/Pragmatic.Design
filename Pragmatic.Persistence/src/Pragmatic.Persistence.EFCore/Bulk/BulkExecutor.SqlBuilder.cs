@@ -79,6 +79,7 @@ public static partial class BulkExecutor
         return new BulkSqlTemplates
         {
             Converters = metadata.Converters,
+            StoreCasts = metadata.StoreCasts,
             InsertColumns = insertColumns,
             UpdateColumns = updateColumns,
             MatchColumns_PK = matchColumnsPK,

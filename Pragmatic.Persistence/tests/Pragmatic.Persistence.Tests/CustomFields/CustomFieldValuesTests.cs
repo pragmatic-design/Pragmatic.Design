@@ -1,3 +1,5 @@
+using System.Text.Json;
+using Pragmatic.Internationalization.Types;
 using Pragmatic.Persistence.CustomFields;
 using Pragmatic.Testing.Assertions;
 using Xunit;
@@ -55,6 +57,18 @@ public sealed class CustomFieldValuesTests
         copy.ToJson().Should().Be("""{"a":"x"}""");
     }
 
+    /// <summary>A write sends the fields it changes: a value sets, a null removes, a field left out keeps its value, and the row is not touched.</summary>
+    [Fact]
+    public void AWrite_MergesTheFieldsItSends()
+    {
+        var row = CustomFieldValues.Parse("""{"cost":10,"floor":2,"wing":"east"}""");
+
+        var written = row.With(CustomFieldValues.Parse("""{"floor":3}""").Concat([new("wing", JsonDocument.Parse("null").RootElement)]));
+
+        written.ToJson().Should().Be("""{"cost":10,"floor":3}""");
+        row.ToJson().Should().Be("""{"cost":10,"floor":2,"wing":"east"}""");
+    }
+
     [Theory]
     [InlineData("color", true)]
     [InlineData("vat_code-2", true)]
@@ -72,17 +86,18 @@ public sealed class CustomFieldValuesTests
         CustomFieldIds.IsValid(new string('a', 65)).Should().BeFalse();
     }
 
-    private sealed class Definition : CustomFieldDefinitionBase;
+    private static CustomFieldDefinition Field(string id, CustomFieldKind kind, string? read = null)
+        => new(id, kind, new LocalizedString(), false, [], null, 0, read, null);
 
     /// <summary>A field the caller may not read is absent, not null; a value without a definition is dropped.</summary>
     [Fact]
     public void AReader_GetsOnlyTheFieldsItMayRead()
     {
         var values = CustomFieldValues.Parse("""{"open":"a","salary":100,"orphan":"z"}""");
-        Definition[] definitions =
+        CustomFieldDefinition[] definitions =
         [
-            new() { FieldId = "open", Kind = CustomFieldKind.Text },
-            new() { FieldId = "salary", Kind = CustomFieldKind.Number, ReadPermission = "hr.salary.read" },
+            Field("open", CustomFieldKind.Text),
+            Field("salary", CustomFieldKind.Number, read: "hr.salary.read"),
         ];
 
         values.ReadableBy(definitions, new Fakes.FakeCurrentUser(true)).Keys.Should().Equal("open");

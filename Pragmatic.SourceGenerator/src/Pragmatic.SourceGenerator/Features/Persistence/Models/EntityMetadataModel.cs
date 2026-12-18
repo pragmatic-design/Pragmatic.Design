@@ -246,6 +246,9 @@ internal sealed record EntityMetadataModel : IEquatable<EntityMetadataModel>
     /// <summary>Whether the entity has <c>[Freezable]</c>: IsFrozen, FrozenAt and FrozenBy, the freeze's permissions and rule.</summary>
     public bool IsFreezable { get; init; }
 
+    /// <summary>Whether the entity has <c>[HasCustomFields]</c>: the <c>CustomFields</c> column, judged by every engine's save.</summary>
+    public bool HasCustomFields { get; init; }
+
     /// <summary>The members of a <c>[Freezable]</c> entity marked <c>[EditableWhenFrozen]</c>, by name.</summary>
     public EquatableArray<string> EditableWhenFrozen { get; init; } = EquatableArray<string>.Empty;
 
@@ -738,6 +741,7 @@ internal sealed record EntityMetadataModel : IEquatable<EntityMetadataModel>
                InheritedCreateSignatures.Equals(other.InheritedCreateSignatures) &&
                IsAudited == other.IsAudited &&
                IsFreezable == other.IsFreezable &&
+               HasCustomFields == other.HasCustomFields &&
                EditableWhenFrozen.Equals(other.EditableWhenFrozen) &&
                FrozenParents.Equals(other.FrozenParents) &&
                IsDataSubject == other.IsDataSubject &&

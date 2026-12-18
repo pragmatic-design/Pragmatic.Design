@@ -89,7 +89,7 @@ public static partial class BulkExecutor
                     var sb = new StringBuilder(
                         prefix.Length + suffix.Length + batchSize * sourceColumns.Length * 10);
                     sb.Append(prefix);
-                    AppendValueRows(sb, cmd, sourceColumns, templates.Converters, entities, descriptor, offset, batchSize,
+                    AppendValueRows(sb, cmd, sourceColumns, templates, entities, descriptor, offset, batchSize,
                         auditTimestamp, auditUserId);
                     sb.Append(suffix);
 
@@ -188,7 +188,7 @@ public static partial class BulkExecutor
                 var sb = new StringBuilder(
                     prefix.Length + suffix.Length + templates.InsertColumns.Length * 10);
                 sb.Append(prefix);
-                AppendValueRows(sb, cmd, templates.InsertColumns, templates.Converters, singleList, descriptor, 0, 1,
+                AppendValueRows(sb, cmd, templates.InsertColumns, templates, singleList, descriptor, 0, 1,
                     auditTimestamp, auditUserId);
                 sb.Append(suffix);
 

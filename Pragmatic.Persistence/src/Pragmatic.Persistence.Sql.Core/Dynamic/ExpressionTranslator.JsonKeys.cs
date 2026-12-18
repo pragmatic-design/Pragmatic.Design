@@ -1,12 +1,13 @@
 using System.Linq.Expressions;
 using System.Text.Json;
+using Pragmatic.Persistence.Expressions;
 
 namespace Pragmatic.Persistence.Sql.Dynamic;
 
 /// <summary>
 ///     The runtime twin of the generator's JSON keys: a key known only at runtime into a JSON column of the root entity.
 ///     <c>x.Doc.RootElement.GetProperty(k)…</c> ending in a typed getter on a <see cref="JsonDocument" /> column, and the indexer and
-///     <c>ContainsKey</c> of a dictionary mapped to JSON. A leading run of constant keys that are plain names is the literal member path the
+///     <c>ContainsKey</c> of a dictionary mapped to JSON, and the reads of <see cref="JsonKeyReads" /> on a column of the row. A leading run of constant keys that are plain names is the literal member path the
 ///     typed path renders; every other key is a parameter, matched by equality. A missing key is NULL.
 /// </summary>
 internal sealed partial class ExpressionTranslator
@@ -35,6 +36,11 @@ internal sealed partial class ExpressionTranslator
                 throw Unsupported(call, $"JsonElement.{method.Name} is not translated; end the walk with one of {string.Join(", ", JsonGetters)}");
             return JsonKeyWalk(json, keys, JsonKind(call.Type), call);
         }
+
+        // JsonKeyReads.Text/Number/Boolean(x.Column, key, path): the key is what this engine walks by; the path is the other engines' locator.
+        if (method.DeclaringType == typeof(JsonKeyReads) && call.Arguments.Count == 3 && Strip(call.Arguments[0]) is MemberExpression keyed
+            && RootColumn(keyed) is { } keyedJson)
+            return JsonKeyWalk(keyedJson, [call.Arguments[1]], JsonKind(call.Type), call);
 
         if (call.Object is { } receiver && Strip(receiver) is MemberExpression map && call.Arguments.Count == 1 && IsStringKeyedDictionary(method.DeclaringType)
             && method.Name is "get_Item" or "ContainsKey" && RootColumn(map) is { } dictionary && _map.Column(map.Member.Name) is { IsJson: true })

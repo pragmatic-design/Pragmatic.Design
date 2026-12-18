@@ -61,9 +61,11 @@ public partial class DevExpressSearchPropertiesEndpoint : Endpoint<PagedResult<P
         //
         // LoadAsync reads the page through the repository with the filter's total — the count without
         // the page, which is what the grid puts under its pager — and compiles on every engine the
-        // entity can be persisted on (#947): an IQueryable is EF Core's alone.
-        var page = await ThePropertyGrid.LoadAsync(_properties, options, ct).ConfigureAwait(false);
-
-        return PagedResult<PropertySummaryDto>.Success([.. page.Items.Select(PropertySummaryDto.Selector)], page.TotalCount, page.Page, page.PageSize);
+        // entity can be persisted on (#947): an IQueryable is EF Core's alone. Where the property has
+        // custom fields, the page is read with the caller's and answered with what they may read
+        // (DevExpressSearchPropertiesEndpoint.CustomFields.cs).
+        return await LoadPageAsync(options, ct).ConfigureAwait(false);
     }
+
+    private partial Task<Result<PagedResult<PropertySummaryDto>>> LoadPageAsync(DevExpressLoadOptions options, CancellationToken ct);
 }

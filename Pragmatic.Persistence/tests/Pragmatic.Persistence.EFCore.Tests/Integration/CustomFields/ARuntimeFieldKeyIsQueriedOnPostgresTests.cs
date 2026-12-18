@@ -11,8 +11,6 @@ public sealed class ARuntimeFieldKeyIsQueriedOnPostgresTests(PostgresContainerFi
 {
     protected override bool NullsSortFirst => false;
 
-    protected override bool FindsAnEscapedKey => true;
-
     protected override FieldedContext CreateContext()
     {
         var connection = new global::Npgsql.NpgsqlConnectionStringBuilder(fixture.ConnectionString)

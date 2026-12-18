@@ -14,8 +14,6 @@ public sealed class ARuntimeFieldKeyIsQueriedOnSqliteTests : ARuntimeFieldKeyIsQ
 
     protected override bool NullsSortFirst => true;
 
-    protected override bool FindsAnEscapedKey => true;
-
     protected override FieldedContext CreateContext()
         => new(new DbContextOptionsBuilder<FieldedContext>()
             .UseSqlite(_connection)

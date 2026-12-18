@@ -82,7 +82,7 @@ public static partial class BulkExecutor
                         var sb = new StringBuilder(
                             templates.InsertSqlPrefix.Length + batchSize * templates.InsertColumns.Length * 10);
                         sb.Append(templates.InsertSqlPrefix);
-                        AppendValueRows(sb, cmd, templates.InsertColumns, templates.Converters, entities, descriptor, offset, batchSize,
+                        AppendValueRows(sb, cmd, templates.InsertColumns, templates, entities, descriptor, offset, batchSize,
                             auditTimestamp, auditUserId);
 
                         cmd.CommandText = sb.ToString();
@@ -143,7 +143,7 @@ public static partial class BulkExecutor
         StringBuilder sb,
         DbCommand cmd,
         (string PropertyName, string ColumnName, BulkColumnRole Role)[] insertColumns,
-        IReadOnlyDictionary<string, ValueConverter> converters,
+        BulkSqlTemplates templates,
         IReadOnlyList<T> entities,
         BulkEntityDescriptor<T> descriptor,
         int offset,
@@ -163,12 +163,15 @@ public static partial class BulkExecutor
                 if (col > 0)
                     sb.Append(", ");
                 var paramName = $"@p{row}_{col}";
-                sb.Append(paramName);
+                if (templates.StoreCasts.TryGetValue(insertColumns[col].PropertyName, out var storeType))
+                    sb.Append("CAST(").Append(paramName).Append(" AS ").Append(storeType).Append(')');
+                else
+                    sb.Append(paramName);
 
                 var value = ResolveInsertValue(entity, insertColumns[col], descriptor, auditTimestamp, auditUserId);
 
                 // The value as the column stores it, converted the way EF Core's own save would.
-                if (value is not null && converters.TryGetValue(insertColumns[col].PropertyName, out var converter))
+                if (value is not null && templates.Converters.TryGetValue(insertColumns[col].PropertyName, out var converter))
                     value = converter.ConvertToProvider(value);
 
                 AddParameter(cmd, paramName, value);

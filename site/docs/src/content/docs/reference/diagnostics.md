@@ -367,6 +367,7 @@ All of them are visible in the IDE (Rider, Visual Studio, VS Code) and in `dotne
 | `PRAG0748` | Error | A view asks for its empty groups (`[GroupBy(IncludeEmpty = true)]`) but groups by more than one key. The values of two keys multiply, or one of them is not known. Group by one enum key, or drop `IncludeEmpty`. |
 | `PRAG0749` | Error | A view asks for its empty groups on a key whose values the generator does not know: one that is not an enum (a lookup included), or not a property of the view. Group by an enum, with a view property of the same name. |
 | `PRAG0750` | Error | A view asks for its empty groups, and a `[Min]`, `[Max]`, `[Avg]` or a `[From]` other than the key is not nullable. A group of no rows has no value for it, and a non-nullable property would answer a default nobody can tell from a real value. Make it nullable: an empty group answers null. |
+| `PRAG0751` | Error | A query answers a result whose `CustomFields` has no public setter. The read leaves out the custom field values the caller may not read by setting a filtered copy on the result, so a member it cannot set would answer every value. Declare it `{ get; set; }`. |
 
 ### Messaging: `PRAG0800-0835`
 
@@ -738,6 +739,7 @@ translated subset does not cover is a compile-time error with its remedy, never 
 | `PRAG3112` | Error | A mutation of an entity on the documents engine loads navigations (`[EagerLoad]`, what its response DTO maps from) or writes children (merged, or reached by a cascading soft delete): a document keeps a relation as its key. Read the other entity by that key, and write it with a mutation of its own. |
 | `PRAG3113` | Warning | A `[Unique(Filter = …)]` on the documents engine: a document index carries no SQL predicate, so the index is unique over every document, those outside the filter included. Drop the filter, or keep the entity on EF Core or the Sql engine, where the index is partial. |
 | `PRAG3114` | Error | `PRAG3041` on the documents engine: an `[Audited]` entity of a boundary it persists, in a project that does not reference `Pragmatic.Audit.Engines`, so no save writes the trail its reader answers from. Reference `Pragmatic.Audit.Engines` from the boundary's project. |
+| `PRAG3115` | Error | `[HasCustomFields]` on an entity of a boundary the documents engine persists. That engine does not judge custom field values against their definitions, so a save would store any value. Persist the boundary on EF Core or the Sql engine. |
 | `PRAG3199` | Hidden | A call site translated to a document query, with the query: what a census build prints for every call site. |
 
 ### Source generator infrastructure: `PRAG9000-9001`

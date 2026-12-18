@@ -1,18 +1,19 @@
-using System.Text.Encodings.Web;
-using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using Pragmatic.Persistence.CustomFields;
+using Pragmatic.Persistence.Expressions;
 using Pragmatic.Testing.Assertions;
 using Xunit;
 
 namespace Pragmatic.Persistence.EFCore.Tests.Integration.CustomFields;
 
 /// <summary>
-///     The measuring fixture of #1135: a custom field is a key of one JSON column, known only at runtime, and a grid filters, sorts and
-///     projects on it. Written by hand on each EF Core provider before <c>[HasCustomFields]</c> generates it, to learn what translates where.
+///     A custom field is a key of one JSON column, known only at runtime, and a grid filters, sorts and projects on it (#1135): the reads of
+///     <see cref="JsonKeyReads" />, as <see cref="EFCore.CustomFields.CustomFieldDbFunctions" /> translates them on each EF Core provider.
 /// </summary>
 /// <remarks>
-///     The Sql engine's side of the same measurement is <c>JsonKeyTests</c> (Pragmatic.Persistence.Sql.Core.Tests, #1118): filter, sort,
-///     project and the grid page on a runtime key, on SQLite, PostgreSQL, SQL Server and MySQL.
+///     First written by hand, per provider, to learn what translates where before <c>[HasCustomFields]</c> was built; now over the column and
+///     the translations the framework ships. The Sql engine's side of the same measurement is <c>JsonKeyTests</c>
+///     (Pragmatic.Persistence.Sql.Core.Tests, #1118).
 /// </remarks>
 public abstract class ARuntimeFieldKeyIsQueriedInTheDatabase : IAsyncLifetime
 {
@@ -26,25 +27,23 @@ public abstract class ARuntimeFieldKeyIsQueriedInTheDatabase : IAsyncLifetime
     /// <summary>Where the provider puts a row without the field in an ascending sort: the generator has to say which, or make them agree.</summary>
     protected abstract bool NullsSortFirst { get; }
 
-    /// <summary>Whether a key written with JSON escapes (<c>'</c> for an apostrophe) is found by the provider's read.</summary>
-    protected abstract bool FindsAnEscapedKey { get; }
-
-    // Keys written as they are: System.Text.Json's default encoder escapes a quote in a key, and SQL Server's JSON path does not match
-    // the escaped form (AnEscapedKey_IsFoundWhereTheProviderDecodesIt).
-    private static readonly JsonSerializerOptions Unescaped = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
-
-    private static string Json(Dictionary<string, object> fields) => JsonSerializer.Serialize(fields, Unescaped);
+    private static CustomFieldValues Values(Action<CustomFieldValues> set)
+    {
+        var values = new CustomFieldValues();
+        set(values);
+        return values;
+    }
 
     public async Task InitializeAsync()
     {
         _db = CreateContext();
         await _db.Database.EnsureCreatedAsync().ConfigureAwait(false);
         _db.Items.AddRange(
-            new FieldedItem { Name = "a", Fields = Json(new() { ["color"] = "red", ["weight"] = 10 }) },
-            new FieldedItem { Name = "b", Fields = Json(new() { ["color"] = "blue", ["weight"] = 9 }) },
-            new FieldedItem { Name = "c", Fields = Json(new() { ["color"] = "red", ["weight"] = 100 }) },
-            new FieldedItem { Name = "d", Fields = Json(new() { ["size"] = "L", [OddKey] = "found" }) },
-            new FieldedItem { Name = "e", Fields = null });
+            new FieldedItem { Name = "a", Fields = Values(v => { v.SetText("color", "red"); v.SetNumber("weight", 10); v.SetBoolean("fragile", true); }) },
+            new FieldedItem { Name = "b", Fields = Values(v => { v.SetText("color", "blue"); v.SetNumber("weight", 9); v.SetBoolean("fragile", false); }) },
+            new FieldedItem { Name = "c", Fields = Values(v => { v.SetText("color", "red"); v.SetNumber("weight", 100); }) },
+            new FieldedItem { Name = "d", Fields = Values(v => { v.SetText("size", "L"); v.SetText(OddKey, "found"); v.SetText("it's", "apostrophe"); }) },
+            new FieldedItem { Name = "e" });
         await _db.SaveChangesAsync().ConfigureAwait(false);
         _db.ChangeTracker.Clear();
     }
@@ -58,9 +57,9 @@ public abstract class ARuntimeFieldKeyIsQueriedInTheDatabase : IAsyncLifetime
     [Fact]
     public async Task AFilterOnATextField_FindsTheRowsHoldingTheValue_AndNoneWithoutTheField()
     {
-        var locator = _db.Locate("color");
+        var (id, path) = Key("color");
 
-        var names = await _db.Items.Where(x => CustomFieldSql.Text(x.Fields, locator) == "red").OrderBy(x => x.Name).Select(x => x.Name).ToListAsync();
+        var names = await _db.Items.Where(x => JsonKeyReads.Text(x.Fields, id, path) == "red").OrderBy(x => x.Name).Select(x => x.Name).ToListAsync();
 
         names.Should().Equal("a", "c");
     }
@@ -68,19 +67,31 @@ public abstract class ARuntimeFieldKeyIsQueriedInTheDatabase : IAsyncLifetime
     [Fact]
     public async Task AFilterOnANumberField_ComparesNumbers()
     {
-        var locator = _db.Locate("weight");
+        var (id, path) = Key("weight");
 
-        var names = await _db.Items.Where(x => CustomFieldSql.Number(x.Fields, locator) > 9.5).OrderBy(x => x.Name).Select(x => x.Name).ToListAsync();
+        var names = await _db.Items.Where(x => JsonKeyReads.Number(x.Fields, id, path) > 9.5).OrderBy(x => x.Name).Select(x => x.Name).ToListAsync();
 
         names.Should().Equal("a", "c");
     }
 
     [Fact]
+    public async Task AFilterOnABooleanField_ComparesBooleans_AndNoneWithoutTheField()
+    {
+        var (id, path) = Key("fragile");
+
+        var fragile = await _db.Items.Where(x => JsonKeyReads.Boolean(x.Fields, id, path) == true).Select(x => x.Name).ToListAsync();
+        var sturdy = await _db.Items.Where(x => JsonKeyReads.Boolean(x.Fields, id, path) == false).Select(x => x.Name).ToListAsync();
+
+        fragile.Should().Equal("a");
+        sturdy.Should().Equal("b");
+    }
+
+    [Fact]
     public async Task ASortOnANumberField_IsNumeric_AndKeepsTheRowsWithoutIt()
     {
-        var locator = _db.Locate("weight");
+        var (id, path) = Key("weight");
 
-        var names = await _db.Items.OrderBy(x => CustomFieldSql.Number(x.Fields, locator)).ThenBy(x => x.Name).Select(x => x.Name).ToListAsync();
+        var names = await _db.Items.OrderBy(x => JsonKeyReads.Number(x.Fields, id, path)).ThenBy(x => x.Name).Select(x => x.Name).ToListAsync();
 
         // 9 before 10 before 100: compared as text, "10" < "100" < "9".
         string[] withField = ["b", "a", "c"];
@@ -91,9 +102,9 @@ public abstract class ARuntimeFieldKeyIsQueriedInTheDatabase : IAsyncLifetime
     [Fact]
     public async Task AProjection_ReadsTheValue_AndNullWhereTheRowHasNone()
     {
-        var locator = _db.Locate("color");
+        var (id, path) = Key("color");
 
-        var colors = await _db.Items.OrderBy(x => x.Name).Select(x => CustomFieldSql.Text(x.Fields, locator)).ToListAsync();
+        var colors = await _db.Items.OrderBy(x => x.Name).Select(x => JsonKeyReads.Text(x.Fields, id, path)).ToListAsync();
 
         colors.Should().Equal("red", "blue", "red", null, null);
     }
@@ -102,9 +113,9 @@ public abstract class ARuntimeFieldKeyIsQueriedInTheDatabase : IAsyncLifetime
     [Fact]
     public async Task AFilterOnPresence_KeepsTheRowsHoldingTheField()
     {
-        var locator = _db.Locate("color");
+        var (id, path) = Key("color");
 
-        var names = await _db.Items.Where(x => CustomFieldSql.Text(x.Fields, locator) != null).OrderBy(x => x.Name).Select(x => x.Name).ToListAsync();
+        var names = await _db.Items.Where(x => JsonKeyReads.Text(x.Fields, id, path) != null).OrderBy(x => x.Name).Select(x => x.Name).ToListAsync();
 
         names.Should().Equal("a", "b", "c");
     }
@@ -113,9 +124,9 @@ public abstract class ARuntimeFieldKeyIsQueriedInTheDatabase : IAsyncLifetime
     [Fact]
     public async Task AFilterOnTheProjectedValue_DropsTheNulls()
     {
-        var locator = _db.Locate("color");
+        var (id, path) = Key("color");
 
-        var colors = await _db.Items.OrderBy(x => x.Name).Select(x => CustomFieldSql.Text(x.Fields, locator)).Where(v => v != null).ToListAsync();
+        var colors = await _db.Items.OrderBy(x => x.Name).Select(x => JsonKeyReads.Text(x.Fields, id, path)).Where(v => v != null).ToListAsync();
 
         colors.Should().Equal("red", "blue", "red");
     }
@@ -124,27 +135,26 @@ public abstract class ARuntimeFieldKeyIsQueriedInTheDatabase : IAsyncLifetime
     [Fact]
     public async Task AKeyWithQuotes_IsAName_NotSql()
     {
-        var locator = _db.Locate(OddKey);
+        var (id, path) = Key(OddKey);
 
-        var names = await _db.Items.Where(x => CustomFieldSql.Text(x.Fields, locator) == "found").Select(x => x.Name).ToListAsync();
+        var names = await _db.Items.Where(x => JsonKeyReads.Text(x.Fields, id, path) == "found").Select(x => x.Name).ToListAsync();
 
         names.Should().Equal("d");
     }
 
     /// <summary>
-    ///     The same key, written by the default encoder as <c>"it's"</c>: PostgreSQL and SQLite decode the key before matching it, SQL
-    ///     Server's <c>JSON_VALUE</c> path does not. Whoever writes the column decides whether a quote in a field id can be read back.
+    ///     An apostrophe in a key is found on every provider: the converter writes keys unescaped. Written by the default encoder as
+    ///     <c>"it's"</c>, SQL Server's <c>JSON_VALUE</c> path did not match it (measured when the column was written by hand).
     /// </summary>
     [Fact]
-    public async Task AnEscapedKey_IsFoundWhereTheProviderDecodesIt()
+    public async Task AKeyWithAnApostrophe_IsFound_AsTheConverterWritesIt()
     {
-        const string key = "it's";
-        _db.Items.Add(new FieldedItem { Name = "f", Fields = JsonSerializer.Serialize(new Dictionary<string, string> { [key] = "escaped" }) });
-        await _db.SaveChangesAsync();
-        var locator = _db.Locate(key);
+        var (id, path) = Key("it's");
 
-        var names = await _db.Items.Where(x => CustomFieldSql.Text(x.Fields, locator) == "escaped").Select(x => x.Name).ToListAsync();
+        var names = await _db.Items.Where(x => JsonKeyReads.Text(x.Fields, id, path) == "apostrophe").Select(x => x.Name).ToListAsync();
 
-        names.Should().Equal(FindsAnEscapedKey ? ["f"] : []);
+        names.Should().Equal("d");
     }
+
+    private static (string Id, string Path) Key(string fieldId) => (fieldId, JsonKeyReads.PathOf(fieldId));
 }

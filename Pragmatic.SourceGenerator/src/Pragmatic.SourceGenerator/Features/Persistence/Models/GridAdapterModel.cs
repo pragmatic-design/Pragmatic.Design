@@ -22,6 +22,12 @@ internal sealed record GridAdapterModel
     ///     over another type (a projection, a fuzz target) keeps <c>Apply</c> only.
     /// </summary>
     public bool HasRepository { get; init; }
+
+    /// <summary>
+    ///     Whether the entity is <c>[HasCustomFields]</c>: the adapter's entry points then take the caller's readable fields, and a field named
+    ///     <c>customFields.&lt;id&gt;</c> filters and sorts on one of them (#1135).
+    /// </summary>
+    public bool HasCustomFields { get; init; }
     public required EquatableArray<GridFieldModel> Fields { get; init; }
     public required EquatableArray<string> ExcludedProperties { get; init; }
 

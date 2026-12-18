@@ -657,6 +657,8 @@ internal static class TraitFeature
 
         // The option tables a tenant edits are generated the way a trait's children are, and handed to the same features.
         var tenantOptions = Persistence.OptionSets.TenantOptionFeature.Register(context, features);
+        // So are the custom field definitions (#1135), whose source looks a choice up in the option table of the same boundary.
+        var customFields = Persistence.CustomFields.CustomFieldFeature.Register(context, features, tenantOptions.Entities);
 
         var combinedTraitEntities = traitEntities.Combine(tagTraitEntities)
             .Select(static (pair, _) => pair.Left.AddRange(pair.Right))
@@ -665,6 +667,8 @@ internal static class TraitFeature
             .Combine(attachmentTraitEntities)
             .Select(static (pair, _) => pair.Left.AddRange(pair.Right))
             .Combine(tenantOptions.Entities)
+            .Select(static (pair, _) => pair.Left.AddRange(pair.Right))
+            .Combine(customFields.Entities)
             .Select(static (pair, _) => pair.Left.AddRange(pair.Right));
 
         var combinedActions = traitActionModels.Combine(tagActionModels)
@@ -674,6 +678,8 @@ internal static class TraitFeature
             .Combine(attachmentActionModels)
             .Select(static (pair, _) => pair.Left.AddRange(pair.Right))
             .Combine(tenantOptions.Actions)
+            .Select(static (pair, _) => pair.Left.AddRange(pair.Right))
+            .Combine(customFields.Actions)
             .Select(static (pair, _) => pair.Left.AddRange(pair.Right));
 
         var combinedQueries = traitQueryModels.Combine(tagQueryModels)
@@ -683,6 +689,8 @@ internal static class TraitFeature
             .Combine(attachmentQueryModels)
             .Select(static (pair, _) => pair.Left.AddRange(pair.Right))
             .Combine(tenantOptions.Queries)
+            .Select(static (pair, _) => pair.Left.AddRange(pair.Right))
+            .Combine(customFields.Queries)
             .Select(static (pair, _) => pair.Left.AddRange(pair.Right));
 
         var combinedEndpoints = traitEndpointModels.Combine(tagEndpointModels)
@@ -692,6 +700,8 @@ internal static class TraitFeature
             .Combine(attachmentEndpointModels)
             .Select(static (pair, _) => pair.Left.AddRange(pair.Right))
             .Combine(tenantOptions.Endpoints)
+            .Select(static (pair, _) => pair.Left.AddRange(pair.Right))
+            .Combine(customFields.Endpoints)
             .Select(static (pair, _) => pair.Left.AddRange(pair.Right))
             // A trait's endpoints are gated exactly like a hand-written one, and that is a single
             // shape: the requirement is in the policy whatever the compilation references, so there
@@ -710,6 +720,8 @@ internal static class TraitFeature
             .Combine(allAttachments.Select(static (models, _) => TraitManifestTypeBuilder.BuildAttachmentDtos(models)))
             .Select(static (pair, _) => pair.Left.AddRange(pair.Right))
             .Combine(tenantOptions.ManifestTypes)
+            .Select(static (pair, _) => pair.Left.AddRange(pair.Right))
+            .Combine(customFields.ManifestTypes)
             .Select(static (pair, _) => pair.Left.AddRange(pair.Right));
 
         return new TraitOutput
@@ -726,9 +738,14 @@ internal static class TraitFeature
                 .Combine(tenantOptions.EngineSources)
                 .Select(static (pair, _) => pair.Right.Count == 0
                     ? pair.Left
+                    : pair.Left.AsImmutableArray().AddRange(pair.Right.AsImmutableArray()).ToEquatableArray())
+                .Combine(customFields.EngineSources)
+                .Select(static (pair, _) => pair.Right.Count == 0
+                    ? pair.Left
                     : pair.Left.AsImmutableArray().AddRange(pair.Right.AsImmutableArray()).ToEquatableArray()),
             Permissions = allComments.Combine(allNotes).Combine(allTags).Combine(allAttachments)
-                .Combine(tenantOptions.Permissions)
+                .Combine(tenantOptions.Permissions.Combine(customFields.Permissions)
+                    .Select(static (both, _) => both.Left.AddRange(both.Right)))
                 .Select(static (all, _) => (pair: all.Left, options: all.Right))
                 .Select(static (input, _) => new Pragmatic.SourceGen.EquatableArray<string>(
                     input.pair.Left.Left.Left.SelectMany(TraitPermissionMembers.Comment)

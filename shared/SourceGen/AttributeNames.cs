@@ -134,6 +134,9 @@ internal static class AttributeNames
     public const string Freezable = "Pragmatic.Persistence.Entity.FreezableAttribute";
     public const string EditableWhenFrozen = "Pragmatic.Persistence.Entity.EditableWhenFrozenAttribute";
 
+    // Custom fields (#1135): on an [Entity]
+    public const string HasCustomFields = "Pragmatic.Persistence.CustomFields.HasCustomFieldsAttribute";
+
     // Rich Traits
     public const string HasComments = "Pragmatic.Comments.HasCommentsAttribute";
     public const string HasTags = "Pragmatic.Tags.HasTagsAttribute";

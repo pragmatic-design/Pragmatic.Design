@@ -15,8 +15,8 @@ relations kept as keys are revisited with that goal, rather than kept as exclusi
 
 | Engine | Test methods run | Of the EF Core suite's | Files left out | Single tests left out |
 |---|---|---|---|---|
-| Sql | **710** | 727 | 14 | 1 |
-| Documents | **632** | 727 | 26 | 42 |
+| Sql | **725** | 742 | 14 | 1 |
+| Documents | **632** | 742 | 28 | 42 |
 
 ## 1. Not measured: the test is bound to EF Core
 
@@ -135,6 +135,17 @@ decision): the documents engine refuses a query whose DTO reads one (PRAG3108), 
 
 - `examples/showcase/src/Showcase.Catalog/Properties/Queries/SearchPropertyLabelsQuery.cs` (Documents)
 - `CrossCutting/AnOptionsLabelIsReadWithThePropertyTests.cs` (Documents), 6 test methods
+
+**Custom field values are judged on EF Core and the Sql engine only** (#1135; the documents engine is outside that work by owner
+decision): the documents engine refuses `[HasCustomFields]` (PRAG3115), so its variant of the module leaves the property's custom fields out.
+
+- `examples/showcase/src/Showcase.Catalog/Properties/Dtos/PropertySummaryDto.CustomFields.cs` (Documents)
+- `examples/showcase/src/Showcase.Catalog/Properties/Endpoints/DevExpressSearchPropertiesEndpoint.CustomFields.cs` (Documents)
+- `examples/showcase/src/Showcase.Catalog/Properties/Mutations/CreatePropertyMutation.CustomFields.cs` (Documents)
+- `examples/showcase/src/Showcase.Catalog/Properties/Mutations/UpdatePropertyMutation.CustomFields.cs` (Documents)
+- `examples/showcase/src/Showcase.Catalog/Properties/Property.CustomFields.cs` (Documents)
+- `CrossCutting/AGridReadsAPropertysCustomFieldTests.cs` (Documents), 3 test methods
+- `CrossCutting/APropertysCustomFieldsAreJudgedTests.cs` (Documents), 12 test methods
 
 **Infrastructure each engine replaces with its own**, not a gap: the host's wiring on EF Core, and the suite's web factory and fixture.
 

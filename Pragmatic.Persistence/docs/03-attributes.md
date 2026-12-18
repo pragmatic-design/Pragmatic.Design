@@ -295,6 +295,66 @@ by a filter counts as not frozen.
 
 ---
 
+## `[HasCustomFields]`
+
+> Not in 1.0.0-alpha.7.
+
+### Problem
+
+Each customer of the application wants a few fields of its own on a record (a floor, a cost centre, a
+"fragile" flag) and no customer wants the others'. A column per request means a schema change per
+tenant; a free-form JSON bag stores whatever a client sends and shows it to anyone who reads the row.
+
+### Solution
+
+```csharp
+// ═══ What YOU write ═══
+[HasCustomFields]
+public partial class Property;
+```
+
+```csharp
+// ═══ What the SG generates ═══
+public partial class Property : IHasCustomFields
+{
+    public CustomFieldValues CustomFields { get; set; }   // one JSON column, keyed by field id
+}
+// once per boundary: the CatalogCustomFieldDefinition table, keyed by tenant, entity type and field id
+// permissions: catalog.custom-fields.read, catalog.custom-fields.manage
+// POST /api/catalog/custom-fields                       define a field
+// PUT  /api/catalog/custom-fields/{definitionId}        change it
+// GET  /api/catalog/custom-fields/{entityType}          the tenant's definitions
+// GET  /api/catalog/custom-fields/{entityType}/form     the fields the caller may see, in order, for a form
+```
+
+A definition names its `kind` (`Text`, `TranslatedText`, `Number`, `Boolean`, `Choice`, `Date`,
+`Link`), a label per culture, whether it is `required`, and optionally a `readPermission` and a
+`writePermission`. A `Choice` takes its options inline or names an option set.
+
+### What happens automatically
+
+- **Every save is judged**, on EF Core and on the Sql engine, whatever wrote the row: a field nobody
+  defined in the caller's tenant, a value of the wrong kind (a `Link` is an absolute `http` or `https`
+  address, a `Date` is `yyyy-MM-dd`), a missing required field, and an option that is unknown or
+  retired are refused with `CustomFieldError` (`CUSTOM_FIELD_REFUSED`, **422**); a field the caller may
+  not write is refused with **403**. Nothing is written.
+- **A read leaves out what the caller may not read**: the generated query invoker filters the
+  `CustomFields` of its result after the read. `PRAG0751` reports a result type whose `CustomFields`
+  has no setter, since the read could not filter it.
+- **A grid filters and sorts on a field** the caller may read, named `customFields.<id>` and typed by
+  its definition: numbers compare as numbers, booleans as booleans, the other kinds as text, and a
+  `Date` orders by its text, which is its calendar order. A row without the field reads `null`. The key
+  is a parameter, never spliced into the SQL. A field the caller may not read, or that does not exist,
+  is refused like any column the grid does not declare. See
+  [Grid Filtering](10-grid-filtering.md#a-custom-field-as-a-column).
+
+Its limits, as built today: the documents engine refuses the attribute (`PRAG3115`); a set-based bulk
+write (`ExecuteUpdate`) is not judged; a `TranslatedText` field cannot be filtered or sorted on; the
+PrimeNG adapter refuses custom fields; and on EF Core a grid reads a field only on PostgreSQL,
+SQL Server and SQLite.
+
+---
+
 ## `[ConcurrencyAware]`
 
 ### Problem

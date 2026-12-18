@@ -473,6 +473,15 @@ internal sealed record QueryModel
     public bool IsSingle { get; init; }
 
     /// <summary>
+    ///     The result is a DTO of a <c>[HasCustomFields]</c> entity carrying its values in a settable <c>CustomFields</c>: the invoker replaces
+    ///     them, after the read, with the ones the caller may read (#1135).
+    /// </summary>
+    public bool FiltersCustomFields { get; init; }
+
+    /// <summary>The result carries the values in a <c>CustomFields</c> member that cannot be set after construction (PRAG0751).</summary>
+    public bool CustomFieldsNotSettable { get; init; }
+
+    /// <summary>
     ///     Whether the invoker reads through the entity's <c>IReadRepository&lt;T&gt;.RunAsync</c> instead of EF Core's executor: the entity is
     ///     persisted by the Sql or documents engine, whose repository runs the query compiled. Set where the invoker is generated, which
     ///     knows the entity's engine.

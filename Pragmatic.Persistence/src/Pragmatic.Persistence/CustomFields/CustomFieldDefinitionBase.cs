@@ -42,7 +42,7 @@ public abstract class CustomFieldDefinitionBase : IEntity, ITenantEntity
     /// <summary>
     ///     A <see cref="CustomFieldKind.Choice" />'s own options, in order. Empty when the field chooses from <see cref="OptionSet" /> instead.
     /// </summary>
-    public List<Option> Options { get; set; } = [];
+    public CustomFieldOptions Options { get; set; } = new();
 
     /// <summary>
     ///     The boundary's option set a <see cref="CustomFieldKind.Choice" /> chooses from (a <see cref="TenantOptionsAttribute" /> set, by name),

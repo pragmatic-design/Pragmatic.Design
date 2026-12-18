@@ -1,4 +1,5 @@
 using Pragmatic.MultiTenancy;
+using Pragmatic.Persistence.CustomFields;
 using Pragmatic.Persistence.Engines;
 using Pragmatic.Persistence.Entity;
 
@@ -23,6 +24,7 @@ public sealed class SqlEntry : ISaveEntry
         OriginalTenantId = (entity as ITenantEntity)?.TenantId;
         OriginalIsDeleted = entity is ISoftDelete { IsDeleted: true };
         OriginalIsFrozen = entity is IFreezable { IsFrozen: true };
+        OriginalCustomFields = (entity as IHasCustomFields)?.CustomFields?.Clone();
     }
 
     public object Entity { get; }
@@ -40,6 +42,12 @@ public sealed class SqlEntry : ISaveEntry
 
     /// <summary>The freeze the entity was read with (an <see cref="IFreezable" />): what a save of a frozen record is refused on.</summary>
     public bool OriginalIsFrozen { get; private set; }
+
+    /// <summary>
+    ///     The custom field values the entity was read with (an <see cref="IHasCustomFields" />), a copy: what a save judges the values it writes
+    ///     against, since the entity's own instance is changed in place. Null for an added entity.
+    /// </summary>
+    public CustomFieldValues? OriginalCustomFields { get; private set; }
 
     /// <summary>A modified <see cref="ISoftDelete" /> whose flag goes from false to true: a delete, for the lifecycle events and the audit log.</summary>
     public bool IsSoftDeleting => State == SqlEntryState.Modified && Entity is ISoftDelete { IsDeleted: true } && !OriginalIsDeleted;
@@ -81,6 +89,7 @@ public sealed class SqlEntry : ISaveEntry
         OriginalTenantId = (Entity as ITenantEntity)?.TenantId;
         OriginalIsDeleted = Entity is ISoftDelete { IsDeleted: true };
         OriginalIsFrozen = Entity is IFreezable { IsFrozen: true };
+        OriginalCustomFields = (Entity as IHasCustomFields)?.CustomFields?.Clone();
         Visible = null;
         if (Entity is global::Pragmatic.Persistence.Entity.IChangeTracking tracking) // Pragmatic's: the enclosing namespace has the Sql engine's own
         {

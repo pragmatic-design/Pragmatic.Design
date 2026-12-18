@@ -19,6 +19,7 @@ internal sealed partial class EntityModel
     {
         // A converter ([Convert<TConverter>]) stores the property as the converter's store type: the reader and the binders go through its two functions.
         string? converter = null;
+        string? jsonbCast = null;
         ITypeSymbol store = property.Type;
         var convert = property.GetAttributes().FirstOrDefault(a => a.AttributeClass is { Name: "ConvertAttribute", TypeArguments.Length: 1 });
         if (convert is not null)
@@ -55,6 +56,22 @@ internal sealed partial class EntityModel
 
             converter = "global::" + LocalizedStringType.SqlConverterFullName;
             store = text;
+        }
+
+        // A [HasCustomFields] entity's values: a JSON object in a text column (jsonb on PostgreSQL), as EF Core's configuration stores it,
+        // through Pragmatic.Persistence.Sql's converter; a JSON column, so a shaped read addresses a field's key (#1118).
+        if (converter is null && Unwrap(property.Type).ToDisplayString() == CustomFieldValuesType)
+        {
+            converter = "global::" + CustomFieldValuesConverter;
+            store = StringOf(property.Type) ?? property.Type;
+            jsonbCast = "jsonb";
+        }
+
+        // A custom field definition's own options: a JSON array in a text column, as EF Core's configuration stores it.
+        if (converter is null && Unwrap(property.Type).ToDisplayString() == CustomFieldOptionsType)
+        {
+            converter = "global::" + CustomFieldOptionsConverter;
+            store = StringOf(property.Type) ?? property.Type;
         }
 
         // An [OptionSet] enum: its key in a text column, as EF Core's branch stores it, through Pragmatic.Persistence.Sql's converter over the
@@ -101,7 +118,7 @@ internal sealed partial class EntityModel
         var columnAttribute = property.GetAttributes().FirstOrDefault(a => a.AttributeClass?.Name == "ColumnAttribute");
         var declaredColumn = columnAttribute is { ConstructorArguments.Length: > 0 } && columnAttribute.ConstructorArguments[0].Value is string columnName ? columnName : null;
         var column = declaredColumn ?? ConventionName(property.Name, snakeCase);
-        var cast = columnAttribute?.NamedArguments.FirstOrDefault(n => n.Key == "Cast").Value.Value as string;
+        var cast = columnAttribute?.NamedArguments.FirstOrDefault(n => n.Key == "Cast").Value.Value as string ?? jsonbCast;
         // [Vector(n)]: the dimensions for the casts the distances need; on PostgreSQL the JSON text parameter is cast to vector on writes.
         var vector = property.GetAttributes().FirstOrDefault(a => a.AttributeClass?.Name == "VectorAttribute");
         var dimensions = vector is { ConstructorArguments.Length: 1 } && vector.ConstructorArguments[0].Value is int n ? n : (int?)null;
@@ -195,6 +212,18 @@ internal sealed partial class EntityModel
 
         return false;
     }
+
+    /// <summary>The type of a <c>[HasCustomFields]</c> entity's values.</summary>
+    internal const string CustomFieldValuesType = "Pragmatic.Persistence.CustomFields.CustomFieldValues";
+
+    /// <summary>The converter the values are read and bound through.</summary>
+    internal const string CustomFieldValuesConverter = "Pragmatic.Persistence.Sql.SqlCustomFieldValues";
+
+    /// <summary>The type of a custom field definition's own options.</summary>
+    private const string CustomFieldOptionsType = "Pragmatic.Persistence.CustomFields.CustomFieldOptions";
+
+    /// <summary>The converter the options are read and bound through.</summary>
+    private const string CustomFieldOptionsConverter = "Pragmatic.Persistence.Sql.SqlCustomFieldOptions";
 
     /// <summary>The converter an <c>[OptionSet]</c> column is read and bound through, without its type arguments.</summary>
     private const string OptionSetConverterName = "Pragmatic.Persistence.Sql.SqlOptionSet";

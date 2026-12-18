@@ -14,11 +14,15 @@ internal sealed partial class GridAdapterTemplate
         XmlSummary("The page a DevExpress grid asked for, read through the entity's repository with its total: the same call on every engine.");
         XmlParam("repository", "The entity's read repository.");
         XmlParam("options", "The DevExpress load options from frontend.");
+        if (_model.HasCustomFields)
+            XmlParam("customFields", "The custom fields the caller may read, which a field named customFields.<id> filters and sorts on.");
         XmlParam("ct", "Cancellation token.");
         AppendLine($"public static global::System.Threading.Tasks.Task<global::Pragmatic.Persistence.Query.Results.PagedResult<{entity}>> LoadAsync(");
         IncreaseIndent();
         AppendLine($"global::Pragmatic.Persistence.Repository.IReadRepository<{entity}> repository,");
         AppendLine("DevExpressLoadOptions options,");
+        if (_model.HasCustomFields)
+            AppendLine($"{Columns} customFields,");
         AppendLine("global::System.Threading.CancellationToken ct = default)");
         DecreaseIndent();
         Block(() =>
@@ -32,14 +36,14 @@ internal sealed partial class GridAdapterTemplate
             {
                 if (_model.SupportNestedFilters)
                 {
-                    AppendLine($"specification = global::Pragmatic.Specification.Spec<{entity}>.Where(ParseFilterExpression(options.Filter, ref terms));");
+                    AppendLine($"specification = global::Pragmatic.Specification.Spec<{entity}>.Where(ParseFilterExpression(options.Filter, ref terms{FieldsArgument}));");
                 }
                 else
                 {
                     AppendLine("// Without nested filters a filter is one clause; a group is refused, not ignored.");
                     AppendLine("if (options.Filter.Count != 3 || Unwrap(options.Filter[0]) is not string field) throw Malformed();");
                     AppendLine("terms = CountedTerms(terms + 1);");
-                    AppendLine($"specification = global::Pragmatic.Specification.Spec<{entity}>.Where(CreateFieldFilter(field, Unwrap(options.Filter[1]) as string, Unwrap(options.Filter[2])));");
+                    AppendLine($"specification = global::Pragmatic.Specification.Spec<{entity}>.Where(CreateFieldFilter(field, Unwrap(options.Filter[1]) as string, Unwrap(options.Filter[2]){FieldsArgument}));");
                 }
             });
             AppendLine();
@@ -59,6 +63,8 @@ internal sealed partial class GridAdapterTemplate
                     IncreaseIndent();
                     foreach (var field in _model.Fields.Where(f => f.Sortable))
                         AppendLine($"\"{field.JsonField.ToLowerInvariant()}\" => ordering.Then(\"{field.PropertyPath}\", e => e.{field.PropertyPath}, sort.Desc),");
+                    if (_model.HasCustomFields)
+                        AppendLine($"_ when {Columns}.Names(sort.Selector) => s_customFields.Then(ordering, customFields, sort.Selector, sort.Desc),");
                     AppendLine("_ => ordering");
                     DecreaseIndent();
                     AppendLine("};");

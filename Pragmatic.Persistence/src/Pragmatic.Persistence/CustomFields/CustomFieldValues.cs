@@ -15,6 +15,7 @@ namespace Pragmatic.Persistence.CustomFields;
 ///     <see cref="JsonElement" />s, so they outlive the document they were read from. Two instances are equal when they hold the same keys with
 ///     the same JSON values, which is what the engines compare to tell a changed row from an unchanged one.
 /// </remarks>
+[System.Text.Json.Serialization.JsonConverter(typeof(CustomFieldValuesJsonConverter))]
 public sealed class CustomFieldValues : IReadOnlyDictionary<string, JsonElement>, IEquatable<CustomFieldValues>
 {
     // Readable non-ASCII text in the column; the column is read by the database and the application, never embedded in a page.
@@ -101,6 +102,19 @@ public sealed class CustomFieldValues : IReadOnlyDictionary<string, JsonElement>
         var copy = new CustomFieldValues();
         foreach (var (key, value) in _values)
             copy._values[key] = value;
+        return copy;
+    }
+
+    /// <summary>
+    ///     A copy with <paramref name="changes" /> applied, as a write sends them: a key with a value sets it, a key with a JSON null removes it,
+    ///     and a key left out keeps its value. A caller who cannot read a field leaves it out, and so cannot remove it by not knowing it is there.
+    /// </summary>
+    public CustomFieldValues With(IEnumerable<KeyValuePair<string, JsonElement>> changes)
+    {
+        Ensure.Ensure.ThrowIfNull(changes);
+        var copy = Clone();
+        foreach (var (key, value) in changes)
+            copy.Set(key, value);
         return copy;
     }
 

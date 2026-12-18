@@ -1,8 +1,9 @@
+using Pragmatic.Persistence.CustomFields;
+
 namespace Pragmatic.Persistence.EFCore.Tests.Integration.CustomFields;
 
 /// <summary>
-///     A row carrying custom fields as one JSON column, written by hand: what <c>[HasCustomFields]</c> (#1135) will generate, measured
-///     before it is built.
+///     A row carrying custom fields as one JSON column, mapped as <c>[HasCustomFields]</c> (#1135) maps it: the values behind their converter.
 /// </summary>
 public sealed class FieldedItem
 {
@@ -10,6 +11,6 @@ public sealed class FieldedItem
 
     public string Name { get; set; } = "";
 
-    /// <summary>The values, keyed by the field's id: <c>{"color":"red","weight":9}</c>. Null when the row has none.</summary>
-    public string? Fields { get; set; }
+    /// <summary>The values, keyed by the field's id: <c>{"color":"red","weight":9}</c>. Empty when the row has none.</summary>
+    public CustomFieldValues Fields { get; set; } = new();
 }

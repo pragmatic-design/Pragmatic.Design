@@ -707,6 +707,7 @@ internal static class ManifestTransform
             var propType = member.Type;
             if (isNullable && propType is INamedTypeSymbol { TypeArguments.Length: 1, Name: "Nullable" } nullable)
                 propType = nullable.TypeArguments[0];
+            propType = WireDictionary.Of(propType) ?? propType;
 
             var isEnum = propType.TypeKind == TypeKind.Enum;
 

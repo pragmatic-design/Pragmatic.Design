@@ -347,9 +347,11 @@ internal sealed partial class MutationAutoMapTemplate : Mapping.Templates.ChildW
             // Set{Name} exists only where the setter is not public — it is the change-tracking wrapper
             // for what the outside cannot reach. An entity written the ordinary way, { get; set; }, is
             // assigned directly; calling the wrapper anyway named a method nobody generates.
-            string Write(string value) => prop.EntityHasPublicSetter
-                ? $"entity.{prop.EntityPropertyName} = {value};"
-                : $"entity.Set{prop.EntityPropertyName}({value});";
+            string Write(string value) => prop.MergesCustomFields
+                ? $"entity.{prop.EntityPropertyName} = entity.{prop.EntityPropertyName}.With({value});"
+                : prop.EntityHasPublicSetter
+                    ? $"entity.{prop.EntityPropertyName} = {value};"
+                    : $"entity.Set{prop.EntityPropertyName}({value});";
 
             if (prop.IsNullable)
             {

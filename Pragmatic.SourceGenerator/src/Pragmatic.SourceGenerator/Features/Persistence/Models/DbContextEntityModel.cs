@@ -106,6 +106,9 @@ internal sealed record DbContextEntityModel
     /// <summary>Whether the entity is <c>[Freezable]</c>: the boundary DbContext wires the <c>FreezeInterceptor</c>.</summary>
     public bool IsFreezable { get; init; }
 
+    /// <summary>Whether the entity has <c>[HasCustomFields]</c>: the boundary DbContext maps <c>CustomFields</c> as JSON and wires the judge.</summary>
+    public bool HasCustomFields { get; init; }
+
     /// <summary>
     ///     Whether the entity is a <c>[DataSubject]</c> — the boundary DbContext maps the subject
     ///     registry's tables, when the registry package is referenced.

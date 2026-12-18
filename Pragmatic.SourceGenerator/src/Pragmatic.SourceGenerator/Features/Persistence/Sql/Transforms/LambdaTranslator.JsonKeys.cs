@@ -19,8 +19,11 @@ internal sealed partial class LambdaTranslator
 
     private const string JsonDocumentConverter = "global::Pragmatic.Persistence.Sql.Conversion.SqlJsonDocument";
 
+    private const string JsonKeyReadsType = "Pragmatic.Persistence.Expressions.JsonKeyReads";
+
     /// <summary>True for a column holding JSON (<c>SqlJson</c> or <c>SqlJsonDocument</c>): a shaped read lets a client address a key in it.</summary>
-    internal static bool IsJsonColumn(ColumnModel? column) => column is not null && (IsJsonConverter(column.Converter) || column.Converter == JsonDocumentConverter);
+    internal static bool IsJsonColumn(ColumnModel? column) => column is not null
+        && (IsJsonConverter(column.Converter) || column.Converter == JsonDocumentConverter || column.Converter == "global::" + EntityModel.CustomFieldValuesConverter);
 
     /// <summary>The getters that end a key's walk, each typed as the getter returns: the value's kind and its cast.</summary>
     private static readonly HashSet<string> JsonGetters = ["GetString", "GetInt32", "GetInt64", "GetDecimal", "GetDouble", "GetBoolean", "GetDateTime", "GetDateTimeOffset", "GetGuid"];
@@ -32,6 +35,15 @@ internal sealed partial class LambdaTranslator
     private bool TryJsonKey(InvocationExpressionSyntax invocation, IMethodSymbol method, string path, out string? text)
     {
         text = null;
+        // JsonKeyReads.Text/Number/Boolean(x.Column, key, path), a custom field's read (#1135): the key is what this engine walks by.
+        if (method.IsStatic && method.ContainingType.ToDisplayString() == JsonKeyReadsType && invocation.ArgumentList.Arguments.Count == 3
+            && Strip(invocation.ArgumentList.Arguments[0].Expression) is MemberAccessExpressionSyntax values && IsOnParameter(values))
+        {
+            text = JsonKeyWalk(values, $"Captured.Argument({path}, 0)", [(invocation.ArgumentList.Arguments[1].Expression, $"Captured.Argument({path}, 1)")], JsonKind(method.ReturnType),
+                invocation, document: false);
+            return true;
+        }
+
         if (invocation.Expression is not MemberAccessExpressionSyntax { Expression: var receiver })
             return false;
 
@@ -94,7 +106,7 @@ internal sealed partial class LambdaTranslator
         var json = Translate(column, columnPath, asPredicate: false);
         if (json is null)
             return null;
-        if (LastColumn is not { } model || (document ? model.Converter != JsonDocumentConverter :!IsJsonConverter(model.Converter)))
+        if (LastColumn is not { } model || (document ? model.Converter != JsonDocumentConverter : !IsJsonConverter(model.Converter) && model.Converter != "global::" + EntityModel.CustomFieldValuesConverter))
             return Fail(where, document
                 ? $"'{column}' is not a column read as a JsonDocument ([Convert<SqlJsonDocument>]): a key is read from a JSON column of the row"
                 : $"'{column}' is not a column mapped to JSON ([Convert<SqlJson<…>>]): a dictionary's key is read from a JSON column of the row");

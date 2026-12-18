@@ -21,6 +21,22 @@ internal sealed partial class ReadRepositoryTemplate
         AppendLine($"            var sorted = {ordering}.By(__PageBy_PersistenceId);");
         AppendLine("            foreach (var key in ordering.Keys)");
         AppendLine("            {");
+        if (model.CustomFieldsColumn is not null)
+        {
+            // A custom field's key: the column's key of the read's kind, the field's id its value, a parameter.
+            AppendLine($"                if (key.JsonKey is {{ }} jsonKey && key.Member == {SqlInterceptorGenerator.Literal(Core.TraitPropertyResolver.CustomFieldsMember)})");
+            AppendLine("                {");
+            AppendLine("                    sorted = sorted.Then(key.JsonKind switch");
+            AppendLine("                    {");
+            AppendLine("                        global::Pragmatic.Persistence.Expressions.JsonKeyKind.Number => __PageBy_CustomFieldNumber,");
+            AppendLine("                        global::Pragmatic.Persistence.Expressions.JsonKeyKind.Boolean => __PageBy_CustomFieldBoolean,");
+            AppendLine("                        _ => __PageBy_CustomFieldText,");
+            AppendLine("                    }, key.Descending, new object?[] { jsonKey });");
+            AppendLine("                    continue;");
+            AppendLine("                }");
+            AppendLine();
+        }
+
         // Typed: with no grid filter of the entity the switch has the refusal alone, which has no type.
         AppendLine("                global::Pragmatic.Persistence.Sql.Planning.SqlOrderKey compiled = key.Member switch");
         AppendLine("                {");
@@ -38,6 +54,11 @@ internal sealed partial class ReadRepositoryTemplate
         AppendLine();
         foreach (var key in model.PageKeys)
             AppendLine($"        private static readonly global::Pragmatic.Persistence.Sql.Planning.SqlOrderKey __PageBy_{key.Key} = new({string.Join(", ", key.Texts.Select(SqlInterceptorGenerator.Literal))});");
+        if (model.CustomFieldsColumn is { } column)
+        {
+            foreach (var kind in new[] { "Text", "Number", "Boolean" })
+                AppendLine($"        private static readonly global::Pragmatic.Persistence.Sql.Planning.SqlOrderKey __PageBy_CustomField{kind} = global::Pragmatic.Persistence.Sql.Planning.SqlOrderKey.OnJsonKey({SqlInterceptorGenerator.Literal(column)}, global::Pragmatic.Persistence.Expressions.JsonKeyKind.{kind});");
+        }
         AppendLine();
     }
 }

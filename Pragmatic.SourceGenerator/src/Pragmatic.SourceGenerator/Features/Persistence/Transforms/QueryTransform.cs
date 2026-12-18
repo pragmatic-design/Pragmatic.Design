@@ -123,6 +123,7 @@ internal static class QueryTransform
         var gridRequests = ExtractGridRequests(targetSymbol, ct);
         var resultIsAggregateView = resultType.GetAttributes().Any(
             a => a.AttributeClass?.Name == "QueryViewAttribute");
+        var customFields = CustomFields.Transforms.CustomFieldResult.Read(entityType, resultType);
         var fallbackOrderKey = QueryFallbackOrder.KeyFor(
             entityType,
             isPaged: properties.Any(p => p.IsPageProperty) && properties.Any(p => p.IsPageSizeProperty),
@@ -169,6 +170,8 @@ internal static class QueryTransform
             Strategy = QueryStrategyParser.Read(targetSymbol),
             HasFilterOverrides = Actions.Transforms.FilterOverrideParser.Parse(targetSymbol)?.HasOverrides == true,
             IsSingle = Core.QueryShapeReader.IsSingle(attribute),
+            FiltersCustomFields = customFields.Filters,
+            CustomFieldsNotSettable = customFields.NotSettable,
             MapsInMemory = Core.QueryShapeReader.MapsInMemory(attribute),
             // The result declares the grouping; the query only has to hand the set over.
             ResultIsAggregateView = resultIsAggregateView,

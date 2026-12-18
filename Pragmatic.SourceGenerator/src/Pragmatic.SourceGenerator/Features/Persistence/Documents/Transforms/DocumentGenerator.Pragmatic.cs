@@ -112,6 +112,9 @@ internal static partial class DocumentGenerator
             foreach (var audited in PragmaticRegistration.Documents.AuditedWithoutTrail(compilation, entities))
                 diagnostics.Add(Diagnostic.Create(DocDiagnostics.AuditedWithoutTrail, audited.Locations.FirstOrDefault(l => l.IsInSource) ?? Location.None,
                     audited.Name, PragmaticPermissions.BoundaryOf(audited)!.Name));
+            foreach (var fielded in entities.Where(e => e.GetAttributes().Any(a => a.AttributeClass?.ToDisplayString() == AttributeNames.HasCustomFields)))
+                diagnostics.Add(Diagnostic.Create(DocDiagnostics.CustomFieldsNotSupported, fielded.Locations.FirstOrDefault(l => l.IsInSource) ?? Location.None,
+                    fielded.Name, PragmaticPermissions.BoundaryOf(fielded)?.Name ?? fielded.ContainingNamespace.ToDisplayString()));
             foreach (var entity in entities)
             {
                 // By name: a query a shape file declares (a trait's list query, a [Resource]'s read) is of the shaped compilation, and a symbol of

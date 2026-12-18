@@ -24,4 +24,6 @@ internal sealed record ReadRepositoryModel(
     string? UserMatch = null,
     // PageAsync's keys (#946): the entity's key, the fallback, then one per member a grid filter of the entity sorts by.
     EquatableArray<PageOrderKeyModel> PageKeys = default,
-    string? LogicKeyRead = null);
+    string? LogicKeyRead = null,
+    // The column of a [HasCustomFields] entity's values (#1135): PageAsync orders by a key of it, the key a parameter; null without custom fields.
+    string? CustomFieldsColumn = null);

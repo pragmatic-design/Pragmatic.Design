@@ -111,6 +111,13 @@ internal sealed class BoundaryPersistenceTemplate(BoundaryPersistenceModel model
             AppendLine($"        {e.JobStore}<{model.BoundaryType}>(services);");
         }
 
+        if (model.CustomFieldPhase is not null)
+        {
+            AppendLine($"        // [HasCustomFields]: the values a save writes are judged against the tenant's definitions (the phase, keyed by {name}).");
+            AppendLine($"        {Services}.AddKeyedScoped<{e.Phase}>(services, {key},");
+            AppendLine($"            static (sp, _) => new {model.CustomFieldPhase}(sp, Get<global::Pragmatic.Identity.ICurrentUser>(sp)));");
+        }
+
         if (model.LookupRegistration is not null)
         {
             AppendLine($"        // [Lookup]: the caches of the assembly's lookups, their preload and their reload after a commit (idempotent: each boundary calls it).");
