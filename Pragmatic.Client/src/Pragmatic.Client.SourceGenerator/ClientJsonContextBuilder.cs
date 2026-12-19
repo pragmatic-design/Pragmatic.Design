@@ -231,6 +231,7 @@ internal static class ClientJsonContextBuilder
             "DateTime" => "DateTimeConverter",
             "DateTimeOffset" => "DateTimeOffsetConverter",
             "TimeSpan" => "TimeSpanConverter",
+            "JsonElement" => "JsonElementConverter",
             _ => null,
         };
 

@@ -94,6 +94,11 @@ internal static class DbContextFeature
             .Combine(compilationProvider)
             .Select(static (pair, ct) => NotificationStoreBoundaryReader.ReadEnabledBoundaries(pair.Right, pair.Left, ct));
 
+        // Boundaries marked [EnableUserData] (__UserData, #1144) — same read: the table is mapped into their contexts and schema.
+        var userDataBoundariesProvider = allEntitiesProvider
+            .Combine(compilationProvider)
+            .Select(static (pair, ct) => UserDataBoundaryReader.ReadEnabledBoundaries(pair.Right, pair.Left, ct));
+
         // Boundaries an application can configure — an IBoundary, or about to be one — whose UseDatabase
         // the registration applies. Read from the type for the same reason as the four above.
         var configurableBoundariesProvider = allEntitiesProvider
@@ -136,11 +141,12 @@ internal static class DbContextFeature
             .Combine(assemblyNameProvider)
             .Combine(jobBoundariesProvider)
             .Combine(notificationBoundariesProvider)
+            .Combine(userDataBoundariesProvider)
             .WithTrackingName(TrackingNames.PersistenceDbContextInput);
 
         context.RegisterSourceOutputSafe(dbContextWithTraitsProvider, (ctx, pair) =>
         {
-            var ((((((((dbCtxInput, traitEntities), outboxBoundaries), sagaBoundaries), messagingOutboxBoundaries), batchBoundaries), assemblyName), jobBoundaries), notificationBoundaries) = pair;
+            var (((((((((dbCtxInput, traitEntities), outboxBoundaries), sagaBoundaries), messagingOutboxBoundaries), batchBoundaries), assemblyName), jobBoundaries), notificationBoundaries), userDataBoundaries) = pair;
             if (!dbCtxInput.Right.HasPersistenceEFCore)
                 return;
             GenerateBoundaryDbContexts(ctx, dbCtxInput.Left, dbCtxInput.Right.EfCoreProvider,
@@ -155,7 +161,8 @@ internal static class DbContextFeature
                 // maps nothing rather than naming a type this compilation has not got (PRAG2508).
                 dbCtxInput.Right.HasJobsEFCore ? jobBoundaries : EquatableArray<string>.Empty,
                 dbCtxInput.Right.HasNotificationsEFCore ? notificationBoundaries : EquatableArray<string>.Empty,
-                dbCtxInput.Right.SnakeCaseNames);
+                dbCtxInput.Right.SnakeCaseNames,
+                userDataBoundaries);
         });
 
         // PRAG0706 — [ReadAccess] whose target entity is owned by a boundary on another database.
@@ -191,10 +198,10 @@ internal static class DbContextFeature
         var entitiesWithFeatures = allEntitiesProvider.Combine(features).Combine(outboxBoundariesProvider)
             .Combine(sagaBoundariesProvider).Combine(messagingOutboxBoundariesProvider).Combine(batchBoundariesProvider)
             .Combine(assemblyNameProvider).Combine(configurableBoundariesProvider).Combine(jobBoundariesProvider)
-            .Combine(notificationBoundariesProvider);
+            .Combine(notificationBoundariesProvider).Combine(userDataBoundariesProvider);
         context.RegisterSourceOutputSafe(entitiesWithFeatures, (ctx, pair) =>
         {
-            var ((((((((entitiesFeat, outboxBoundaries), sagaBoundaries), messagingOutboxBoundaries), batchBoundaries), assemblyName), configurableBoundaries), jobBoundaries), notificationBoundaries) = pair;
+            var (((((((((entitiesFeat, outboxBoundaries), sagaBoundaries), messagingOutboxBoundaries), batchBoundaries), assemblyName), configurableBoundaries), jobBoundaries), notificationBoundaries), userDataBoundaries) = pair;
             if (!entitiesFeat.Right.HasPersistenceEFCore)
                 return;
             GenerateDbContextRegistration(ctx, entitiesFeat.Left, entitiesFeat.Right, assemblyName, outboxBoundaries,
@@ -203,7 +210,8 @@ internal static class DbContextFeature
                 entitiesFeat.Right.HasMessagingBatch ? batchBoundaries : EquatableArray<string>.Empty,
                 configurableBoundaries,
                 entitiesFeat.Right.HasJobsEFCore ? jobBoundaries : EquatableArray<string>.Empty,
-                entitiesFeat.Right.HasNotificationsEFCore ? notificationBoundaries : EquatableArray<string>.Empty);
+                entitiesFeat.Right.HasNotificationsEFCore ? notificationBoundaries : EquatableArray<string>.Empty,
+                userDataBoundaries);
         });
 
         // Schema metadata generation (opt-in via Pragmatic.Migrations reference).
@@ -217,12 +225,13 @@ internal static class DbContextFeature
             .Combine(messagingOutboxBoundariesProvider)
             .Combine(batchBoundariesProvider)
             .Combine(jobBoundariesProvider)
-            .Combine(notificationBoundariesProvider);
+            .Combine(notificationBoundariesProvider)
+            .Combine(userDataBoundariesProvider);
         // The models, not the files: the schema of a database is written once with the tables every engine contributes to it
         // (SchemaFeature), and the Sql engine's are not known here.
         var schemaModels = schemaMetadataProvider.Select(static (pair, _) =>
         {
-            var ((((((((dbCtxInput, compilation), traitEnts), outboxBoundaries), sagaBoundaries), messagingOutboxBoundaries), batchBoundaries), jobBoundaries), notificationBoundaries) = pair;
+            var (((((((((dbCtxInput, compilation), traitEnts), outboxBoundaries), sagaBoundaries), messagingOutboxBoundaries), batchBoundaries), jobBoundaries), notificationBoundaries), userDataBoundaries) = pair;
             var features = dbCtxInput.Right;
             if (!features.HasPersistenceEFCore || !features.HasMigrations)
                 return EquatableArray<SchemaMetadataModel>.Empty;
@@ -281,7 +290,8 @@ internal static class DbContextFeature
                 features.HasCryptographyEFCore,
                 features.HasJobsEFCore ? jobBoundaries : EquatableArray<string>.Empty,
                 features.HasNotificationsEFCore ? notificationBoundaries : EquatableArray<string>.Empty,
-                features.SnakeCaseNames);
+                features.SnakeCaseNames,
+                userDataBoundaries);
         });
 
         // Diagnostic (fires in the boundary library where [EnableEventOutbox] is authored): the attribute is a
@@ -550,9 +560,11 @@ internal static class DbContextFeature
         bool hasCryptographyEFCore = false,
         EquatableArray<string> jobBoundaries = default,
         EquatableArray<string> notificationBoundaries = default,
-        bool snakeCaseNames = false)
+        bool snakeCaseNames = false,
+        EquatableArray<string> userDataBoundaries = default)
     {
         var entities = input.Item1.Input.Entities;
+        var userDataBoundarySet = userDataBoundaries.AsImmutableArray();
         var outboxBoundarySet = outboxBoundaries.AsImmutableArray();
         var sagaBoundarySet = sagaBoundaries.AsImmutableArray();
         var messagingOutboxBoundarySet = messagingOutboxBoundaries.AsImmutableArray();
@@ -685,6 +697,8 @@ internal static class DbContextFeature
                     && jobBoundarySet.Contains(boundaryTypeName!),
                 HasNotificationStore = !string.IsNullOrEmpty(boundaryTypeName)
                     && notificationBoundarySet.Contains(boundaryTypeName!),
+                HasUserData = !string.IsNullOrEmpty(boundaryTypeName)
+                    && userDataBoundarySet.Contains(boundaryTypeName!),
                 Entities = entityModels.ToImmutableArray()
             };
 
@@ -904,8 +918,10 @@ internal static class DbContextFeature
         EquatableArray<string> batchBoundaries = default,
         EquatableArray<string> configurableBoundaries = default,
         EquatableArray<string> jobBoundaries = default,
-        EquatableArray<string> notificationBoundaries = default)
+        EquatableArray<string> notificationBoundaries = default,
+        EquatableArray<string> userDataBoundaries = default)
     {
+        var userDataBoundarySet = userDataBoundaries.AsImmutableArray();
         var outboxBoundarySet = outboxBoundaries.AsImmutableArray();
         var sagaBoundarySet = sagaBoundaries.AsImmutableArray();
         var messagingOutboxBoundarySet = messagingOutboxBoundaries.AsImmutableArray();
@@ -968,6 +984,8 @@ internal static class DbContextFeature
                         && jobBoundarySet.Contains(boundaryTypeName!),
                     HasNotificationStore = !string.IsNullOrEmpty(boundaryTypeName)
                         && notificationBoundarySet.Contains(boundaryTypeName!),
+                    HasUserData = !string.IsNullOrEmpty(boundaryTypeName)
+                        && userDataBoundarySet.Contains(boundaryTypeName!),
                     AppliesBoundaryConfiguration = !string.IsNullOrEmpty(boundaryTypeName)
                         && configurableBoundarySet.Contains(boundaryTypeName!),
                     Entities = directEntities.Select(e => new DbContextEntityModel
@@ -1445,7 +1463,8 @@ internal static class DbContextFeature
         bool hasCryptographyEFCore = false,
         EquatableArray<string> jobBoundaries = default,
         EquatableArray<string> notificationBoundaries = default,
-        bool snakeCaseNames = false)
+        bool snakeCaseNames = false,
+        EquatableArray<string> userDataBoundaries = default)
     {
         var entities = input.Item1.Input.Entities;
         var topology = input.Topology;
@@ -1504,6 +1523,12 @@ internal static class DbContextFeature
         bool HasNotifications(IEnumerable<EntityMetadataModel> group) => notificationBoundarySet.Count > 0
             && group.Any(e => notificationBoundarySet.Contains(StripGlobalPrefix(e.BoundaryTypeFullName ?? "")));
 
+        // A database needs __UserData when one of its boundaries is [EnableUserData], for the same reason.
+        var userDataBoundarySet = new HashSet<string>(
+            userDataBoundaries.AsImmutableArray().Select(StripGlobalPrefix), StringComparer.Ordinal);
+        bool HasUserData(IEnumerable<EntityMetadataModel> group) => userDataBoundarySet.Count > 0
+            && group.Any(e => userDataBoundarySet.Contains(StripGlobalPrefix(e.BoundaryTypeFullName ?? "")));
+
         var rootNs = HostArtifactNamespace(assemblyName, validEntities);
         var schemas = new List<SchemaMetadataModel>();
 
@@ -1545,7 +1570,8 @@ internal static class DbContextFeature
                     .FirstOrDefault(a => a.DatabaseClassName == kvp.Key)?.ConfigKey;
                 schemas.Add(SchemaMetadataTransform.Transform(kvp.Value.ToImmutableArray(), efCoreProvider, kvp.Key, rootNs, schemaContext,
                     configKey, HasOutbox(kvp.Value), HasSaga(kvp.Value), HasMessagingOutbox(kvp.Value), HasBatch(kvp.Value),
-                    hasPrivacyEFCore, hasCryptographyEFCore, HasJobs(kvp.Value), HasNotifications(kvp.Value), snakeCaseNames));
+                    hasPrivacyEFCore, hasCryptographyEFCore, HasJobs(kvp.Value), HasNotifications(kvp.Value), snakeCaseNames,
+                    hasUserData: HasUserData(kvp.Value)));
             }
         }
         else
@@ -1556,7 +1582,7 @@ internal static class DbContextFeature
                 hasMessagingOutbox: HasMessagingOutbox(validEntities), hasBatchProgress: HasBatch(validEntities),
                 hasPrivacyEFCore: hasPrivacyEFCore, hasCryptographyEFCore: hasCryptographyEFCore,
                 hasJobPersistence: HasJobs(validEntities), hasNotificationStore: HasNotifications(validEntities),
-                snakeCaseNames: snakeCaseNames));
+                snakeCaseNames: snakeCaseNames, hasUserData: HasUserData(validEntities)));
         }
 
         return schemas.ToEquatableArray();

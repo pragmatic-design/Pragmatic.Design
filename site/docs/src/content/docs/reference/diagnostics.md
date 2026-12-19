@@ -383,6 +383,7 @@ All of them are visible in the IDE (Rider, Visual Studio, VS Code) and in `dotne
 | `PRAG0764` | Error | `[VisibleBy<TDimension>]` names a type that does not implement `IVisibilityDimension<TKey>`: there is no key to compare the column with. Declare the dimension as a class implementing it. |
 | `PRAG0765` | Error | `[VisibleBy<TDimension>(property)]` names a property the entity does not have. Pass `nameof(...)` of the column that holds the dimension's id. |
 | `PRAG0766` | Error | The column `[VisibleBy]` names is neither the dimension's key type nor its nullable, so it cannot be compared with the caller's ids. Change the column's type, or the dimension's key. |
+| `PRAG0767` | Warning | `[EnableUserData]` cannot apply: it is not on a `[Boundary]` class, or the boundary is persisted by the Sql or documents engine and its project does not reference `Pragmatic.Persistence.UserData.Engines`, so the generated routes would have no store to read. Move the attribute to the boundary, or reference the package from the boundary's project. |
 
 ### Messaging: `PRAG0800-0835`
 

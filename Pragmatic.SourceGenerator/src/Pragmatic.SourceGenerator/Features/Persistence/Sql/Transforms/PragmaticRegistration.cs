@@ -30,8 +30,12 @@ namespace Pragmatic.SourceGenerator.Features.Persistence.Sql.Transforms;
 ///     does not compose names (the documents engine refuses the attribute).
 /// </param>
 /// <param name="displayNameDatabase">The display name database over the boundary's session, registered with <paramref name="displayNamePhase" />.</param>
+/// <param name="userData">
+///     The registration of an <c>[EnableUserData]</c> boundary's profile data over its session (Pragmatic.Persistence.UserData.Engines), called when
+///     that package is referenced.
+/// </param>
 internal sealed class PragmaticRegistration(EngineRegistrationModel engine, string? userLookup = null, string? customFieldPhase = null,
-    string? displayNamePhase = null, string? displayNameDatabase = null)
+    string? displayNamePhase = null, string? displayNameDatabase = null, string? userData = null)
 {
     public static readonly PragmaticRegistration Sql = new(new(
         "global::Pragmatic.Persistence.Sql.SqlSession", "global::Pragmatic.Persistence.Sql.Filters.ISqlFilters", "global::Pragmatic.Persistence.Sql.PragmaticSqlFilters",
@@ -44,7 +48,8 @@ internal sealed class PragmaticRegistration(EngineRegistrationModel engine, stri
         "SqlPersistence", "Pragmatic.Persistence.Sql", "global::Pragmatic.Persistence.Sql.SqlCommitObservers.Attach"), userLookup: "SqlReadRepository",
         customFieldPhase: "global::Pragmatic.Persistence.Sql.SqlCustomFieldPhase",
         displayNamePhase: "global::Pragmatic.Persistence.Sql.SqlDisplayNamePhase",
-        displayNameDatabase: "global::Pragmatic.Persistence.Sql.SqlDisplayNameDatabase");
+        displayNameDatabase: "global::Pragmatic.Persistence.Sql.SqlDisplayNameDatabase",
+        userData: "global::Pragmatic.Persistence.UserData.Engines.Sql.SqlUserDataExtensions.AddSqlUserData");
 
     public static readonly PragmaticRegistration Documents = new(new(
         "global::Pragmatic.Persistence.Documents.DocSession", "global::Pragmatic.Persistence.Documents.Filters.IDocFilters", "global::Pragmatic.Persistence.Documents.PragmaticDocFilters",
@@ -54,7 +59,8 @@ internal sealed class PragmaticRegistration(EngineRegistrationModel engine, stri
         "global::Pragmatic.Audit.Engines.Documents.DocAuditExtensions.AddDocAuditedEntities",
         "global::Pragmatic.Notifications.Engines.Documents.DocNotificationStoreExtensions.AddDocNotificationStore",
         "global::Pragmatic.Jobs.Engines.Documents.DocJobStoreExtensions.AddDocJobStore",
-        "DocPersistence", "Pragmatic.Persistence.Documents", "global::Pragmatic.Persistence.Documents.DocCommitObservers.Attach"), userLookup: "DocReadRepository");
+        "DocPersistence", "Pragmatic.Persistence.Documents", "global::Pragmatic.Persistence.Documents.DocCommitObservers.Attach"), userLookup: "DocReadRepository",
+        userData: "global::Pragmatic.Persistence.UserData.Engines.Documents.DocUserDataExtensions.AddDocUserData");
 
     /// <summary>The event outbox on the engines (Pragmatic.Events.Engines), by the type the generator recognises it by: its drainer's contract.</summary>
     internal const string EngineEventOutbox = "Pragmatic.Events.Engines.IEngineEventOutboxDrainer`1";
@@ -74,6 +80,16 @@ internal sealed class PragmaticRegistration(EngineRegistrationModel engine, stri
 
     /// <summary>The notification store on the engines (Pragmatic.Notifications.Engines), by the type the generator recognises it by: its Sql row.</summary>
     internal const string EngineNotificationStore = "Pragmatic.Notifications.Engines.Sql.NotificationRow";
+
+    /// <summary>The users' profile data on the engines (Pragmatic.Persistence.UserData.Engines), by the type the generator recognises it by: its Sql row.</summary>
+    internal const string EngineUserData = "Pragmatic.Persistence.UserData.Engines.Sql.UserDataRow";
+
+    /// <summary>The users' profile data's collection on the documents engine.</summary>
+    internal const string EngineUserDataDocument = "Pragmatic.Persistence.UserData.Engines.Documents.UserDataDocument";
+
+    /// <summary>True when <paramref name="boundary" /> carries <c>[EnableUserData]</c>: its database holds its users' profile data (#1144).</summary>
+    internal static bool EnablesUserData(INamedTypeSymbol boundary)
+        => boundary.GetAttributes().Any(a => a.AttributeClass?.ToDisplayString() == AttributeNames.EnableUserData);
 
     /// <summary>The job store on the engines (Pragmatic.Jobs.Engines), by the type the generator recognises it by: its Sql job row.</summary>
     internal const string EngineJobStore = "Pragmatic.Jobs.Engines.Sql.JobRow";
@@ -122,6 +138,7 @@ internal sealed class PragmaticRegistration(EngineRegistrationModel engine, stri
         var auditTrail = compilation.GetTypeByMetadataName(EngineAuditTrail) is not null;
         var notificationStore = compilation.GetTypeByMetadataName(EngineNotificationStore) is not null;
         var jobStore = compilation.GetTypeByMetadataName(EngineJobStore) is not null;
+        var userDataStore = compilation.GetTypeByMetadataName(EngineUserData) is not null;
         var multiTenancy = compilation.GetTypeByMetadataName(MultiTenancyOptions) is not null;
         var lookupRegistration = LookupRegistrationOf(compilation, entities);
         // By name, not by symbol: a trait's child the engine persists comes from the compilation with the shape, its boundary with it
@@ -146,6 +163,7 @@ internal sealed class PragmaticRegistration(EngineRegistrationModel engine, stri
                 multiTenancy)
             {
                 JobStore = jobStore && EnablesJobPersistence(boundary),
+                UserData = userDataStore && EnablesUserData(boundary) ? userData : null,
                 UserLookups = userLookup is null
                     ? EquatableArray<string>.Empty
                     : group.Select(p => p.Entity).Where(e => Identity.Transforms.UserEntityTransform.MatchPropertyOf(e) is not null)

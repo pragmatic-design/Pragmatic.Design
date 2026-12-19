@@ -402,6 +402,7 @@
     <File Path="Pragmatic.Persistence/docs/21-engines.md" />
     <File Path="Pragmatic.Persistence/docs/22-engine-coverage.md" />
     <File Path="Pragmatic.Persistence/docs/23-export-import.md" />
+    <File Path="Pragmatic.Persistence/docs/24-user-data.md" />
     <File Path="Pragmatic.Persistence/docs/common-mistakes.md" />
     <File Path="Pragmatic.Persistence/docs/concepts.md" />
     <File Path="Pragmatic.Persistence/docs/troubleshooting.md" />
@@ -731,6 +732,7 @@
     <Project Path="Pragmatic.Persistence/src/Pragmatic.Persistence.Documents.Mongo/Pragmatic.Persistence.Documents.Mongo.csproj" />
     <Project Path="Pragmatic.Persistence/src/Pragmatic.Persistence.Documents.Cosmos/Pragmatic.Persistence.Documents.Cosmos.csproj" />
     <Project Path="Pragmatic.Persistence/src/Pragmatic.Persistence.Documents/Pragmatic.Persistence.Documents.csproj" />
+    <Project Path="Pragmatic.Persistence/src/Pragmatic.Persistence.UserData.Engines/Pragmatic.Persistence.UserData.Engines.csproj" />
   </Folder>
   <Folder Name="/Pragmatic.Privacy/">
     <Project Path="Pragmatic.Privacy/src/Pragmatic.Privacy.Abstractions/Pragmatic.Privacy.Abstractions.csproj" />

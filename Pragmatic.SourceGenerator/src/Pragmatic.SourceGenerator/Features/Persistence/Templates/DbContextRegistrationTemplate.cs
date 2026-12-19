@@ -433,6 +433,12 @@ internal sealed class DbContextRegistrationTemplate : CSharpTemplate
                         $"services.AddKeyedScoped<global::Pragmatic.Persistence.DisplayNames.IDisplayNameDatabase>(typeof({qualifiedBoundaryType}),");
                     AppendLine($"    (sp, _) => new global::Pragmatic.Persistence.EFCore.DisplayNames.EfDisplayNameDatabase(sp.GetRequiredService<{boundary.ClassName}>()));");
                 }
+
+                if (boundary.HasUserData)
+                {
+                    Comment("Users' profile data over this boundary's context ([EnableUserData])");
+                    AppendLine($"global::Pragmatic.Persistence.EFCore.UserData.EfUserDataExtensions.AddEfUserData<{qualifiedBoundaryType}>(services);");
+                }
             }
 
             AppendLine();

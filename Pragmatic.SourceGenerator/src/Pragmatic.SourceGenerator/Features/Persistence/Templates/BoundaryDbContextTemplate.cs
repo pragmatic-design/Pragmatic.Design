@@ -395,6 +395,13 @@ internal sealed partial class BoundaryDbContextTemplate : CSharpTemplate
                     AppendLine("global::Pragmatic.Notifications.EFCore.NotificationDbContext.ApplyNotificationConfigurations(modelBuilder);");
                 }
 
+                if (_model.HasUserData)
+                {
+                    AppendLine();
+                    Comment("Users' profile data (__UserData) for the boundary that declared [EnableUserData]");
+                    AppendLine("modelBuilder.ApplyConfiguration(new global::Pragmatic.Persistence.EFCore.UserData.UserDataRecordConfiguration());");
+                }
+
                 // [EnableEventOutbox] boundary: map the __EventOutbox table (written by EventOutboxInterceptor)
                 if (_model.HasEventOutbox)
                 {

@@ -246,6 +246,7 @@ from a release tag lists that release.
 | Pragmatic.Persistence.Sql.Core | PolyForm Small Business 1.0.0 | Pragmatic.Persistence.Expressions | — |
 | Pragmatic.Persistence.Sql.Npgsql | PolyForm Small Business 1.0.0 | Pragmatic.Persistence.Sql.Core | Npgsql 10.0.0 |
 | Pragmatic.Persistence.Sql.SqlClient | PolyForm Small Business 1.0.0 | Pragmatic.Persistence.Sql.Core | Microsoft.Data.SqlClient 6.1.1, System.Security.Cryptography.Pkcs 9.0.21 |
+| Pragmatic.Persistence.UserData.Engines | PolyForm Small Business 1.0.0 | Pragmatic.Persistence | — |
 | Pragmatic.Privacy | PolyForm Small Business 1.0.0 | Pragmatic.Privacy.Abstractions | Microsoft.Extensions.DependencyInjection.Abstractions 10.0.10, Microsoft.Extensions.Options 10.0.10 |
 | Pragmatic.Privacy.Abstractions | PolyForm Small Business 1.0.0 | — | — |
 | Pragmatic.Privacy.EFCore | PolyForm Small Business 1.0.0 | Pragmatic.Cryptography, Pragmatic.Privacy | Microsoft.EntityFrameworkCore.Relational 10.0.10, Microsoft.Extensions.DependencyInjection.Abstractions 10.0.10 |

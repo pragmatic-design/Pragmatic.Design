@@ -130,6 +130,10 @@ internal static class AttributeNames
     // Recycle bin, on a [Boundary] class
     public const string RecycleBin = "Pragmatic.Persistence.Entity.RecycleBinAttribute";
 
+    // Users' profile data (#1144): the store and its routes on a [Boundary] class, and a kind's payload type
+    public const string EnableUserData = "Pragmatic.Persistence.UserData.EnableUserDataAttribute";
+    public const string UserData = "Pragmatic.Persistence.UserData.UserDataAttribute";
+
     // Freezing a record (#1139): on an [Entity], and on a member of one
     public const string Freezable = "Pragmatic.Persistence.Entity.FreezableAttribute";
     public const string EditableWhenFrozen = "Pragmatic.Persistence.Entity.EditableWhenFrozenAttribute";

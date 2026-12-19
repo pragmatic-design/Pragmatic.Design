@@ -201,6 +201,15 @@ internal static partial class SqlInterceptorGenerator
                 .ToEquatableArray(),
         };
 
+    /// <summary>The users' profile data with EF Core's list index (<c>UserDataRecordConfiguration</c>): a user's documents of a kind for a target.</summary>
+    private static TableSchemaModel WithUserDataIndexes(TableSchemaModel table)
+        => table with
+        {
+            Indexes = table.Indexes
+                .Append(new IndexSchemaModel($"IX_{table.Name}_TenantId_Kind_Target_OwnerId", ["TenantId", "Kind", "Target", "OwnerId"], false, null))
+                .ToEquatableArray(),
+        };
+
     /// <summary>
     ///     The job store's queue with EF Core's four indexes (<c>JobEntityTypeConfiguration</c>): the poll (status, then priority and schedule),
     ///     the lease cleanup, the correlation lookup, and the retention purge.

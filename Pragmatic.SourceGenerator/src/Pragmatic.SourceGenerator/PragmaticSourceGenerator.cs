@@ -65,6 +65,8 @@ public sealed class PragmaticSourceGenerator : IIncrementalGenerator
         var traitOutput = TraitFeature.Register(context, features);
         // [RecycleBin] writes actions, routes and a job the way the traits do, and is wired beside them below.
         var recycleBin = Features.RecycleBin.RecycleBinFeature.Register(context, features);
+        // [EnableUserData] (#1144): the users' profile data's actions, routes and share permission, wired beside the recycle bin's.
+        var userData = Features.Persistence.UserData.UserDataFeature.Register(context, features);
         MigrationsFeature.Register(context, features);
         // Caching contributes the [InvalidatesCache] domain-event handlers it generates, so Composition
         // can register them: a generator cannot resolve a symbol it creates in the same compilation, so
@@ -113,7 +115,8 @@ public sealed class PragmaticSourceGenerator : IIncrementalGenerator
         // permissions reach the catalogue and the permissions class built from them below.
         var interchange = Features.Persistence.Interchange.InterchangeFeature.Register(context, features, entityModels);
         var generatedActions = recycleBin.Actions.Combine(historyActions).Select(static (pair, _) => pair.Left.AddRange(pair.Right))
-            .Combine(interchange.Actions).Select(static (pair, _) => pair.Left.AddRange(pair.Right));
+            .Combine(interchange.Actions).Select(static (pair, _) => pair.Left.AddRange(pair.Right))
+            .Combine(userData.Actions).Select(static (pair, _) => pair.Left.AddRange(pair.Right));
         var permissionEntities = interchange.Entities;
 
         var permissionCatalog = permissionEntities.Combine(customValues)
@@ -121,7 +124,10 @@ public sealed class PragmaticSourceGenerator : IIncrementalGenerator
                 PermissionCatalogBuilder.Build(pair.Left, pair.Right)));
 
         // What the runtime catalog lists besides the declared permissions: the entities' and the traits'.
-        var generatedPermissions = permissionCatalog.Combine(traitOutput.Permissions)
+        var generatedPermissions = permissionCatalog.Combine(traitOutput.Permissions.Combine(userData.Permissions)
+                .Select(static (pair, _) => pair.Right.Count == 0
+                    ? pair.Left
+                    : pair.Left.AsImmutableArray().AddRange(pair.Right.AsImmutableArray()).ToEquatableArray()))
             .Select(static (pair, _) => new EquatableArray<string>(PermissionCatalogBuilder.RegistrableValues(pair.Left, pair.Right)));
 
         var (identityRegistrations, currentUsers, bindableUsers) =
@@ -164,6 +170,8 @@ public sealed class PragmaticSourceGenerator : IIncrementalGenerator
             .Combine(historyEndpoints)
             .Select(static (pair, _) => pair.Left.AddRange(pair.Right))
             .Combine(interchange.Endpoints)
+            .Select(static (pair, _) => pair.Left.AddRange(pair.Right))
+            .Combine(userData.Endpoints)
             .Select(static (pair, _) => pair.Left.AddRange(pair.Right));
         // Every type this generator creates has to describe itself to the manifest: nothing can resolve a
         // symbol that does not exist yet in the compilation being analysed.
