@@ -119,6 +119,55 @@ public sealed class AnOptionLabelIsReadFromTheTenantsTableTests : IDisposable
         names.Should().Equal(expected);
     }
 
+    /// <summary>
+    ///     A generated sort binds the caller's order (<see cref="OptionLabels.InCallersCulture{T, TResult}" />): the content language, not the
+    ///     interface's (#1141). An English interface over Italian content sorts by the Italian labels.
+    /// </summary>
+    [Fact]
+    public void A_generated_sort_orders_by_the_content_language_not_the_interfaces()
+    {
+        AddStandardGuest();
+
+        var names = InContext(Context("en", content: "it"), () =>
+        {
+            using var db = Open("a");
+            return db.Guests.OrderBy(OptionLabels.InCallersCulture(LabelKey)).ThenBy(g => g.Name).Select(g => g.Name).ToList();
+        });
+
+        names.Should().Equal(["2-bob", "3-cyd", "1-ada", "4-dan"]);
+    }
+
+    /// <summary>
+    ///     A label translated in none of the caller's languages sorts by a supported culture's, the first in ordinal order (#1141): what the
+    ///     response shows for it (<see cref="LocalizedString.Get(string)" /> takes any translation last), not a row without a label.
+    /// </summary>
+    [Fact]
+    public void A_label_outside_the_callers_languages_sorts_by_a_supported_cultures()
+    {
+        using (var seed = Open("a"))
+        {
+            seed.Options.Add(new GuestOption { TenantId = "a", Set = "segment", Key = "de", Label = LocalizedString.From(("de", "Zzz nur Deutsch")) });
+            seed.Guests.Add(new Guest { Name = "5-eva", Segment = "de" });
+            seed.SaveChanges();
+        }
+
+        var names = InContext(Context("fr", content: null, supported: ["en", "it", "de", "fr"]), () =>
+        {
+            using var db = Open("a");
+            return db.Guests.OrderBy(OptionLabels.InCallersCulture(LabelKey)).ThenBy(g => g.Name).Select(g => g.Name).ToList();
+        });
+
+        // fr → en (VIP) for ada; de ("Zzz nur Deutsch") for eva, after it. Read as no label, eva would come first, with the unlabelled rows.
+        names.Should().Equal(["2-bob", "3-cyd", "1-ada", "5-eva"]);
+    }
+
+    private static I18NContext Context(string ui, string? content, string[]? supported = null) => I18NContext.FromConfig(new I18NConfig
+    {
+        DefaultUICulture = CultureCode.FromString(ui),
+        DefaultContentCulture = content is null ? default(CultureCode?) : CultureCode.FromString(content),
+        SupportedCultures = supported?.Select(CultureCode.FromString).ToList(),
+    });
+
     private void AddStandardGuest()
     {
         using var db = Open("a");
@@ -133,10 +182,12 @@ public sealed class AnOptionLabelIsReadFromTheTenantsTableTests : IDisposable
         return db.Guests.OrderBy(g => g.Name).Select(Projection).AsEnumerable().Select(r => (r.Name, r.SegmentLabel)).ToList();
     }
 
-    private static T InCulture<T>(string culture, Func<T> read)
+    private static T InCulture<T>(string culture, Func<T> read) => InContext(I18NContext.ForCulture(culture), read);
+
+    private static T InContext<T>(I18NContext context, Func<T> read)
     {
         var before = I18NContext.Current;
-        I18NContext.Current = I18NContext.ForCulture(culture);
+        I18NContext.Current = context;
         try
         {
             return read();

@@ -43,6 +43,7 @@ public sealed class SystemConfigProvider : II18NConfigProvider
         // CustomScopes alone (e.g. registered via AddScope) still counts as configuration.
         if (opts.DefaultUICulture is null &&
             opts.DefaultDataCulture is null &&
+            opts.DefaultContentCulture is null &&
             opts.SupportedCultures is null &&
             (opts.CustomScopes is null || opts.CustomScopes.Count == 0))
         {
@@ -53,6 +54,7 @@ public sealed class SystemConfigProvider : II18NConfigProvider
         {
             DefaultUICulture = opts.DefaultUICulture,
             DefaultDataCulture = opts.DefaultDataCulture ?? opts.DefaultUICulture,
+            DefaultContentCulture = opts.DefaultContentCulture,
             SyncScopes = opts.SyncScopes,
             SupportedCultures = opts.SupportedCultures,
             CustomScopes = opts.CustomScopes is null

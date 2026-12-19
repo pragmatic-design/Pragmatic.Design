@@ -9,7 +9,8 @@ namespace Pragmatic.Internationalization.AspNetCore.Json.Converters;
 /// </summary>
 /// <remarks>
 ///     <para>
-///         Serializes to: <c>{ "en": "Hello", "it": "Ciao" }</c>
+///         Serializes to: <c>{ "en": "Hello", "it": "Ciao" }</c>. Reads that object, or a single text: the entry of the request's content
+///         language (<see cref="LocalizedString.ContentEntry" />), which a generated write merges into the stored translations.
 ///     </para>
 ///     <para>
 ///         Use this when the DTO exposes <see cref="LocalizedString"/> directly (e.g., admin/edit DTOs).
@@ -25,8 +26,12 @@ public sealed class LocalizedStringJsonConverter : JsonConverter<LocalizedString
         if (reader.TokenType == JsonTokenType.Null)
             return null;
 
+        // A single text is the content language's entry (#1141): written onto a stored value it sets that language and keeps the others.
+        if (reader.TokenType == JsonTokenType.String)
+            return LocalizedString.ContentEntry(reader.GetString()!);
+
         if (reader.TokenType != JsonTokenType.StartObject)
-            throw new JsonException($"Expected object for LocalizedString, but got {reader.TokenType}");
+            throw new JsonException($"Expected an object of translations or a single text for LocalizedString, but got {reader.TokenType}");
 
         var translations = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 

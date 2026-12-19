@@ -98,6 +98,15 @@ along the culture chain: the culture, its language, the application's fallback c
 culture, or `I18NOptions.FallbackChain`), then `en`. With `Pragmatic.Internationalization.EFCore` referenced the generated DbContext
 applies the mapping (`ApplyPragmaticInternationalization()`); on the wire it travels as the same map.
 
+**Two languages, not one.** Stored text is read in the **content language**, the application's own
+strings in the **interface language**: an English interface over Italian records is one request.
+`I18NContext.ContentCulture` comes from `?contentCulture=` or the `X-Content-Language` header, then
+`DefaultContentCulture` from a provider (user, tenant, application); unset, it is the interface's. Read
+stored text with `.Content`, the `T` class with `.Value`. A generated mapping, a projection and a
+`ByLabel` sort or filter already read a `LocalizedString` in the content language, on EF Core and on the
+engines. A single JSON string sent for a `LocalizedString` (`"description": "Sulla collina"`) writes the
+content language's entry and keeps the others; an object replaces them all. Not in 1.0.0-alpha.7.
+
 ## Plurals
 
 A key whose value is an object keyed by CLDR category is a plural (`"items": { "one": "1 item",

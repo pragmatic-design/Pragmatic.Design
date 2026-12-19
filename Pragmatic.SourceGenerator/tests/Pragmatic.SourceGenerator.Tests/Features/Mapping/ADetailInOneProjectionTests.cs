@@ -121,11 +121,11 @@ public class ADetailInOneProjectionTests
     // A nested localized name
     // =========================================================================
 
-    /// <summary>A nested DTO reads a localized name as the top-level projection does: its value.</summary>
+    /// <summary>A nested DTO reads a localized name as the top-level projection does: its text in the content language (#1141).</summary>
     [Fact]
-    public void ANestedLocalizedName_IsReadAsItsValue()
+    public void ANestedLocalizedName_IsReadInTheContentLanguage()
     {
-        Projection(Model + Detail).Should().Contain("Name = entity.Kind!.Name.Value");
+        Projection(Model + Detail).Should().Contain("Name = entity.Kind!.Name.Content");
     }
 
     /// <summary>The control: a plain string in a nested DTO is read as it is.</summary>

@@ -23,6 +23,12 @@ internal static partial class SqlInterceptorGenerator
             if (OptionLabelMember(property) is { } member)
                 return OptionLabel(member, source, out problem);
 
+            // A translated column read as a string: its text in the caller's content language (#1141), as the mapping reads it. Left to the
+            // assignment, the implicit conversion would read the interface language.
+            if (property.Type.SpecialType == SpecialType.System_String && Core.LocalizedStringType.Matches(source.Type.ToDisplayString())
+                && source.ProjectedReader(source.Type) is { } localized)
+                return source.Type.NullableAnnotation == NullableAnnotation.Annotated ? $"({localized})?.Content" : $"({localized}).Content";
+
             var converter = property.GetAttributes()
                 .FirstOrDefault(a => a.AttributeClass is { Name: "MapConverterAttribute", IsGenericType: true, TypeArguments.Length: 1 })?.AttributeClass!.TypeArguments[0];
             var format = map?.NamedArguments.FirstOrDefault(n => n.Key == "Format").Value.Value as string;

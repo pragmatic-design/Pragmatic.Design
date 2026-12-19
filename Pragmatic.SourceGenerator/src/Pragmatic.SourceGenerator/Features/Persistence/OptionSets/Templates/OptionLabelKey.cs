@@ -13,8 +13,9 @@ namespace Pragmatic.SourceGenerator.Features.Persistence.OptionSets.Templates;
 ///     <para>
 ///         An enum's labels are known before the query runs: <c>{Enum}Options.Label(value).Value</c>, in the caller's culture with its
 ///         fallback chain, read into locals (<see cref="Locals" />) that the query compares as parameters, so a label sorts as the response
-///         shows it. A table's label is a subquery on <c>OptionLabels.Table</c>, read in one language by <c>OptionLabels.Text</c> under
-///         <c>OptionLabels.Culture</c>, which <c>OptionLabels.InCallersCulture</c> binds around the lambda.
+///         shows it: an enum's label ships with the application, so it is the interface language. A table's label is stored content, a
+///         subquery on <c>OptionLabels.Table</c> read by <c>OptionLabels.Text</c> under <c>OptionLabels.Culture</c>, which
+///         <c>OptionLabels.InCallersCulture</c> binds around the lambda to the caller's content-language order (#1141).
 ///     </para>
 /// </remarks>
 internal static class OptionLabelKey

@@ -19,8 +19,9 @@ public partial class UpdatePropertyMutation : Mutation<Property>
     public string? Name { get; init; }
 
     /// <summary>
-    /// The description to set, in as many cultures as the caller sends. Replaces all existing
-    /// translations: <c>{ "en": "A beautiful hotel", "it": "Un bell'albergo" }</c>.
+    /// The description to set. An object of translations replaces all existing ones:
+    /// <c>{ "en": "A beautiful hotel", "it": "Un bell'albergo" }</c>. A single text sets the caller's
+    /// content language (<c>X-Content-Language</c>) and keeps the others: <c>"Un bell'albergo"</c>.
     /// </summary>
     /// <remarks>
     /// Declared as the type itself, not as a <c>Dictionary&lt;string, string&gt;</c> converted by hand
