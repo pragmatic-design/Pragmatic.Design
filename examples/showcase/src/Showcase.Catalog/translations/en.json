@@ -4,6 +4,7 @@
     "checkIn": "Check-in time",
     "checkOut": "Check-out time",
     "rating": "Star rating",
+    "city": "City",
     "noDescription": "No description available"
   },
   "amenity": { "title": "Amenities" },

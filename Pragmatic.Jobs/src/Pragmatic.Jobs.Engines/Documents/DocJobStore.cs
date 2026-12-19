@@ -118,6 +118,11 @@ public sealed partial class DocJobStore(DocSession session, IClock clock, ILogge
     }
 
     /// <inheritdoc />
+    public async Task ReportProgressAsync(Guid jobId, string progress, CancellationToken ct = default)
+        => await session.Query<JobDocument>().Where((d, a) => d.Id == a.Id && d.Status == a.Running, (Id: jobId, Running))
+            .ExecuteUpdateAsync((s, a) => s.Set(d => d.Progress, a.Progress), (Progress: (string?)progress, Unused: 0), ct).ConfigureAwait(false);
+
+    /// <inheritdoc />
     public async Task MarkFailedAsync(Guid jobId, string workerId, string error, int attempt, TimeSpan retryDelay, CancellationToken ct = default)
     {
         var now = clock.UtcNow;

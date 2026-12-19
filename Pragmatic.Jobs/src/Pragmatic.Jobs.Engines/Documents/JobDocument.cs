@@ -64,6 +64,8 @@ public sealed partial class JobDocument : IJobRecord
 
     public string? TenantId { get; set; }
 
+    public string? Progress { get; set; }
+
     public long CreatedAt { get; set; }
 
     DateTimeOffset IJobRecord.ScheduledFor

@@ -27,7 +27,13 @@ internal static class GridAdapterTransform
 
         // Get the GridAdapter attribute from the context (provided by ForAttributeWithMetadataName)
         var gridAdapterAttr = context.Attributes.FirstOrDefault();
-        if (gridAdapterAttr?.AttributeClass is not INamedTypeSymbol { TypeArguments.Length: 1 } attrType)
+        return gridAdapterAttr is null ? null : FromSymbol(classSymbol, gridAdapterAttr, cancellationToken);
+    }
+
+    /// <summary>The model of <paramref name="classSymbol" />, read off its <c>[GridAdapter&lt;T&gt;]</c>: what a <c>[GridExport]</c> on the same class exports.</summary>
+    public static GridAdapterModel? FromSymbol(INamedTypeSymbol classSymbol, AttributeData gridAdapterAttr, CancellationToken cancellationToken)
+    {
+        if (gridAdapterAttr.AttributeClass is not INamedTypeSymbol { TypeArguments.Length: 1 } attrType)
             return null;
 
         var entityType = attrType.TypeArguments[0] as INamedTypeSymbol;

@@ -222,6 +222,12 @@
           "Pragmatic.Configuration": "[1.0.0, )"
         }
       },
+      "pragmatic.documents.csv": {
+        "type": "Project",
+        "dependencies": {
+          "Pragmatic.Documents.Spreadsheet": "[1.0.0, )"
+        }
+      },
       "pragmatic.documents.email": {
         "type": "Project",
         "dependencies": {
@@ -240,6 +246,12 @@
       "pragmatic.documents.model": {
         "type": "Project"
       },
+      "pragmatic.documents.ooxml": {
+        "type": "Project"
+      },
+      "pragmatic.documents.spreadsheet": {
+        "type": "Project"
+      },
       "pragmatic.documents.templates": {
         "type": "Project",
         "dependencies": {
@@ -255,6 +267,13 @@
         "dependencies": {
           "Pragmatic.Documents.Templating": "[1.0.0, )",
           "Pragmatic.Internationalization": "[1.0.0, )"
+        }
+      },
+      "pragmatic.documents.xlsx": {
+        "type": "Project",
+        "dependencies": {
+          "Pragmatic.Documents.Ooxml": "[1.0.0, )",
+          "Pragmatic.Documents.Spreadsheet": "[1.0.0, )"
         }
       },
       "pragmatic.email": {
@@ -597,6 +616,8 @@
           "Pragmatic.Actions": "[1.0.0, )",
           "Pragmatic.Audit.Engines": "[1.0.0, )",
           "Pragmatic.Caching": "[1.0.0, )",
+          "Pragmatic.Documents.Csv": "[1.0.0, )",
+          "Pragmatic.Documents.Xlsx": "[1.0.0, )",
           "Pragmatic.Endpoints": "[1.0.0, )",
           "Pragmatic.Endpoints.AspNetCore": "[1.0.0, )",
           "Pragmatic.Ensure": "[1.0.0, )",

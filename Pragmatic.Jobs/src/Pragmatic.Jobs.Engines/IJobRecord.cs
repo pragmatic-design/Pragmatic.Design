@@ -43,5 +43,7 @@ public interface IJobRecord
 
     string? TenantId { get; set; }
 
+    string? Progress { get; set; }
+
     DateTimeOffset CreatedAt { get; set; }
 }

@@ -107,6 +107,10 @@ internal static partial class DocumentGenerator
                 }
             }
 
+            // An update import's key lookup (#1142): a specification whose leaf is compiled with the others'.
+            foreach (var key in Interchange.ImportKeySources.For(entities))
+                AddText(key);
+
             foreach (var registration in PragmaticRegistration.Documents.For(compilation, entities))
                 AddText(registration); // each boundary's unit of work and repositories, keyed by the boundary
             foreach (var audited in PragmaticRegistration.Documents.AuditedWithoutTrail(compilation, entities))

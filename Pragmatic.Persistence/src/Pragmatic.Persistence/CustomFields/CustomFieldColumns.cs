@@ -25,6 +25,9 @@ public sealed class CustomFieldColumns
             _fields[definition.FieldId] = definition;
     }
 
+    /// <summary>The fields, each once: the columns a grid export writes after the grid's own (#1142).</summary>
+    public IReadOnlyCollection<CustomFieldDefinition> Definitions => _fields.Values;
+
     /// <summary>No custom field: every <c>customFields.&lt;id&gt;</c> is refused.</summary>
     public static CustomFieldColumns None { get; } = new([]);
 

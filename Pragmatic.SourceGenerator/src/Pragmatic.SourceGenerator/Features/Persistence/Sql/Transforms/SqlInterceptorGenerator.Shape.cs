@@ -76,6 +76,9 @@ internal static partial class SqlInterceptorGenerator
                 }
             }
 
+            // An update import's key lookup (#1142): a specification whose leaf is compiled with the others'.
+            shapes.AddRange(Interchange.ImportKeySources.For(served));
+
             // The grid adapters (#947) read through PageAsync as well: the properties they sort by are keys of the repository too. A path through a
             // navigation is not one of their fields (PragmaticGrid omits it), so each has a column of the entity's table.
             var grids = PragmaticGrid.Read(compilation, PragmaticEngine.Sql);

@@ -245,6 +245,7 @@ advanced areas are still settling. See the [roadmap](../docs/ROADMAP.md).
 | [Query Strategy & Loading](docs/12-datasource-loading.md) | `[QueryStrategy]`, strategies, `[LoadWith<T>]`, split queries |
 | [Eager Loading](docs/20-eager-loading.md) | The navigations derived from a DTO's own shape, and what happens when one is missing |
 | [Data Ownership & Visibility](docs/18-data-ownership.md) | `[HasOwner]`, `[HasAccessScopes]`, data-level authorization |
+| [Export and Import](docs/23-export-import.md) | `[GridExport]` and `[Importable]`: a grid's rows as JSON, CSV or XLSX, a file of records written row by row, large files as a job |
 
 ### Pipelines & diagnostics
 

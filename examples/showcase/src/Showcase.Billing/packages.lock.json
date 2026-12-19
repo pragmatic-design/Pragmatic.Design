@@ -696,6 +696,8 @@
           "Pragmatic.Abstractions": "[1.0.0, )",
           "Pragmatic.Actions": "[1.0.0, )",
           "Pragmatic.Caching": "[1.0.0, )",
+          "Pragmatic.Documents.Csv": "[1.0.0, )",
+          "Pragmatic.Documents.Xlsx": "[1.0.0, )",
           "Pragmatic.Endpoints": "[1.0.0, )",
           "Pragmatic.Endpoints.AspNetCore": "[1.0.0, )",
           "Pragmatic.Ensure": "[1.0.0, )",

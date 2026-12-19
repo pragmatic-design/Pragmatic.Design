@@ -120,6 +120,18 @@ internal sealed record DetectedFeatures
     public bool HasJobs { get; init; }
 
     /// <summary>
+    ///     True when the compilation references <c>Pragmatic.Documents.Csv</c> or <c>Pragmatic.Documents.Xlsx</c>: an export or an import
+    ///     offers the format only then (#1142), and asking for it without the package is a diagnostic.
+    /// </summary>
+    public bool HasDocumentsCsv { get; init; }
+
+    /// <inheritdoc cref="HasDocumentsCsv" />
+    public bool HasDocumentsXlsx { get; init; }
+
+    /// <summary>True when the compilation references <c>Pragmatic.Storage</c>, where an import run as a job keeps its file and its progress.</summary>
+    public bool HasStorage { get; init; }
+
+    /// <summary>
     ///     True when the compilation references <c>Pragmatic.Jobs.EFCore</c>, so the generated DbContext
     ///     can name the two configurations the durable job store's tables need.
     /// </summary>

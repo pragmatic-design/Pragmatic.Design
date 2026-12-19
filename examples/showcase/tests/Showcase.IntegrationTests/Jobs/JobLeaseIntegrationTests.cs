@@ -119,6 +119,33 @@ public class JobLeaseIntegrationTests(PostgresFixture fixture) : IntegrationTest
     }
 
     [Fact]
+    public async Task ReportProgressAsync_WhileRunning_ReplacesTheProgress_AndOutlivesTheJob()
+    {
+        await using var stores = await JobStore.OpenAsync();
+        var store = stores.Jobs;
+        var job = await EnqueueAsync(store);
+        await store.TryAcquireLeaseAsync(job.Id, "worker-a", Lease);
+
+        await store.ReportProgressAsync(job.Id, "{\"processed\":1}");
+        await store.ReportProgressAsync(job.Id, "{\"processed\":2}");
+        await store.MarkCompletedAsync(job.Id, "worker-a");
+
+        (await store.GetAsync(job.Id))!.Progress.Should().Be("{\"processed\":2}", "the last report is the one kept, and completing keeps it");
+    }
+
+    [Fact]
+    public async Task ReportProgressAsync_OnAJobNotRunning_ChangesNothing()
+    {
+        await using var stores = await JobStore.OpenAsync();
+        var store = stores.Jobs;
+        var job = await EnqueueAsync(store);
+
+        await store.ReportProgressAsync(job.Id, "{\"processed\":1}");
+
+        (await store.GetAsync(job.Id))!.Progress.Should().BeNull("a job that is not running has nothing to report");
+    }
+
+    [Fact]
     public async Task MarkCompletedAsync_ByNonHolder_DoesNotCompleteTheJob()
     {
         await using var stores = await JobStore.OpenAsync();
