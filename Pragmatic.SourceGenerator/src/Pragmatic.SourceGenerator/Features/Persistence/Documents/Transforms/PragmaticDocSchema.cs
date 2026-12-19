@@ -151,6 +151,13 @@ internal static class PragmaticDocSchema
             Index([FieldOf("OwnerId")]);
         if (tenant)
             Index([tenantField]);
+        // [VisibleBy]: each dimension's field is compared with the caller's ids on every read, as the other engines index it.
+        foreach (var dimension in Persistence.Transforms.EntityTransform.GetVisibleBy(entity))
+        {
+            if (model.Field(dimension.Property) is not null)
+                Index([FieldOf(dimension.Property)]);
+        }
+
         // A hierarchy's root: its derived types' reads match on the discriminator (#539).
         if (model.Inheritance is { IsRoot: true } inheritance)
             Index([inheritance.Discriminator]);

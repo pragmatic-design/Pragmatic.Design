@@ -87,6 +87,15 @@ internal sealed record DbContextEntityModel
     public bool IsTenantEntity { get; init; }
 
     /// <summary>
+    ///     The entity's <c>[VisibleBy&lt;TDimension&gt;]</c> dimensions. Each is a named EF Core query filter the context installs, since it
+    ///     reads the scoped <c>CallerVisibility</c> the shared per-entity configuration cannot reach.
+    /// </summary>
+    public EquatableArray<VisibleByModel> VisibleBy { get; init; } = EquatableArray<VisibleByModel>.Empty;
+
+    /// <summary>The entity's <c>view-all</c> permission, which lifts its <see cref="VisibleBy" /> filters; null when it has none.</summary>
+    public string? VisibleByBypassPermission { get; init; }
+
+    /// <summary>
     ///     For a trait child with no tenant column of its own: the reference navigation to its
     ///     tenant-scoped parent. <c>null</c> everywhere else.
     /// </summary>

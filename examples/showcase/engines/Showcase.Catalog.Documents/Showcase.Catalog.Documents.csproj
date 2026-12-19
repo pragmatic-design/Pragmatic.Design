@@ -36,6 +36,11 @@
     <Compile Remove="..\..\src\Showcase.Catalog\CatalogBoundary.RecycleBin.cs" />
   </ItemGroup>
 
+  <!-- A facility's detail projects its inspections, a relation the documents engine keeps as its key: it refuses the query (PRAG3108). -->
+  <ItemGroup>
+    <Compile Remove="..\..\src\Showcase.Catalog\Facilities\Queries\GetFacilityDetailQuery.cs" />
+  </ItemGroup>
+
   <!-- An option's label is read on EF Core and the Sql engine (#1134); the documents engine is outside that work by the owner's decision, and
        refuses the query whose DTO reads one (PRAG3108). -->
   <ItemGroup>

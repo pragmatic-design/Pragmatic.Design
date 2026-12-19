@@ -623,6 +623,8 @@ internal static class DbContextFeature
                 IsConcurrencyAware = e.IsConcurrencyAware,
                 BaseEntityFullTypeName = e.BaseEntityFullTypeName,
                 IsTenantEntity = e.IsTenantEntity,
+                VisibleBy = e.VisibleBy,
+                VisibleByBypassPermission = VisibleByBypassPermission(e),
                 IsAudited = e.IsAudited,
                 IsFreezable = e.IsFreezable,
                 HasCustomFields = e.HasCustomFields,
@@ -837,6 +839,8 @@ internal static class DbContextFeature
             IsConcurrencyAware = e.IsConcurrencyAware,
             BaseEntityFullTypeName = e.BaseEntityFullTypeName,
             IsTenantEntity = e.IsTenantEntity,
+            VisibleBy = e.VisibleBy,
+            VisibleByBypassPermission = VisibleByBypassPermission(e),
             IsAudited = e.IsAudited,
             IsFreezable = e.IsFreezable,
             HasCustomFields = e.HasCustomFields,
@@ -1054,6 +1058,9 @@ internal static class DbContextFeature
                 // and arrives with ApplyConfiguration. Without this the DbSet [ReadAccess] adds carried
                 // !IsDeleted and nothing else, and read every tenant's rows.
                 IsTenantEntity = entity.IsTenantEntity,
+                // Same reason as the tenant flag: the dimension filters read the scoped CallerVisibility, so this context installs them.
+                VisibleBy = entity.VisibleBy,
+                VisibleByBypassPermission = VisibleByBypassPermission(entity),
                 // The values column needs its conversion in this context too, or EF maps CustomFieldValues as an entity and rejects the
                 // model; and the DbSet is writable, so the reader's saves are judged like the owner's.
                 HasCustomFields = entity.HasCustomFields,
@@ -1735,5 +1742,10 @@ internal static class DbContextFeature
         => entity is { IsTemporalRelation: true, TemporalMaxActive: 1, TemporalParentFkProperty: not null }
             ? entity.TemporalParentFkProperty
             : null;
+
+    /// <summary>The <c>view-all</c> permission that lifts the entity's <c>[VisibleBy]</c> filters; null when it declares none.</summary>
+    /// <remarks>The same permission that lifts its ownership and scopes, named in one place (<see cref="PermissionNaming.ViewAllPermission" />).</remarks>
+    private static string? VisibleByBypassPermission(Models.EntityMetadataModel entity)
+        => entity.VisibleBy.Length > 0 ? PermissionNaming.ViewAllPermission(entity.BoundaryName, entity.TypeName) : null;
 
 }

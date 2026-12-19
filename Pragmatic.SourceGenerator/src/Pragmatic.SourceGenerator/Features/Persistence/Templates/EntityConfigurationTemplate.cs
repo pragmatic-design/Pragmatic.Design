@@ -297,6 +297,17 @@ internal sealed partial class EntityConfigurationTemplate : CSharpTemplate
             AppendLine("builder.HasIndex(e => e.TenantId);");
         }
 
+        // [VisibleBy] — every query of the entity compares each dimension's column with the caller's ids, so each is on every read path,
+        // as TenantId is. The filter itself is installed by the generated DbContext, which can reach the scoped caller.
+        if (!isDerived)
+        {
+            foreach (var dimension in _model.VisibleBy.AsImmutableArray())
+            {
+                AppendLine();
+                AppendLine($"builder.HasIndex(e => e.{dimension.Property});");
+            }
+        }
+
         // Scoped entity — AccessScopes is a List<string> stored as JSON (EF Core 8+ primitive collections)
         if (_model.IsScopedEntity)
         {

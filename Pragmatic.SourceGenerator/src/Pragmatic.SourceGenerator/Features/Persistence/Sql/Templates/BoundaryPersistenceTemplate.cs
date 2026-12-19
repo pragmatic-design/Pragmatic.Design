@@ -45,7 +45,7 @@ internal sealed class BoundaryPersistenceTemplate(BoundaryPersistenceModel model
         AppendLine($"        {Services}.AddKeyedScoped<{e.Session}>(services, {key}, (sp, _) => {e.CommitObservers}(session(sp, new {e.BridgeFilters}(");
         AppendLine("            Get<global::Pragmatic.Identity.ICurrentUser>(sp), Get<global::Pragmatic.MultiTenancy.ITenantContext>(sp), Get<global::Pragmatic.Authorization.IUserScopeResolver>(sp),");
         AppendLine("            Get<global::Pragmatic.Persistence.Query.Filters.IQueryFilterToggle>(sp), Get<global::Pragmatic.Persistence.Query.Filters.QueryFilterOptions>(sp), Get<global::System.TimeProvider>(sp),");
-        AppendLine("            All<global::Pragmatic.Persistence.Scopes.DataScopeRule>(sp))), All<global::Pragmatic.Persistence.Repository.ICommitObserver>(sp)));");
+        AppendLine("            All<global::Pragmatic.Persistence.Scopes.DataScopeRule>(sp), Get<global::Pragmatic.Persistence.Visibility.CallerVisibility>(sp))), All<global::Pragmatic.Persistence.Repository.ICommitObserver>(sp)));");
         // The application's RequireTenant, as EF Core's registration hands it to the tenant interceptor: without it a tenant's entity would be
         // written with no tenant resolved where the application requires one. Options nobody configured are the options' own defaults (the
         // secure one: required), read from the class rather than restated here. Without Pragmatic.MultiTenancy there is no option to read.
@@ -131,6 +131,20 @@ internal sealed class BoundaryPersistenceTemplate(BoundaryPersistenceModel model
         {
             AppendLine($"        // [Lookup]: the caches of the assembly's lookups, their preload and their reload after a commit (idempotent: each boundary calls it).");
             AppendLine($"        global::{model.LookupRegistration}(services);");
+        }
+
+        if (model.VisibilityDimensions.Length > 0)
+        {
+            // The caller's ids the statements' [VisibleBy] predicates read, by name: what EF Core's query filter registration adds, which a host
+            // whose boundaries an engine persists does not call. Idempotent, as each boundary with a dimension calls it.
+            const string Visibility = "global::Pragmatic.Persistence.Visibility";
+            const string Extensions = "global::Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions";
+            AppendLine($"        // [VisibleBy]: the caller's dimension ids (default: one claim per id), and a source per dimension the statements name.");
+            AppendLine($"        {Extensions}.TryAddScoped<{Visibility}.IVisibilityDimensionResolver, {Visibility}.ClaimsVisibilityDimensionResolver>(services);");
+            AppendLine($"        {Extensions}.TryAddScoped<{Visibility}.CallerVisibility>(services);");
+            foreach (var dimension in model.VisibilityDimensions)
+                AppendLine($"        {Extensions}.TryAddEnumerable(services, global::Microsoft.Extensions.DependencyInjection.ServiceDescriptor.Singleton<{Visibility}.IVisibilityDimensionSource>("
+                           + $"new {Visibility}.VisibilityDimensionSource<{dimension.Dimension}, {dimension.Key}>(\"{dimension.DimensionName}\")));");
         }
 
         AppendLine("        return services;");

@@ -290,6 +290,7 @@ internal static partial class EntityMetadataReader
         return new EntityMetadataModel
         {
             VisibilityRules = ReadVisibilityRules(element),
+            VisibleBy = ReadVisibleBy(element),
             TypeName = typeName,
             FullTypeName = fullTypeName,
             Namespace = ns,
@@ -687,6 +688,30 @@ internal static partial class EntityMetadataReader
         {
             if (rule.ValueKind == JsonValueKind.String && rule.GetString() is { Length: > 0 } value)
                 builder.Add(value);
+        }
+
+        return builder.ToImmutable();
+    }
+
+    /// <summary>
+    ///     The <c>[VisibleBy]</c> dimensions of an entity declared in another assembly, as <c>RenderFilterMetadata</c> wrote them: a
+    ///     dimension lost on this channel would leave an entity read through <c>[ReadAccess]</c> unfiltered, every row to every caller.
+    /// </summary>
+    private static ImmutableArray<VisibleByModel> ReadVisibleBy(JsonElement element)
+    {
+        if (!element.TryGetProperty("filters", out var filters)
+            || filters.ValueKind != JsonValueKind.Object
+            || !filters.TryGetProperty("visibleBy", out var dimensions)
+            || dimensions.ValueKind != JsonValueKind.Array)
+        {
+            return ImmutableArray<VisibleByModel>.Empty;
+        }
+
+        var builder = ImmutableArray.CreateBuilder<VisibleByModel>();
+        foreach (var dimension in dimensions.EnumerateArray())
+        {
+            if (dimension.ValueKind == JsonValueKind.String && VisibleByModel.Decode(dimension.GetString() ?? "") is { } model)
+                builder.Add(model);
         }
 
         return builder.ToImmutable();

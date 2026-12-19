@@ -94,6 +94,12 @@ export const ALLOWED_FILE_EXCLUSIONS = {
   [s('Endpoints/TheInvoiceInTheGuestsLanguageTests.cs')]: {
     engines: ['Documents'], reason: NO_NAVIGATION, follows: ['examples/showcase/src/Showcase.Billing/Invoices/Actions/DownloadInvoicePdfAction.cs'],
   },
+  // GET /api/catalog/facilities/{id}/detail is GetFacilityDetailQuery, which projects the facility's inspections (#1143).
+  [s('Authorization/RowVisibilityByTheCallerTests.Projection.cs')]: {
+    engines: ['Documents'], reason: NO_NAVIGATION, follows: [catalog('Facilities/Queries/GetFacilityDetailQuery.cs')],
+  },
+  // The plan of the command EF Core builds for a [VisibleBy] entity (CreateDbCommand, EXPLAIN): the engines build their own statements.
+  [s('Authorization/RowVisibilityQueryPlanTests.cs')]: { engines: both, reason: TEST_ON_EF },
   // POST /api/amenities/{id}/touch is CountAmenitiesAction, which injects the boundary's DbContext and counts through its entity set (#873).
   [s('CrossCutting/BoundaryKeyedServicesTests.cs')]: { engines: both, reason: EF_ONLY, follows: [catalog('Amenities/Actions/CountAmenitiesAction.cs')] },
   // GET /api/properties/labels is SearchPropertyLabelsQuery, whose DTO reads the labels of a property's segment and category from their tables.

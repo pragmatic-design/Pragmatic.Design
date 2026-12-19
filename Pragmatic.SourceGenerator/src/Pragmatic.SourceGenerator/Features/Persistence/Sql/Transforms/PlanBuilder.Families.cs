@@ -39,6 +39,45 @@ internal sealed partial class PlanBuilder
                 _ => $"EXISTS (SELECT 1 FROM OPENJSON({m.Groups[1].Value}) WHERE value IN (SELECT value FROM OPENJSON({{fs}})))",
             });
 
+    private static readonly Regex DimensionToken = new(@"\{vb:([^:}]+):([^}]+)\}", RegexOptions.Compiled);
+
+    private static readonly Regex DimensionValue = new(@"\{fv:([^}]+)\}", RegexOptions.Compiled);
+
+    /// <summary>
+    ///     A row's value of a <c>[VisibleBy]</c> dimension among the caller's ids (<c>{fv:dimension}</c>, numbered later): on PostgreSQL one array
+    ///     parameter, elsewhere a list the runtime expands per call (<c>SqlPlan.Dimensions</c>). Before the quoting.
+    /// </summary>
+    internal static string ResolveDimensions(string sql, SqlDialect dialect)
+        => sql.IndexOf("{vb:", StringComparison.Ordinal) < 0
+            ? sql
+            : DimensionToken.Replace(sql, m => dialect == SqlDialect.PostgreSql
+                ? $"({m.Groups[2].Value} = ANY({{fv:{m.Groups[1].Value}}}))"
+                : $"({m.Groups[2].Value} IN ({{fv:{m.Groups[1].Value}}}))");
+
+    /// <summary>The dimensions the statements read, by name in ordinal order (the same in every dialect), each mark rewritten to its index.</summary>
+    private static string[] NumberDimensions(string?[] texts)
+    {
+        var names = new SortedSet<string>(StringComparer.Ordinal);
+        foreach (var text in texts)
+        {
+            if (text is not null)
+                foreach (Match match in DimensionValue.Matches(text))
+                    names.Add(match.Groups[1].Value);
+        }
+
+        var ordered = names.ToArray();
+        for (var t = 0; t < texts.Length; t++)
+        {
+            if (texts[t] is not { } text)
+                continue;
+            for (var k = 0; k < ordered.Length; k++)
+                text = text.Replace("{fv:" + ordered[k] + "}", "{fv:" + Index(k) + "}");
+            texts[t] = text;
+        }
+
+        return ordered;
+    }
+
     /// <summary>
     ///     The statements with their slots numbered (in the ordinal order of their keys, the same in every dialect) and their values on the
     ///     parameters after the plan's own; the plan's filters, or null when no statement reads a family.
@@ -69,7 +108,7 @@ internal sealed partial class PlanBuilder
             texts[t] = text.Replace("{ft}", "@p" + Index(values)).Replace("{fu}", "@p" + Index(values + 1)).Replace("{fs}", "@p" + Index(values + 2)).Replace("{fn}", "@p" + Index(values + 3));
         }
 
-        return new PlanFiltersModel(slots.Select(Slot).ToEquatableArray(), values);
+        return new PlanFiltersModel(slots.Select(Slot).ToEquatableArray(), values, NumberDimensions(texts).ToEquatableArray());
     }
 
     /// <summary>The statement as the plan declares it, what PRAG3099 shows: its filter slots numbered, their values on their parameters.</summary>

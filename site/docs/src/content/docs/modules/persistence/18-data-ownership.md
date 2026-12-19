@@ -1,11 +1,11 @@
 ---
 title: "Data Ownership & Scoped Visibility"
-description: "Three levels of data access control that compose naturally with entity traits."
+description: "Four levels of data access control that compose naturally with entity traits."
 editUrl: https://github.com/pragmatic-design/Pragmatic.Design/edit/main/Pragmatic.Persistence/docs/18-data-ownership.md
 sidebar:
   order: 19
 ---
-Three levels of data access control that compose naturally with entity traits.
+Four levels of data access control that compose naturally with entity traits.
 
 ## Overview
 
@@ -14,8 +14,9 @@ Three levels of data access control that compose naturally with entity traits.
 | L1 | `[HasOwner]` | "I see only my records" | Personal data, user-created resources |
 | L2 | `[HasAccessScopes]` | "My team sees our records" | Team/department/region visibility |
 | L3 | `DataScopeRule<T>` | "Records matching X belong to scope Y" | Rule-based assignment, dynamic groups |
+| L4 | `[VisibleBy<TDimension>]` | "I see the records of the sites I work in" | Organization/site/department visibility from the caller's claims |
 
-All three levels integrate with `IPermissionBasedFilter<T>`: admin users with the bypass permission see everything.
+All four levels decide the caller as `IPermissionBasedFilter<T>` does: admin users with the bypass permission see everything.
 
 ---
 
@@ -223,6 +224,69 @@ generator makes, and then the rules run or not depending on which registration w
 ### Computed filter
 
 For `Computed` and `Hybrid` strategies, `ComputedScopeFilter<T>` evaluates rule expressions at query time, OR-composing only the rules whose scopes the user has access to. Registered automatically by `AddDataScopeRule`.
+
+---
+
+## L4: Visibility by Dimension
+
+Not in 1.0.0-alpha.7. A row belongs to an organization, a site, a department; a caller works in some of each, and sees
+the rows of theirs. The column is the row's own, so the rule is one indexed comparison with the caller's ids, not a
+join and not a scope list on the row.
+
+```csharp
+public sealed class Site : IVisibilityDimension<Guid>
+{
+    public static string ClaimType => "site"; // the claim the default resolver reads, one per id
+}
+
+[Entity]
+[VisibleBy<Organization>(nameof(OrganizationId))]
+[VisibleBy<Site>(nameof(SiteId))]
+public partial class ServiceRequest : IEntity
+{
+    public Guid OrganizationId { get; set; }
+    public Guid? SiteId { get; set; } // nullable: a request with no site is everyone's in its organization
+}
+```
+
+### What it does
+
+| Caller | Sees |
+|--------|------|
+| Works in some sites | The rows of those sites, and the rows with no site |
+| Works in no site | Only the rows with no site |
+| Holds `{boundary}.{entity}.view-all`, or runs in `Admin`, `Background` or `Raw` | Every row |
+| Has disabled the entity's filters (`[WithoutFilter<TEntity>]`) | Every row |
+| Is not authenticated | Nothing (`FailClosedWhenAnonymous`, the default) |
+
+The dimensions of an entity are ANDed. The rule applies everywhere a row is read: the root, an include, a projected
+collection, a count; and a write loads the row as a read does, so updating or deleting a row the caller cannot see
+answers 404.
+
+### Where the caller's ids come from
+
+`IVisibilityDimensionResolver.Resolve<TDimension, TKey>(user)`. The default, `ClaimsVisibilityDimensionResolver`,
+reads `ICurrentUser.Claims[TDimension.ClaimType]` and parses each value as `TKey`, skipping those that do not parse.
+To read them from elsewhere (a table, a directory), register your own resolver before the generated registration:
+it is added with `TryAdd`.
+
+### What gets generated
+
+| Engine | The rule |
+|--------|----------|
+| EF Core | A named query filter per dimension on the boundary's `DbContext` (`"VisibleBy:{Dimension}"`), whose ids are properties of the context, so EF Core parameterizes them per query |
+| Sql engine | A permission family per dimension: `= ANY(@p)` with one array on PostgreSQL, `IN (@p_0, @p_1)` elsewhere, `NULL` for none |
+| Documents engine | A permission family per dimension: `$in` on MongoDB, `ARRAY_CONTAINS` on Cosmos DB |
+
+Each engine also gets an index on each dimension's column, in the schema the migrations build.
+
+### Diagnostics
+
+| ID | When |
+|----|------|
+| `PRAG0764` | The type argument does not implement `IVisibilityDimension<TKey>` |
+| `PRAG0765` | The entity has no property of that name |
+| `PRAG0766` | The property is neither `TKey` nor `TKey?` |
 
 ---
 

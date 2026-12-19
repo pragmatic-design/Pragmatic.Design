@@ -22,4 +22,10 @@ public interface IDocFilters
 
     /// <summary>The instant the read is at, the caller's clock (<c>FilterContext.Now</c>): what a temporal filter compares against.</summary>
     DateTimeOffset Now { get; }
+
+    /// <summary>
+    ///     The caller's ids of a <c>[VisibleBy]</c> dimension, named as the plan names it (its full type name): an array of the dimension's key type,
+    ///     empty when they work in none, in which case the rows of the dimension that match are only those with no value.
+    /// </summary>
+    Array DimensionIds(string dimension) => Array.Empty<object>();
 }

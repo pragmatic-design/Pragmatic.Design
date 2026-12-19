@@ -19,19 +19,34 @@ public sealed class SqlPlanFilters
     /// <summary>The caller's values a filter reads, in parameter order: the tenant, the user, the scopes, the instant.</summary>
     public const int ValueCount = 4;
 
-    public SqlPlanFilters(SqlFilterSlot[] slots, int values)
-    {
-        ArgumentNullException.ThrowIfNull(slots);
-        if (slots.Length > MaxSlots)
-            throw new ArgumentException($"A plan filters at most {MaxSlots} slots; this one declares {slots.Length}.", nameof(slots));
-        Slots = slots;
-        Values = values;
-    }
-
     public SqlFilterSlot[] Slots { get; }
 
     /// <summary>The index of the first value parameter (the tenant); the user's follows, then the scopes', then the instant's.</summary>
     public int Values { get; }
+
+    /// <summary>
+    ///     The <c>[VisibleBy]</c> dimensions the statement compares with the caller's ids, by name (<see cref="ISqlFilters.DimensionIds" />): dimension
+    ///     <c>k</c> is marked <c>{fv:k}</c> where its ids go, its parameter <c>@p{Values + ValueCount + k}</c>.
+    /// </summary>
+    public string[] Dimensions { get; }
+
+    public SqlPlanFilters(SqlFilterSlot[] slots, int values) : this(slots, values, [])
+    {
+    }
+
+    public SqlPlanFilters(SqlFilterSlot[] slots, int values, string[] dimensions)
+    {
+        ArgumentNullException.ThrowIfNull(slots);
+        ArgumentNullException.ThrowIfNull(dimensions);
+        if (slots.Length > MaxSlots)
+            throw new ArgumentException($"A plan filters at most {MaxSlots} slots; this one declares {slots.Length}.", nameof(slots));
+        Slots = slots;
+        Values = values;
+        Dimensions = dimensions;
+    }
+
+    /// <summary>The parameter index of dimension <paramref name="k" />'s ids, after the fixed values.</summary>
+    public int DimensionParameter(int k) => Values + ValueCount + k;
 
     /// <summary>The combination of states for the session's caller; 0 (every filter active) without <see cref="SqlSession.Filters" />.</summary>
     public ulong Mask(SqlSession session)

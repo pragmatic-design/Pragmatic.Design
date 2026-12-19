@@ -1268,6 +1268,16 @@ internal static partial class SchemaMetadataTransform
             indexes.Add(new IndexSchemaModel($"IX_{tableName}_TenantId",
                 ImmutableArray.Create("TenantId")));
 
+        // [VisibleBy]: each dimension's column is compared with the caller's ids on every read, as TenantId is. The same index
+        // EntityConfigurationTemplate declares, for the same reason as the blocks above: the database is built from this schema.
+        foreach (var dimension in entity.VisibleBy)
+        {
+            var columns = Stored(entity, ImmutableArray.Create(dimension.Property));
+            var name = $"IX_{tableName}_{string.Join("_", columns)}";
+            if (indexes.All(i => i.Name != name))
+                indexes.Add(new IndexSchemaModel(name, columns));
+        }
+
         // [Associates]: a record's links are read by its side's type and key, in both directions.
         if (entity is { Association: not null, BaseEntityFullTypeName: null })
         {

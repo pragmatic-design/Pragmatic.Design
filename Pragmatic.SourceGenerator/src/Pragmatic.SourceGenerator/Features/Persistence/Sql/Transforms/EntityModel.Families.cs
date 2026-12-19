@@ -36,6 +36,15 @@ internal sealed partial class EntityModel
                 parts.Add(Mark("Permission", "ScopedDataFilter", null, bypass, $"{{scopes:t.\"{scopes.Column}\"}}{ComputedScopesOr}"));
             if (ParentVisibility is { } parent)
                 parts.Add(Mark("Permission", "ParentVisibilityFilter", null, parent.Bypass, parent.Predicate)); // a trait's child: where its parent is visible
+            // [VisibleBy]: each dimension its slot, decided as an owner's is (the entity's view-all lifts it); the column among the caller's ids
+            // ({vb:dimension:column}, one parameter per dialect's form), a row with no value everyone's. EF's named filter "VisibleBy:{dimension}".
+            foreach (var dimension in Pragmatic.SourceGenerator.Features.Persistence.Transforms.EntityTransform.GetVisibleBy(Type))
+            {
+                if (Column(dimension.Property) is not { } column)
+                    continue;
+                var among = $"{{vb:{dimension.DimensionName}:t.\"{column.Column}\"}}";
+                parts.Add(Mark("Permission", null, dimension.FilterName, bypass, dimension.IsNullable ? $"t.\"{column.Column}\" IS NULL OR {among}" : among));
+            }
             // [TemporalRelation]: active at the caller's instant ({fn}), as TemporalFilter's ValidFrom <= now && (ValidTo == null || ValidTo > now).
             if (PragmaticFilters.IsTemporal(Type) && Column("ValidFrom") is { } from && Column("ValidTo") is { } to)
                 parts.Add(Mark("Temporal", "TemporalFilter", null, null, $"t.\"{from.Column}\" <= {{fn}} AND (t.\"{to.Column}\" IS NULL OR t.\"{to.Column}\" > {{fn}})"));

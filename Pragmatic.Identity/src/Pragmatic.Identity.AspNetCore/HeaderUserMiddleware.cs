@@ -60,6 +60,15 @@ public sealed partial class HeaderUserMiddleware(
     private const string ExternalIdentityKeyHeader = "X-User-External-Key";
 
     /// <summary>
+    ///     Any other claims, comma-separated <c>type=value</c> pairs: <c>site=…,site=…,department=…</c>.
+    /// </summary>
+    /// <remarks>
+    ///     A claim an application reads by its own type (the sites a row-visibility dimension takes from the token) had no transport
+    ///     here, so a rule keyed on it could only be tried behind a real IdP. A type may repeat; each pair is one claim.
+    /// </remarks>
+    private const string UserClaimsHeader = "X-User-Claims";
+
+    /// <summary>
     ///     Headers that make the request a delegated one: <c>X-Act-*</c> beside <c>X-User-*</c>, the
     ///     same split as the token they stand in for — the user headers name the subject, these name
     ///     who is acting for them.
@@ -107,6 +116,7 @@ public sealed partial class HeaderUserMiddleware(
             AddHeaderClaim(context, claims, ExternalIdentityKeyHeader, ExternalIdentityKey.ClaimType);
             AddHeaderClaims(context, claims, UserGroupsHeader, "group");
             AddHeaderClaims(context, claims, UserScopesHeader, DataScopeClaimType);
+            AddTypedHeaderClaims(context, claims);
 
             AddDelegationClaims(context, claims);
 
@@ -153,6 +163,20 @@ public sealed partial class HeaderUserMiddleware(
             !string.IsNullOrEmpty(value.ToString()))
         {
             claims.Add(new Claim(claimType, value.ToString()));
+        }
+    }
+
+    /// <summary>Adds the <c>type=value</c> pairs of <c>X-User-Claims</c>, each as a claim of its type; a pair without a type or a value is skipped.</summary>
+    private static void AddTypedHeaderClaims(HttpContext context, List<Claim> claims)
+    {
+        if (!context.Request.Headers.TryGetValue(UserClaimsHeader, out var value))
+            return;
+
+        foreach (var pair in value.ToString().Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            var equals = pair.IndexOf('=', StringComparison.Ordinal);
+            if (equals > 0 && equals < pair.Length - 1)
+                claims.Add(new Claim(pair[..equals].Trim(), pair[(equals + 1)..].Trim()));
         }
     }
 
