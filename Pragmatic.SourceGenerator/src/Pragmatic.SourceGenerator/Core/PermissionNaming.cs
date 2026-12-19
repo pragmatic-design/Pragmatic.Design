@@ -198,6 +198,25 @@ internal static class PermissionNaming
         ("WriteFrozen", WriteFrozenVerb),
     ];
 
+    /// <summary>
+    ///     The permissions of an entity's generated export and import (#1142): <c>Export</c> when a grid of it is <c>[GridExport]</c>,
+    ///     <c>Import</c> when it is <c>[Importable]</c>. Emitted only then, as <see cref="FreezableMembers" /> are, for the same reason.
+    /// </summary>
+    /// <remarks>The template and the catalogue both read this, as they read <see cref="EntityCrud" />.</remarks>
+    public static IEnumerable<(string Member, string Verb)> InterchangeMembers(bool exported, bool importable)
+    {
+        if (exported)
+            yield return ("Export", ExportVerb);
+        if (importable)
+            yield return ("Import", ImportVerb);
+    }
+
+    /// <summary>The verb of exporting the rows of an entity's grid.</summary>
+    public const string ExportVerb = "export";
+
+    /// <summary>The verb of importing records of an entity from a file.</summary>
+    public const string ImportVerb = "import";
+
     /// <summary>The verb of freezing a record.</summary>
     public const string FreezeVerb = "freeze";
 

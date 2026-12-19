@@ -57,5 +57,7 @@ public sealed class JobRow : IJobRecord
     [MaxLength(128)]
     public string? TenantId { get; set; }
 
+    public string? Progress { get; set; }
+
     public DateTimeOffset CreatedAt { get; set; }
 }

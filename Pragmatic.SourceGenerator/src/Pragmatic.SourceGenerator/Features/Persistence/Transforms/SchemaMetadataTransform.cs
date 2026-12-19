@@ -434,6 +434,8 @@ internal static partial class SchemaMetadataTransform
             new ColumnSchemaModel("ContinuationParametersJson", SqlTypeMapper.MapToSqlType("System.String", provider), true, false),
             new ColumnSchemaModel("CorrelationId", Str(64), true, false),
             new ColumnSchemaModel("TenantId", Str(128), true, false),
+            // What a running job last reported of itself (IJobStore.ReportProgressAsync): unbounded, as a job's report is its own shape.
+            new ColumnSchemaModel("Progress", SqlTypeMapper.MapToSqlType("System.String", provider), true, false),
             new ColumnSchemaModel("CreatedAt", dto, false, false));
 
         var indexes = ImmutableArray.Create(

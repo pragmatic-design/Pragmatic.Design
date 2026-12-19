@@ -4,6 +4,7 @@
     "checkIn": "Orario di check-in",
     "checkOut": "Orario di check-out",
     "rating": "Stelle",
+    "city": "Città",
     "noDescription": "Nessuna descrizione disponibile"
   },
   "amenity": { "title": "Servizi" },

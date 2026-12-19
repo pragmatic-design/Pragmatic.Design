@@ -197,6 +197,18 @@ public sealed class InMemoryJobStore(IClock clock) : IJobStore
     }
 
     /// <inheritdoc />
+    public Task ReportProgressAsync(Guid jobId, string progress, CancellationToken ct = default)
+    {
+        lock (_leaseLock)
+        {
+            if (_jobs.TryGetValue(jobId, out var job) && job.Status == JobStatus.Running)
+                job.Progress = progress;
+        }
+
+        return Task.CompletedTask;
+    }
+
+    /// <inheritdoc />
     public Task MarkCancelledAsync(Guid jobId, CancellationToken ct = default)
     {
         lock (_leaseLock)

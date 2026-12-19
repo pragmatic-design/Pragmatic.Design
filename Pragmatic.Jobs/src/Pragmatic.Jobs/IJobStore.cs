@@ -60,6 +60,12 @@ public interface IJobStore
     Task<JobInstance?> GetAsync(Guid jobId, CancellationToken ct = default);
 
     /// <summary>
+    ///     Records <paramref name="progress" /> as the job's <see cref="JobInstance.Progress" />, replacing what it reported before. Only a
+    ///     running job reports: a job cancelled or finished keeps the last progress it reported.
+    /// </summary>
+    Task ReportProgressAsync(Guid jobId, string progress, CancellationToken ct = default);
+
+    /// <summary>
     ///     Deletes terminal jobs (Completed / Failed / Cancelled) that finished before
     ///     <paramref name="olderThan"/>, at most <paramref name="batchSize"/> per call. Returns the
     ///     number deleted.

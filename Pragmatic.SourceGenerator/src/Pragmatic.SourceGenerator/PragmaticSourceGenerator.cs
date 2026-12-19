@@ -109,9 +109,14 @@ public sealed class PragmaticSourceGenerator : IIncrementalGenerator
         var historyEndpoints = historyInput.Select(static (pair, _) => pair.Right.HasActions && pair.Right.HasEndpoints
             ? Features.Persistence.AuditHistoryActions.Endpoints(pair.Left)
             : ImmutableArray<Features.Endpoints.Models.EndpointModel>.Empty);
-        var generatedActions = recycleBin.Actions.Combine(historyActions).Select(static (pair, _) => pair.Left.AddRange(pair.Right));
+        // Export and import (#1142): actions and routes wired the same way; the entities come back flagged, so their export and import
+        // permissions reach the catalogue and the permissions class built from them below.
+        var interchange = Features.Persistence.Interchange.InterchangeFeature.Register(context, features, entityModels);
+        var generatedActions = recycleBin.Actions.Combine(historyActions).Select(static (pair, _) => pair.Left.AddRange(pair.Right))
+            .Combine(interchange.Actions).Select(static (pair, _) => pair.Left.AddRange(pair.Right));
+        var permissionEntities = interchange.Entities;
 
-        var permissionCatalog = entityModels.Combine(customValues)
+        var permissionCatalog = permissionEntities.Combine(customValues)
             .Select(static (pair, _) => new EquatableArray<PermissionConstEntry>(
                 PermissionCatalogBuilder.Build(pair.Left, pair.Right)));
 
@@ -123,7 +128,7 @@ public sealed class PragmaticSourceGenerator : IIncrementalGenerator
             IdentityFeature.Register(context, features, permissionCatalog, customPermissions, generatedPermissions);
 
         // The one {Boundary}Permissions class per boundary: the CRUD constants and the declared ones.
-        Features.Persistence.PermissionsClassFeature.Register(context, features, entityModels, customPermissions);
+        Features.Persistence.PermissionsClassFeature.Register(context, features, permissionEntities, customPermissions);
 
         // Only traits contribute actions now: [Resource] scaffolds mutations for the writes and
         // Single queries for the reads, so its operations reach the pipelines a hand-written one does.
@@ -157,6 +162,8 @@ public sealed class PragmaticSourceGenerator : IIncrementalGenerator
             .Combine(recycleBin.Endpoints)
             .Select(static (pair, _) => pair.Left.AddRange(pair.Right))
             .Combine(historyEndpoints)
+            .Select(static (pair, _) => pair.Left.AddRange(pair.Right))
+            .Combine(interchange.Endpoints)
             .Select(static (pair, _) => pair.Left.AddRange(pair.Right));
         // Every type this generator creates has to describe itself to the manifest: nothing can resolve a
         // symbol that does not exist yet in the compilation being analysed.
@@ -229,7 +236,8 @@ public sealed class PragmaticSourceGenerator : IIncrementalGenerator
         var (jobsRegistrations, jobServices) = JobsFeature.Register(context, platform,
             programmaticJobs: traitOutput.Jobs is { } traitJobs
                 ? traitJobs.Combine(recycleBin.Jobs).Select(static (pair, _) => pair.Left.AddRange(pair.Right))
-                : recycleBin.Jobs);
+                    .Combine(interchange.Jobs).Select(static (pair, _) => pair.Left.AddRange(pair.Right))
+                : recycleBin.Jobs.Combine(interchange.Jobs).Select(static (pair, _) => pair.Left.AddRange(pair.Right)));
 
         // Registrations these features generate into THIS compilation, for framework types declared in
         // the host project itself. They cannot travel as [assembly: PragmaticMetadata]: the attribute is

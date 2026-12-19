@@ -1,3 +1,4 @@
+using Pragmatic.Persistence.Interchange;
 using Pragmatic.Persistence.Query.Attributes;
 
 namespace Showcase.Catalog.Infrastructure.Grids;
@@ -39,4 +40,6 @@ namespace Showcase.Catalog.Infrastructure.Grids;
 // catalogue. [GridField] refines a column the adapter already found as well as renaming one.
 [GridField("address", Filterable = false, Sortable = false)]
 [GridExclude("TenantId")]
+// POST /api/catalog/properties/export?format=csv|xlsx|json: the rows a request of this grid selects, as a file, with its columns.
+[GridExport(InterchangeFormat.Json | InterchangeFormat.Csv | InterchangeFormat.Xlsx)]
 public partial class ThePropertyGrid;

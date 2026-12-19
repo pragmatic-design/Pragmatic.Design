@@ -7,11 +7,17 @@
 ///     <c>[Freezable]</c>: once frozen (POST /api/catalog/amenities/{id}/freeze, see <c>Amenity.Resource.cs</c>) every write to the
 ///     amenity is refused with 409 RECORD_FROZEN, its icon excepted, until it is unfrozen. A caller holding
 ///     <c>catalog.amenity.write-frozen</c> writes anyway, and the audit trail records that the freeze was bypassed.
+///     <para>
+///         <c>[Importable]</c>: POST /api/catalog/amenities/import takes a JSON, CSV or XLSX file and writes each row through
+///         <c>CreateAmenityMutation</c>, or through <c>UpdateAmenityMutation</c> when an amenity of the row's name exists. A file of more
+///         than three rows runs as a job, followed at GET /api/catalog/amenities/imports/{id}: the threshold is this low so the tests reach it.
+///     </para>
 /// </remarks>
 [Entity]
 [SoftDelete]
 [Audited]
 [Freezable]
+[Importable<Amenities.Mutations.CreateAmenityMutation, Amenities.Mutations.UpdateAmenityMutation>(Key = nameof(Name), JobAboveRows = 3)]
 [Relation.ManyToMany<Property>.WithNavigation("Properties", Inverse = "Amenities")]
 [Relation.ManyToMany<RoomType, RoomTypeAmenity>.WithNavigation("RoomTypes")]
 public partial class Amenity : IEntity

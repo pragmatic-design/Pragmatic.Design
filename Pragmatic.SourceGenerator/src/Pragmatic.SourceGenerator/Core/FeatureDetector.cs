@@ -73,6 +73,10 @@ internal static class FeatureDetector
         // and ExternalIdentityRecord<TKey> silently resolved to null when tried without it.
         HasIdentityPersistence = TypeExists(compilation, "Pragmatic.Identity.Persistence.Entities.RolePermission"),
         HasJobs = TypeExists(compilation, "Pragmatic.Jobs.Attributes.RecurringJobAttribute"),
+        // The types the generated export and import call: the row-at-a-time CSV writer, the XLSX reader.
+        HasDocumentsCsv = TypeExists(compilation, "Pragmatic.Documents.Csv.CsvRowWriter"),
+        HasDocumentsXlsx = TypeExists(compilation, "Pragmatic.Documents.Xlsx.XlsxReader"),
+        HasStorage = TypeExists(compilation, "Pragmatic.Storage.IFileStorage"),
         // Keyed on the configuration the generated DbContext applies, which is the question the
         // emission asks: can this compilation name it?
         HasJobsEFCore = TypeExists(compilation, "Pragmatic.Jobs.EFCore.Entities.JobEntityTypeConfiguration"),

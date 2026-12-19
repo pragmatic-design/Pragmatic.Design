@@ -30,6 +30,7 @@ public static class JobRecords
         record.ContinuationParametersJson = job.ContinuationParametersJson;
         record.CorrelationId = job.CorrelationId;
         record.TenantId = job.TenantId;
+        record.Progress = job.Progress;
         record.CreatedAt = job.CreatedAt;
         return record;
     }
@@ -55,6 +56,7 @@ public static class JobRecords
         ContinuationParametersJson = record.ContinuationParametersJson,
         CorrelationId = record.CorrelationId,
         TenantId = record.TenantId,
+        Progress = record.Progress,
         CreatedAt = record.CreatedAt,
     };
 

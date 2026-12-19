@@ -103,6 +103,11 @@ public sealed partial class SqlJobStore(SqlSession session, IClock clock, ILogge
     }
 
     /// <inheritdoc />
+    public async Task ReportProgressAsync(Guid jobId, string progress, CancellationToken ct = default)
+        => await session.Query<JobRow>().Where((r, a) => r.Id == a.Id && r.Status == a.Running, (Id: jobId, Running))
+            .ExecuteUpdateAsync((s, a) => s.SetProperty(r => r.Progress, a.Progress), (Progress: (string?)progress, Unused: 0), ct).ConfigureAwait(false);
+
+    /// <inheritdoc />
     public async Task MarkFailedAsync(Guid jobId, string workerId, string error, int attempt, TimeSpan retryDelay, CancellationToken ct = default)
     {
         var now = clock.UtcNow;

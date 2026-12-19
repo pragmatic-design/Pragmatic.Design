@@ -115,6 +115,31 @@ public class InMemoryJobStoreTests
     }
 
     [Fact]
+    public async Task ReportProgressAsync_WhileRunning_ReplacesTheProgress_AndOutlivesTheJob()
+    {
+        var job = CreateJob();
+        await _store.EnqueueAsync(job);
+        await _store.TryAcquireLeaseAsync(job.Id, Worker, TimeSpan.FromMinutes(5));
+
+        await _store.ReportProgressAsync(job.Id, "1");
+        await _store.ReportProgressAsync(job.Id, "2");
+        await _store.MarkCompletedAsync(job.Id, Worker);
+
+        (await _store.GetAsync(job.Id))!.Progress.Should().Be("2");
+    }
+
+    [Fact]
+    public async Task ReportProgressAsync_OnAJobNotRunning_ChangesNothing()
+    {
+        var job = CreateJob();
+        await _store.EnqueueAsync(job);
+
+        await _store.ReportProgressAsync(job.Id, "1");
+
+        (await _store.GetAsync(job.Id))!.Progress.Should().BeNull();
+    }
+
+    [Fact]
     public async Task MarkFailedAsync_ResetsToPending_WhenAttemptsRemaining()
     {
         var job = CreateJob();

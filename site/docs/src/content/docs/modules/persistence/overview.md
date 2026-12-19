@@ -251,6 +251,7 @@ advanced areas are still settling. See the [roadmap](https://github.com/pragmati
 | [Query Strategy & Loading](/modules/persistence/12-datasource-loading/) | `[QueryStrategy]`, strategies, `[LoadWith<T>]`, split queries |
 | [Eager Loading](/modules/persistence/20-eager-loading/) | The navigations derived from a DTO's own shape, and what happens when one is missing |
 | [Data Ownership & Visibility](/modules/persistence/18-data-ownership/) | `[HasOwner]`, `[HasAccessScopes]`, data-level authorization |
+| [Export and Import](/modules/persistence/23-export-import/) | `[GridExport]` and `[Importable]`: a grid's rows as JSON, CSV or XLSX, a file of records written row by row, large files as a job |
 
 ### Pipelines & diagnostics
 

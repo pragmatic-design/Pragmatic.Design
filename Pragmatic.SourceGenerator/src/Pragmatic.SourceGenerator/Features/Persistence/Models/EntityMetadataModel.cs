@@ -246,6 +246,15 @@ internal sealed record EntityMetadataModel : IEquatable<EntityMetadataModel>
     /// <summary>Whether the entity has <c>[Freezable]</c>: IsFrozen, FrozenAt and FrozenBy, the freeze's permissions and rule.</summary>
     public bool IsFreezable { get; init; }
 
+    /// <summary>
+    ///     Whether a grid of the entity is <c>[GridExport]</c> (#1142), which adds its export permission. Set by the interchange feature, which
+    ///     reads the grids, on the models the permission catalogue and the permissions class are built from.
+    /// </summary>
+    public bool IsExported { get; init; }
+
+    /// <summary>Whether the entity is <c>[Importable]</c> (#1142), which adds its import permission; set as <see cref="IsExported" /> is.</summary>
+    public bool IsImportable { get; init; }
+
     /// <summary>Whether the entity has <c>[HasCustomFields]</c>: the <c>CustomFields</c> column, judged by every engine's save.</summary>
     public bool HasCustomFields { get; init; }
 
@@ -756,6 +765,8 @@ internal sealed record EntityMetadataModel : IEquatable<EntityMetadataModel>
                InheritedCreateSignatures.Equals(other.InheritedCreateSignatures) &&
                IsAudited == other.IsAudited &&
                IsFreezable == other.IsFreezable &&
+               IsExported == other.IsExported &&
+               IsImportable == other.IsImportable &&
                HasCustomFields == other.HasCustomFields &&
                HasDisplayName == other.HasDisplayName &&
                DisplayNamePattern == other.DisplayNamePattern &&

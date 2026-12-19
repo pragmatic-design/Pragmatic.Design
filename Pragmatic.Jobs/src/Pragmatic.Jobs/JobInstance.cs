@@ -67,6 +67,12 @@ public sealed class JobInstance
     /// <summary>Tenant ID for multi-tenancy.</summary>
     public string? TenantId { get; set; }
 
+    /// <summary>
+    ///     What the job last reported of itself while it ran (<see cref="IJobStore.ReportProgressAsync" />), in a shape of its own; <c>null</c>
+    ///     until it reports. A job that ends by reporting its outcome leaves it readable after it completes.
+    /// </summary>
+    public string? Progress { get; set; }
+
     /// <summary>When the job was created.</summary>
     public DateTimeOffset CreatedAt { get; set; }
 }

@@ -254,9 +254,21 @@ internal sealed class EntityPermissionsTemplate : CSharpTemplate
         AppendLine($"public const string All = \"{prefix}.*\";");
     }
 
-    /// <summary>A <c>[Freezable]</c> entity's freeze, unfreeze and write-while-frozen permissions.</summary>
+    /// <summary>
+    ///     The permissions a declaration adds beside the CRUD ones: an export's and an import's (#1142), and a <c>[Freezable]</c> entity's freeze,
+    ///     unfreeze and write-while-frozen.
+    /// </summary>
     private void RenderFreezeConstants(EntityCrudPermissionModel entity, string prefix)
     {
+        foreach (var (member, verb) in PermissionNaming.InterchangeMembers(entity.IsExported, entity.IsImportable))
+        {
+            AppendLine();
+            XmlSummary(member == "Export"
+                ? "L1: export the rows a grid of this entity selects, as a file."
+                : "L1: import records from a file; each row is also judged by the create or update permission.");
+            AppendLine($"public const string {member} = \"{prefix}.{verb}\";");
+        }
+
         if (!entity.IsFreezable)
             return;
 

@@ -57,6 +57,25 @@
           "Pragmatic.Result": "[1.0.0, )"
         }
       },
+      "pragmatic.documents.csv": {
+        "type": "Project",
+        "dependencies": {
+          "Pragmatic.Documents.Spreadsheet": "[1.0.0, )"
+        }
+      },
+      "pragmatic.documents.ooxml": {
+        "type": "Project"
+      },
+      "pragmatic.documents.spreadsheet": {
+        "type": "Project"
+      },
+      "pragmatic.documents.xlsx": {
+        "type": "Project",
+        "dependencies": {
+          "Pragmatic.Documents.Ooxml": "[1.0.0, )",
+          "Pragmatic.Documents.Spreadsheet": "[1.0.0, )"
+        }
+      },
       "pragmatic.endpoints": {
         "type": "Project",
         "dependencies": {
@@ -86,6 +105,15 @@
         "dependencies": {
           "Pragmatic.Abstractions": "[1.0.0, )",
           "Pragmatic.Ensure": "[1.0.0, )"
+        }
+      },
+      "pragmatic.jobs": {
+        "type": "Project",
+        "dependencies": {
+          "Pragmatic.Abstractions": "[1.0.0, )",
+          "Pragmatic.Ensure": "[1.0.0, )",
+          "Pragmatic.Resilience": "[1.0.0, )",
+          "Pragmatic.Temporal": "[1.0.0, )"
         }
       },
       "pragmatic.mapping": {
@@ -158,6 +186,14 @@
         "type": "Project",
         "dependencies": {
           "Pragmatic.Abstractions": "[1.0.0, )"
+        }
+      },
+      "pragmatic.resilience": {
+        "type": "Project",
+        "dependencies": {
+          "Pragmatic.Abstractions": "[1.0.0, )",
+          "Pragmatic.Ensure": "[1.0.0, )",
+          "Pragmatic.Result": "[1.0.0, )"
         }
       },
       "pragmatic.result": {

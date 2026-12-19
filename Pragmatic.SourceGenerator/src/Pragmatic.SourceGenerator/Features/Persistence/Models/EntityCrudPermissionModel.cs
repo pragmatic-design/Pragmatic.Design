@@ -20,6 +20,12 @@ internal sealed record EntityCrudPermissionModel : GeneratorModel
     /// <summary>Whether the entity is <c>[Freezable]</c>, which adds <c>PermissionNaming.FreezableMembers</c> to its class.</summary>
     public bool IsFreezable { get; init; }
 
+    /// <summary>Whether a grid of the entity is <c>[GridExport]</c>, which adds <c>Export</c> to its class (#1142).</summary>
+    public bool IsExported { get; init; }
+
+    /// <summary>Whether the entity is <c>[Importable]</c>, which adds <c>Import</c> to its class (#1142).</summary>
+    public bool IsImportable { get; init; }
+
     // No HasSoftDelete here: soft delete does not decide whether a .delete permission exists. Gating it
     // that way has it backwards — the delete that cannot be undone would be the one with no constant to
     // name it. Every entity gets one, so the flag would have no reader, and having it would invite the

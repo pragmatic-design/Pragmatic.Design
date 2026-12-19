@@ -262,6 +262,15 @@ Use `JobContext` for:
 - **Multi-tenancy**: see the section below. `TenantId` is the whole story, and for a declared
   recurring job it is empty.
 
+### Reporting progress
+
+A long job tells whoever follows it how far it has got through `IJobStore.ReportProgressAsync(context.JobId, progress)`.
+The progress is a string in a shape of the job's own (JSON, typically), kept in `JobInstance.Progress` and read back
+with `IJobStore.GetAsync`. Each report replaces the one before; only a running job reports, and the last report
+outlives the job, so a job that reports its outcome as it ends leaves it readable once it is `Completed`. Every store
+keeps it: in memory, EF Core and the Sql and documents engines (a `Progress` column on `__Jobs`). The generated import
+job of an `[Importable]` entity is the first user: its progress is the import's run.
+
 ---
 
 ## Jobs in a multi-tenant application

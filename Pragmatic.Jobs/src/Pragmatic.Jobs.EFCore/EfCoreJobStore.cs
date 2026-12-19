@@ -135,6 +135,15 @@ public sealed partial class EfCoreJobStore(
     }
 
     /// <inheritdoc />
+    public async Task ReportProgressAsync(Guid jobId, string progress, CancellationToken ct = default)
+    {
+        await dbContext.Set<JobInstance>()
+            .Where(j => j.Id == jobId && j.Status == JobStatus.Running)
+            .ExecuteUpdateAsync(s => s.SetProperty(j => j.Progress, progress), ct)
+            .ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
     public async Task MarkFailedAsync(Guid jobId, string workerId, string error, int attempt, TimeSpan retryDelay, CancellationToken ct = default)
     {
         var now = clock.UtcNow;

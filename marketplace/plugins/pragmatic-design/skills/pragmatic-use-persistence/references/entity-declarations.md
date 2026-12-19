@@ -178,3 +178,15 @@ it: in full (the default, no attribute needed), `AuditValue.ChangedOnly` (no val
 (not recorded), and `ReadPermission` for who reads its values. The history is read at
 `GET /api/{boundary}/{entities}/{id}/history`; see `pragmatic-use-audit`. Not recordable, or not audited:
 **PRAG0758**.
+
+**`[GridExport]` beside a DevExpress `[GridAdapter<T>]`, and `[Importable<TCreate, TUpdate>(Key = …)]` on an
+entity** (not in 1.0.0-alpha.7) generate the file routes instead of a hand-written export or loader. The export,
+`POST /api/{boundary}/{entities}/export?format=json|csv|xlsx`, writes the rows the grid request in the body
+selects, filtered and sorted as the grid shows them, with translated headers. The import,
+`POST /api/{boundary}/{entities}/import?dryRun=true|false`, reads a JSON, CSV or XLSX file and writes each row
+through the mutation, update when the key matches a record: each row is judged, permitted and audited as a
+write through the API, and a refused row does not stop the others. Above `JobAboveRows` the file is kept in
+`IFileStorage` and runs as a job, followed at `GET /api/{boundary}/{entities}/imports/{id}`. Each has its own
+permission (`{boundary}.{entity}.export` / `.import`). CSV and XLSX need `Pragmatic.Documents.Csv` /
+`.Xlsx` referenced (**PRAG0760**); not a DevExpress grid: **PRAG0759**; two grids: **PRAG0761**; an import
+that cannot be built: **PRAG0762**; a job without Jobs and Storage: **PRAG0763**.

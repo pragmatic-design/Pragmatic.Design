@@ -120,6 +120,10 @@ internal static class PermissionCatalogBuilder
                     add(PermissionNaming.ForEntityMember(slug, e.TypeName, member),
                         PermissionNaming.ValueForEntityMember(slug, e.TypeName, verb));
             }
+
+            foreach (var (member, verb) in PermissionNaming.InterchangeMembers(e.IsExported, e.IsImportable))
+                add(PermissionNaming.ForEntityMember(slug, e.TypeName, member),
+                    PermissionNaming.ValueForEntityMember(slug, e.TypeName, verb));
         }
     }
 
