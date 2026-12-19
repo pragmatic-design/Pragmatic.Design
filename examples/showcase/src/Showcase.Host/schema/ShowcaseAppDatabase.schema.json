@@ -1371,6 +1371,80 @@
       "checkConstraints": []
     },
     {
+      "name": "Facilities",
+      "schemaName": "public",
+      "columns": [
+        {
+          "name": "PersistenceId",
+          "sqlType": "uuid",
+          "isNullable": false,
+          "isPrimaryKey": true,
+          "defaultValue": null,
+          "renamedFrom": null
+        },
+        {
+          "name": "Name",
+          "sqlType": "text",
+          "isNullable": false,
+          "isPrimaryKey": false,
+          "defaultValue": null,
+          "renamedFrom": null
+        },
+        {
+          "name": "OrganizationId",
+          "sqlType": "uuid",
+          "isNullable": false,
+          "isPrimaryKey": false,
+          "defaultValue": null,
+          "renamedFrom": null
+        },
+        {
+          "name": "SiteId",
+          "sqlType": "uuid",
+          "isNullable": true,
+          "isPrimaryKey": false,
+          "defaultValue": null,
+          "renamedFrom": null
+        },
+        {
+          "name": "DepartmentId",
+          "sqlType": "uuid",
+          "isNullable": false,
+          "isPrimaryKey": false,
+          "defaultValue": null,
+          "renamedFrom": null
+        }
+      ],
+      "indexes": [
+        {
+          "name": "IX_Facilities_DepartmentId",
+          "columns": [
+            "DepartmentId"
+          ],
+          "isUnique": false,
+          "filter": null
+        },
+        {
+          "name": "IX_Facilities_OrganizationId",
+          "columns": [
+            "OrganizationId"
+          ],
+          "isUnique": false,
+          "filter": null
+        },
+        {
+          "name": "IX_Facilities_SiteId",
+          "columns": [
+            "SiteId"
+          ],
+          "isUnique": false,
+          "filter": null
+        }
+      ],
+      "foreignKeys": [],
+      "checkConstraints": []
+    },
+    {
       "name": "GroupRoleAssignments",
       "schemaName": "public",
       "columns": [
@@ -2145,6 +2219,104 @@
         }
       ],
       "foreignKeys": [],
+      "checkConstraints": []
+    },
+    {
+      "name": "Inspections",
+      "schemaName": "public",
+      "columns": [
+        {
+          "name": "PersistenceId",
+          "sqlType": "uuid",
+          "isNullable": false,
+          "isPrimaryKey": true,
+          "defaultValue": null,
+          "renamedFrom": null
+        },
+        {
+          "name": "Note",
+          "sqlType": "text",
+          "isNullable": false,
+          "isPrimaryKey": false,
+          "defaultValue": null,
+          "renamedFrom": null
+        },
+        {
+          "name": "OrganizationId",
+          "sqlType": "uuid",
+          "isNullable": false,
+          "isPrimaryKey": false,
+          "defaultValue": null,
+          "renamedFrom": null
+        },
+        {
+          "name": "SiteId",
+          "sqlType": "uuid",
+          "isNullable": true,
+          "isPrimaryKey": false,
+          "defaultValue": null,
+          "renamedFrom": null
+        },
+        {
+          "name": "DepartmentId",
+          "sqlType": "uuid",
+          "isNullable": false,
+          "isPrimaryKey": false,
+          "defaultValue": null,
+          "renamedFrom": null
+        },
+        {
+          "name": "FacilityId",
+          "sqlType": "uuid",
+          "isNullable": false,
+          "isPrimaryKey": false,
+          "defaultValue": null,
+          "renamedFrom": null
+        }
+      ],
+      "indexes": [
+        {
+          "name": "IX_Inspections_DepartmentId",
+          "columns": [
+            "DepartmentId"
+          ],
+          "isUnique": false,
+          "filter": null
+        },
+        {
+          "name": "IX_Inspections_FacilityId",
+          "columns": [
+            "FacilityId"
+          ],
+          "isUnique": false,
+          "filter": null
+        },
+        {
+          "name": "IX_Inspections_OrganizationId",
+          "columns": [
+            "OrganizationId"
+          ],
+          "isUnique": false,
+          "filter": null
+        },
+        {
+          "name": "IX_Inspections_SiteId",
+          "columns": [
+            "SiteId"
+          ],
+          "isUnique": false,
+          "filter": null
+        }
+      ],
+      "foreignKeys": [
+        {
+          "name": "FK_Inspections_FacilityId_Facilities",
+          "column": "FacilityId",
+          "referencedTable": "Facilities",
+          "referencedColumn": "PersistenceId",
+          "onDelete": 1
+        }
+      ],
       "checkConstraints": []
     },
     {
@@ -3448,6 +3620,80 @@
           "onDelete": 1
         }
       ],
+      "checkConstraints": []
+    },
+    {
+      "name": "ServiceRequests",
+      "schemaName": "public",
+      "columns": [
+        {
+          "name": "PersistenceId",
+          "sqlType": "uuid",
+          "isNullable": false,
+          "isPrimaryKey": true,
+          "defaultValue": null,
+          "renamedFrom": null
+        },
+        {
+          "name": "Subject",
+          "sqlType": "text",
+          "isNullable": false,
+          "isPrimaryKey": false,
+          "defaultValue": null,
+          "renamedFrom": null
+        },
+        {
+          "name": "OrganizationId",
+          "sqlType": "uuid",
+          "isNullable": false,
+          "isPrimaryKey": false,
+          "defaultValue": null,
+          "renamedFrom": null
+        },
+        {
+          "name": "SiteId",
+          "sqlType": "uuid",
+          "isNullable": true,
+          "isPrimaryKey": false,
+          "defaultValue": null,
+          "renamedFrom": null
+        },
+        {
+          "name": "DepartmentId",
+          "sqlType": "uuid",
+          "isNullable": false,
+          "isPrimaryKey": false,
+          "defaultValue": null,
+          "renamedFrom": null
+        }
+      ],
+      "indexes": [
+        {
+          "name": "IX_ServiceRequests_DepartmentId",
+          "columns": [
+            "DepartmentId"
+          ],
+          "isUnique": false,
+          "filter": null
+        },
+        {
+          "name": "IX_ServiceRequests_OrganizationId",
+          "columns": [
+            "OrganizationId"
+          ],
+          "isUnique": false,
+          "filter": null
+        },
+        {
+          "name": "IX_ServiceRequests_SiteId",
+          "columns": [
+            "SiteId"
+          ],
+          "isUnique": false,
+          "filter": null
+        }
+      ],
+      "foreignKeys": [],
       "checkConstraints": []
     },
     {
@@ -4827,5 +5073,5 @@
   "databaseName": "ShowcaseAppDatabase",
   "providerName": "PostgreSql",
   "configKey": "ConnectionStrings:App",
-  "hash": "23f6f263735d"
+  "hash": "43c95ee3c548"
 }

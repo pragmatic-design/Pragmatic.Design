@@ -88,6 +88,8 @@ internal static partial class DocFamiliesEmitter
         if (ParentVisibility(model, compilation, type) is { } parent)
             families.Add(parent);
 
+        families.AddRange(Dimensions(model, type)); // [VisibleBy]: each dimension among the caller's ids
+
         // [TemporalRelation]: the stretches active at the caller's instant (TemporalFilter's ValidFrom <= now && (ValidTo == null || ValidTo > now)).
         if (PragmaticFilters.IsTemporal(entity) && model.Field("ValidFrom") is not null && model.Field("ValidTo") is not null)
         {

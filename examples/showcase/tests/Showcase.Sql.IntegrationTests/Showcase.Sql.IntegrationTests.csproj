@@ -87,6 +87,11 @@
     <Compile Remove="..\Showcase.IntegrationTests\DomainActions\BoundaryDbConnectionTests.cs" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- The plan of the command EF Core builds for a [VisibleBy] entity (CreateDbCommand): the engines build their own statements. -->
+    <Compile Remove="..\Showcase.IntegrationTests\Authorization\RowVisibilityQueryPlanTests.cs" />
+  </ItemGroup>
+
 
   <ItemGroup>
     <!-- Names a type the generator puts in the assembly's namespace (Showcase.Booking.ApiRoutes): an engine copy is another assembly, so it does not compile here. Not a gap. -->

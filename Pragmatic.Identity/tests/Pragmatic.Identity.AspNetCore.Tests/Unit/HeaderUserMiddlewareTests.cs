@@ -60,6 +60,22 @@ public sealed class HeaderUserMiddlewareTests
     }
 
     [Fact]
+    public async Task InvokeAsync_WithClaimsHeader_AddsEachPairAsAClaimOfItsType()
+    {
+        var middleware = CreateMiddleware(environmentName: "Development", out _);
+        var context = new DefaultHttpContext();
+        context.Request.Headers["X-User-Id"] = "user-1";
+        context.Request.Headers["X-User-Claims"] = "site=north, site=south,department=kitchen,=orphan,empty=";
+
+        await middleware.InvokeAsync(context, Options.Create(_options));
+
+        context.User.FindAll("site").Select(c => c.Value).Should().BeEquivalentTo("north", "south");
+        context.User.FindAll("department").Select(c => c.Value).Should().BeEquivalentTo("kitchen");
+        context.User.FindAll("empty").Should().BeEmpty("a pair without a value is not a claim");
+        context.User.Claims.Select(c => c.Value).Should().NotContain("orphan", "a pair without a type is not a claim");
+    }
+
+    [Fact]
     public async Task InvokeAsync_InDevelopment_NoUserIdHeader_DoesNotSetAuthenticatedUser()
     {
         var middleware = CreateMiddleware(environmentName: "Development", out var nextCalled);

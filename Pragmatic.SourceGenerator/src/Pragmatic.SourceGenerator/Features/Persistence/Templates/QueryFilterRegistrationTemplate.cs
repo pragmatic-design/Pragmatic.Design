@@ -70,7 +70,7 @@ internal sealed class QueryFilterRegistrationTemplate : CSharpTemplate
     internal static bool HasFilteredEntity(ImmutableArray<EntityMetadataModel> entities)
         => entities.Any(e =>
             e.IsSoftDelete || e.IsTenantEntity || e.IsTemporalRelation || e.IsOwnedEntity || e.IsScopedEntity
-            || e.HasParentVisibilityFilter || e.HasInternalVisibilityFilter);
+            || e.HasParentVisibilityFilter || e.HasInternalVisibilityFilter || e.VisibleBy.Length > 0);
 
     private static string MethodNameFor(string prefix)
         => string.IsNullOrEmpty(prefix)
@@ -258,6 +258,22 @@ internal sealed class QueryFilterRegistrationTemplate : CSharpTemplate
             AppendLine();
         }
 
+        // [VisibleBy]: the filters are installed on the EF model by the generated DbContext, which is handed CallerVisibility; it is
+        // registered here so that context can be resolved at all. TryAdd, so an application's own resolver (ids from a table, not
+        // from claims) wins.
+        if (_entities.Any(e => e.VisibleBy.Length > 0))
+        {
+            Comment("[VisibleBy] — the caller's dimension ids (default: one claim per id) and the state of their rules");
+            AppendLine("services.TryAddScoped<global::Pragmatic.Persistence.Visibility.IVisibilityDimensionResolver, global::Pragmatic.Persistence.Visibility.ClaimsVisibilityDimensionResolver>();");
+            AppendLine("services.TryAddScoped<global::Pragmatic.Persistence.Visibility.CallerVisibility>();");
+            // One typed source per dimension: the engines name a dimension in their statements, and this reaches its ids from the name.
+            var dimensions = _entities.SelectMany(e => e.VisibleBy.AsImmutableArray()).GroupBy(d => d.Dimension).Select(g => g.First());
+            foreach (var dimension in dimensions)
+                AppendLine("services.TryAddEnumerable(global::Microsoft.Extensions.DependencyInjection.ServiceDescriptor.Singleton<global::Pragmatic.Persistence.Visibility.IVisibilityDimensionSource>("
+                           + $"new global::Pragmatic.Persistence.Visibility.VisibilityDimensionSource<{dimension.Dimension}, {dimension.Key}>(\"{dimension.DimensionName}\")));");
+            AppendLine();
+        }
+
         Comment("FilterMapComposer — composes static + dynamic filters for navigation visitor");
         // Add, not TryAdd: every module has its own FilterMapRegistry, and TryAdd kept the
         // first one to register. In a multi-module application that meant the static filter
@@ -274,7 +290,7 @@ internal sealed class QueryFilterRegistrationTemplate : CSharpTemplate
     {
         var namespaces = entities
             .Where(e => e.IsSoftDelete || e.IsTenantEntity || e.IsTemporalRelation || e.IsOwnedEntity || e.IsScopedEntity
-                        || e.HasParentVisibilityFilter || e.HasInternalVisibilityFilter)
+                        || e.HasParentVisibilityFilter || e.HasInternalVisibilityFilter || e.VisibleBy.Length > 0)
             .Select(e => e.Namespace)
             .Where(ns => !string.IsNullOrEmpty(ns) && ns != "<global namespace>")
             .ToList();

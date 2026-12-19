@@ -330,7 +330,7 @@ internal sealed class PersistenceMetadataTemplate : CSharpTemplate
     private static void RenderFilterMetadata(MetadataJsonBuilder builder, EntityMetadataModel entity)
     {
         if (entity is { IsSoftDelete: false, IsTenantEntity: false, IsTemporalRelation: false, IsOwnedEntity: false, IsScopedEntity: false }
-            && entity.VisibilityRules.Length == 0)
+            && entity.VisibilityRules.Length == 0 && entity.VisibleBy.Length == 0)
         {
             return;
         }
@@ -349,6 +349,8 @@ internal sealed class PersistenceMetadataTemplate : CSharpTemplate
             builder.Property("scoped", true);
         if (entity.VisibilityRules.Length > 0)
             builder.PropertyArray("visibilityRules", entity.VisibilityRules.AsImmutableArray());
+        if (entity.VisibleBy.Length > 0)
+            builder.PropertyArray("visibleBy", entity.VisibleBy.AsImmutableArray().Select(d => d.Encode()).ToImmutableArray());
         builder.EndObject();
     }
 

@@ -97,6 +97,9 @@
     <EmbeddedResource Include="Parcel.cs" LogicalName="Parcel.cs" />
     <EmbeddedResource Include="Harbour.cs" LogicalName="Harbour.cs" />
     <EmbeddedResource Include="Mooring.cs" LogicalName="Mooring.cs" />
+    <EmbeddedResource Include="WorkOrder.cs" LogicalName="WorkOrder.cs" />
+    <EmbeddedResource Include="Region.cs" LogicalName="Region.cs" />
+    <EmbeddedResource Include="Team.cs" LogicalName="Team.cs" />
     <EmbeddedResource Include="..\Fixtures\Pragmatic.Persistence.Sql.ReferencedModule\Supplier.cs" LogicalName="ReferencedModule.Supplier.cs" />
     <EmbeddedResource Include="..\Fixtures\Pragmatic.Persistence.Sql.ReferencedModule\Part.cs" LogicalName="ReferencedModule.Part.cs" />
     <EmbeddedResource Include="..\Fixtures\Pragmatic.Persistence.Sql.ReferencedModule\ListedOnly.cs" LogicalName="ReferencedModule.ListedOnly.cs" />

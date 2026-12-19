@@ -78,7 +78,9 @@ internal sealed partial class SqlSourceTemplate
     {
         static string Text(string value) => value.Length == 0 ? "null" : Literal(value);
         var slots = filters.Slots.Select(s => $"new(typeof(global::{s.Entity}), {Sql}.Filters.SqlFilterFamily.{s.Family}, {(s.FilterClass.Length == 0 ? "null" : $"typeof(global::{s.FilterClass})")}, {Text(s.Name)}, {Text(s.Bypass)})");
-        return $"new {Sql}.Planning.SqlPlanFilters(new {Sql}.Filters.SqlFilterSlot[] {{ " + Join(slots) + " }, " + filters.FirstValue.ToString(System.Globalization.CultureInfo.InvariantCulture) + ")";
+        // The [VisibleBy] dimensions, by name, when a statement reads one: their ids are bound after the fixed values.
+        var dimensions = filters.Dimensions.Length == 0 ? "" : ", new string[] { " + Join(filters.Dimensions.AsImmutableArray().Select(Literal)) + " }";
+        return $"new {Sql}.Planning.SqlPlanFilters(new {Sql}.Filters.SqlFilterSlot[] {{ " + Join(slots) + " }, " + filters.FirstValue.ToString(System.Globalization.CultureInfo.InvariantCulture) + dimensions + ")";
     }
 
     private void RenderHierarchyPlan(HierarchyPlanModel plan)

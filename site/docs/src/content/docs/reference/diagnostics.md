@@ -380,6 +380,9 @@ All of them are visible in the IDE (Rider, Visual Studio, VS Code) and in `dotne
 | `PRAG0761` | Error | Two grids of one entity are both `[GridExport]`, and the export of an entity has one route, `POST /api/{boundary}/{entities}/export`. Neither is generated: mark one of them. |
 | `PRAG0762` | Error | An `[Importable]` declaration cannot be imported, and nothing is generated for the entity: the key names no member of the entity or of the create mutation, a mutation is not a `Mutation<TEntity>` of this entity, or a required member of a mutation has a type no cell can be read as (a cell reads as a string, a number, a bool, a `Guid`, a date or a time, or an enum by name). The message names which. |
 | `PRAG0763` | Warning | `JobAboveRows` is set and the module does not reference both `Pragmatic.Jobs` and `Pragmatic.Storage`: a large import keeps its file in `IFileStorage` and runs as a job. Every import runs in the request until both are referenced. |
+| `PRAG0764` | Error | `[VisibleBy<TDimension>]` names a type that does not implement `IVisibilityDimension<TKey>`: there is no key to compare the column with. Declare the dimension as a class implementing it. |
+| `PRAG0765` | Error | `[VisibleBy<TDimension>(property)]` names a property the entity does not have. Pass `nameof(...)` of the column that holds the dimension's id. |
+| `PRAG0766` | Error | The column `[VisibleBy]` names is neither the dimension's key type nor its nullable, so it cannot be compared with the caller's ids. Change the column's type, or the dimension's key. |
 
 ### Messaging: `PRAG0800-0835`
 

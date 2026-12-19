@@ -241,6 +241,52 @@ internal static partial class EntityTransform
         return rules.ToImmutable();
     }
 
+    /// <summary>
+    ///     The dimensions named by <c>[VisibleBy&lt;TDimension&gt;(property)]</c> on the entity. One that is not a dimension, or names a
+    ///     column the entity lacks, is reported by <c>VisibleByAnalyzer</c> (PRAG0764–PRAG0766) and left out here.
+    /// </summary>
+    internal static ImmutableArray<VisibleByModel> GetVisibleBy(INamedTypeSymbol typeSymbol)
+    {
+        var dimensions = ImmutableArray.CreateBuilder<VisibleByModel>();
+        foreach (var attribute in typeSymbol.GetAttributes())
+        {
+            if (attribute.AttributeClass is not { Name: "VisibleByAttribute", TypeArguments.Length: 1 } attributeClass
+                || attributeClass.ContainingNamespace?.ToDisplayString() != "Pragmatic.Persistence.Entity"
+                || attributeClass.TypeArguments[0] is not INamedTypeSymbol dimension
+                || attribute.ConstructorArguments.Length != 1
+                || attribute.ConstructorArguments[0].Value is not string property)
+                continue;
+
+            var key = dimension.AllInterfaces.FirstOrDefault(i =>
+                i is { Name: "IVisibilityDimension", TypeArguments.Length: 1 }
+                && i.ContainingNamespace?.ToDisplayString() == "Pragmatic.Persistence.Visibility")?.TypeArguments[0];
+            var column = PropertyNamed(typeSymbol, property);
+            if (key is null || column is null)
+                continue;
+
+            var nullable = column.Type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T }
+                           || column.Type.NullableAnnotation == NullableAnnotation.Annotated;
+            dimensions.Add(new VisibleByModel(
+                dimension.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
+                key.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
+                property,
+                nullable));
+        }
+
+        return dimensions.ToImmutable();
+    }
+
+    private static IPropertySymbol? PropertyNamed(INamedTypeSymbol type, string name)
+    {
+        for (var current = type; current is not null; current = current.BaseType)
+        {
+            if (current.GetMembers(name).OfType<IPropertySymbol>().FirstOrDefault() is { } property)
+                return property;
+        }
+
+        return null;
+    }
+
     private static bool GetSoftDeleteCascade(INamedTypeSymbol typeSymbol)
     {
         var attr = typeSymbol.GetAttributes().FirstOrDefault(a =>

@@ -46,6 +46,12 @@ public sealed class ContractAppFixture : IAsyncLifetime
         // body a 409 the day something else assigns somebody to it.
         var staffPropertyId = await CreatedIdAsync(client, "/api/properties", AProperty());
 
+        // An inspection is of a facility that must exist (#1143). The contract caller holds every permission, view-all included, so the
+        // facility's organization and department need not be its own.
+        var (organizationId, departmentId) = (Guid.NewGuid(), Guid.NewGuid());
+        var facilityId = await CreatedIdAsync(client, "/api/catalog/facilities",
+            new { Name = "Contract Facility", OrganizationId = organizationId, DepartmentId = departmentId });
+
         PragmaticContractHost.BodyFor = operation => operation switch
         {
             // The constant, not a second copy of the string: the two drifted apart the moment the key
@@ -71,6 +77,13 @@ public sealed class ContractAppFixture : IAsyncLifetime
                 StaffId = Guid.NewGuid(),
                 PropertyId = staffPropertyId,
                 Role = "Concierge"
+            },
+            "CreateInspectionMutation" => new
+            {
+                FacilityId = facilityId,
+                Note = "Contract inspection",
+                OrganizationId = organizationId,
+                DepartmentId = departmentId
             },
             _ => null
         };

@@ -22,7 +22,8 @@ public sealed class PragmaticSqlFilters(
     IQueryFilterToggle? toggle = null,
     QueryFilterOptions? options = null,
     TimeProvider? timeProvider = null,
-    IEnumerable<global::Pragmatic.Persistence.Scopes.DataScopeRule>? scopeRules = null) : ISqlFilters
+    IEnumerable<global::Pragmatic.Persistence.Scopes.DataScopeRule>? scopeRules = null,
+    global::Pragmatic.Persistence.Visibility.CallerVisibility? callerVisibility = null) : ISqlFilters
 {
     private readonly PragmaticFilterDecision _decision = new(currentUser, toggle, options, CompiledScopeRules.Registry, scopeRules);
 
@@ -38,6 +39,12 @@ public sealed class PragmaticSqlFilters(
 
     /// <summary>The caller's clock now, as <c>FilterContext.At(TimeProvider)</c> reads it; the system's without one.</summary>
     public DateTimeOffset Now => (timeProvider ?? TimeProvider.System).GetUtcNow();
+
+    /// <summary>
+    ///     The caller's ids of a <c>[VisibleBy]</c> dimension, from the scope's <c>CallerVisibility</c>; none without one, which leaves the caller
+    ///     the rows with no value.
+    /// </summary>
+    public Array DimensionIds(string dimension) => callerVisibility?.Ids(dimension) ?? Array.Empty<object>();
 
     public SqlFilterState StateOf(SqlFilterSlot slot)
     {

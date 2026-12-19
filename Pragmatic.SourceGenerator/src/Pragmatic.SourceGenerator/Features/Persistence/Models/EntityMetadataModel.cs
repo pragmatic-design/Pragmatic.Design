@@ -478,6 +478,12 @@ internal sealed record EntityMetadataModel : IEquatable<EntityMetadataModel>
     public EquatableArray<string> VisibilityRules { get; init; } = EquatableArray<string>.Empty;
 
     /// <summary>
+    ///     The dimensions declared with <c>[VisibleBy&lt;TDimension&gt;(property)]</c>: the generated context filters the entity by the caller's
+    ///     ids of each, and the engines compile the same predicate.
+    /// </summary>
+    public EquatableArray<VisibleByModel> VisibleBy { get; init; } = EquatableArray<VisibleByModel>.Empty;
+
+    /// <summary>
     ///     All property names declared in source code (including those filtered out as navigations).
     ///     Used by RelationGraphBuilder for deduplication — prevents generating properties that already exist in source.
     /// </summary>
@@ -833,6 +839,7 @@ internal sealed record EntityMetadataModel : IEquatable<EntityMetadataModel>
                SequenceEqual(GeneratedRelationProperties, other.GeneratedRelationProperties) &&
                SequenceEqual(AllSourceMemberNames, other.AllSourceMemberNames) &&
                SequenceEqual(VisibilityRules, other.VisibilityRules) &&
+               SequenceEqual(VisibleBy, other.VisibleBy) &&
                SequenceEqual(IgnoredPropertyNames, other.IgnoredPropertyNames) &&
                SequenceEqual(KeyColumns, other.KeyColumns) &&
                SequenceEqual(UniqueColumns, other.UniqueColumns);

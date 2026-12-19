@@ -121,36 +121,47 @@ internal sealed partial class BoundaryDbContextTemplate : CSharpTemplate
         //
         // RequiresTenantContext, not HasTenantEntities: a boundary whose only tenant entity arrives
         // through [ReadAccess<T>] gets the filter for it too, and the filter reads this field.
+        //
+        // RequiresCallerVisibility: the [VisibleBy] filters read the caller the same way, through a scoped service handed to the
+        // constructor, for the same reason — the per-entity configuration is shared and cannot reach a scoped dependency.
         if (_model.RequiresTenantContext)
         {
             AppendLine($"private readonly {TenantContextType}? _tenantContext;");
             AppendLine();
+        }
 
-            XmlSummary($"Creates a new {_model.ClassName}.");
-            XmlParam("options", "The DbContext options.");
-            XmlParam("tenantContext", "The current tenant context (resolved from DI at runtime; null at design-time).");
-            Constructor(_model.ClassName, () =>
-                {
-                    AppendLine("_tenantContext = tenantContext;");
-                }, [
-                    new MethodParameter($"DbContextOptions<{_model.ClassName}>", "options"),
-                    new MethodParameter($"{TenantContextType}?", "tenantContext") { DefaultValue = "null" }
-                ],
-                AccessModifier.Public,
-                "options");
-        }
-        else
+        if (_model.RequiresCallerVisibility)
         {
-            // Constructor
-            XmlSummary($"Creates a new {_model.ClassName}.");
-            XmlParam("options", "The DbContext options.");
-            Constructor(_model.ClassName, () =>
-                {
-                    // Empty body - base constructor handles everything
-                }, [new MethodParameter($"DbContextOptions<{_model.ClassName}>", "options")],
-                AccessModifier.Public,
-                "options");
+            AppendLine($"private readonly {CallerVisibilityType}? _callerVisibility;");
+            AppendLine();
         }
+
+        var parameters = new List<MethodParameter> { new($"DbContextOptions<{_model.ClassName}>", "options") };
+        XmlSummary($"Creates a new {_model.ClassName}.");
+        XmlParam("options", "The DbContext options.");
+        if (_model.RequiresTenantContext)
+        {
+            XmlParam("tenantContext", "The current tenant context (resolved from DI at runtime; null at design-time).");
+            parameters.Add(new MethodParameter($"{TenantContextType}?", "tenantContext") { DefaultValue = "null" });
+        }
+
+        if (_model.RequiresCallerVisibility)
+        {
+            XmlParam("callerVisibility", "What the caller sees of the [VisibleBy] entities (resolved from DI at runtime; null at design-time, which shows nothing).");
+            parameters.Add(new MethodParameter($"{CallerVisibilityType}?", "callerVisibility") { DefaultValue = "null" });
+        }
+
+        Constructor(_model.ClassName, () =>
+            {
+                if (_model.RequiresTenantContext)
+                    AppendLine("_tenantContext = tenantContext;");
+                if (_model.RequiresCallerVisibility)
+                    AppendLine("_callerVisibility = callerVisibility;");
+            }, parameters,
+            AccessModifier.Public,
+            "options");
+
+        RenderCallerVisibilityMembers();
 
         // DbSet properties for non-abstract entities
         // Use fully qualified type names to avoid namespace conflicts
@@ -468,6 +479,9 @@ internal sealed partial class BoundaryDbContextTemplate : CSharpTemplate
 
                 // Tenant isolation: defence-in-depth named "Tenant" EF Core global query filter.
                 RenderTenantQueryFilters();
+
+                // Row visibility by the caller's dimensions ([VisibleBy]): named filters reading CallerVisibility.
+                RenderVisibleByQueryFilters();
 
                 // Saga persistence rows are tenant-isolated too (ad-hoc table, not in _model.Entities).
                 RenderSagaTenantQueryFilter();

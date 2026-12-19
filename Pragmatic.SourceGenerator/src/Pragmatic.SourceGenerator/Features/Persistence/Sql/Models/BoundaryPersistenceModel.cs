@@ -1,4 +1,5 @@
 using Pragmatic.SourceGen;
+using Pragmatic.SourceGenerator.Features.Persistence.Models;
 
 namespace Pragmatic.SourceGenerator.Features.Persistence.Sql.Models;
 
@@ -19,6 +20,12 @@ internal sealed record BoundaryPersistenceModel(string Hint, string? Namespace, 
     ///     which the host chooses (<c>UseSqlPersistence()</c>, <c>UseDocumentsPersistence()</c>).
     /// </summary>
     public bool JobStore { get; init; }
+
+    /// <summary>
+    ///     The <c>[VisibleBy]</c> dimensions the boundary's entities declare, one each: the caller's ids of each are what the engine's statements read
+    ///     (<c>DimensionIds</c>), so the boundary registers the caller's visibility and a source per dimension, as EF Core's query filters do.
+    /// </summary>
+    public EquatableArray<VisibleByModel> VisibilityDimensions { get; init; } = EquatableArray<VisibleByModel>.Empty;
 
     /// <summary>The boundary's <c>[PragmaticUser]</c> entities, each registered as its <c>IUserLookup&lt;TUser&gt;</c> (#593).</summary>
     public EquatableArray<string> UserLookups { get; init; } = EquatableArray<string>.Empty;

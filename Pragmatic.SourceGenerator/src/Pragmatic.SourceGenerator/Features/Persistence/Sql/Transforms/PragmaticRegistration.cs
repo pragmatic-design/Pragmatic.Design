@@ -155,6 +155,8 @@ internal sealed class PragmaticRegistration(EngineRegistrationModel engine, stri
                 CustomFieldPhase = group.Any(p => HasCustomFields(p.Entity)) ? customFieldPhase : null,
                 DisplayNamePhase = group.Any(p => Core.TraitPropertyResolver.HasDisplayName(p.Entity)) ? displayNamePhase : null,
                 DisplayNameDatabase = group.Any(p => Core.TraitPropertyResolver.HasDisplayName(p.Entity)) ? displayNameDatabase : null,
+                VisibilityDimensions = group.SelectMany(p => Persistence.Transforms.EntityTransform.GetVisibleBy(p.Entity)).GroupBy(d => d.Dimension, System.StringComparer.Ordinal)
+                    .Select(d => d.First()).OrderBy(d => d.Dimension, System.StringComparer.Ordinal).ToEquatableArray(),
             };
             sources.Add((model.Hint, new BoundaryPersistenceTemplate(model).ToSourceText().ToString()));
         }

@@ -103,6 +103,13 @@ internal sealed record BoundaryDbContextModel
     public bool HasTenantEntities => Entities.Any(e => e.IsTenantEntity);
 
     /// <summary>
+    ///     Whether this context has to be handed a <c>CallerVisibility</c>: something it maps, owned or read through
+    ///     <c>[ReadAccess&lt;T&gt;]</c>, declares <c>[VisibleBy&lt;TDimension&gt;]</c>, and its filters read the caller's ids from it.
+    /// </summary>
+    public bool RequiresCallerVisibility
+        => Entities.Any(e => e.VisibleBy.Length > 0) || ReadAccessEntities.Any(e => e.VisibleBy.Length > 0);
+
+    /// <summary>
     ///     Whether this context has to be handed an <c>ITenantContext</c>: something it maps is
     ///     tenant-scoped, whether the boundary owns it or reads it through <c>[ReadAccess&lt;T&gt;]</c>.
     /// </summary>

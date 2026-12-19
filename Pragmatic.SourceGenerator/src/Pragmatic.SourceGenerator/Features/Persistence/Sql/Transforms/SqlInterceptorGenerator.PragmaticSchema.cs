@@ -312,6 +312,9 @@ internal static partial class SqlInterceptorGenerator
                 Index([ColumnOf("OwnerId")]);
             if (tenant)
                 Index([tenantColumn]);
+            // [VisibleBy]: each dimension's column is compared with the caller's ids on every read, as EF Core's branch indexes it.
+            foreach (var dimension in EntityTransform.GetVisibleBy(entity.Type))
+                Index([ColumnOf(dimension.Property)]);
             // [Associates]: a record's links are read by its side's type and key, as EF Core's branch indexes them.
             if (AssociationReader.IsAssociation(entity.Type))
             {

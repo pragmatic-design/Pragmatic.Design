@@ -39,6 +39,8 @@ export const ALLOWED_EXCLUSIONS = {
   'examples/showcase/src/Showcase.Booking/Reservations/Actions/GetReservationAction.cs': { engines: ['Documents'], reason: NO_NAVIGATION + ' (PRAG3111)' },
   'examples/showcase/src/Showcase.Billing/Invoices/Actions/DownloadInvoicePdfAction.cs': { engines: ['Documents'], reason: NO_NAVIGATION + ' (PRAG3111)' },
   'examples/showcase/src/Showcase.Host/Engine/ShowcaseEngine.EfCore.cs': { engines: ['Sql', 'Documents'], reason: HOST_WIRING },
+  // A facility's detail projects its inspections, kept by a document as their facility's key.
+  'examples/showcase/src/Showcase.Catalog/Facilities/Queries/GetFacilityDetailQuery.cs': { engines: ['Documents'], reason: NO_NAVIGATION + ' (PRAG3108)' },
   'examples/showcase/src/Showcase.Catalog/Properties/Queries/SearchPropertyLabelsQuery.cs': { engines: ['Documents'], reason: NO_OPTION_LABEL },
   'examples/showcase/src/Showcase.Catalog/Properties/Property.CustomFields.cs': { engines: ['Documents'], reason: NO_CUSTOM_FIELDS },
   'examples/showcase/src/Showcase.Catalog/Properties/Mutations/CreatePropertyMutation.CustomFields.cs': { engines: ['Documents'], reason: NO_CUSTOM_FIELDS },

@@ -99,6 +99,7 @@ internal sealed partial class PlanBuilder
     private static string ForDialect(string sql, SqlDialect dialect)
     {
         sql = ResolveScopes(sql, dialect); // a Pragmatic entity's scopes against the caller's, before the quoting
+        sql = ResolveDimensions(sql, dialect); // a [VisibleBy] column among the caller's ids, before the quoting
         sql = SqlDialects.ResolveVectorCasts(sql, dialect); // the vector columns read as text, before the quoting
         sql = SqlDialects.ResolveRowVersions(sql, dialect); // a [ConcurrencyAware] row's version: xmin, rowversion or the column, as a bigint
         sql = SqlDialects.ResolveBooleanLiterals(sql, dialect); // a projection's literal booleans (a child's rules in an aggregate)

@@ -190,3 +190,13 @@ write through the API, and a refused row does not stop the others. Above `JobAbo
 permission (`{boundary}.{entity}.export` / `.import`). CSV and XLSX need `Pragmatic.Documents.Csv` /
 `.Xlsx` referenced (**PRAG0760**); not a DevExpress grid: **PRAG0759**; two grids: **PRAG0761**; an import
 that cannot be built: **PRAG0762**; a job without Jobs and Storage: **PRAG0763**.
+
+**`[VisibleBy<TDimension>(nameof(SiteId))]` on an entity** (not in 1.0.0-alpha.7) shows each caller only the rows
+of the organizations, sites or departments they work in, instead of a hand-written query filter. A dimension is a
+class, `sealed class Site : IVisibilityDimension<Guid> { public static string ClaimType => "site"; }`; the
+caller's ids come from `IVisibilityDimensionResolver`, by default one claim per id. The rule holds on every read
+(root, include, projection, count) and every write (update and delete answer 404), on EF Core, the Sql engine and
+the documents engine, as `column IN (caller's ids)` on an index the generator adds. A row with no value is
+everyone's; a caller with no ids sees only those; the entity's `view-all` and the elevated modes lift the rule; an
+anonymous caller sees nothing. Not a dimension: **PRAG0764**; no such property: **PRAG0765**; a column that is
+not the key's type or its nullable: **PRAG0766**.

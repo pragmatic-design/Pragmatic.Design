@@ -18,11 +18,14 @@ public sealed partial class SqlPlan<T>
     private ConcurrentDictionary<(SqlDialect Dialect, string? Schema, ulong Mask), Variant>? _variants;
 
     /// <summary>One combination's statement, and which of the value parameters (tenant, user, scopes, instant) it names.</summary>
-    private sealed class Variant(string sql, bool[] values)
+    private sealed class Variant(string sql, bool[] values, int[] dimensions)
     {
         public string Sql { get; } = sql;
 
         public bool[] Values { get; } = values;
+
+        /// <summary>The <c>[VisibleBy]</c> dimensions whose ids the statement reads (<see cref="SqlPlanFilters.Dimensions" />, by index).</summary>
+        public int[] Dimensions { get; } = dimensions;
     }
 
     /// <summary>True when the statement depends on the execution: the plan filters Pragmatic's entities, or reads a predicate composed at runtime.</summary>
@@ -32,7 +35,7 @@ public sealed partial class SqlPlan<T>
     private bool Dynamic => _filters is not null || _predicates is not null;
 
     /// <summary>The index of the first predicate value: after the plan's own parameters and the filter values.</summary>
-    private int FirstPredicateParameter => Parameters.Length + SqlPlanFilters.ValueCount;
+    private int FirstPredicateParameter => Parameters.Length + SqlPlanFilters.ValueCount + (_filters?.Dimensions.Length ?? 0);
 
     private Variant VariantFor(SqlSession session, ulong mask)
     {
@@ -44,7 +47,8 @@ public sealed partial class SqlPlan<T>
             var values = new bool[SqlPlanFilters.ValueCount];
             for (var i = 0; plan._filters is not null && i < values.Length; i++)
                 values[i] = Names(sql, "@p" + (plan._filters.Values + i).ToString(CultureInfo.InvariantCulture));
-            return new Variant(sql, values);
+            var dimensions = plan.NamedDimensions(sql);
+            return new Variant(plan.DimensionsAsArrays(sql, dimensions, session.Dialect), values, dimensions);
         }, (this, session));
     }
 
@@ -88,6 +92,8 @@ public sealed partial class SqlPlan<T>
             return DynamicToCommand(query);
         var mask = _filters?.Mask(session) ?? 0;
         var variant = VariantFor(session, mask);
+        if (ExpandsDimensions(variant, session.Dialect))
+            return DynamicToCommand(query);
         var sql = WithPredicates(variant.Sql, query, out var values);
         var command = session.CommandFor(Id, mask, values is null ? null : sql);
         if (command is null)
@@ -96,7 +102,8 @@ public sealed partial class SqlPlan<T>
             AddValueParameters(command, variant, values, session);
             // A PostgreSQL array types itself from its value, an untyped predicate value is bound as it comes: neither is prepared ahead.
             var typed = values is null || values.TrueForAll(v => v.Kind != SqlParamKind.Unknown);
-            if (Preparable && typed && !(variant.Values[2] && session.Dialect == SqlDialect.PostgreSql) && session.Prepares(sql))
+            var arrays = session.Dialect == SqlDialect.PostgreSql && (variant.Values[2] || variant.Dimensions.Length > 0);
+            if (Preparable && typed && !arrays && session.Prepares(sql))
                 session.Prepare(command);
             session.Keep(Id, mask, values is null ? null : sql, command);
         }
@@ -112,13 +119,14 @@ public sealed partial class SqlPlan<T>
     {
         var session = query.Session;
         var variant = VariantFor(session, _filters?.Mask(session) ?? 0);
-        var sql = WithPredicates(variant.Sql, query, out var values);
+        var sql = ExpandDimensions(WithPredicates(variant.Sql, query, out var values), variant, session, out var dimensionItems);
         if (!Expands(session.Dialect))
         {
             var plain = Create(session, sql, query);
             AddValueParameters(plain, variant, values, session);
             Bind(query, plain.Parameters, session.Dialect);
             BindValues(plain, variant, values, session);
+            AddDimensionItems(plain, dimensionItems, session);
             return plain;
         }
 
@@ -127,6 +135,7 @@ public sealed partial class SqlPlan<T>
         AddValueParameters(command, variant, values, session);
         BindValues(command, variant, values, session); // before the lists expand: their items go after, and the lists' own parameters leave
         ExpandListValues(command, probe, session.Dialect);
+        AddDimensionItems(command, dimensionItems, session);
         if (session.Dialect == SqlDialect.Oracle)
             SqlOracle.Adapt(command);
         return command;
@@ -156,6 +165,7 @@ public sealed partial class SqlPlan<T>
             command.Parameters.Add(parameter);
         }
 
+        AddDimensionArrays(command, variant, session);
         if (session.Dialect == SqlDialect.Oracle)
             SqlOracle.Adapt(command); // the names added after the plan's (Create adapted those)
     }
@@ -181,5 +191,6 @@ public sealed partial class SqlPlan<T>
 
         for (var i = 0; values is not null && i < values.Count; i++)
             command.Parameters[index++].Value = SqlValue.ToDatabase(session.Dialect, values[i].Value);
+        BindDimensionArrays(command, variant, session, index);
     }
 }
