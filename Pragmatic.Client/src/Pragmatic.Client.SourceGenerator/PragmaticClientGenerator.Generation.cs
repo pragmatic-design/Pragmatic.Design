@@ -350,7 +350,8 @@ public sealed partial class PragmaticClientGenerator
     {
         "System.Guid", "int", "long", "bool", "decimal", "double",
         "System.DateOnly", "System.TimeOnly", "System.DateTime", "System.DateTimeOffset",
-        "System.TimeSpan", "System.Byte", "System.Int16", "System.Single", "System.Uri"
+        "System.TimeSpan", "System.Byte", "System.Int16", "System.Single", "System.Uri",
+        "System.Text.Json.JsonElement"
     };
 
     internal static bool IsReferenceResponseType(string responseType)
@@ -583,6 +584,8 @@ public sealed partial class PragmaticClientGenerator
             // and which do not live directly under System — so the "System.{name}" fallback below would
             // produce a type that does not exist. A file payload is a Stream, not an object.
             "Stream" => "System.IO.Stream",
+            // A member of any JSON shape (a user's saved document): it reaches the client as the same JSON.
+            "JsonElement" => "System.Text.Json.JsonElement",
             _ when _knownEnumTypes is not null && _knownEnumTypes.Contains(simple) => simple,
             _ when _knownEntityTypes is not null && _knownEntityTypes.Contains(simple)
                 => simple.EndsWith("Dto", StringComparison.Ordinal) ? simple : $"{simple}Dto",

@@ -31,7 +31,7 @@ services.AddReportingBoundaryPersistence((sp, filters) =>
 - `IReadRepository<T>.Query()` throws: an `IQueryable` is EF Core's. Write the chain on
   `SqlSession.Query<T>()`, or declare the read (`[Query]`, a specification).
 - A module's tables come from its engines package: `Pragmatic.Events.Engines`,
-  `Pragmatic.Messaging.Engines`, `Pragmatic.Audit.Engines`, `Pragmatic.Privacy.Engines`.
+  `Pragmatic.Messaging.Engines`, `Pragmatic.Audit.Engines`, `Pragmatic.Privacy.Engines`; the users' profile data, `Pragmatic.Persistence.UserData.Engines` (not in 1.0.0-alpha.7).
 
 The full list of what is the same as EF Core and what is not is the module's guide, `docs/21-engines.md`.
 

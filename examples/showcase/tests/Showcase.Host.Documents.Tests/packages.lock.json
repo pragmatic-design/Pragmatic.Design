@@ -1151,6 +1151,12 @@
       "pragmatic.persistence.expressions": {
         "type": "Project"
       },
+      "pragmatic.persistence.userdata.engines": {
+        "type": "Project",
+        "dependencies": {
+          "Pragmatic.Persistence": "[1.0.0, )"
+        }
+      },
       "pragmatic.privacy.abstractions": {
         "type": "Project"
       },
@@ -1354,6 +1360,7 @@
           "Pragmatic.Persistence": "[1.0.0, )",
           "Pragmatic.Persistence.Documents": "[1.0.0, )",
           "Pragmatic.Persistence.Documents.Core": "[1.0.0, )",
+          "Pragmatic.Persistence.UserData.Engines": "[1.0.0, )",
           "Pragmatic.Result": "[1.0.0, )",
           "Pragmatic.Specification": "[1.0.0, )",
           "Pragmatic.Storage": "[1.0.0, )",

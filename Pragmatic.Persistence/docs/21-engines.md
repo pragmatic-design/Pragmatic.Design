@@ -343,6 +343,7 @@ include the module's part:
 | Subject registry | `Pragmatic.Privacy.EFCore` | `Pragmatic.Privacy.Engines` | `[DataSubject]` on an entity |
 | Per-subject keys (`__SubjectKeys`) | `Pragmatic.Cryptography.EFCore` | `Pragmatic.Cryptography.Engines` | `[DataSubject]` on an entity, beside the registry |
 | Roles, permissions and assignments | `Pragmatic.Authorization.Management.EFCore` | `Pragmatic.Authorization.Management.Engines` | `[UsePackage<AuthorizationManagementPackage, TBoundary>]` on a module: in that boundary's database |
+| Users' profile data (`__UserData`) | `Pragmatic.Persistence.EFCore` | `Pragmatic.Persistence.UserData.Engines` | `[EnableUserData]` on the boundary: its generated registration adds the store of its engine ([User data](24-user-data.md)) |
 
 The tables are EF Core's, column for column, so a database written by both engines holds one outbox, one trail,
 one registry and one set of keys. The audit trail and the subject registry are one per application, and the

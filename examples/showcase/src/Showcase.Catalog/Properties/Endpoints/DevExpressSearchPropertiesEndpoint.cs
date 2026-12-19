@@ -1,5 +1,7 @@
+using Microsoft.Extensions.DependencyInjection;
 using Pragmatic.Persistence.Query.Adapters;
 using Pragmatic.Persistence.Query.Results;
+using Pragmatic.Persistence.UserData;
 using Showcase.Catalog.Infrastructure.Grids;
 
 namespace Showcase.Catalog.Properties.Endpoints;
@@ -49,12 +51,22 @@ public partial class DevExpressSearchPropertiesEndpoint : Endpoint<PagedResult<P
     [FromBody]
     public required DevExpressLoadOptions LoadOptions { get; init; }
 
+    private IServiceProvider _services = null!;
+
     public override async Task<Result<PagedResult<PropertySummaryDto>>> HandleAsync(CancellationToken ct = default)
     {
+        // A request that names a saved layout ("layout": "<id>") gets its filter ANDed with the request's, and its sort where the request has
+        // none (#1144). A layout the caller cannot see is not found.
+        var userData = _services.GetRequiredService<UserData<CatalogBoundary>>();
+        var withLayout = await userData.WithLayoutAsync(LoadOptions, ct).ConfigureAwait(false);
+        if (!withLayout.IsSuccess)
+            return withLayout.Error;
+        var asked = withLayout.Value;
+
         // A grid that sends no Take gets a page of twenty, as this endpoint always answered.
-        var options = LoadOptions.Take is not null
-            ? LoadOptions
-            : new DevExpressLoadOptions { Filter = LoadOptions.Filter, Sort = LoadOptions.Sort, Skip = LoadOptions.Skip, Take = 20 };
+        var options = asked.Take is not null
+            ? asked
+            : new DevExpressLoadOptions { Filter = asked.Filter, Sort = asked.Sort, Skip = asked.Skip, Take = 20 };
 
         // The active-only filter is gone from here too — the entity carries it. What is left is what
         // this endpoint is actually about: an external grid format, translated by generated code.

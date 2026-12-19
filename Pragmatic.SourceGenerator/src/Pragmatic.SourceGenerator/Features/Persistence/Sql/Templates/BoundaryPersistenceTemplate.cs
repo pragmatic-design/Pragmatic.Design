@@ -111,6 +111,12 @@ internal sealed class BoundaryPersistenceTemplate(BoundaryPersistenceModel model
             AppendLine($"        {e.JobStore}<{model.BoundaryType}>(services);");
         }
 
+        if (model.UserData is not null)
+        {
+            AppendLine($"        // [EnableUserData]: the users' profile data in {name}'s database, through its session.");
+            AppendLine($"        {model.UserData}<{model.BoundaryType}>(services);");
+        }
+
         if (model.CustomFieldPhase is not null)
         {
             AppendLine($"        // [HasCustomFields]: the values a save writes are judged against the tenant's definitions (the phase, keyed by {name}).");

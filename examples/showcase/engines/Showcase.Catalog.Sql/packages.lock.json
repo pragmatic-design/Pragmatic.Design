@@ -180,6 +180,12 @@
           "Pragmatic.Persistence.Expressions": "[1.0.0, )"
         }
       },
+      "pragmatic.persistence.userdata.engines": {
+        "type": "Project",
+        "dependencies": {
+          "Pragmatic.Persistence": "[1.0.0, )"
+        }
+      },
       "pragmatic.redaction": {
         "type": "Project",
         "dependencies": {

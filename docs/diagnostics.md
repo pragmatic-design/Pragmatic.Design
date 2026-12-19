@@ -10,8 +10,8 @@ What each diagnostic means and how to fix it is on the [diagnostics reference](.
 
 | | |
 |---|---|
-| Declared descriptors | **535** |
-| Distinct IDs | **535** |
+| Declared descriptors | **536** |
+| Distinct IDs | **536** |
 | Collisions | **0** |
 | IDs outside the declared ranges | **0** |
 
@@ -297,7 +297,7 @@ What each diagnostic means and how to fix it is on the [diagnostics reference](.
 
 *First free after the last used:* `PRAG0692`.
 
-### Persistence.Query: 66 in use · range `PRAG0700`–`PRAG0799`
+### Persistence.Query: 67 in use · range `PRAG0700`–`PRAG0799`
 
 | ID | Symbol | Severity | Title |
 |---|---|---|---|
@@ -367,8 +367,9 @@ What each diagnostic means and how to fix it is on the [diagnostics reference](.
 | `PRAG0764` | `NotADimension` | Error | VisibleBy names a type that is not a visibility dimension |
 | `PRAG0765` | `NoSuchProperty` | Error | VisibleBy names a property the entity does not have |
 | `PRAG0766` | `WrongPropertyType` | Error | VisibleBy column is not of the dimension's key type |
+| `PRAG0767` | `CannotApply` | Warning | The users' profile data cannot apply |
 
-*First free after the last used:* `PRAG0767`.
+*First free after the last used:* `PRAG0768`.
 
 ### Messaging: 19 in use · range `PRAG0800`–`PRAG0899`
 

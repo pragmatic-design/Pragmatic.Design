@@ -1148,6 +1148,12 @@
           "Pragmatic.Persistence.Expressions": "[1.0.0, )"
         }
       },
+      "pragmatic.persistence.userdata.engines": {
+        "type": "Project",
+        "dependencies": {
+          "Pragmatic.Persistence": "[1.0.0, )"
+        }
+      },
       "pragmatic.privacy.abstractions": {
         "type": "Project"
       },
@@ -1352,6 +1358,7 @@
           "Pragmatic.Persistence": "[1.0.0, )",
           "Pragmatic.Persistence.Sql": "[1.0.0, )",
           "Pragmatic.Persistence.Sql.Core": "[1.0.0, )",
+          "Pragmatic.Persistence.UserData.Engines": "[1.0.0, )",
           "Pragmatic.Result": "[1.0.0, )",
           "Pragmatic.Specification": "[1.0.0, )",
           "Pragmatic.Storage": "[1.0.0, )",

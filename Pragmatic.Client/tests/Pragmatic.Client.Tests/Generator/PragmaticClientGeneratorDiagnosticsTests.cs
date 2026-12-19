@@ -77,6 +77,41 @@ public class PragmaticClientGeneratorDiagnosticsTests : PragmaticClientGenerator
     }
 
     /// <summary>
+    ///     A body member of any JSON shape (a user's saved document, #1144) is a <c>JsonElement</c>: a BCL type the manifest does not describe,
+    ///     and one that does not live directly under <c>System</c>, so it is named in full rather than collapsing to object.
+    /// </summary>
+    [Fact]
+    public void AJsonElementMember_IsTypedAsJsonElement_WithoutPrag2301()
+    {
+        var manifest = """
+            {
+                "assembly": "Showcase.Catalog",
+                "endpoints": [
+                    {
+                        "operationId": "Catalog.SaveDocument",
+                        "httpMethod": "Post",
+                        "fullRoute": "/api/catalog/documents",
+                        "isVoid": true,
+                        "requestBody": { "properties": [
+                            { "name": "Payload", "type": "global::System.Text.Json.JsonElement", "isRequired": true } ] }
+                    }
+                ],
+                "types": []
+            }
+            """;
+
+        var result = RunGeneratorWithManifest(manifest);
+
+        GetDiagnostics(result).Should().NotContain(d => d.Id == "PRAG2301");
+        var sources = GetGeneratedSources(result).Values.ToList();
+        sources.Should().Contain(s => s.Contains("public System.Text.Json.JsonElement? Payload"));
+        // JsonElement is a value type: its annotation is Nullable<JsonElement>, so the JSON context must keep it. Dropped, the property's
+        // metadata names another type and the accessor's signature matches no setter, which fails only when the request is sent.
+        sources.Should().Contain(s => s.Contains("CreateJsonPropertyInfo(typeof(System.Text.Json.JsonElement?), \"payload\")"));
+        sources.Should().Contain(s => s.Contains("System.Text.Json.JsonElement? value);"));
+    }
+
+    /// <summary>
     ///     An endpoint that returns something the manifest never types. Distinct from PRAG2301, and fixed
     ///     elsewhere: the manifest producer could not determine the type, so the client has nothing to name.
     /// </summary>

@@ -36,7 +36,7 @@ services.AddArchiveBoundaryPersistence((sp, filters) =>
   `LocalIdentity`) is a nested document of its entity, with its base classes' members. It needs no
   `[Embedded]`: the generator writes its reader and writer. A chain can compare one of its members.
 - A module's collections come from its engines package: `Pragmatic.Events.Engines`,
-  `Pragmatic.Messaging.Engines`, `Pragmatic.Audit.Engines`, `Pragmatic.Privacy.Engines`.
+  `Pragmatic.Messaging.Engines`, `Pragmatic.Audit.Engines`, `Pragmatic.Privacy.Engines`; the users' profile data, `Pragmatic.Persistence.UserData.Engines` (not in 1.0.0-alpha.7).
 
 The full list of what is the same as EF Core and what is not is the module's guide, `docs/21-engines.md`.
 

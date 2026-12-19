@@ -12,8 +12,6 @@ namespace Showcase.Catalog.Properties.Endpoints;
 /// </summary>
 public partial class DevExpressSearchPropertiesEndpoint
 {
-    private IServiceProvider _services = null!;
-
     private ICurrentUser _caller = null!;
 
     private partial async Task<Result<PagedResult<PropertySummaryDto>>> LoadPageAsync(DevExpressLoadOptions options, CancellationToken ct)

@@ -59,6 +59,9 @@ internal static class PragmaticDocSchema
             // [StoresNotifications]: the notification records' collection, as Pragmatic.Notifications.Engines describes it.
             if (boundary is not null && PragmaticRegistration.StoresNotifications(boundary) && compilation.GetTypeByMetadataName(PragmaticRegistration.EngineNotificationStore) is not null)
                 collections.Add("global::Pragmatic.Notifications.Engines.Documents.NotificationDocument.Schema");
+            // [EnableUserData]: the users' profile data's collection, as Pragmatic.Persistence.UserData.Engines describes it.
+            if (boundary is not null && PragmaticRegistration.EnablesUserData(boundary) && compilation.GetTypeByMetadataName(PragmaticRegistration.EngineUserDataDocument) is not null)
+                collections.Add("global::Pragmatic.Persistence.UserData.Engines.Documents.UserDataDocument.Schema");
             // [EnableJobPersistence]: the job store's queue and schedules, as Pragmatic.Jobs.Engines describes them.
             if (boundary is not null && PragmaticRegistration.EnablesJobPersistence(boundary) && compilation.GetTypeByMetadataName(PragmaticRegistration.EngineJobStore) is not null)
             {

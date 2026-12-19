@@ -47,7 +47,8 @@ internal static partial class SchemaMetadataTransform
         bool hasCryptographyEFCore = false,
         bool hasJobPersistence = false,
         bool hasNotificationStore = false,
-        bool snakeCaseNames = false)
+        bool snakeCaseNames = false,
+        bool hasUserData = false)
     {
         var ctx = context ?? new SchemaResolutionContext();
         var validEntities = entities.Where(e => e.IsValid && !e.IsAbstract).ToList();
@@ -129,6 +130,10 @@ internal static partial class SchemaMetadataTransform
         // NotificationEntityTypeConfiguration).
         if (hasNotificationStore)
             entityTables.Add(BuildNotificationsTable(provider));
+
+        // __UserData when a boundary is [EnableUserData] (dual-source with UserDataRecordConfiguration).
+        if (hasUserData)
+            entityTables.Add(BuildUserDataTable(provider));
 
         if (provider == EfCoreProvider.SqlServer)
             entityTables = entityTables.Select(t => WithTSqlFilters(WithIndexableStrings(t))).ToList();

@@ -34,4 +34,10 @@ public sealed class DevExpressLoadOptions
     ///     Whether to require group count.
     /// </summary>
     public bool RequireGroupCount { get; init; }
+
+    /// <summary>
+    ///     A saved grid layout (<c>Pragmatic.Persistence.UserData.GridLayout</c>) whose filter and sort the request asks for, beside its own: an
+    ///     endpoint applies it with <c>UserData&lt;TBoundary&gt;.WithLayoutAsync</c> before reading the page.
+    /// </summary>
+    public Guid? Layout { get; init; }
 }

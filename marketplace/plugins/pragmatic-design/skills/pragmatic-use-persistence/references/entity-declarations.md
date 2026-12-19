@@ -200,3 +200,14 @@ the documents engine, as `column IN (caller's ids)` on an index the generator ad
 everyone's; a caller with no ids sees only those; the entity's `view-all` and the elevated modes lift the rule; an
 anonymous caller sees nothing. Not a dimension: **PRAG0764**; no such property: **PRAG0765**; a column that is
 not the key's type or its nullable: **PRAG0766**.
+
+**`[EnableUserData]` on the boundary, and `[UserData("kind")]` on a payload type** (not in 1.0.0-alpha.7) keep
+each user's saved grid layouts and other documents in a `__UserData` table of the boundary's database, instead of
+a hand-written preferences table. The routes, `/api/{boundary}/user-data/{kind}?target=` (list, `/default`, save)
+and `/api/{boundary}/user-data/documents/{id}` (get, change, `/share`, delete), are generated actions: a document
+is the caller's, one someone else did not share is not found, and one shared with the caller's role or the tenant
+is read-only (`readOnly: true`, changes 403). Sharing needs `{boundary}.user-data.share`. A payload must read as
+its kind's type (400 otherwise); the framework declares `GridLayout` (`grid-layout`: columns, sort, filter, page
+size). A DevExpress request with `layout: id` gets that layout through `UserData<TBoundary>.WithLayoutAsync`: both
+filters, the request's sort when it has one. On the Sql and documents engines the boundary's project references
+`Pragmatic.Persistence.UserData.Engines`; without it, or on a class that is not a boundary: **PRAG0767**.
