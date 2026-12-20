@@ -253,6 +253,7 @@ advanced areas are still settling. See the [roadmap](https://github.com/pragmati
 | [Data Ownership & Visibility](/modules/persistence/18-data-ownership/) | `[HasOwner]`, `[HasAccessScopes]`, data-level authorization |
 | [Export and Import](/modules/persistence/23-export-import/) | `[GridExport]` and `[Importable]`: a grid's rows as JSON, CSV or XLSX, a file of records written row by row, large files as a job |
 | [User Data](/modules/persistence/24-user-data/) | `[EnableUserData]` and `[UserData("kind")]`: each user's saved grid layouts and other documents, shared read-only with a role or the tenant, and a grid request that names a layout |
+| [Report Queries](/modules/persistence/25-report-queries/) | `[EnableReportQueries]` and `[Reportable]`: groupings and aggregates a user writes as data, checked when saved, fixed when published, run over the caller's rows on every engine |
 
 ### Pipelines & diagnostics
 

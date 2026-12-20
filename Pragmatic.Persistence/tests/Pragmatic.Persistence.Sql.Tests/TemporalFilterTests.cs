@@ -63,6 +63,20 @@ public class TemporalFilterTests(PragmaticDatabases databases)
         Assert.Equal(["current", "future"], await People(session));
     }
 
+    /// <summary>A chain translated at run time reads the stretches active at the caller's instant too: the instant is a value of the caller, bound per execution.</summary>
+    [Theory]
+    [MemberData(nameof(PragmaticDatabases.Dialects), MemberType = typeof(PragmaticDatabases))]
+    public async Task On_the_runtime_path_the_stretches_active_at_the_callers_instant_are_read(SqlDialect dialect)
+    {
+        using var tenant = TenantScope.BeginScope("acme");
+        using var session = await Seeded(dialect);
+        IQueryable<StaffAssignment> assignments = session.Query<StaffAssignment>();
+        Assert.Equal(["current", "ending"], await assignments.OrderBy(a => a.Person).Select(a => a.Person).ToListAsync());
+
+        _clock.Now = T + TimeSpan.FromDays(2);
+        Assert.Equal(["current", "future"], await assignments.OrderBy(a => a.Person).Select(a => a.Person).ToListAsync());
+    }
+
     [Theory]
     [MemberData(nameof(PragmaticDatabases.Dialects), MemberType = typeof(PragmaticDatabases))]
     public async Task IncludeHistory_and_Raw_read_every_stretch(SqlDialect dialect)

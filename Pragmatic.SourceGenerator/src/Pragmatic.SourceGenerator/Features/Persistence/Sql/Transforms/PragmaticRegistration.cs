@@ -34,8 +34,12 @@ namespace Pragmatic.SourceGenerator.Features.Persistence.Sql.Transforms;
 ///     The registration of an <c>[EnableUserData]</c> boundary's profile data over its session (Pragmatic.Persistence.UserData.Engines), called when
 ///     that package is referenced.
 /// </param>
+/// <param name="reportQueries">
+///     The registration of an <c>[EnableReportQueries]</c> boundary's report queries over its session (Pragmatic.Persistence.ReportQueries.Engines),
+///     called when that package is referenced.
+/// </param>
 internal sealed class PragmaticRegistration(EngineRegistrationModel engine, string? userLookup = null, string? customFieldPhase = null,
-    string? displayNamePhase = null, string? displayNameDatabase = null, string? userData = null)
+    string? displayNamePhase = null, string? displayNameDatabase = null, string? userData = null, string? reportQueries = null)
 {
     public static readonly PragmaticRegistration Sql = new(new(
         "global::Pragmatic.Persistence.Sql.SqlSession", "global::Pragmatic.Persistence.Sql.Filters.ISqlFilters", "global::Pragmatic.Persistence.Sql.PragmaticSqlFilters",
@@ -49,7 +53,8 @@ internal sealed class PragmaticRegistration(EngineRegistrationModel engine, stri
         customFieldPhase: "global::Pragmatic.Persistence.Sql.SqlCustomFieldPhase",
         displayNamePhase: "global::Pragmatic.Persistence.Sql.SqlDisplayNamePhase",
         displayNameDatabase: "global::Pragmatic.Persistence.Sql.SqlDisplayNameDatabase",
-        userData: "global::Pragmatic.Persistence.UserData.Engines.Sql.SqlUserDataExtensions.AddSqlUserData");
+        userData: "global::Pragmatic.Persistence.UserData.Engines.Sql.SqlUserDataExtensions.AddSqlUserData",
+        reportQueries: "global::Pragmatic.Persistence.ReportQueries.Engines.Sql.SqlReportQueriesExtensions.AddSqlReportQueries");
 
     public static readonly PragmaticRegistration Documents = new(new(
         "global::Pragmatic.Persistence.Documents.DocSession", "global::Pragmatic.Persistence.Documents.Filters.IDocFilters", "global::Pragmatic.Persistence.Documents.PragmaticDocFilters",
@@ -60,7 +65,8 @@ internal sealed class PragmaticRegistration(EngineRegistrationModel engine, stri
         "global::Pragmatic.Notifications.Engines.Documents.DocNotificationStoreExtensions.AddDocNotificationStore",
         "global::Pragmatic.Jobs.Engines.Documents.DocJobStoreExtensions.AddDocJobStore",
         "DocPersistence", "Pragmatic.Persistence.Documents", "global::Pragmatic.Persistence.Documents.DocCommitObservers.Attach"), userLookup: "DocReadRepository",
-        userData: "global::Pragmatic.Persistence.UserData.Engines.Documents.DocUserDataExtensions.AddDocUserData");
+        userData: "global::Pragmatic.Persistence.UserData.Engines.Documents.DocUserDataExtensions.AddDocUserData",
+        reportQueries: "global::Pragmatic.Persistence.ReportQueries.Engines.Documents.DocReportQueriesExtensions.AddDocReportQueries");
 
     /// <summary>The event outbox on the engines (Pragmatic.Events.Engines), by the type the generator recognises it by: its drainer's contract.</summary>
     internal const string EngineEventOutbox = "Pragmatic.Events.Engines.IEngineEventOutboxDrainer`1";
@@ -90,6 +96,16 @@ internal sealed class PragmaticRegistration(EngineRegistrationModel engine, stri
     /// <summary>True when <paramref name="boundary" /> carries <c>[EnableUserData]</c>: its database holds its users' profile data (#1144).</summary>
     internal static bool EnablesUserData(INamedTypeSymbol boundary)
         => boundary.GetAttributes().Any(a => a.AttributeClass?.ToDisplayString() == AttributeNames.EnableUserData);
+
+    /// <summary>The report queries on the engines (Pragmatic.Persistence.ReportQueries.Engines), by the type the generator recognises it by: its Sql row.</summary>
+    internal const string EngineReportQueries = "Pragmatic.Persistence.ReportQueries.Engines.Sql.ReportQueryRow";
+
+    /// <summary>The report queries' collection on the documents engine.</summary>
+    internal const string EngineReportQueriesDocument = "Pragmatic.Persistence.ReportQueries.Engines.Documents.ReportQueryDocument";
+
+    /// <summary>True when <paramref name="boundary" /> carries <c>[EnableReportQueries]</c>: its database holds its report queries (#1145).</summary>
+    internal static bool EnablesReportQueries(INamedTypeSymbol boundary)
+        => boundary.GetAttributes().Any(a => a.AttributeClass?.ToDisplayString() == AttributeNames.EnableReportQueries);
 
     /// <summary>The job store on the engines (Pragmatic.Jobs.Engines), by the type the generator recognises it by: its Sql job row.</summary>
     internal const string EngineJobStore = "Pragmatic.Jobs.Engines.Sql.JobRow";
@@ -139,6 +155,7 @@ internal sealed class PragmaticRegistration(EngineRegistrationModel engine, stri
         var notificationStore = compilation.GetTypeByMetadataName(EngineNotificationStore) is not null;
         var jobStore = compilation.GetTypeByMetadataName(EngineJobStore) is not null;
         var userDataStore = compilation.GetTypeByMetadataName(EngineUserData) is not null;
+        var reportQueryStore = compilation.GetTypeByMetadataName(EngineReportQueries) is not null;
         var multiTenancy = compilation.GetTypeByMetadataName(MultiTenancyOptions) is not null;
         var lookupRegistration = LookupRegistrationOf(compilation, entities);
         // By name, not by symbol: a trait's child the engine persists comes from the compilation with the shape, its boundary with it
@@ -164,6 +181,7 @@ internal sealed class PragmaticRegistration(EngineRegistrationModel engine, stri
             {
                 JobStore = jobStore && EnablesJobPersistence(boundary),
                 UserData = userDataStore && EnablesUserData(boundary) ? userData : null,
+                ReportQueries = reportQueryStore && EnablesReportQueries(boundary) ? reportQueries : null,
                 UserLookups = userLookup is null
                     ? EquatableArray<string>.Empty
                     : group.Select(p => p.Entity).Where(e => Identity.Transforms.UserEntityTransform.MatchPropertyOf(e) is not null)

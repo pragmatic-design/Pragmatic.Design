@@ -1130,6 +1130,12 @@
       "pragmatic.persistence.expressions": {
         "type": "Project"
       },
+      "pragmatic.persistence.reportqueries.engines": {
+        "type": "Project",
+        "dependencies": {
+          "Pragmatic.Persistence": "[1.0.0, )"
+        }
+      },
       "pragmatic.persistence.sql": {
         "type": "Project",
         "dependencies": {
@@ -1356,6 +1362,7 @@
           "Pragmatic.Mapping": "[1.0.0, )",
           "Pragmatic.Patch": "[1.0.0, )",
           "Pragmatic.Persistence": "[1.0.0, )",
+          "Pragmatic.Persistence.ReportQueries.Engines": "[1.0.0, )",
           "Pragmatic.Persistence.Sql": "[1.0.0, )",
           "Pragmatic.Persistence.Sql.Core": "[1.0.0, )",
           "Pragmatic.Persistence.UserData.Engines": "[1.0.0, )",

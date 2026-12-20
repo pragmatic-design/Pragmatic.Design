@@ -15,8 +15,8 @@ relations kept as keys are revisited with that goal, rather than kept as exclusi
 
 | Engine | Test methods run | Of the EF Core suite's | Files left out | Single tests left out |
 |---|---|---|---|---|
-| Sql | **779** | 796 | 14 | 1 |
-| Documents | **677** | 796 | 33 | 42 |
+| Sql | **784** | 801 | 14 | 1 |
+| Documents | **681** | 801 | 33 | 43 |
 
 ## 1. Not measured: the test is bound to EF Core
 
@@ -128,6 +128,11 @@ begin one. What a commit and an abort report on that engine is tested on a repli
 
 - `CrossCutting/ALookupWriteReloadsTheCacheTests.cs`: `ACategoryAddedInATransaction_IsInTheCacheOnceItCommits` (Documents)
 - `CrossCutting/ALookupWriteReloadsTheCacheTests.cs`: `ACategoryRolledBack_NeverReachesTheCache` (Documents)
+
+**The test groups a report through a reference** (#1145), and a document keeps the reference as a key: the documents engine refuses
+the query when it is saved. The refusal is tested in the documents suite, in `AReportThroughAReferenceIsRefusedTests`:
+
+- `Endpoints/ReportQueriesTests.cs`: `AGroupThroughAReference_ReadsTheCallersRowsOnly` (Documents)
 
 **The test reads or migrates PostgreSQL itself**, and the documents host has none:
 

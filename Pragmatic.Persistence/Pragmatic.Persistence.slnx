@@ -27,6 +27,7 @@
     <File Path="docs/22-engine-coverage.md" />
     <File Path="docs/23-export-import.md" />
     <File Path="docs/24-user-data.md" />
+    <File Path="docs/25-report-queries.md" />
     <File Path="docs/common-mistakes.md" />
     <File Path="docs/concepts.md" />
     <File Path="docs/troubleshooting.md" />
@@ -59,6 +60,7 @@
     <Project Path="src/Pragmatic.Persistence.Documents.Mongo/Pragmatic.Persistence.Documents.Mongo.csproj" />
     <Project Path="src/Pragmatic.Persistence.Documents.Cosmos/Pragmatic.Persistence.Documents.Cosmos.csproj" />
     <Project Path="src/Pragmatic.Persistence.Documents/Pragmatic.Persistence.Documents.csproj" />
+    <Project Path="src/Pragmatic.Persistence.ReportQueries.Engines/Pragmatic.Persistence.ReportQueries.Engines.csproj" />
     <Project Path="src/Pragmatic.Persistence.UserData.Engines/Pragmatic.Persistence.UserData.Engines.csproj" />
   </Folder>
   <Folder Name="/tests/">

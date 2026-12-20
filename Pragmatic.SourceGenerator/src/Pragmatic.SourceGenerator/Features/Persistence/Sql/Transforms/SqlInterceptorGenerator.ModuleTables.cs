@@ -210,6 +210,10 @@ internal static partial class SqlInterceptorGenerator
                 .ToEquatableArray(),
         };
 
+    /// <summary>The report queries with EF Core's list index (<c>ReportQueryRecordConfiguration</c>): a tenant's queries.</summary>
+    private static TableSchemaModel WithReportQueryIndexes(TableSchemaModel table)
+        => table with { Indexes = table.Indexes.Append(new IndexSchemaModel($"IX_{table.Name}_TenantId", ["TenantId"], false, null)).ToEquatableArray() };
+
     /// <summary>
     ///     The job store's queue with EF Core's four indexes (<c>JobEntityTypeConfiguration</c>): the poll (status, then priority and schedule),
     ///     the lease cleanup, the correlation lookup, and the retention purge.

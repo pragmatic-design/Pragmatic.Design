@@ -247,6 +247,7 @@ advanced areas are still settling. See the [roadmap](../docs/ROADMAP.md).
 | [Data Ownership & Visibility](docs/18-data-ownership.md) | `[HasOwner]`, `[HasAccessScopes]`, data-level authorization |
 | [Export and Import](docs/23-export-import.md) | `[GridExport]` and `[Importable]`: a grid's rows as JSON, CSV or XLSX, a file of records written row by row, large files as a job |
 | [User Data](docs/24-user-data.md) | `[EnableUserData]` and `[UserData("kind")]`: each user's saved grid layouts and other documents, shared read-only with a role or the tenant, and a grid request that names a layout |
+| [Report Queries](docs/25-report-queries.md) | `[EnableReportQueries]` and `[Reportable]`: groupings and aggregates a user writes as data, checked when saved, fixed when published, run over the caller's rows on every engine |
 
 ### Pipelines & diagnostics
 

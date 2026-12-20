@@ -28,6 +28,7 @@ internal sealed partial class ExpressionTranslator
     private readonly List<string> _joins;
     private readonly HashSet<string>? _innerAliases;
     private readonly SqlCapture _capture;
+    private readonly SqlCallerFamilies? _families; // the statement's, when its navigations' Pragmatic targets may join with their families
     private int _orDepth; // > 0 inside an OR or a NOT: a row may be wanted without its joined row there
     private NullTest _nullTest;
     private SqlColumn? _convertedColumn; // inside a comparison with a converted column: the value on the other side binds through its converter
@@ -43,7 +44,7 @@ internal sealed partial class ExpressionTranslator
     }
 
     /// <summary><paramref name="dialect" /> renders the catalog functions; <paramref name="innerAliases" /> collects the navigations this predicate needs a joined row for (the generator's rule): their LEFT JOIN becomes INNER.</summary>
-    public ExpressionTranslator(SqlEntityMap map, ParameterExpression parameter, SqlDialect dialect, List<object?> values, List<SqlParamKind> kinds, List<string> joins, SqlCapture? capture = null, HashSet<string>? innerAliases = null, string alias = "t")
+    public ExpressionTranslator(SqlEntityMap map, ParameterExpression parameter, SqlDialect dialect, List<object?> values, List<SqlParamKind> kinds, List<string> joins, SqlCapture? capture = null, HashSet<string>? innerAliases = null, string alias = "t", SqlCallerFamilies? families = null)
     {
         _map = map;
         _alias = alias;
@@ -54,6 +55,7 @@ internal sealed partial class ExpressionTranslator
         _joins = joins;
         _capture = capture ?? CaptureSource.Direct;
         _innerAliases = innerAliases;
+        _families = families;
     }
 
     /// <summary>A boolean body as a SQL predicate; the values it captured are appended to the shared lists.</summary>
@@ -103,6 +105,8 @@ internal sealed partial class ExpressionTranslator
                 // A boolean of the caller's where a predicate is expected (a permission of the request's context): compared with true, as a bare boolean column is.
                 return $"{Parameter(_capture(node, SqlCaptureKind.Value, "", "", null))} = {Parameter(_capture(null, SqlCaptureKind.True, "", "", null))}";
 
+            case MemberExpression member when IsDatePart(member) && DependsOnParameter(member):
+                return DatePart(member);
             case MemberExpression member when IsOnParameter(member):
             {
                 var column = ColumnOf(member);

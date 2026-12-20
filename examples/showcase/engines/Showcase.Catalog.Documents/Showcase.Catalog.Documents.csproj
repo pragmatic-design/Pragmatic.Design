@@ -95,6 +95,8 @@
     <ProjectReference Include="..\..\..\..\Pragmatic.Audit\src\Pragmatic.Audit.Engines\Pragmatic.Audit.Engines.csproj" />
     <!-- [EnableUserData] on this engine: the generated Add{Boundary}Persistence registers the store over the boundary's session (#1144). -->
     <ProjectReference Include="..\..\..\..\Pragmatic.Persistence\src\Pragmatic.Persistence.UserData.Engines\Pragmatic.Persistence.UserData.Engines.csproj" />
+    <!-- [EnableReportQueries] on this engine: the generated Add{Boundary}Persistence registers the store and the runner over the boundary's session (#1145). -->
+    <ProjectReference Include="..\..\..\..\Pragmatic.Persistence\src\Pragmatic.Persistence.ReportQueries.Engines\Pragmatic.Persistence.ReportQueries.Engines.csproj" />
   </ItemGroup>
 
   <ItemGroup>

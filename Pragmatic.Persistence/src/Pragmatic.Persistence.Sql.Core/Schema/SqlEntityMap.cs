@@ -38,18 +38,22 @@ public abstract class SqlEntityMap
     public bool SoftDeleteCascade { get; init; }
 
     /// <summary>
-    ///     True for a Pragmatic entity: which of its rows a statement reads depends on the caller (its filter families, lifted per execution),
-    ///     which only a generated plan carries (<see cref="SqlPlanFilters" />).
+    ///     True for a Pragmatic entity: which of its rows a statement reads depends on the caller (its filter families, lifted per execution,
+    ///     <see cref="SqlPlanFilters" />), which a generated plan carries and the runtime path reads from <see cref="Families" />.
     /// </summary>
     public bool CallerFiltered { get; init; }
 
+    /// <summary>A Pragmatic entity's families, which the runtime path's reads of its rows carry; null for any other entity.</summary>
+    public SqlEntityFamilies? Families { get; init; }
+
     /// <summary>
-    ///     What every read of this entity's rows carries on the runtime path: the derived type's rows, and the live ones of a [SoftDelete] entity;
-    ///     null when nothing. A Pragmatic entity is refused: its families are not on this path yet, and its rows unfiltered are not the caller's.
+    ///     What a read of this entity's rows carries where the runtime path does not read them as the root (a join, an include, a subquery): the
+    ///     derived type's rows, and the live ones of a [SoftDelete] entity; null when nothing. A Pragmatic entity is refused there: its families
+    ///     are carried by the root's statement only (<see cref="Families" />), and its rows unfiltered are not the caller's.
     /// </summary>
     public string? RowPredicate
         => CallerFiltered
-            ? throw new NotSupportedException($"{Type.Name} is a Pragmatic entity, filtered per caller (tenant, owner, scopes): the runtime IQueryable path does not apply those filters yet. Write the chain on session.Query<{Type.Name}>(), whose plan does.") // INVESTIGATE: the families on the runtime path (phase 4)
+            ? throw new NotSupportedException($"{Type.Name} is a Pragmatic entity, filtered per caller (tenant, owner, scopes): the runtime IQueryable path applies those filters to the root it reads and to its navigations' joins, not to an include, a join of another chain, a subquery or a set operation over it. Write the chain on session.Query<{Type.Name}>(), whose plan does.") // INVESTIGATE: the families of an include, an explicit join and a subquery on the runtime path
             : SoftDeleteColumn is null ? FixedPredicate : FixedPredicate is null ? $"t.\"{SoftDeleteColumn}\" = {{bt:0}}" : $"{FixedPredicate} AND t.\"{SoftDeleteColumn}\" = {{bt:0}}";
 
     public Type Type { get; }

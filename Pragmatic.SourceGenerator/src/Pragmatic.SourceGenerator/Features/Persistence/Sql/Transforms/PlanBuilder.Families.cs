@@ -120,7 +120,7 @@ internal sealed partial class PlanBuilder
     }
 
     /// <summary>A slot from its key: <c>family|entity|filter class|name|bypass</c>.</summary>
-    private static FilterSlotModel Slot(string key)
+    internal static FilterSlotModel Slot(string key)
     {
         var part = key.Split('|');
         return new FilterSlotModel(part[0], part[1], part[2], part[3], part[4]);

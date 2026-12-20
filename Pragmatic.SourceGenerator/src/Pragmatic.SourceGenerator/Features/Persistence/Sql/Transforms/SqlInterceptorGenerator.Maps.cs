@@ -91,7 +91,8 @@ internal static partial class SqlInterceptorGenerator
             // The save reads it by key (SqlRecordReaders): a [Freezable] parent when it judges a child written under it, a side when it judges a link.
             entity.IsPragmatic && (PragmaticShape.Has(entity.Type, "FreezableAttribute") || associationSides.Contains(entity.Type)),
             // [Associates]: the save reads the links of a record, and the links a new one overlaps, through its specifications (SqlSpecificationReaders).
-            entity.IsPragmatic && AssociationReader.IsAssociation(entity.Type));
+            entity.IsPragmatic && AssociationReader.IsAssociation(entity.Type),
+            entity.IsPragmatic ? EntityFamilies.Of(entity) : null); // the caller's families on the runtime path's reads
     }
 
     /// <summary>

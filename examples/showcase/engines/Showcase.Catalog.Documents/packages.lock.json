@@ -182,6 +182,12 @@
       "pragmatic.persistence.expressions": {
         "type": "Project"
       },
+      "pragmatic.persistence.reportqueries.engines": {
+        "type": "Project",
+        "dependencies": {
+          "Pragmatic.Persistence": "[1.0.0, )"
+        }
+      },
       "pragmatic.persistence.userdata.engines": {
         "type": "Project",
         "dependencies": {

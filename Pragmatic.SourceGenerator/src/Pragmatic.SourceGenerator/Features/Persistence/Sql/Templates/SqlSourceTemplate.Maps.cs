@@ -158,6 +158,8 @@ internal sealed partial class SqlSourceTemplate
             tail += $", SoftDeleteColumn = {Literal(map.SoftDeleteColumn)}{(map.SoftDeleteCascade ? ", SoftDeleteCascade = true" : "")}";
         if (map.CallerFiltered)
             tail += ", CallerFiltered = true";
+        if (map.Families is { } families)
+            tail += $", Families = {Families(families)}"; // what the runtime path's reads of a Pragmatic entity carry, per caller
         if (map.CompositeKeyProperties.Count > 0)
             tail += $", CompositeKeyOf = static e => new {Sql}.Planning.SqlCompositeKey({Join(map.CompositeKeyProperties.Select(k => $"(({map.EntityType})e).{k}"))})";
         return tail;

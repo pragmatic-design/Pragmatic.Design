@@ -28,6 +28,12 @@ internal sealed record BoundaryPersistenceModel(string Hint, string? Namespace, 
     public string? UserData { get; init; }
 
     /// <summary>
+    ///     The engine's registration of the report queries, fully qualified, when the boundary is <c>[EnableReportQueries]</c> and
+    ///     Pragmatic.Persistence.ReportQueries.Engines is referenced (#1145); null otherwise.
+    /// </summary>
+    public string? ReportQueries { get; init; }
+
+    /// <summary>
     ///     The <c>[VisibleBy]</c> dimensions the boundary's entities declare, one each: the caller's ids of each are what the engine's statements read
     ///     (<c>DimensionIds</c>), so the boundary registers the caller's visibility and a source per dimension, as EF Core's query filters do.
     /// </summary>

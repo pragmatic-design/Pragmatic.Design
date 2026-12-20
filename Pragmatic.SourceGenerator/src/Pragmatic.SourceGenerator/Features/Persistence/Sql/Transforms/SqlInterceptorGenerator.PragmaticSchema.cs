@@ -110,6 +110,7 @@ internal static partial class SqlInterceptorGenerator
         ModuleTable(MessagingOutboxRowType, PragmaticRegistration.EnablesMessagingOutbox, WithMessagingOutboxIndexes); // [EnableOutbox]
         ModuleTable(PragmaticRegistration.EngineNotificationStore, PragmaticRegistration.StoresNotifications, WithNotificationIndexes); // [StoresNotifications]
         ModuleTable(PragmaticRegistration.EngineUserData, PragmaticRegistration.EnablesUserData, WithUserDataIndexes); // [EnableUserData]
+        ModuleTable(PragmaticRegistration.EngineReportQueries, PragmaticRegistration.EnablesReportQueries, WithReportQueryIndexes); // [EnableReportQueries]
         // [EnableSagaPersistence]: the instances, then their steps, which reference them.
         ModuleTable(PragmaticRegistration.EngineSagaStore, PragmaticRegistration.EnablesSagaPersistence, table => WithSagaInstanceIndexes(table, dialect));
         ModuleTable(PragmaticRegistration.EngineSagaStepRow, PragmaticRegistration.EnablesSagaPersistence, WithSagaStepKeys);

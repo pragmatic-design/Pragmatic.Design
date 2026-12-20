@@ -62,6 +62,9 @@ internal static class PragmaticDocSchema
             // [EnableUserData]: the users' profile data's collection, as Pragmatic.Persistence.UserData.Engines describes it.
             if (boundary is not null && PragmaticRegistration.EnablesUserData(boundary) && compilation.GetTypeByMetadataName(PragmaticRegistration.EngineUserDataDocument) is not null)
                 collections.Add("global::Pragmatic.Persistence.UserData.Engines.Documents.UserDataDocument.Schema");
+            // [EnableReportQueries]: the report queries' collection, as Pragmatic.Persistence.ReportQueries.Engines describes it.
+            if (boundary is not null && PragmaticRegistration.EnablesReportQueries(boundary) && compilation.GetTypeByMetadataName(PragmaticRegistration.EngineReportQueriesDocument) is not null)
+                collections.Add("global::Pragmatic.Persistence.ReportQueries.Engines.Documents.ReportQueryDocument.Schema");
             // [EnableJobPersistence]: the job store's queue and schedules, as Pragmatic.Jobs.Engines describes them.
             if (boundary is not null && PragmaticRegistration.EnablesJobPersistence(boundary) && compilation.GetTypeByMetadataName(PragmaticRegistration.EngineJobStore) is not null)
             {

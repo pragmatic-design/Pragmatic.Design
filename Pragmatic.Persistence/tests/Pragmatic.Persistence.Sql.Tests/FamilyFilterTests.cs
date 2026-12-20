@@ -99,13 +99,72 @@ public class FamilyFilterTests(PragmaticDatabases databases)
             Assert.Equal(3, await session.Query<Review>().CountAsync()); // anna's, the unpublished one too
     }
 
+    /// <summary>
+    ///     A chain written on an IQueryable is translated at run time, not by the generator: it reads the caller's rows as the compiled chain of
+    ///     <see cref="At_the_root_each_family_keeps_the_callers_rows" /> does, and a mode or a lifted rule lifts there what it lifts here.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(PragmaticDatabases.Dialects), MemberType = typeof(PragmaticDatabases))]
+    public async Task On_the_runtime_path_each_family_keeps_the_callers_rows(SqlDialect dialect)
+    {
+        using var tenant = TenantScope.BeginScope("acme");
+        using var session = await Seeded(dialect);
+        IQueryable<Property> properties = session.Query<Property>();
+        IQueryable<Reservation> reservations = session.Query<Reservation>();
+        IQueryable<Review> reviews = session.Query<Review>();
+        IQueryable<RoomType> roomTypes = session.Query<RoomType>();
+
+        Assert.Equal(["RIVA"], await properties.OrderBy(p => p.Name).Select(p => p.Name).ToListAsync()); // the tenant's, sharing a scope
+        Assert.Equal(3, await reservations.CountAsync()); // anna's
+        Assert.Equal(["anna@MARE", "anna@RIVA"], await reviews.OrderBy(r => r.Text).Select(r => r.Text).ToListAsync()); // anna's, published
+        Assert.Equal(1, await roomTypes.CountAsync()); // the live one
+
+        using (_toggle.UseMode(FilterMode.Admin))
+        {
+            Assert.Equal(["MARE", "RIVA"], await properties.OrderBy(p => p.Name).Select(p => p.Name).ToListAsync()); // scopes lifted, the tenant kept
+            Assert.Equal(4, await reservations.CountAsync()); // every owner's
+            Assert.Equal(1, await roomTypes.CountAsync()); // the soft delete kept
+        }
+
+        using (_toggle.UseMode(FilterMode.Background))
+            Assert.Equal(["ALPE", "MARE", "RIVA"], await properties.OrderBy(p => p.Name).Select(p => p.Name).ToListAsync()); // the tenant lifted too
+
+        using (_toggle.DisableVisibilityRule<PublishedReviews>())
+            Assert.Equal(3, await reviews.CountAsync()); // the rule in its slot: anna's, the unpublished one too
+
+        // A grouped read (what a report query runs) carries them as well: the tenant's properties, by their name.
+        Assert.Equal([("RIVA", 1)], (await properties.GroupBy(p => p.Name).Select(g => new { g.Key, Count = g.Count() }).ToListAsync()).Select(r => (r.Key, r.Count)));
+    }
+
+    /// <summary>
+    ///     A navigation's join on the runtime path keeps its target's tenancy, as the compiled chain's does
+    ///     (<see cref="On_a_navigations_join_the_target_keeps_its_tenancy_not_its_owner_or_scopes" />): anna's reservations at RIVA and MARE, not
+    ///     the one at ALPE, which is another tenant's; MARE's scope is not anna's, and a join does not read the target's scopes.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(PragmaticDatabases.Dialects), MemberType = typeof(PragmaticDatabases))]
+    public async Task On_the_runtime_path_a_navigations_join_keeps_its_targets_tenancy(SqlDialect dialect)
+    {
+        using var tenant = TenantScope.BeginScope("acme");
+        using var session = await Seeded(dialect);
+        IQueryable<Reservation> reservations = session.Query<Reservation>();
+        Assert.Equal(2, await reservations.Where(r => r.Property.Name != "NONE").CountAsync());
+        Assert.Equal(
+            [("MARE", 1), ("RIVA", 1)],
+            (await reservations.GroupBy(r => r.Property.Name).Select(g => new { g.Key, Count = g.Count() }).ToListAsync()).Select(r => (r.Key, r.Count)).Order());
+
+        using (_toggle.UseMode(FilterMode.Background))
+            Assert.Equal(4, await reservations.Where(r => r.Property.Name != "NONE").CountAsync()); // the owner and the tenant lifted, the join's too
+    }
+
     [Fact]
-    public async Task The_runtime_path_refuses_a_Pragmatic_entity_rather_than_read_it_unfiltered()
+    public async Task On_the_runtime_path_a_subquery_over_a_Pragmatic_entity_is_refused_rather_than_read_unfiltered()
     {
         using var tenant = TenantScope.BeginScope("acme");
         using var session = await Seeded(SqlDialect.Sqlite);
-        IQueryable<Review> dynamic = session.Query<Review>(); // an IQueryable: the runtime path, which has no families yet
-        var refused = await Assert.ThrowsAsync<NotSupportedException>(async () => await dynamic.Where(r => r.Text != "").ToListAsync());
+        IQueryable<Property> properties = session.Query<Property>(); // the root's families and its navigations' are carried; a subquery's are not yet
+        IQueryable<Review> reviews = session.Query<Review>();
+        var refused = await Assert.ThrowsAsync<NotSupportedException>(async () => await properties.Where(p => reviews.Any(r => r.PropertyId == p.Id)).ToListAsync());
         Assert.Contains("Review is a Pragmatic entity", refused.Message, StringComparison.Ordinal);
     }
 

@@ -172,6 +172,7 @@ export function coveragePage(read, suiteFiles) {
   const compiledAtCall = tests.filter(([, a]) => a.reason === SUITE_REASONS.COMPILED_AT_CALL);
   const noTransaction = tests.filter(([, a]) => a.reason === SUITE_REASONS.NO_TRANSACTION).sort(([x], [y]) => x.localeCompare(y));
   const onSql = files.filter(([, a]) => a.reason === SUITE_REASONS.TEST_ON_SQL).map(([path]) => path).sort();
+  const referenceReports = tests.filter(([, a]) => a.reason === SUITE_REASONS.NO_REFERENCE_REPORT).sort(([x], [y]) => x.localeCompare(y));
   const replaced = files.filter(([, a]) => [SUITE_REASONS.REPLACED, SUITE_REASONS.REPLACED_FIXTURE, SUITE_REASONS.REPLACED_COMMITS, SUITE_REASONS.REPLACED_JOB_STORE].includes(a.reason));
   const wiring = modules.filter(([, a]) => a.reason === PROJECT_REASONS.HOST_WIRING).map(([path]) => path);
   const noLabelModules = modules.filter(([, a]) => a.reason === PROJECT_REASONS.NO_OPTION_LABEL).map(([path]) => path).sort();
@@ -206,6 +207,11 @@ export function coveragePage(read, suiteFiles) {
     'begin one. What a commit and an abort report on that engine is tested on a replica set, in `DocCommitHooksTests`:',
     '',
     ...noTransaction.map(([name, a]) => `- \`${suitePath(a.file)}\`: \`${name.split('.').pop()}\` (${engines(a.engines)})`),
+    '',
+    '**The test groups a report through a reference** (#1145), and a document keeps the reference as a key: the documents engine refuses',
+    'the query when it is saved. The refusal is tested in the documents suite, in `AReportThroughAReferenceIsRefusedTests`:',
+    '',
+    ...referenceReports.map(([name, a]) => `- \`${suitePath(a.file)}\`: \`${name.split('.').pop()}\` (${engines(a.engines)})`),
     '',
     '**The test reads or migrates PostgreSQL itself**, and the documents host has none:',
     '',
