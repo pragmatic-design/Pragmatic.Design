@@ -106,6 +106,10 @@ export const ALLOWED_FILE_EXCLUSIONS = {
   [s('CrossCutting/AnOptionsLabelIsReadWithThePropertyTests.cs')]: {
     engines: ['Documents'], reason: NO_OPTION_LABEL, follows: [catalog('Properties/Queries/SearchPropertyLabelsQuery.cs')],
   },
+  // The same query, sorted by a category's title in the caller's content language (#1141).
+  [s('CrossCutting/AGridSortedInTheContentLanguageTests.cs')]: {
+    engines: ['Documents'], reason: NO_OPTION_LABEL, follows: [catalog('Properties/Queries/SearchPropertyLabelsQuery.cs')],
+  },
   // The property's custom fields: the attribute and the mutations' member, which the documents variant of the module leaves out.
   [s('CrossCutting/APropertysCustomFieldsAreJudgedTests.cs')]: {
     engines: ['Documents'], reason: NO_CUSTOM_FIELDS, follows: [catalog('Properties/Property.CustomFields.cs')],
@@ -131,9 +135,6 @@ export const ALLOWED_FILE_EXCLUSIONS = {
   // The queryable extension of a declared specification composes onto an IQueryable, which the engines do not read through. Its repository
   // terminals, in DeclaredSpecificationTests, run there.
   [s('CrossCutting/DeclaredSpecificationQueryableTests.cs')]: { engines: both, reason: EF_PROVIDER },
-  // A DTO's projection, composed onto an IQueryable and translated to SQL through EF Core's value converter. The rest of the localized
-  // field's round trip, in LocalizedFieldTests, runs on the engines.
-  [s('CrossCutting/LocalizedFieldProjectionTests.cs')]: { engines: both, reason: EF_PROVIDER },
   // Whether two boundaries' DbContexts share a DbConnection, which UseTransaction needs. That each boundary has a unit of work of its own,
   // in SharedDatabaseTransactionTests, runs on the engines.
   [s('DomainActions/BoundaryDbConnectionTests.cs')]: { engines: both, reason: EF_PROVIDER },

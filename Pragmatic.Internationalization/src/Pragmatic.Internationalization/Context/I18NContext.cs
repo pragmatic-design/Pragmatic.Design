@@ -31,16 +31,23 @@ public sealed partial class I18NContext : IGlobalizationContext
 
     private readonly FrozenDictionary<string, CultureCode> _customScopes;
 
+    // The content language a request, a provider or SetContentCulture named; null follows the interface language.
+    private readonly CultureCode? _contentCulture;
+
     private I18NContext(
         CultureCode uiCulture,
         CultureCode dataCulture,
         CurrencyCode? preferredCurrency,
         bool syncScopes,
         FrozenDictionary<string, CultureCode>? customScopes,
-        Func<CultureCode, IReadOnlyList<CultureCode>>? fallbackChain)
+        Func<CultureCode, IReadOnlyList<CultureCode>>? fallbackChain,
+        CultureCode? contentCulture,
+        IReadOnlyList<CultureCode>? supportedCultures)
     {
         UICulture = uiCulture;
         DataCulture = dataCulture;
+        _contentCulture = contentCulture;
+        SupportedCultures = supportedCultures ?? [];
         PreferredCurrency = preferredCurrency;
         SyncScopes = syncScopes;
         _customScopes = customScopes ?? FrozenDictionary<string, CultureCode>.Empty;
@@ -81,6 +88,80 @@ public sealed partial class I18NContext : IGlobalizationContext
     ///     Gets the Data culture for storage and APIs.
     /// </summary>
     public CultureCode DataCulture { get; }
+
+    /// <summary>
+    ///     The language stored content is read in: which translation of a <see cref="LocalizedString" /> a response shows, and a query
+    ///     filters and sorts on. The interface language (<see cref="UICulture" />) unless a request, a provider or
+    ///     <see cref="SetContentCulture" /> names another: an Italian user may work in an English interface on data entered in Italian.
+    /// </summary>
+    public CultureCode ContentCulture => _contentCulture ?? UICulture;
+
+    /// <summary>
+    ///     The cultures a <see cref="LocalizedString" /> read in <paramref name="culture" /> tries, in order: the culture, its language
+    ///     (<c>it-IT</c> → <c>it</c>), each culture of <see cref="FallbackChain" /> and its language, then <c>en</c>; each once. After them a
+    ///     read takes the translation of the ordinal-smallest culture, whatever it is. The same order a query filters and sorts a translated
+    ///     value in, so a grid is ordered by what its rows show.
+    /// </summary>
+    public IReadOnlyList<string> TranslationOrder(string culture) => BuildTranslationOrder(culture);
+
+    private List<string> BuildTranslationOrder(string culture)
+    {
+        ThrowIfNull(culture);
+        var order = new List<string>(6);
+        AddWithLanguage(order, culture);
+        if (FallbackChain is { } chain && Types.CultureCode.TryFromString(culture, out var requested))
+        {
+            foreach (var fallback in chain(requested))
+                AddWithLanguage(order, fallback.Code);
+        }
+
+        Add(order, "en");
+        return order;
+
+        static void AddWithLanguage(List<string> order, string culture)
+        {
+            Add(order, culture);
+            var dash = culture.IndexOf('-');
+            if (dash > 0)
+                Add(order, culture[..dash]);
+        }
+
+        static void Add(List<string> order, string culture)
+        {
+            if (culture.Length > 0 && !order.Contains(culture, StringComparer.OrdinalIgnoreCase))
+                order.Add(culture);
+        }
+    }
+
+    /// <summary>
+    ///     The cultures the application supports, as the configuration the context was built from declared them; empty when it restricts
+    ///     nothing or the context was not built from one.
+    /// </summary>
+    public IReadOnlyList<CultureCode> SupportedCultures { get; }
+
+    /// <summary>
+    ///     The cultures a query tries for a translated value read in <paramref name="culture" />: <see cref="TranslationOrder" />, then every
+    ///     other supported culture (<see cref="SupportedCultures" />) in ordinal order, each once.
+    /// </summary>
+    /// <remarks>
+    ///     A statement names the cultures it reads, so it cannot take "any translation there is" the way <see cref="LocalizedString.Get(string)" />
+    ///     does last. The supported cultures in ordinal order stand for it: the same text whenever a stored value holds only supported cultures,
+    ///     which is what a write in the content language leaves (#1141). An application that declares none has no such step in its queries.
+    /// </remarks>
+    public IReadOnlyList<string> QueryTranslationOrder(string culture)
+    {
+        var order = BuildTranslationOrder(culture);
+        var rest = new List<string>(SupportedCultures.Count);
+        foreach (var supported in SupportedCultures)
+        {
+            if (!order.Contains(supported.Code, StringComparer.OrdinalIgnoreCase) && !rest.Contains(supported.Code, StringComparer.OrdinalIgnoreCase))
+                rest.Add(supported.Code);
+        }
+
+        rest.Sort(StringComparer.Ordinal);
+        order.AddRange(rest);
+        return order;
+    }
 
     /// <summary>
     ///     Gets whether UI and Data scopes are synchronized.
@@ -190,7 +271,9 @@ public sealed partial class I18NContext : IGlobalizationContext
             preferredCurrency: config.PreferredCurrency,
             syncScopes: syncScopes,
             customScopes: config.CustomScopes?.ToFrozenDictionary(),
-            fallbackChain: fallbackChain);
+            fallbackChain: fallbackChain,
+            contentCulture: config.DefaultContentCulture,
+            supportedCultures: config.SupportedCultures);
     }
 
     /// <summary>
@@ -204,7 +287,9 @@ public sealed partial class I18NContext : IGlobalizationContext
             preferredCurrency: null,
             syncScopes: true,
             customScopes: null,
-            fallbackChain: null);
+            fallbackChain: null,
+            contentCulture: null,
+            supportedCultures: null);
     }
 
     /// <summary>

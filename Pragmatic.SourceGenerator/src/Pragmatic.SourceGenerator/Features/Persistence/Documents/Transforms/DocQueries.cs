@@ -107,6 +107,14 @@ internal static partial class DocQueries
                 continue;
             }
 
+            // A translated field read as a string: its text in the caller's content language (#1141), as the generated mapping reads it.
+            if (field is { Kind: DocKind.Localized } && property.Type.SpecialType == SpecialType.System_String)
+            {
+                var nullable = field.Property.Type.NullableAnnotation == NullableAnnotation.Annotated ? "?" : "";
+                assignments.Add($"{property.Name} = {read}{field.Property.Name}{nullable}.Content");
+                continue;
+            }
+
             // The field as the shaped entity declares it (the model is read on the compilation with the shape): the same type, or its nullable.
             var source = field?.Property.Type.WithNullableAnnotation(NullableAnnotation.None).ToDisplayString();
             var target = property.Type.WithNullableAnnotation(NullableAnnotation.None).ToDisplayString();

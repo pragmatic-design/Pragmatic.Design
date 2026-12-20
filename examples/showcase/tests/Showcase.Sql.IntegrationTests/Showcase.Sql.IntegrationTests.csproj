@@ -77,12 +77,10 @@
   <ItemGroup>
     <!-- EF Core's own mechanisms, which the engines do not have by construction: the set [ReadAccess] adds to the reading boundary's
          context (the reader reads through the owner's repository there), and the queryable extension of a declared specification (they
-         read through their own query model, not an IQueryable), and a DTO's projection translated to SQL through EF Core's value
-         converter (the same); whether two boundaries' DbContexts share a DbConnection; and the column lengths of the RBAC package's
-         entities in EF Core's model (the engines' rows are the package's own types, which declare them). -->
+         read through their own query model, not an IQueryable); whether two boundaries' DbContexts share a DbConnection; and the column
+         lengths of the RBAC package's entities in EF Core's model (the engines' rows are the package's own types, which declare them). -->
     <Compile Remove="..\Showcase.IntegrationTests\Authorization\ThePackagesColumnLengthsTests.cs" />
     <Compile Remove="..\Showcase.IntegrationTests\CrossCutting\DeclaredSpecificationQueryableTests.cs" />
-    <Compile Remove="..\Showcase.IntegrationTests\CrossCutting\LocalizedFieldProjectionTests.cs" />
     <Compile Remove="..\Showcase.IntegrationTests\CrossCutting\ReadAccessSetTests.cs" />
     <Compile Remove="..\Showcase.IntegrationTests\DomainActions\BoundaryDbConnectionTests.cs" />
   </ItemGroup>

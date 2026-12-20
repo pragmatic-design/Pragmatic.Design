@@ -6,7 +6,8 @@ namespace Pragmatic.SourceGenerator.Features.Persistence.Sql.Transforms;
 /// <summary>
 ///     <c>OptionLabels.Label(x.Member)</c>: the label of the option a member of the row holds, in the caller's language, as a declared query's
 ///     <c>[Filter(ByLabel = true)]</c> and <c>[Sort(ByLabel = true)]</c> compare it (#1134). A subquery on the option's table; a label of type
-///     <c>LocalizedString</c> is its JSON's member in the caller's culture, then its language, then <c>en</c>, each key written into the text
+///     <c>LocalizedString</c> is its JSON's first member of the caller's order (content language, fallback chain, <c>en</c>, supported cultures:
+///     #1141), each key written into the text
 ///     (<c>SqlParamKind.JsonKey</c>: Oracle's <c>JSON_VALUE</c> takes no parameter for its path). An enum marked <c>[OptionSet]</c>: a CASE of its
 ///     keys, each to its label.
 /// </summary>
@@ -57,12 +58,19 @@ internal sealed partial class LambdaTranslator
     }
 
     /// <summary>
-    ///     <paramref name="label" />, a JSON column, read in the caller's culture, then its language, then <c>en</c>; each key written into the text,
-    ///     the whole placed by <paramref name="around" /> (the option table's subquery, or nothing for the row's own column).
+    ///     How many languages a statement names: the caller's order (<c>OptionLabels.CallersCulture</c>, #1141), its last repeated where it is
+    ///     shorter, cut where it is longer.
+    /// </summary>
+    private const int StatementLanguages = 16;
+
+    /// <summary>
+    ///     <paramref name="label" />, a JSON column, read in the caller's order — the content language, its fallback chain, <c>en</c>, the
+    ///     supported cultures — each key written into the text, the whole placed by <paramref name="around" /> (the option table's subquery, or
+    ///     nothing for the row's own column).
     /// </summary>
     private string LocalizedText(string label, Func<string, string> around)
     {
-        var keys = new string[3];
+        var keys = new string[StatementLanguages];
         for (var i = 0; i < keys.Length; i++)
         {
             Add("", "JsonKey", $"{CallersCulture}({i})", isConstant: true);

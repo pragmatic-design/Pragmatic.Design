@@ -150,6 +150,7 @@ public sealed class I18NConfigResolver
             {
                 DefaultUICulture = config.DefaultUICulture ?? result.DefaultUICulture,
                 DefaultDataCulture = config.DefaultDataCulture ?? result.DefaultDataCulture,
+                DefaultContentCulture = config.DefaultContentCulture ?? result.DefaultContentCulture,
                 SyncScopes = config.SyncScopes ?? result.SyncScopes,
                 SupportedCultures = config.SupportedCultures ?? result.SupportedCultures,
                 PreferredCurrency = config.PreferredCurrency ?? result.PreferredCurrency,

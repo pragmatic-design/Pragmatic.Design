@@ -85,6 +85,13 @@ public partial class I18NContextMiddleware
             }
         }
 
+        // The content language: the request's own (query string, then header), else what a provider set, else the interface language
+        // (left null: the context follows the UI culture).
+        var requestContent = GetRequestCultureOverride(context, resolver, options.Value.ContentQueryStringKey)
+                             ?? GetContentLanguageHeader(context, resolver);
+        if (requestContent.HasValue)
+            config = config with { DefaultContentCulture = requestContent };
+
         activity?.SetTag(I18NTags.UICulture, config.DefaultUICulture?.Code ?? "unknown");
         activity?.SetTag(I18NTags.DataCulture, config.DefaultDataCulture?.Code ?? "unknown");
 
@@ -92,7 +99,8 @@ public partial class I18NContextMiddleware
         {
             LogCultureResolved(_logger,
                 config.DefaultUICulture?.Code ?? "unknown",
-                config.DefaultDataCulture?.Code ?? "unknown");
+                config.DefaultDataCulture?.Code ?? "unknown",
+                (config.DefaultContentCulture ?? config.DefaultUICulture)?.Code ?? "unknown");
         }
 
         // Capture the inbound context AND thread cultures before mutating them, then restore
@@ -136,6 +144,16 @@ public partial class I18NContextMiddleware
         return null;
     }
 
+    private static CultureCode? GetContentLanguageHeader(HttpContext context, I18NConfigResolver resolver)
+    {
+        if (!context.Request.Headers.TryGetValue(I18NOptions.ContentLanguageHeader, out var header)
+            || header.FirstOrDefault() is not { Length: > 0 } value
+            || !CultureCode.TryFromString(value.Trim(), out var culture))
+            return null;
+
+        return resolver.FindBestMatch(culture);
+    }
+
     private static CultureCode? GetAcceptLanguageCulture(HttpContext context, I18NConfigResolver resolver)
     {
         var acceptLanguage = context.Request.GetTypedHeaders().AcceptLanguage;
@@ -165,6 +183,6 @@ public partial class I18NContextMiddleware
 
     // LoggerMessage source-generated methods (zero allocation)
 
-    [LoggerMessage(Level = LogLevel.Debug, Message = "Resolved I18N context: UI={UICulture}, Data={DataCulture}")]
-    private static partial void LogCultureResolved(ILogger logger, string uiCulture, string dataCulture);
+    [LoggerMessage(Level = LogLevel.Debug, Message = "Resolved I18N context: UI={UICulture}, Data={DataCulture}, Content={ContentCulture}")]
+    private static partial void LogCultureResolved(ILogger logger, string uiCulture, string dataCulture, string contentCulture);
 }

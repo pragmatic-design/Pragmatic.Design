@@ -942,10 +942,16 @@ statement the query runs: an enum's labels are written into it as a `CASE` of it
 is a correlated subquery. A filter matches the labels that contain the text (`Contains`, the default for
 a `string`). A row whose option has no label sorts as a null.
 
-⚠️ **The database reads a `LocalizedString` in three languages only**: the request's culture, its
-language, then `en` (`it-IT` → `it` → `en`). The application's own fallback chain, and a nearest culture
-it would pick, apply to a label read in memory and not here. An enum's labels are computed in memory
-before the statement runs, so they follow the chain.
+A table's label, or the row's own `LocalizedString`, is stored content: the database reads it in the
+request's **content language** (`X-Content-Language`, see the Internationalization module's concepts),
+then its language, the application's fallback chain, `en`, and then the other supported cultures in
+ordinal order, which stand for the "any translation" a label read in memory takes last. So a grid
+sorts as its rows read whenever a stored label holds supported cultures only. An enum's labels ship with
+the application: they are computed in memory, in the **interface** language, before the statement runs.
+
+⚠️ The Sql engine names at most sixteen languages in a statement: a longer order is cut, and a label
+translated only past the cut sorts as a null. An application that declares no `SupportedCultures` has no
+"any translation" step in its statements.
 
 Refused at compile time: `ByLabel` over a member that holds no option (`PRAG0654`), and `ByLabel` on a
 `[Filter]` or `[Sort]` of a type that is not a `[Query]` — a `[FilterDto]`, a grid filter, a resource's

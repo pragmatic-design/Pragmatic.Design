@@ -171,6 +171,43 @@ var invoiceCulture = I18N.Scope["invoicing"]; // de-DE
 
 When `SyncScopes` is enabled in `I18NConfig`, setting the UI culture automatically updates the Data culture to match. This is useful for simple applications that do not need separate cultures.
 
+### The content language
+
+What the application ships and what its users wrote are two different things. A support agent may work in an English
+interface on Italian records: the messages, the menus and the T class in English, the product names and descriptions in
+Italian. `I18NContext.ContentCulture` is the second language.
+
+| Text | Read in | Examples |
+|------|---------|----------|
+| Shipped with the application | `UICulture` | the T class, error messages, an `[OptionSet]` enum's labels |
+| Stored in the database | `ContentCulture` | an entity's `LocalizedString`, a `[TenantOptions]` or `[Lookup]` label |
+
+Unset, the content language is the interface language, so an application that never names one behaves as before. It is
+resolved per request, the request first and then the configuration:
+
+1. the `contentCulture` query string (`I18NOptions.ContentQueryStringKey`), or the `X-Content-Language` header;
+2. `DefaultContentCulture` from the providers: the user's, the tenant's, the application's (`I18NOptions.DefaultContentCulture`).
+
+A culture outside `SupportedCultures` is ignored. `I18NContext.SetContentCulture(...)` sets it in code; `null` makes it
+follow the interface again.
+
+```csharp
+var name = product.Name.Content;   // the content language, with its fallback chain
+var title = T.Catalog.Title.Value; // the interface language
+```
+
+A generated mapping reads a `LocalizedString` into a `string` member with `.Content`: in memory, in a projection, and on
+every engine. A grid sorted or filtered by a translated name (`[Sort(ByLabel = true)]`, `[Filter(ByLabel = true)]`)
+compares it in the content language too, in the statement: the content language, its language, the fallback chain, `en`,
+then the other supported cultures in ordinal order. That last step stands for the "any translation" `LocalizedString.Get`
+takes last, and gives the same text whenever the stored value holds supported cultures only; an application that declares
+no `SupportedCultures` has no such step in its queries.
+
+A write follows the same language. A `LocalizedString` member sent as a single JSON string (`"description": "Sulla
+collina"`) is the content language's entry: a generated update sets that entry and keeps the stored others. An object
+(`{ "en": "On the hill", "it": "Sulla collina" }`) is the whole value and replaces them all, as it always has. The
+published OpenAPI schema still describes the object, which is what every response carries.
+
 ### Strongly-typed scopes
 
 Instead of magic strings, define scope types that implement `ICultureScope`:
@@ -424,9 +461,9 @@ if (product is null)
 
 return new ProductResponse
 {
-    Name = product.Name.Value,           // LocalizedString (per-entity, from DB)
-    Description = product.Description.Value,
-    AvailabilityLabel = T.Catalog.InStock.Value   // T class (fixed application string)
+    Name = product.Name.Content,         // LocalizedString (per-entity, from DB): the content language
+    Description = product.Description.Content,
+    AvailabilityLabel = T.Catalog.InStock.Value   // T class (fixed application string): the interface language
 };
 ```
 
@@ -705,6 +742,9 @@ The middleware resolves culture in this order:
 2. **Accept-Language header**: standard HTTP header
 3. **Provider chain**: `SystemConfigProvider` (from `appsettings.json`, priority 0), custom providers at higher priorities
 4. **Default culture**: from `I18NOptions.DefaultUICulture`
+
+The content language follows the same order with its own keys: `?contentCulture=it-IT`, the `X-Content-Language` header,
+then `DefaultContentCulture` from the providers; unset, it is the UI culture (see [The content language](#the-content-language)).
 
 ### Provider chain
 

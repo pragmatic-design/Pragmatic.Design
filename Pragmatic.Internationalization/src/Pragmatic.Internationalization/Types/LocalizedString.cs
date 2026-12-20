@@ -190,25 +190,18 @@ public sealed partial class LocalizedString : IReadOnlyDictionary<string, string
     ///     Gets translation with fallback chain.
     /// </summary>
     /// <remarks>
-    ///     Tries the culture, then its language ("it-IT" → "it"), then each culture of
-    ///     <see cref="I18NContext.FallbackChain" /> (and its language) when the current context carries one,
-    ///     then <c>"en"</c>. Last, the value of the ordinal-smallest culture.
+    ///     Tries the cultures of <see cref="I18NContext.TranslationOrder" />: the culture, then its language ("it-IT" → "it"), then each
+    ///     culture of <see cref="I18NContext.FallbackChain" /> (and its language) when the current context carries one, then <c>"en"</c>.
+    ///     Last, the value of the ordinal-smallest culture. A query that filters or sorts a translated value follows the same order.
     /// </remarks>
     public string Get(string culture)
     {
         if (TryGetCultureOrLanguage(culture, out var value))
             return value;
 
-        if (I18NContext.Current.FallbackChain is { } fallbackChain
-            && CultureCode.TryFromString(culture, out var requested))
-        {
-            foreach (var fallback in fallbackChain(requested))
-                if (TryGetCultureOrLanguage(fallback.Code, out value))
-                    return value;
-        }
-
-        if (_values.TryGetValue(DefaultFallbackCulture, out value))
-            return value;
+        foreach (var candidate in I18NContext.Current.TranslationOrder(culture))
+            if (_values.TryGetValue(candidate, out value))
+                return value;
 
         // No translation found — return a deterministic value (ordinal-smallest key)
         // or empty. Dictionary enumeration order is unspecified, so pick by key.

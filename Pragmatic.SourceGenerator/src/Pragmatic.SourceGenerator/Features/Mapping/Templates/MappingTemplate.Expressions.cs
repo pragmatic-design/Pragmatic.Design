@@ -57,6 +57,11 @@ internal sealed partial class MappingTemplate
         return prop.OptionLabelTableLocalized ? $"{labels}.Read({label})" : label;
     }
 
+    /// <summary>A <c>LocalizedString</c> member mapped onto a <c>string</c> one, read as its text in the content language.</summary>
+    private static bool ReadsLocalizedText(PropertyMappingModel prop)
+        => LocalizedStringType.Matches(prop.SourcePropertyType) && prop.PropertyType.TrimEnd('?') is "string" or "System.String"
+                                                                && !prop.HasConverter && string.IsNullOrEmpty(prop.Format);
+
     private string GenerateMappingExpression(PropertyMappingModel prop)
     {
         if (prop is { OptionLabelSet: not null, SourceExpression: { } labelled })
@@ -65,6 +70,13 @@ internal sealed partial class MappingTemplate
         // A tenant's option has its label in a table, and FromEntity has no database to read it from: the projection reads it.
         if (prop.OptionLabelTable is not null)
             return "default!";
+
+        // Stored content read as a string: in the content language (#1141). The implicit conversion would read the interface
+        // language, which is what a translation the application ships is read in.
+        if (prop.SourceExpression is { } localized && ReadsLocalizedText(prop))
+            return prop.SourceIsNullable
+                ? $"{localized}?.Content"
+                : $"{(GuardUnloadedNavigation(prop) is { } guarded ? $"({guarded})" : localized)}.Content";
 
         // Converter (explicit converter takes precedence) — cached static instance, no per-call alloc.
         if (prop.HasConverter)
@@ -373,11 +385,10 @@ internal sealed partial class MappingTemplate
 
         // A LocalizedString read as a string. The implicit conversion, in an expression tree, is read by
         // EF Core as a cast to the column's provider type — the JSON of every translation — and never
-        // runs. .Value is evaluated on the client after the converter, in the request's
-        // culture: the last step of the top-level projection, where that is allowed.
-        if (expr is not null && LocalizedStringType.Matches(prop.SourcePropertyType)
-            && prop.PropertyType.TrimEnd('?') is "string" or "System.String")
-            return prop.SourceIsNullable ? $"({expr} == null ? null : {expr}.Value)" : $"{expr}.Value";
+        // runs. .Content is evaluated on the client after the converter, in the request's content
+        // language (#1141): the last step of the top-level projection, where that is allowed.
+        if (expr is not null && ReadsLocalizedText(prop))
+            return prop.SourceIsNullable ? $"({expr} == null ? null : {expr}.Content)" : $"{expr}.Content";
 
         // A converter, computed on the client after the read (IsComputedAfterTheRead), through the static
         // method that calls the cached instance FromEntity calls — see RenderConvertersAfterTheRead.
@@ -575,12 +586,12 @@ internal sealed partial class MappingTemplate
         if (mapping is { IsCollection: true, ElementMappings.Length: > 0 })
             return $"{mapping.TargetPropertyName} = {GenerateRecursiveCollectionProjection(mapping, sourceExpr)}";
 
-        // A localized name: its value, evaluated in the final projection in the request's culture — the
-        // same read the top level makes.
+        // A localized name: its value, evaluated in the final projection in the request's content language —
+        // the same read the top level makes.
         if (mapping.ReadsLocalizedValue)
             return mapping.SourceIsNullable
-                ? $"{mapping.TargetPropertyName} = ({sourceExpr} == null ? null : {sourceExpr}.Value)"
-                : $"{mapping.TargetPropertyName} = {sourceExpr}.Value";
+                ? $"{mapping.TargetPropertyName} = ({sourceExpr} == null ? null : {sourceExpr}.Content)"
+                : $"{mapping.TargetPropertyName} = {sourceExpr}.Content";
 
         // Case 3: Simple property — or, for a projectable member, its body over the same source: the
         // getter is no column.

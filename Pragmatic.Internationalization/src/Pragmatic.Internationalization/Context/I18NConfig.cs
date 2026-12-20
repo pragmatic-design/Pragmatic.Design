@@ -39,6 +39,15 @@ public sealed record I18NConfig
     public CultureCode? DefaultDataCulture { get; init; }
 
     /// <summary>
+    ///     Gets or sets the default content language: the translation of stored content a response shows, and a query filters and sorts on.
+    /// </summary>
+    /// <remarks>
+    ///     Unset, the content follows the UI culture. A user preference or a tenant setting may name it apart from the interface language;
+    ///     a request's own (a header or the query string) replaces it. See <see cref="I18NContext.ContentCulture" />.
+    /// </remarks>
+    public CultureCode? DefaultContentCulture { get; init; }
+
+    /// <summary>
     ///     Gets or sets whether to synchronize UI and Data cultures.
     /// </summary>
     /// <remarks>

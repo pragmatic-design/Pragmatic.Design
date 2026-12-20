@@ -578,6 +578,11 @@ internal sealed partial class MappingTemplate
         // Dotted Target paths go through the null-safe nested assignment (??= new() / guard).
         var hasNestedTarget = prop.TargetPathIntermediates.Length > 0;
 
+        // A translated member a client sent as a single text writes the content language's entry and keeps the stored others (#1141);
+        // an object of translations replaces them, as before. Decided by the value: the wire shape is only known once it arrived.
+        if (!hasNestedTarget && LocalizedStringType.Matches(prop.PropertyType) && LocalizedStringType.Matches(prop.SourcePropertyType))
+            valueExpr = $"global::{LocalizedStringType.FullName}.WriteOnto(entity.{prop.TargetPath ?? prop.PropertyName}, {valueExpr})";
+
         // An entity that keeps its state private is written through the setter its own generator
         // produced. Assigning it directly would make [MapTo] over a properly encapsulated entity
         // fail with CS0272.

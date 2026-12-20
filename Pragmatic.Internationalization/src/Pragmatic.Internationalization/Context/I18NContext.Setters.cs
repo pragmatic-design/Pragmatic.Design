@@ -48,7 +48,9 @@ public sealed partial class I18NContext
             preferredCurrency: current.PreferredCurrency,
             syncScopes: current.SyncScopes,
             customScopes: current._customScopes,
-            fallbackChain: current.FallbackChain);
+            fallbackChain: current.FallbackChain,
+            contentCulture: current._contentCulture,
+            supportedCultures: current.SupportedCultures);
 
         SyncThreadCulture();
     }
@@ -91,9 +93,30 @@ public sealed partial class I18NContext
             preferredCurrency: current.PreferredCurrency,
             syncScopes: current.SyncScopes,
             customScopes: current._customScopes,
-            fallbackChain: current.FallbackChain);
+            fallbackChain: current.FallbackChain,
+            contentCulture: current._contentCulture,
+            supportedCultures: current.SupportedCultures);
 
         SyncThreadCulture();
+    }
+
+    /// <summary>
+    ///     Sets the content language (<see cref="ContentCulture" />); <see langword="null" /> makes it follow the interface language again.
+    /// </summary>
+    /// <remarks>The interface language, the data culture and the thread's cultures are left as they are.</remarks>
+    public static void SetContentCulture(CultureCode? culture)
+    {
+        var current = Current;
+
+        Current = new I18NContext(
+            uiCulture: current.UICulture,
+            dataCulture: current.DataCulture,
+            preferredCurrency: current.PreferredCurrency,
+            syncScopes: current.SyncScopes,
+            customScopes: current._customScopes,
+            fallbackChain: current.FallbackChain,
+            contentCulture: culture,
+            supportedCultures: current.SupportedCultures);
     }
 
     /// <summary>
@@ -109,7 +132,9 @@ public sealed partial class I18NContext
             preferredCurrency: currency,
             syncScopes: current.SyncScopes,
             customScopes: current._customScopes,
-            fallbackChain: current.FallbackChain);
+            fallbackChain: current.FallbackChain,
+            contentCulture: current._contentCulture,
+            supportedCultures: current.SupportedCultures);
     }
 
     /// <summary>
@@ -129,7 +154,9 @@ public sealed partial class I18NContext
             preferredCurrency: current.PreferredCurrency,
             syncScopes: current.SyncScopes,
             customScopes: scopes.ToFrozenDictionary(),
-            fallbackChain: current.FallbackChain);
+            fallbackChain: current.FallbackChain,
+            contentCulture: current._contentCulture,
+            supportedCultures: current.SupportedCultures);
     }
 
     /// <summary>

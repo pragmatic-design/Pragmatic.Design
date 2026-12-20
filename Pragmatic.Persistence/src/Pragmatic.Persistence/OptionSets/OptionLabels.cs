@@ -26,8 +26,11 @@ public static class OptionLabels
         where TOption : class
         => OptionTable<TOption>.Instance;
 
-    /// <summary>The label read from the table, in the culture of the caller; null when the row holds no option or the table no such key.</summary>
-    public static string? Read(LocalizedString? label) => label?.Value;
+    /// <summary>
+    ///     The label read from the table, in the caller's content language (<see cref="LocalizedString.Content" />): a table's label is stored
+    ///     content, not a text the application ships (#1141). Null when the row holds no option or the table no such key.
+    /// </summary>
+    public static string? Read(LocalizedString? label) => label?.Content;
 
     /// <summary>
     ///     The caller's culture inside an expression that <see cref="InCulture{T, TResult}" /> binds: a stand-in for the culture's name, written
@@ -38,13 +41,14 @@ public static class OptionLabels
         "OptionLabels.Culture stands for the caller's culture inside an expression OptionLabels.InCulture binds; the expression was run without it.");
 
     /// <summary>
-    ///     The label in one language, as a sort or a filter compares it inside the query: <paramref name="culture" />, then its language, then
-    ///     <c>en</c>; null when none of them is translated. An engine translates it to the extraction of that member of the label's JSON.
+    ///     The label as a sort or a filter compares it inside the query: the first culture of <see cref="Cultures" /> the label holds; null when it
+    ///     holds none of them. An engine translates it to the extraction of those members of the label's JSON, in order.
     /// </summary>
     /// <remarks>
-    ///     ⚠️ Not <see cref="LocalizedString.Get(string)" />: that also tries the application's fallback chain and, last, any translation there is.
-    ///     Neither has a fixed form in a statement, so a label the query compares can differ from the label a response shows for a value
-    ///     translated only in a language outside the chain.
+    ///     A generated query binds <paramref name="culture" /> to the caller's whole order (<see cref="InCallersCulture{T, TResult}" />): the
+    ///     content language, its fallback chain, <c>en</c>, then the supported cultures in ordinal order, which stand for the "any translation"
+    ///     <see cref="LocalizedString.Get(string)" /> takes last (<see cref="I18NContext.QueryTranslationOrder" />). So a grid sorted on a
+    ///     translated name is ordered by what its rows show, whenever the stored values hold supported cultures only.
     /// </remarks>
     public static string? Text(LocalizedString? label, string culture)
     {
@@ -61,8 +65,9 @@ public static class OptionLabels
     }
 
     /// <summary>
-    ///     The languages <see cref="Text" /> tries, in order: the culture, its language (<c>it-IT</c> → <c>it</c>), <c>en</c>; each once, the
-    ///     empty name of the invariant culture left out.
+    ///     The languages <see cref="Text" /> tries, in order. For an order a generated query bound (<see cref="InCallersCulture{T, TResult}" />),
+    ///     the cultures it names, separated by <c>|</c>. For a single name: the culture, its language (<c>it-IT</c> → <c>it</c>), <c>en</c>. Each
+    ///     once, the empty name of the invariant culture left out.
     /// </summary>
     /// <exception cref="ArgumentException">The name holds a character a culture's name does not (one outside letters, digits, '-' and '_').</exception>
     public static IReadOnlyList<string> Cultures(string culture)
@@ -71,8 +76,20 @@ public static class OptionLabels
         // An engine writes the names into the statement (a JSON path is a literal on Oracle): only a culture name's own characters get there.
         foreach (var c in culture)
         {
-            if (!char.IsAsciiLetterOrDigit(c) && c is not '-' and not '_')
+            if (!char.IsAsciiLetterOrDigit(c) && c is not '-' and not '_' and not OrderSeparator)
                 throw new ArgumentException($"'{culture}' is not the name of a culture.", nameof(culture));
+        }
+
+        if (culture.Contains(OrderSeparator, StringComparison.Ordinal))
+        {
+            var listed = new List<string>();
+            foreach (var name in culture.Split(OrderSeparator, StringSplitOptions.RemoveEmptyEntries))
+            {
+                if (!listed.Contains(name, StringComparer.OrdinalIgnoreCase))
+                    listed.Add(name);
+            }
+
+            return listed;
         }
 
         var cultures = new List<string>(3);
@@ -99,11 +116,26 @@ public static class OptionLabels
     }
 
     /// <summary>
-    ///     <see cref="InCulture{T, TResult}" /> in the caller's culture, the one a <see cref="LocalizedString" /> is read in
-    ///     (<see cref="I18NContext.CultureCode" />): what a generated sort or filter by label writes.
+    ///     <see cref="InCulture{T, TResult}" /> in the caller's order: every culture a query tries for stored content read in the caller's
+    ///     content language (<see cref="I18NContext.ContentCulture" />, <see cref="I18NContext.QueryTranslationOrder" />), as one constant.
+    ///     What a generated sort or filter by label writes.
     /// </summary>
+    /// <remarks>
+    ///     The whole order is the constant, not the content language alone: the fallback chain may depend on the tenant, and EF Core caches the
+    ///     statement it translates by the expression's constants.
+    /// </remarks>
     public static Expression<Func<T, TResult>> InCallersCulture<T, TResult>(Expression<Func<T, TResult>> expression)
-        => InCulture(expression, I18NContext.Current.CultureCode);
+        => InCulture(expression, CallersOrder());
+
+    /// <summary>The caller's order (<see cref="I18NContext.QueryTranslationOrder" /> in the content language), joined by <c>|</c>.</summary>
+    public static string CallersOrder()
+    {
+        var context = I18NContext.Current;
+        return string.Join(OrderSeparator, context.QueryTranslationOrder(context.ContentCulture.Code));
+    }
+
+    /// <summary>What separates the cultures of an order bound as one constant.</summary>
+    private const char OrderSeparator = '|';
 
     /// <summary>
     ///     The label of the option <paramref name="member" /> holds, in the caller's culture (<see cref="Text" />'s order), inside a predicate or an
@@ -116,12 +148,17 @@ public static class OptionLabels
         "OptionLabels.Label stands for the label of an option inside a predicate or an ordering key the Sql engine compiles; it was run instead.");
 
     /// <summary>
-    ///     The <paramref name="index" />-th language <see cref="Label{TKey}" /> tries for the caller (<see cref="I18NContext.CultureCode" />), of three:
-    ///     the last of <see cref="Cultures" /> again where it names fewer, so a compiled statement always names three.
+    ///     The <paramref name="index" />-th language <see cref="Label{TKey}" /> tries for the caller (the caller's order, see
+    ///     <see cref="CallersOrder" />): the last of the order again where it names fewer than the statement does, so a compiled statement
+    ///     always names the same number.
     /// </summary>
+    /// <remarks>
+    ///     ⚠️ A statement the Sql engine compiles names a fixed number of languages (sixteen): an order longer than that is cut, and a row
+    ///     translated only in a culture past the cut orders as a row without a label.
+    /// </remarks>
     public static string CallersCulture(int index)
     {
-        var cultures = Cultures(I18NContext.Current.CultureCode);
+        var cultures = Cultures(CallersOrder());
         return cultures[Math.Min(index, cultures.Count - 1)];
     }
 }

@@ -20,8 +20,8 @@ relations kept as keys are revisited with that goal, rather than kept as exclusi
 
 | Engine | Test methods run | Of the EF Core suite's | Files left out | Single tests left out |
 |---|---|---|---|---|
-| Sql | **774** | 792 | 15 | 1 |
-| Documents | **673** | 792 | 33 | 42 |
+| Sql | **779** | 796 | 14 | 1 |
+| Documents | **677** | 796 | 33 | 42 |
 
 ## 1. Not measured: the test is bound to EF Core
 
@@ -113,7 +113,6 @@ no serializable transaction, so concurrent adds can cross it.
 
 - `Authorization/ThePackagesColumnLengthsTests.cs` (both), 1 test methods
 - `CrossCutting/DeclaredSpecificationQueryableTests.cs` (both), 1 test methods
-- `CrossCutting/LocalizedFieldProjectionTests.cs` (both), 1 test methods
 - `CrossCutting/ReadAccessSetTests.cs` (both), 1 test methods
 - `DomainActions/BoundaryDbConnectionTests.cs` (both), 2 test methods
 - `EntityPersistence/ABulkWriteOfAGeneratedEntityTests.cs` (both), 3 test methods
@@ -147,6 +146,7 @@ begin one. What a commit and an abort report on that engine is tested on a repli
 decision): the documents engine refuses a query whose DTO reads one (PRAG3108), and the test reads through that query.
 
 - `examples/showcase/src/Showcase.Catalog/Properties/Queries/SearchPropertyLabelsQuery.cs` (Documents)
+- `CrossCutting/AGridSortedInTheContentLanguageTests.cs` (Documents), 1 test methods
 - `CrossCutting/AnOptionsLabelIsReadWithThePropertyTests.cs` (Documents), 6 test methods
 
 **Custom field values are judged on EF Core and the Sql engine only** (#1135; the documents engine is outside that work by owner

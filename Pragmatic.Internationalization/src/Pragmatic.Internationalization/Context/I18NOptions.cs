@@ -62,6 +62,15 @@ public sealed class I18NOptions
     public CultureCode? DefaultDataCulture { get; set; }
 
     /// <summary>
+    ///     Gets or sets the default content language: the translation of stored content a response shows, and a query filters and sorts on.
+    /// </summary>
+    /// <remarks>
+    ///     If not set, the content follows the interface language of each request. A request names its own with
+    ///     <see cref="ContentLanguageHeader" /> or <see cref="ContentQueryStringKey" />.
+    /// </remarks>
+    public CultureCode? DefaultContentCulture { get; set; }
+
+    /// <summary>
     ///     Gets or sets whether to synchronize UI and Data cultures.
     /// </summary>
     /// <remarks>
@@ -97,6 +106,20 @@ public sealed class I18NOptions
     ///     (e.g. <c>?culture=it-IT</c>). Default: <c>"culture"</c>.
     /// </remarks>
     public string QueryStringKey { get; set; } = "culture";
+
+    /// <summary>
+    ///     Gets or sets the query-string key that names the request's content language (<c>?contentCulture=it</c>). Default:
+    ///     <c>"contentCulture"</c>. It wins over <see cref="ContentLanguageHeader" />.
+    /// </summary>
+    public string ContentQueryStringKey { get; set; } = "contentCulture";
+
+    /// <summary>
+    ///     The request header that names the request's content language, apart from the interface language <c>Accept-Language</c> names.
+    /// </summary>
+    /// <remarks>
+    ///     Not the standard <c>Content-Language</c>, which describes the language of the request's own body, not the one a response is asked in.
+    /// </remarks>
+    public const string ContentLanguageHeader = "X-Content-Language";
 
     #endregion
 
