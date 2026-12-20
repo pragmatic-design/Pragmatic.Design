@@ -1,12 +1,13 @@
+using System.IO.Compression;
 using Pragmatic.Imaging.Codecs.Tests.Workload;
 using Pragmatic.Imaging.Codecs.WebP;
 
 namespace Pragmatic.Imaging.Codecs.Tests.WebP;
 
 /// <summary>
-///     What the lossless encoder writes, libwebp reads back to the pixels it was given, byte for byte, and
-///     so does the managed decoder: photographs, noise, flat colour, alpha with colour under transparent
-///     pixels, and images one pixel wide or high.
+///     What the lossless encoder writes, at either level, libwebp reads back to the pixels it was given, byte
+///     for byte, and so does the managed decoder: photographs, noise, flat colour, alpha with colour under
+///     transparent pixels, and images one pixel wide or high.
 /// </summary>
 public sealed class WebPEncoderTests
 {
@@ -80,19 +81,23 @@ public sealed class WebPEncoderTests
         return files;
     }
 
+    /// <summary>At the default level, and at the smallest size, which writes the block predictor and the colour cache.</summary>
     private static void AssertRoundTrip(byte[] rgba, int width, int height)
     {
         using var image = new PixelBuffer(width, height);
         rgba.CopyTo(image.Pixels);
-        using var output = new MemoryStream();
+        foreach (var level in (ReadOnlySpan<CompressionLevel>)[CompressionLevel.Optimal, CompressionLevel.SmallestSize])
+        {
+            using var output = new MemoryStream();
 
-        WebPEncoder.EncodeLossless(image, output);
+            WebPEncoder.EncodeLossless(image, output, level);
 
-        var encoded = output.ToArray();
-        var (libwebp, decodedWidth, decodedHeight) = SkiaOracle.DecodeRgba(encoded);
-        Assert.Equal((width, height), (decodedWidth, decodedHeight));
-        Assert.True(libwebp.AsSpan().SequenceEqual(rgba), "libwebp does not read back the pixels encoded");
-        using var managed = WebPDecoder.Decode(encoded);
-        Assert.True(managed.Pixels.SequenceEqual(rgba), "the managed decoder does not read back the pixels encoded");
+            var encoded = output.ToArray();
+            var (libwebp, decodedWidth, decodedHeight) = SkiaOracle.DecodeRgba(encoded);
+            Assert.Equal((width, height), (decodedWidth, decodedHeight));
+            Assert.True(libwebp.AsSpan().SequenceEqual(rgba), $"libwebp does not read back the pixels encoded at {level}");
+            using var managed = WebPDecoder.Decode(encoded);
+            Assert.True(managed.Pixels.SequenceEqual(rgba), $"the managed decoder does not read back the pixels encoded at {level}");
+        }
     }
 }

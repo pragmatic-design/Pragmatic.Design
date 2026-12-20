@@ -1,5 +1,6 @@
 // Follows libwebp (BSD-3-Clause, Copyright (c) 2010 Google Inc.): see THIRD-PARTY-NOTICES.md.
 using System.Buffers.Binary;
+using System.IO.Compression;
 
 namespace Pragmatic.Imaging.Codecs.WebP;
 
@@ -14,11 +15,17 @@ public static partial class WebPEncoder
     private const int ExtendedChunkSize = 10;
 
     /// <summary>Writes <paramref name="image" /> to <paramref name="output" /> as a lossless WebP file.</summary>
+    /// <param name="image">The pixels.</param>
+    /// <param name="output">Where the file is written.</param>
+    /// <param name="level">
+    ///     <see cref="CompressionLevel.SmallestSize" /> writes a smaller file, about as small as libwebp's at its default effort and
+    ///     in less time than it takes, but some twenty times slower than every other level, which all write the fast encoding.
+    /// </param>
     /// <exception cref="ArgumentOutOfRangeException">The image is wider or taller than 16,384 pixels, the format's limit.</exception>
-    public static void EncodeLossless(PixelBuffer image, Stream output)
+    public static void EncodeLossless(PixelBuffer image, Stream output, CompressionLevel level = CompressionLevel.Optimal)
     {
         ArgumentNullException.ThrowIfNull(output);
-        using var writer = Encode(image);
+        using var writer = Encode(image, level);
         var payload = writer.Written;
         Span<byte> header = stackalloc byte[HeaderSize];
         WriteHeader(header, payload.Length);
@@ -29,10 +36,15 @@ public static partial class WebPEncoder
     }
 
     /// <summary>The lossless WebP file of <paramref name="image" />, in an array of exactly its size.</summary>
+    /// <param name="image">The pixels.</param>
+    /// <param name="level">
+    ///     <see cref="CompressionLevel.SmallestSize" /> writes a smaller file, about as small as libwebp's at its default effort and
+    ///     in less time than it takes, but some twenty times slower than every other level, which all write the fast encoding.
+    /// </param>
     /// <exception cref="ArgumentOutOfRangeException">The image is wider or taller than 16,384 pixels, the format's limit.</exception>
-    public static byte[] EncodeLossless(PixelBuffer image)
+    public static byte[] EncodeLossless(PixelBuffer image, CompressionLevel level = CompressionLevel.Optimal)
     {
-        using var writer = Encode(image);
+        using var writer = Encode(image, level);
         var payload = writer.Written;
         var file = new byte[HeaderSize + payload.Length + (payload.Length & 1)];
         WriteHeader(file, payload.Length);
@@ -129,7 +141,7 @@ public static partial class WebPEncoder
         at[2] = (byte)(value >> 16);
     }
 
-    private static Vp8LBitWriter Encode(PixelBuffer image)
+    private static Vp8LBitWriter Encode(PixelBuffer image, CompressionLevel level = CompressionLevel.Optimal)
     {
         ArgumentNullException.ThrowIfNull(image);
         using var lease = new Rgba8Lease(image);
@@ -140,7 +152,7 @@ public static partial class WebPEncoder
         var writer = new Vp8LBitWriter(image.ByteLength / 2);
         try
         {
-            Vp8LEncoder.Encode(image, writer);
+            Vp8LEncoder.Encode(image, writer, smallest: level == CompressionLevel.SmallestSize);
             writer.Flush();
             return writer;
         }

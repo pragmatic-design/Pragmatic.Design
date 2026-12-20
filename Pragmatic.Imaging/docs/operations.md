@@ -271,13 +271,16 @@ pipe.EncodeTo(output, ImageFormat.WebP);
 
 `quality` applies to **JPEG and WebP**, which is written lossy at it. AVIF uses the library default, and lossless/paletted formats ignore it. Supported output formats: PNG, JPEG, WebP, AVIF, GIF (first frame), BMP, TIFF.
 
-### `EncodeWebP(encoding, quality)` / `EncodeWebPTo(stream, encoding, quality)`
+### `EncodeWebP(encoding, quality, level)` / `EncodeWebPTo(stream, encoding, quality, level)`
 
 WebP, lossless or lossy by name. `WebPEncoding.Lossless` writes a VP8L file every pixel of which decodes back exactly; `WebPEncoding.Lossy`, what `Encode(ImageFormat.WebP, quality)` writes, a VP8 frame at `quality`, 0 to 100 on libwebp's scale (default 75), with an image's alpha kept exactly in an `ALPH` chunk beside it.
+
+`level` chooses between two lossless encoders, and lossy ignores it. Every level but `CompressionLevel.SmallestSize` writes the fast one, image-webp's shape: about 14 ms for the benchmarks' 2 MP image, files 3% to 11% larger than libwebp's. `SmallestSize` predicts each 16 × 16 block with its own mode and adds a colour cache: 0.95 to 0.98 of libwebp's file at its default effort, in some 230 ms against libwebp's 370.
 
 ```csharp
 byte[] webp = pipe.EncodeWebP(WebPEncoding.Lossy, quality: 80);
 pipe.EncodeWebPTo(output, WebPEncoding.Lossy);
+byte[] smallest = pipe.EncodeWebP(WebPEncoding.Lossless, level: CompressionLevel.SmallestSize);
 ```
 
 The lossy file matches libwebp's at the effort SkiaSharp runs it (method 3): on the reference photographs, SSIM within 0.001 at 50, 75 and 90 and files within 0.2% of its size. `ImageConverter` and `ImageBatch` take an `ImageFormat`, and so write WebP lossy at their quality; for lossless, encode from a pipeline.

@@ -192,6 +192,8 @@
   "Pragmatic.Imaging.Benchmarks.WebPBenchmarks.DecodeWebPLossy_Native": 40,
   "Pragmatic.Imaging.Benchmarks.WebPBenchmarks.EncodeWebPLossless_Managed": 1497832,
   "Pragmatic.Imaging.Benchmarks.WebPBenchmarks.EncodeWebPLossless_Native": 1498816,
+  "Pragmatic.Imaging.Benchmarks.WebPBenchmarks.EncodeWebPLosslessSmallest_LibWebP": 1417136,
+  "Pragmatic.Imaging.Benchmarks.WebPBenchmarks.EncodeWebPLosslessSmallest_Managed": 1145152,
   "Pragmatic.Imaging.Benchmarks.WebPBenchmarks.EncodeWebPLossy_LibWebP": 19504,
   "Pragmatic.Imaging.Benchmarks.WebPBenchmarks.EncodeWebPLossy_Managed": 19224,
   "Pragmatic.Imaging.Benchmarks.WebPBenchmarks.EncodeWebPLossyPhoto_LibWebP": 31632,

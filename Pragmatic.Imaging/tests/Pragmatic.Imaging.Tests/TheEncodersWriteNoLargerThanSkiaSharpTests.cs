@@ -22,9 +22,6 @@ public sealed class TheEncodersWriteNoLargerThanSkiaSharpTests
     /// <summary>What an encoder may write beyond SkiaSharp's file before it counts as a gap.</summary>
     private const double Slack = 0.02;
 
-    /// <summary>The lossless WebP encoder's gap as measured, until #1194 closes it.</summary>
-    private const double LosslessCeiling = 0.12;
-
     private static readonly string Photographs = Path.Combine(AppContext.BaseDirectory, "References", "Photographs");
 
     /// <summary>What <see cref="ImagePipeline.Encode" /> writes for PNG: zlib's level 2, which the module chose for this (#1176).</summary>
@@ -43,12 +40,14 @@ public sealed class TheEncodersWriteNoLargerThanSkiaSharpTests
             pixels => LibWebP(pixels, SKWebpEncoderCompression.Lossy));
 
     /// <summary>
-    ///     Lossless has no setting to align, so its gap is the encoder's: 1.026 to 1.111 of libwebp's file when measured. The ceiling
-    ///     holds it there; #1194 brings it down to <see cref="Slack" />.
+    ///     Lossless at the smallest size, the level held to libwebp's file at its default effort (#1194): it was 1.026 to 1.111 of it
+    ///     before. The default level is held to the time of image-webp, the library it replaced, and to that library's file
+    ///     (<c>TheWebPEncoderIsNoLargerThanTheNativeOneTests</c>).
     /// </summary>
     [Fact]
-    public void WebPLossless_OnEveryPhotograph_HoldsItsCeiling() =>
-        Hold("EncodeWebP(Lossless)", LosslessCeiling, (file, _) => Pipeline(file, p => p.EncodeWebP(WebPEncoding.Lossless)),
+    public void WebPLosslessSmallest_OnEveryPhotograph_IsNoLarger() =>
+        Hold("EncodeWebP(Lossless, SmallestSize)", Slack,
+            (file, _) => Pipeline(file, p => p.EncodeWebP(WebPEncoding.Lossless, level: System.IO.Compression.CompressionLevel.SmallestSize)),
             pixels => LibWebP(pixels, SKWebpEncoderCompression.Lossless));
 
     /// <summary>The bytes <paramref name="encode" /> writes for the photograph loaded from <paramref name="file" />.</summary>
