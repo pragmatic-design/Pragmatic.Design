@@ -113,7 +113,7 @@ signature change, and the build stays green.
 
 ### 3. Database
 
-Each logical database is an empty decorated class, declared in the **Host project**:
+Each logical database is an empty decorated class, declared in the **Host project** (reads on a replica with `ReadConfigKey`, not in 1.0.0-alpha.7: [references/database.md](references/database.md)):
 
 ```csharp
 [PragmaticDatabase(Provider = DatabaseProvider.PostgreSql, ConfigKey = "ConnectionStrings:App")]

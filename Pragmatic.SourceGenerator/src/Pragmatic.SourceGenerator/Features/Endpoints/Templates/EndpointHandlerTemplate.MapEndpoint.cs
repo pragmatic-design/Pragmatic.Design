@@ -107,6 +107,8 @@ internal sealed partial class EndpointHandlerTemplate
             AppendLine($"System.Diagnostics.Activity.Current?.SetTag(\"pragmatic.endpoint.name\", \"{_model.TypeName}\");");
             AppendLine();
 
+            RenderReadRoute();
+
             if (_model.IsStreamingResponse)
             {
                 // SSE: hand the stream over (first-item peek decides pre-stream errors);

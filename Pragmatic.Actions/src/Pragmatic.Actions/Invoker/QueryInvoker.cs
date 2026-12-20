@@ -76,8 +76,19 @@ public abstract class QueryInvoker<TQuery>(IServiceProvider serviceProvider)
         if (refused is not null)
             return Result<TAnswer, IError>.Failure(refused);
 
-        return await read(query).ConfigureAwait(false);
+        // A read: on the database's read connection, unless the query asks for the primary or the caller has just written. Inside a write
+        // the route stays on the primary whatever is asked here (ConnectionRouting.Read).
+        var primary = ReadsFromPrimary
+                      || await global::Pragmatic.Persistence.Connections.ConnectionRouting.MustReadPrimaryAsync(ServiceProvider, ct).ConfigureAwait(false);
+        using (global::Pragmatic.Persistence.Connections.ConnectionRouting.ForRead(primary))
+            return await read(query).ConfigureAwait(false);
     }
+
+    /// <summary>
+    ///     True when the query is declared <c>[ReadFromPrimary]</c>: it reads the primary even where its database declares a read connection,
+    ///     so it sees a write the moment it is committed. Overridden by the generated invoker.
+    /// </summary>
+    protected virtual bool ReadsFromPrimary => false;
 
     /// <summary>
     ///     The query's own validation, when the generator wrote one for it.

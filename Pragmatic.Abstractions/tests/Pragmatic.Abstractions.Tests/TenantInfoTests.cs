@@ -27,6 +27,22 @@ public sealed class TenantInfoTests
     }
 
     [Fact]
+    public void ToString_WithAReadConnectionString_MasksItToo()
+    {
+        var text = (Create("Server=db;Password=hunter2") with
+        {
+            ReadConnectionString = "Server=replica;Password=swordfish",
+            MigrationConnectionString = "Server=db;User=owner;Password=opensesame",
+        }).ToString();
+
+        text.Should().Contain("ReadConnectionString = ***");
+        text.Should().Contain("MigrationConnectionString = ***");
+        text.Should().NotContain("swordfish");
+        text.Should().NotContain("opensesame");
+        text.Should().NotContain("Server=replica");
+    }
+
+    [Fact]
     public void ToString_WithoutConnectionString_PrintsNull()
         => Create(null).ToString().Should().Contain("ConnectionString = null");
 }

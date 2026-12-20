@@ -31,6 +31,12 @@ public sealed class PostgresFixture : IAsyncLifetime
     /// <summary>The Financial database (Billing boundary).</summary>
     public string FinancialConnectionString { get; private set; } = null!;
 
+    /// <summary>
+    ///     A second App database on the same server, standing in for a replica (#1146): nothing copies the primary into it, so what a read
+    ///     answers says which of the two it was sent to.
+    /// </summary>
+    public string ReplicaConnectionString { get; private set; } = null!;
+
     public async Task InitializeAsync()
     {
         _mongo = new ContainerBuilder("mongo:9").WithPortBinding(27017, true)
@@ -42,6 +48,7 @@ public sealed class PostgresFixture : IAsyncLifetime
         var server = $"mongodb://{_mongo.Hostname}:{_mongo.GetMappedPublicPort(27017)}/";
         AppConnectionString = server + "showcase_app";
         FinancialConnectionString = server + "showcase_financial";
+        ReplicaConnectionString = server + "showcase_app_replica";
 
         await SeedLookupCategoriesAsync().ConfigureAwait(false);
     }

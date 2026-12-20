@@ -404,6 +404,7 @@
     <File Path="Pragmatic.Persistence/docs/23-export-import.md" />
     <File Path="Pragmatic.Persistence/docs/24-user-data.md" />
     <File Path="Pragmatic.Persistence/docs/25-report-queries.md" />
+    <File Path="Pragmatic.Persistence/docs/26-connections.md" />
     <File Path="Pragmatic.Persistence/docs/common-mistakes.md" />
     <File Path="Pragmatic.Persistence/docs/concepts.md" />
     <File Path="Pragmatic.Persistence/docs/troubleshooting.md" />

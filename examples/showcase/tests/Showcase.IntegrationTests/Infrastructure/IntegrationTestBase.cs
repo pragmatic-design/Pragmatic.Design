@@ -73,13 +73,19 @@ public abstract class IntegrationTestBase(PostgresFixture fixture) : IAsyncLifet
     /// </remarks>
     protected virtual bool NeedsItsOwnHost => false;
 
+    /// <summary>The configuration a class's own host runs with (<see cref="NeedsItsOwnHost" />), over the suite's.</summary>
+    protected virtual IReadOnlyDictionary<string, string?>? OwnHostSettings => null;
+
+    /// <summary>The services a class's own host registers last (<see cref="NeedsItsOwnHost" />), so they replace the host's.</summary>
+    protected virtual Action<Microsoft.Extensions.DependencyInjection.IServiceCollection>? OwnHostServices => null;
+
     private bool _ownsFactory;
 
     public Task InitializeAsync()
     {
         if (NeedsItsOwnHost)
         {
-            _factory = new ShowcaseWebFactory(Fixture);
+            _factory = new ShowcaseWebFactory(Fixture, OwnHostSettings, OwnHostServices);
             _ownsFactory = true;
         }
         else

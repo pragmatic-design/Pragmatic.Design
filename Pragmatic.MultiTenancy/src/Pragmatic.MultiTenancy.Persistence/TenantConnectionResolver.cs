@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using Pragmatic.Persistence.Connections;
 
 namespace Pragmatic.MultiTenancy.Persistence;
 
@@ -20,13 +21,21 @@ public sealed class TenantConnectionResolver(ITenantStore tenantStore, TenantDat
     ///     (stays on the shared database). Throws <see cref="TenantNotFoundException"/> /
     ///     <see cref="TenantDeactivatedException"/> for an unknown / deactivated tenant.
     /// </summary>
-    public async ValueTask<string?> ResolveAsync(string tenantId, CancellationToken ct = default)
+    public ValueTask<string?> ResolveAsync(string tenantId, CancellationToken ct = default)
+        => ResolveAsync(tenantId, ConnectionPurpose.Write, ct);
+
+    /// <summary>
+    ///     The tenant's dedicated connection for <paramref name="purpose" /> (#1146): for a read, its
+    ///     <see cref="TenantInfo.ReadConnectionString" /> when it has one, its dedicated connection otherwise;
+    ///     <c>null</c> when the tenant has no dedicated database. Throws as <see cref="ResolveAsync(string, CancellationToken)" />.
+    /// </summary>
+    public async ValueTask<string?> ResolveAsync(string tenantId, ConnectionPurpose purpose, CancellationToken ct = default)
     {
         var now = DateTimeOffset.UtcNow;
         if (_cache.TryGetValue(tenantId, out var cached) && cached.ExpiresAt > now)
         {
             cached.Touch(now);
-            return cached.ConnectionString;
+            return cached.For(purpose);
         }
 
         var tenant = await tenantStore.GetByIdAsync(tenantId, ct).ConfigureAwait(false);
@@ -36,18 +45,21 @@ public sealed class TenantConnectionResolver(ITenantStore tenantStore, TenantDat
             throw new TenantDeactivatedException(tenantId);
 
         // Null when the tenant has no dedicated connection → caller keeps the shared/default database.
-        var connectionString = tenant.ConnectionString;
-        _cache[tenantId] = new CacheEntry(connectionString, now.Add(options.CacheTtl), now);
+        var entry = new CacheEntry(tenant.ConnectionString, tenant.ReadConnectionString, now.Add(options.CacheTtl), now);
+        _cache[tenantId] = entry;
 
         if (_cache.Count > options.OptionsPoolSize)
             EvictLeastRecentlyUsed();
 
-        return connectionString;
+        return entry.For(purpose);
     }
 
     /// <summary>Returns the cached connection string for a warm tenant, or <c>null</c> when not cached.</summary>
-    public string? ResolveCached(string tenantId)
-        => _cache.TryGetValue(tenantId, out var e) && e.ExpiresAt > DateTimeOffset.UtcNow ? e.ConnectionString : null;
+    public string? ResolveCached(string tenantId) => ResolveCached(tenantId, ConnectionPurpose.Write);
+
+    /// <summary>Returns the cached connection string for <paramref name="purpose" /> of a warm tenant, or <c>null</c> when not cached.</summary>
+    public string? ResolveCached(string tenantId, ConnectionPurpose purpose)
+        => _cache.TryGetValue(tenantId, out var e) && e.ExpiresAt > DateTimeOffset.UtcNow ? e.For(purpose) : null;
 
     /// <summary>Invalidates a tenant's cached connection (e.g. on a control-plane config change).</summary>
     public void InvalidateCache(string tenantId) => _cache.TryRemove(tenantId, out _);
@@ -61,11 +73,16 @@ public sealed class TenantConnectionResolver(ITenantStore tenantStore, TenantDat
             _cache.TryRemove(snapshot[i].Key, out _);
     }
 
-    private sealed class CacheEntry(string? connectionString, DateTimeOffset expiresAt, DateTimeOffset lastAccess)
+    private sealed class CacheEntry(string? connectionString, string? readConnectionString, DateTimeOffset expiresAt, DateTimeOffset lastAccess)
     {
-        public string? ConnectionString { get; } = connectionString;
         public DateTimeOffset ExpiresAt { get; } = expiresAt;
         public long LastAccessTicks = lastAccess.UtcTicks;
         public void Touch(DateTimeOffset when) => System.Threading.Interlocked.Exchange(ref LastAccessTicks, when.UtcTicks);
+
+        // A read connection without a dedicated one has nothing to be a replica of: the tenant is on the shared database.
+        public string? For(ConnectionPurpose purpose)
+            => purpose == ConnectionPurpose.Read && !string.IsNullOrEmpty(connectionString) && !string.IsNullOrEmpty(readConnectionString)
+                ? readConnectionString
+                : connectionString;
     }
 }

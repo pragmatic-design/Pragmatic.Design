@@ -1,4 +1,4 @@
-# The clock, and when the database refuses
+# The clock, when the database refuses, and reads on a replica
 
 Part of `pragmatic-use-persistence`, which keeps what most tasks need. This file holds
 what a task reads only when it reaches it.
@@ -92,3 +92,26 @@ the old reason. `IUnitOfWork.Detach(entity)` stops tracking it, and the mutation
 every save path. Reach for it yourself only when you save through the unit of work directly: without
 it, `[CommitStrategy(CommitMode.PerStep)]` cannot keep what came before the failure, which is the whole
 of what it promises.
+
+## Reads on a replica (not in 1.0.0-alpha.7)
+
+Do not route by hand. Declare the read connection on the database:
+
+```csharp
+[PragmaticDatabase(Provider = DatabaseProvider.PostgreSql,
+    ConfigKey = "ConnectionStrings:App", ReadConfigKey = "ConnectionStrings:App:Read")]
+public sealed class AppDatabase : PragmaticDatabase;
+```
+
+Declared queries and `GET`/`HEAD` endpoints then open the read connection (a replica, or the primary under a
+read-only user). Mutations, actions, and every read inside a write or a transaction stay on the primary. A
+key with no value reads the primary.
+
+- After a mutation, the same user in the same tenant reads the primary for 5 s
+  (`ReadYourWritesOptions.Window`). `[ReadFromPrimary]` on a query always reads it.
+- ⚠️ A save inside a read goes to the read connection and is refused there. Write through a mutation.
+- On EF Core, `/health` gains `Database.{Name}.Read` with the replica's lag (PostgreSQL, SQL Server).
+- On the Sql and documents engines the host sets `ReadConnection`/`ReadClient` on its sessions itself, and
+  registers `ReplicaLagHealthContributor` with `SqlReplicaLag`/`DocReplicaLag` for `/health`.
+
+The full page is `docs/26-connections.md` in Pragmatic.Persistence.

@@ -28,6 +28,7 @@
     <File Path="docs/23-export-import.md" />
     <File Path="docs/24-user-data.md" />
     <File Path="docs/25-report-queries.md" />
+    <File Path="docs/26-connections.md" />
     <File Path="docs/common-mistakes.md" />
     <File Path="docs/concepts.md" />
     <File Path="docs/troubleshooting.md" />

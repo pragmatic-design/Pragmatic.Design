@@ -345,7 +345,9 @@ public sealed class TenantMigrationOrchestrator(
         MigrationOptions migrationOptions,
         CancellationToken ct)
     {
-        var context = new MigrationContext(tenant.ConnectionString!, desiredSchema, migrationOptions);
+        // The account that may change the schema, when the tenant has one apart from the one its requests use (#1146).
+        var connectionString = string.IsNullOrEmpty(tenant.MigrationConnectionString) ? tenant.ConnectionString! : tenant.MigrationConnectionString;
+        var context = new MigrationContext(connectionString, desiredSchema, migrationOptions);
         return await migrationRunner.MigrateAsync(context, ct).ConfigureAwait(false);
     }
 

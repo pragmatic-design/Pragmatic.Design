@@ -81,6 +81,10 @@ services.AddArchiveBoundaryPersistence((sp, filters) =>
 - Every `ICommitObserver` registered in DI is attached to the session the factory returns (`SqlCommitObservers.Attach`,
   `DocCommitObservers.Attach`), so it sees every write the request makes through it, including a transaction an
   operation opens on the session itself.
+- Reads can go to a replica: give the session a `ReadConnection` (Sql) or a `ReadClient` (documents) with
+  `ReadsOnReadConnection` from `SqlReadRouting` or `DocReadRouting`. A declared query and a read endpoint then read there,
+  and a write and a transaction stay on the session's own connection. [Connections per purpose](/modules/persistence/26-connections/#on-the-sql-and-documents-engines)
+  has the wiring and what is not covered yet.
 
 ## Seeing what was committed
 

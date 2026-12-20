@@ -25,6 +25,8 @@ namespace Pragmatic.SourceGenerator.Features.Composition.Templates;
 internal sealed partial class PragmaticHostTemplate
 {
     private const string HealthContributor = "global::Pragmatic.Composition.ControlPlane.DatabaseHealthContributor";
+    private const string ReplicaLagContributor = "global::Pragmatic.Persistence.Connections.ReplicaLagHealthContributor";
+    private const string EfReplicaLag = "global::Pragmatic.Persistence.EFCore.Connections.EfReplicaLag";
     private const string KeyedServices = "global::Microsoft.Extensions.DependencyInjection.ServiceProviderKeyedServiceExtensions";
     private const string Services = "global::Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions";
     private const string SqlSessionType = "global::Pragmatic.Persistence.Sql.SqlSession";
@@ -45,10 +47,23 @@ internal sealed partial class PragmaticHostTemplate
         AppendLine($"services.AddSingleton<global::Pragmatic.ControlPlane.IHostHealthContributor>(static sp => new {HealthContributor}(");
         AppendLine($"    \"{databaseName}\", {Services}.GetRequiredService<global::Microsoft.Extensions.DependencyInjection.IServiceScopeFactory>(sp),");
         AppendLine($"    static (scope, ct) => {probe.Call}));");
+
+        // Its read connection (#1146), on EF Core: the lag of the replica, through the same context opened on the read side.
+        if (probe.Context is { } context && _model.DetectedFeatures.HasPersistenceEFCore
+            && database.Any(static include => include.ReadConfigKey is { Length: > 0 }))
+        {
+            Comment($"Health — {databaseName}'s read connection: the replica's lag");
+            AppendLine($"services.AddSingleton<global::Pragmatic.ControlPlane.IHostHealthContributor>(static sp => new {ReplicaLagContributor}(");
+            AppendLine($"    \"{databaseName}\", {Services}.GetRequiredService<global::Microsoft.Extensions.DependencyInjection.IServiceScopeFactory>(sp),");
+            AppendLine($"    static (scope, ct) => {EfReplicaLag}.ProbeAsync(scope, {context}, ct)));");
+        }
     }
 
-    /// <summary>The call that asks <paramref name="database" /> to answer, and what it goes through, or null when nothing can.</summary>
-    private (string Call, string Through)? ProbeOf(
+    /// <summary>
+    ///     The call that asks <paramref name="database" /> to answer, what it goes through and, on EF Core, the expression of the context it
+    ///     opens (from a <c>scope</c>); null when nothing can answer.
+    /// </summary>
+    private (string Call, string Through, string? Context)? ProbeOf(
         IGrouping<string, Models.HostIncludeModel> database,
         Dictionary<string, Models.DiscoveredModuleInfo> moduleByName)
     {
@@ -56,7 +71,7 @@ internal sealed partial class PragmaticHostTemplate
         foreach (var include in database)
         {
             if (include.HasExplicitDbContext && include.DbContextTypeName is { } context)
-                return ($"{Services}.GetRequiredService<{context}>(scope).Database.CanConnectAsync(ct)", $"{GetSimpleName(context)}");
+                return Ef($"{Services}.GetRequiredService<{context}>(scope)", GetSimpleName(context));
 
             foreach (var boundary in BoundariesOf(include, moduleByName, GetModuleSimpleName(include.ModuleTypeName)))
             {
@@ -74,14 +89,16 @@ internal sealed partial class PragmaticHostTemplate
                 };
                 if (session is not null)
                     return ($"{KeyedServices}.GetRequiredKeyedService<{session}>(scope, typeof({boundaryType})).PingAsync(ct)",
-                        $"the {boundary.Name} boundary's {GetSimpleName(session)}");
+                        $"the {boundary.Name} boundary's {GetSimpleName(session)}", null);
 
                 if (stores.HasDbContextRegistration(boundary.DbContextRegistrationMethod))
-                    return ($"{KeyedServices}.GetRequiredKeyedService<global::Microsoft.EntityFrameworkCore.DbContext>(scope, typeof({boundaryType})).Database.CanConnectAsync(ct)",
+                    return Ef($"{KeyedServices}.GetRequiredKeyedService<global::Microsoft.EntityFrameworkCore.DbContext>(scope, typeof({boundaryType}))",
                         $"the {boundary.Name} boundary's DbContext");
             }
         }
 
         return null;
+
+        static (string, string, string?) Ef(string context, string through) => ($"{context}.Database.CanConnectAsync(ct)", through, context);
     }
 }

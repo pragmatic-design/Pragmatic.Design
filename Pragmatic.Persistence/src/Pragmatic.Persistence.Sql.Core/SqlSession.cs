@@ -80,16 +80,16 @@ public sealed partial class SqlSession : IDisposable, IAsyncDisposable
     public int BulkThreshold { get; init; } = 1000;
 
     /// <summary>The entity's table as a query: every operator on it is a call site the generator translates.</summary>
-    public SqlQuery<T> Query<T>() => new(this);
+    public SqlQuery<T> Query<T>() => new(Reading);
 
     /// <summary>
     ///     A statement written by hand as the root of a chain, its holes as parameters: <c>session.Sql&lt;Order&gt;($"SELECT * FROM \"Orders\" WHERE \"Total\" &gt; {minimum}")</c>.
     ///     Rows as the entity (the statement exposes its columns) or as a [MapFrom] DTO (its properties name the columns); the chain's operators apply on top.
     /// </summary>
-    public SqlQuery<T> Sql<T>(ref SqlRawHandler statement) => new(this, statement.ToRaw());
+    public SqlQuery<T> Sql<T>(ref SqlRawHandler statement) => new(Reading, statement.ToRaw());
 
     /// <summary>Several declared queries in one command: <c>var b = session.Batch(); var rows = b.OpenRows(id, 1, 20); var count = b.CountOpenAbove(1000m); await b.ExecuteAsync();</c>.</summary>
-    public SqlBatch Batch() => new(this);
+    public SqlBatch Batch() => new(Reading);
 
     /// <summary>
     ///     A common table expression as the root: <c>WITH cte AS (query) SELECT … FROM cte t</c>, the chain going on from it; with
@@ -289,7 +289,7 @@ public sealed partial class SqlSession : IDisposable, IAsyncDisposable
     ///     on SQL Server where a bare name gets the <c>dbo.</c> schema a function call needs. Translated at compile time: the name is a
     ///     constant, the arguments are parameters bound from this call.
     /// </summary>
-    public SqlQuery<T> Function<T>(string name, params object?[] arguments) => new(this, new SqlRaw(name, arguments));
+    public SqlQuery<T> Function<T>(string name, params object?[] arguments) => new(Reading, new SqlRaw(name, arguments));
 
     /// <summary>Starts a transaction on the connection; every command of this session joins it until <see cref="DbTransaction.Commit" /> or dispose.</summary>
     public DbTransaction BeginTransaction() => BeginTransaction(System.Data.IsolationLevel.Unspecified);
@@ -457,12 +457,14 @@ public sealed partial class SqlSession : IDisposable, IAsyncDisposable
     public void Dispose()
     {
         DisposeCommands();
+        DisposeReadSide();
         Connection.Dispose();
     }
 
     public async ValueTask DisposeAsync()
     {
         DisposeCommands();
+        await DisposeReadSideAsync().ConfigureAwait(false);
         await Connection.DisposeAsync().ConfigureAwait(false);
     }
 

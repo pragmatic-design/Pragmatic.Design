@@ -138,6 +138,9 @@ internal static class AttributeNames
     public const string EnableReportQueries = "Pragmatic.Persistence.ReportQueries.EnableReportQueriesAttribute";
     public const string Reportable = "Pragmatic.Persistence.ReportQueries.ReportableAttribute";
 
+    // Reads on a replica (#1146): a query or a read endpoint that reads the primary although its database declares a read connection
+    public const string ReadFromPrimary = "Pragmatic.Persistence.Connections.ReadFromPrimaryAttribute";
+
     // Freezing a record (#1139): on an [Entity], and on a member of one
     public const string Freezable = "Pragmatic.Persistence.Entity.FreezableAttribute";
     public const string EditableWhenFrozen = "Pragmatic.Persistence.Entity.EditableWhenFrozenAttribute";

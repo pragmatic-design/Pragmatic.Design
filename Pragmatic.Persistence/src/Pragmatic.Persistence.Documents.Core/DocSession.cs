@@ -41,7 +41,7 @@ public sealed partial class DocSession
     ///     compilation without its own output, where a [Document] of the same project does not implement <see cref="IDocumentEntity{TSelf}" /> yet;
     ///     a type that is not a document is reported at the call site (PRAG3101), and the plan's execution is constrained.
     /// </summary>
-    public DocQuery<T> Query<T>() => new(this);
+    public DocQuery<T> Query<T>() => new(Reading);
 
     /// <summary>
     ///     The same database and transaction, read as a navigation's target is: the caller's owner, scopes and temporal window lifted, the tenancy,

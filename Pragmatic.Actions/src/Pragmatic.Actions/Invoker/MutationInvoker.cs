@@ -112,6 +112,9 @@ public abstract partial class MutationInvoker<TMutation, TEntity> : IMutationInv
     {
         var mark = Compensation.Mark();
 
+        // A write, and every read it makes, on the primary: a read it asks of a query stays there too (ConnectionRouting.Read).
+        using var primary = global::Pragmatic.Persistence.Connections.ConnectionRouting.Primary();
+
         // Same ownership rule as the action pipeline: a mutation nested inside an invoker that holds
         // the same unit of work stages its writes and lets that one save.
         using var commitOwnership = global::Pragmatic.Actions.Commit.CommitScope.Claim(UnitOfWork, CommitMode);
@@ -122,6 +125,9 @@ public abstract partial class MutationInvoker<TMutation, TEntity> : IMutationInv
 
         if (result.IsSuccess)
         {
+            // The caller's next reads go to the primary for the window, so the page they reload shows what they wrote.
+            await global::Pragmatic.Persistence.Connections.ConnectionRouting.WrittenAsync(_serviceProvider, ct).ConfigureAwait(false);
+
             // After the commit: before it there is nothing to undo.
             if (IsCompensable)
                 Compensation.Register(typeof(TMutation).Name, undoCt => CompensateAsync(result.Value, undoCt));

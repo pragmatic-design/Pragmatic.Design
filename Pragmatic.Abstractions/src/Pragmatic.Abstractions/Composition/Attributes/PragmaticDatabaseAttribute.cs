@@ -42,4 +42,12 @@ public sealed class PragmaticDatabaseAttribute : Attribute
     ///     Example: "ConnectionStrings:App:Migration"
     /// </summary>
     public string? MigrationConfigKey { get; set; }
+
+    /// <summary>
+    ///     Gets or sets the configuration key for the read connection string: a replica, or the primary under an account that may only read.
+    ///     Declared queries and read endpoints use it; writes, and every read inside a write, use <see cref="ConfigKey"/>.
+    ///     Not set, or set to a key with no value, everything uses <see cref="ConfigKey"/>.
+    ///     Example: "ConnectionStrings:App:Read"
+    /// </summary>
+    public string? ReadConfigKey { get; set; }
 }

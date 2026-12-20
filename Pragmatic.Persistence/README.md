@@ -233,6 +233,7 @@ advanced areas are still settling. See the [roadmap](../docs/ROADMAP.md).
 | [Repository](docs/05-repository.md) | `IRepository<T>`, concrete repos, specifications, `IUnitOfWork`, bulk operations |
 | [Mutations](docs/06-mutations.md) | `Mutation<T>`, `ApplyTo()`, collection strategies, modes |
 | [Patch](docs/13-patch.md) | `[Patch<T>]` and its property-set tracking, and why tri-state PATCH needs `[GeneratePatch<T>]` instead |
+| [Connections per Purpose](docs/26-connections.md) | `ReadConfigKey`: reads on a replica or a read-only user, writes on the primary, `[ReadFromPrimary]`, the window after a write, replica lag in `/health` |
 
 ### Querying
 

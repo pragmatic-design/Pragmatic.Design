@@ -6,6 +6,7 @@ using Pragmatic.Testing.Assertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Pragmatic.MultiTenancy.Persistence;
+using Pragmatic.Persistence.Connections;
 using Xunit;
 
 namespace Pragmatic.MultiTenancy.Tests.Persistence;
@@ -19,14 +20,15 @@ public class TenantConnectionInterceptorEfTests
 {
     private sealed class TestDbContext(DbContextOptions<TestDbContext> options) : DbContext(options);
 
-    private static ServiceProvider BuildProvider(string? currentTenantConnection, string? tenantId = "t1")
+    private static ServiceProvider BuildProvider(string? currentTenantConnection, string? tenantId = "t1", string? readConnection = null)
     {
         var store = new StubTenantStore();
         if (tenantId is not null)
             store.Add(new TenantInfo
             {
                 TenantId = tenantId, TenantName = tenantId, State = TenantState.Active,
-                CreatedAt = DateTimeOffset.UnixEpoch, ConnectionString = currentTenantConnection
+                CreatedAt = DateTimeOffset.UnixEpoch, ConnectionString = currentTenantConnection,
+                ReadConnectionString = readConnection
             });
 
         var services = new ServiceCollection();
@@ -72,6 +74,37 @@ public class TenantConnectionInterceptorEfTests
         try
         {
             ctx.Database.GetDbConnection().ConnectionString.Should().Contain("shared");
+        }
+        finally
+        {
+            await ctx.Database.CloseConnectionAsync();
+        }
+    }
+
+    /// <summary>
+    ///     A dedicated tenant with a read connection (#1146): a read opens it, a write opens the dedicated database, on the same context, one
+    ///     open after the other.
+    /// </summary>
+    [Fact]
+    public async Task DedicatedTenantWithAReadConnection_AReadOpensIt_AndAWriteOpensTheDedicatedDatabase()
+    {
+        await using var sp = BuildProvider(
+            currentTenantConnection: "Data Source=file:tenant1?mode=memory&cache=shared",
+            readConnection: "Data Source=file:tenant1-replica?mode=memory&cache=shared");
+        using var scope = sp.CreateScope();
+        var ctx = scope.ServiceProvider.GetRequiredService<TestDbContext>();
+
+        using (ConnectionRouting.ForRead(primary: false))
+        {
+            await ctx.Database.OpenConnectionAsync();
+            ctx.Database.GetDbConnection().ConnectionString.Should().Contain("tenant1-replica");
+            await ctx.Database.CloseConnectionAsync();
+        }
+
+        await ctx.Database.OpenConnectionAsync();
+        try
+        {
+            ctx.Database.GetDbConnection().ConnectionString.Should().Contain("tenant1?", "a write opens the tenant's dedicated database");
         }
         finally
         {

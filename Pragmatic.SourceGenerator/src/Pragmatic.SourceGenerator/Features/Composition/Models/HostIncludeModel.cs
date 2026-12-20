@@ -54,6 +54,13 @@ internal sealed record HostIncludeModel
     public string? MigrationConfigKey { get; init; }
 
     /// <summary>
+    ///     Connection string configuration key for reads (a replica, or the primary under a read-only account).
+    ///     Null: everything uses <see cref="DatabaseConfigKey"/>.
+    ///     Read from [PragmaticDatabase(ReadConfigKey = "...")] on TDatabase.
+    /// </summary>
+    public string? ReadConfigKey { get; init; }
+
+    /// <summary>
     ///     Fully qualified DbContext type name (TDbContext).
     ///     Null when using 1- or 2-arity Include (DbContext is auto-named by Persistence SG).
     /// </summary>
