@@ -75,6 +75,26 @@ public class TenantMigrationOrchestratorTests
         store.StatesOf("a").Should().ContainInOrder(TenantState.Migrating, TenantState.Active);
     }
 
+    /// <summary>
+    ///     A tenant with a migration connection (#1146) is migrated over it: the account its requests use need not be allowed to change the
+    ///     schema. Without one, over its dedicated connection, as before.
+    /// </summary>
+    [Fact]
+    public async Task MigrateAllTenants_ATenantWithAMigrationConnection_IsMigratedOverIt()
+    {
+        var withOwner = new FakeRunner();
+        await new TenantMigrationOrchestrator(
+                new FakeTenantStore(Dedicated("a", "ca") with { MigrationConnectionString = "ca-owner" }), withOwner, new FakeHostStatus())
+            .MigrateAllTenantsAsync(Desired, Options);
+
+        var without = new FakeRunner();
+        await new TenantMigrationOrchestrator(new FakeTenantStore(Dedicated("b", "cb")), without, new FakeHostStatus())
+            .MigrateAllTenantsAsync(Desired, Options);
+
+        withOwner.LastConnectionString.Should().Be("ca-owner");
+        without.LastConnectionString.Should().Be("cb");
+    }
+
     [Fact]
     public async Task MigrateAllTenants_OneFails_ReportsFailureAndTransitionsToMaintenance()
     {

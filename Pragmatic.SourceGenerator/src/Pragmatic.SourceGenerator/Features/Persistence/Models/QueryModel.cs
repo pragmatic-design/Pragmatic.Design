@@ -575,6 +575,9 @@ internal sealed record QueryModel
     /// <summary>Whether every declared permission is needed, or any one of them.</summary>
     public bool RequiresAllPermissions { get; init; } = true;
 
+    /// <summary>True when the query carries <c>[ReadFromPrimary]</c>: it reads the primary although its database declares a read connection.</summary>
+    public bool ReadsFromPrimary { get; init; }
+
     public bool HasBaseQuery { get; init; }
 
     /// <summary>

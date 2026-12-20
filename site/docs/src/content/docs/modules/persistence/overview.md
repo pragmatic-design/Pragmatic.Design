@@ -239,6 +239,7 @@ advanced areas are still settling. See the [roadmap](https://github.com/pragmati
 | [Repository](/modules/persistence/05-repository/) | `IRepository<T>`, concrete repos, specifications, `IUnitOfWork`, bulk operations |
 | [Mutations](/modules/persistence/06-mutations/) | `Mutation<T>`, `ApplyTo()`, collection strategies, modes |
 | [Patch](/modules/persistence/13-patch/) | `[Patch<T>]` and its property-set tracking, and why tri-state PATCH needs `[GeneratePatch<T>]` instead |
+| [Connections per Purpose](/modules/persistence/26-connections/) | `ReadConfigKey`: reads on a replica or a read-only user, writes on the primary, `[ReadFromPrimary]`, the window after a write, replica lag in `/health` |
 
 ### Querying
 

@@ -4,6 +4,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Pragmatic.Testing.Assertions;
 using Pragmatic.MultiTenancy.Persistence;
+using Pragmatic.Persistence.Connections;
 using Xunit;
 
 namespace Pragmatic.MultiTenancy.Tests.Persistence;
@@ -67,6 +68,32 @@ public class TenantConnectionResolverTests
         resolver.ResolveCached("acme").Should().BeNull(); // not resolved yet
         await resolver.ResolveAsync("acme");
         resolver.ResolveCached("acme").Should().Be("Data Source=acme.db");
+    }
+
+    /// <summary>A read (#1146) opens the tenant's read connection; a write, and a read of a tenant that has none, its dedicated one.</summary>
+    [Fact]
+    public async Task ResolveAsync_ForARead_ReturnsTheReadConnection_WhenTheTenantHasOne()
+    {
+        var store = new FakeTenantStore();
+        await store.CreateAsync(Tenant("acme", connection: "Data Source=acme.db") with { ReadConnectionString = "Data Source=acme-replica.db" });
+        await store.CreateAsync(Tenant("solo", connection: "Data Source=solo.db"));
+        var resolver = new TenantConnectionResolver(store, new TenantDatabaseOptions());
+
+        (await resolver.ResolveAsync("acme", ConnectionPurpose.Read)).Should().Be("Data Source=acme-replica.db");
+        (await resolver.ResolveAsync("acme", ConnectionPurpose.Write)).Should().Be("Data Source=acme.db");
+        resolver.ResolveCached("acme", ConnectionPurpose.Read).Should().Be("Data Source=acme-replica.db", "the cache keeps both");
+        (await resolver.ResolveAsync("solo", ConnectionPurpose.Read)).Should().Be("Data Source=solo.db");
+    }
+
+    /// <summary>A read connection with no dedicated database has nothing to be a replica of: the tenant stays on the shared one.</summary>
+    [Fact]
+    public async Task ResolveAsync_ForARead_OfATenantOnTheSharedDatabase_ReturnsNull()
+    {
+        var store = new FakeTenantStore();
+        await store.CreateAsync(Tenant("shared-tenant", connection: null) with { ReadConnectionString = "Data Source=stray.db" });
+        var resolver = new TenantConnectionResolver(store, new TenantDatabaseOptions());
+
+        (await resolver.ResolveAsync("shared-tenant", ConnectionPurpose.Read)).Should().BeNull();
     }
 
     private static TenantInfo Tenant(string id, string? connection, TenantState state = TenantState.Active) => new()

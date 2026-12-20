@@ -30,6 +30,12 @@ public sealed class PostgresFixture : IAsyncLifetime
     /// </summary>
     public string FinancialConnectionString { get; private set; } = null!;
 
+    /// <summary>
+    ///     A second App database with the same schema, standing in for a replica (#1146): nothing copies the primary into it, so what a read
+    ///     answers says which of the two it was sent to.
+    /// </summary>
+    public string ReplicaConnectionString { get; private set; } = null!;
+
     public async Task InitializeAsync()
     {
         await _container.StartAsync().ConfigureAwait(false);
@@ -46,8 +52,14 @@ public sealed class PostgresFixture : IAsyncLifetime
             {
                 cmd.CommandText = "CREATE DATABASE showcase_financial;";
                 await cmd.ExecuteNonQueryAsync().ConfigureAwait(false);
+
+                // One statement per command: PostgreSQL runs a batch in one transaction, and CREATE DATABASE refuses to run in one.
+                cmd.CommandText = "CREATE DATABASE showcase_app_replica;";
+                await cmd.ExecuteNonQueryAsync().ConfigureAwait(false);
             }
         }
+
+        ReplicaConnectionString = new NpgsqlConnectionStringBuilder(AppConnectionString) { Database = "showcase_app_replica" }.ConnectionString;
 
         // Build financial connection string (same host/port, different database)
         var builder = new NpgsqlConnectionStringBuilder(AppConnectionString)
@@ -161,6 +173,12 @@ public sealed class PostgresFixture : IAsyncLifetime
         await MigrateDatabaseAsync(
             FinancialConnectionString,
             Showcase.ShowcaseFinancialDatabaseSchema.Current,
+            introspector, diffEngine, sqlGenerator, options).ConfigureAwait(false);
+
+        // The App database's stand-in replica: the same schema, so a read sent there runs; none of the primary's rows.
+        await MigrateDatabaseAsync(
+            ReplicaConnectionString,
+            Showcase.ShowcaseAppDatabaseSchema.Current,
             introspector, diffEngine, sqlGenerator, options).ConfigureAwait(false);
 
     }

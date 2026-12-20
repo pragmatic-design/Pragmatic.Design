@@ -19,6 +19,18 @@ public sealed record TenantInfo
     /// </summary>
     public string? ConnectionString { get; init; }
 
+    /// <summary>
+    ///     The connection this tenant's reads use (#1146): a replica of its dedicated database, or that database under a read-only account.
+    ///     Null means its reads use <see cref="ConnectionString" />. Meaningful only beside a dedicated <see cref="ConnectionString" />.
+    /// </summary>
+    public string? ReadConnectionString { get; init; }
+
+    /// <summary>
+    ///     The connection this tenant's dedicated database is migrated over (#1146): the same database under an account that may change its
+    ///     schema, so <see cref="ConnectionString" /> can use one that may not. Null means migrations use <see cref="ConnectionString" />.
+    /// </summary>
+    public string? MigrationConnectionString { get; init; }
+
     /// <summary>Current lifecycle state.</summary>
     public required TenantState State { get; init; }
 
@@ -30,13 +42,15 @@ public sealed record TenantInfo
         new Dictionary<string, string>();
 
     /// <summary>
-    ///     Excludes <see cref="ConnectionString"/> from the default record ToString
+    ///     Excludes the three connection strings from the default record ToString
     ///     to prevent accidental logging of credentials.
     /// </summary>
     private bool PrintMembers(System.Text.StringBuilder builder)
     {
         builder.Append($"TenantId = {TenantId}, TenantName = {TenantName}, ");
         builder.Append($"ConnectionString = {(ConnectionString is null ? "null" : "***")}, ");
+        builder.Append($"ReadConnectionString = {(ReadConnectionString is null ? "null" : "***")}, ");
+        builder.Append($"MigrationConnectionString = {(MigrationConnectionString is null ? "null" : "***")}, ");
         builder.Append($"State = {State}, CreatedAt = {CreatedAt}");
         return true;
     }

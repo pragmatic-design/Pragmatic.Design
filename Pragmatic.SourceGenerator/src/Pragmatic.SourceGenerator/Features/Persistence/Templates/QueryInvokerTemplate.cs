@@ -86,6 +86,14 @@ internal sealed partial class QueryInvokerTemplate : CSharpTemplate
         AppendLine();
 
         RenderPermission();
+
+        // Only when declared: the base reads the read connection, which is what every other query does.
+        if (_model.ReadsFromPrimary)
+        {
+            AppendLine("protected override bool ReadsFromPrimary => true;");
+            AppendLine();
+        }
+
         RenderRun();
     }
 

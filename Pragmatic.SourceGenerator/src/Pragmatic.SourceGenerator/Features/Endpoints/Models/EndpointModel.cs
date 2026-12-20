@@ -272,6 +272,12 @@ internal sealed partial record EndpointModel
     /// </remarks>
     public bool DeclaresRecordAccess { get; init; }
 
+    /// <summary>True when the endpoint carries <c>[ReadFromPrimary]</c>: a read endpoint that reads the primary although a read connection exists.</summary>
+    public bool ReadsFromPrimary { get; init; }
+
+    /// <summary>True when Pragmatic.Persistence is referenced: only then has a read endpoint a connection to route (#1146).</summary>
+    public bool RoutesReads { get; init; }
+
     /// <summary>True when the recording can actually be emitted: declared, and the audit trail is visible.</summary>
     public bool CanRecordAccess { get; init; }
 

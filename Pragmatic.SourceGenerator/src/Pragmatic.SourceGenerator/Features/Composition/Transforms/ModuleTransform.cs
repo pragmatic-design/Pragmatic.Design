@@ -224,11 +224,12 @@ internal static class ModuleTransform
             string? provider = null;
             string? configKey = null;
             string? migrationConfigKey = null;
+            string? readConfigKey = null;
 
             if (databaseType is not null)
             {
                 databaseTypeName = databaseType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
-                (provider, configKey, migrationConfigKey) = ReadPragmaticDatabaseAttribute(databaseType);
+                (provider, configKey, migrationConfigKey, readConfigKey) = ReadPragmaticDatabaseAttribute(databaseType);
             }
 
             if (args.Length == 2)
@@ -241,6 +242,7 @@ internal static class ModuleTransform
                     DatabaseProvider = provider,
                     DatabaseConfigKey = configKey,
                     MigrationConfigKey = migrationConfigKey,
+                    ReadConfigKey = readConfigKey,
                     LocationInfo = LocationInfo.From(attr.ApplicationSyntaxReference?.GetSyntax().GetLocation())
                 });
                 continue;
@@ -276,6 +278,7 @@ internal static class ModuleTransform
                 // DatabaseConfigKey when this is null, so dropping it here would fail nothing: the
                 // migration would silently run over the least-privilege query account.
                 MigrationConfigKey = migrationConfigKey,
+                ReadConfigKey = readConfigKey,
                 DbContextTypeName = dbContextTypeName,
                 DbContextClassName = dbContextClassName,
                 LocationInfo = LocationInfo.From(attr.ApplicationSyntaxReference?.GetSyntax().GetLocation())
@@ -288,12 +291,13 @@ internal static class ModuleTransform
     /// <summary>
     ///     Reads Provider and ConfigKey from [PragmaticDatabase] attribute on the database type.
     /// </summary>
-    private static (string? Provider, string? ConfigKey, string? MigrationConfigKey) ReadPragmaticDatabaseAttribute(
+    private static (string? Provider, string? ConfigKey, string? MigrationConfigKey, string? ReadConfigKey) ReadPragmaticDatabaseAttribute(
         INamedTypeSymbol databaseType)
     {
         string? provider = null;
         string? configKey = null;
         string? migrationConfigKey = null;
+        string? readConfigKey = null;
 
         foreach (var attr in databaseType.GetAttributes())
         {
@@ -322,13 +326,16 @@ internal static class ModuleTransform
                     case "MigrationConfigKey":
                         migrationConfigKey = namedArg.Value.Value as string;
                         break;
+                    case "ReadConfigKey":
+                        readConfigKey = namedArg.Value.Value as string;
+                        break;
                 }
             }
 
             break;
         }
 
-        return (provider, configKey, migrationConfigKey);
+        return (provider, configKey, migrationConfigKey, readConfigKey);
     }
 
     /// <summary>

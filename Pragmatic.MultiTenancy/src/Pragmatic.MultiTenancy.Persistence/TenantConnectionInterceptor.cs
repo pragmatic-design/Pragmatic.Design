@@ -1,6 +1,7 @@
 using System.Data.Common;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Pragmatic.Migrations.Tenant;
+using Pragmatic.Persistence.Connections;
 
 namespace Pragmatic.MultiTenancy.Persistence;
 
@@ -8,7 +9,8 @@ namespace Pragmatic.MultiTenancy.Persistence;
 ///     EF Core connection interceptor that routes each DbContext to the current tenant's dedicated
 ///     database (MT-H2). On connection open it rewrites the connection string to the tenant's dedicated
 ///     one when the tenant has it; tenants without a dedicated database keep the shared connection
-///     (row-level isolation). The async path (<see cref="ConnectionOpeningAsync"/>) resolves without
+///     (row-level isolation). A read (<see cref="ConnectionRouting.Purpose" />) opens the tenant's read
+///     connection when it has one (#1146). The async path (<see cref="ConnectionOpeningAsync"/>) resolves without
 ///     sync-over-async; the sync path prefers the warm cache and blocks only on a cold miss.
 /// </summary>
 /// <remarks>
@@ -24,8 +26,9 @@ public sealed class TenantConnectionInterceptor(
     {
         if (tenantContext is { IsResolved: true, TenantId: { } tenantId })
         {
-            var cs = resolver.ResolveCached(tenantId)
-                     ?? resolver.ResolveAsync(tenantId).AsTask().GetAwaiter().GetResult();
+            var purpose = ConnectionRouting.Purpose;
+            var cs = resolver.ResolveCached(tenantId, purpose)
+                     ?? resolver.ResolveAsync(tenantId, purpose).AsTask().GetAwaiter().GetResult();
             if (!string.IsNullOrEmpty(cs))
                 connection.ConnectionString = cs;
         }
@@ -39,7 +42,7 @@ public sealed class TenantConnectionInterceptor(
     {
         if (tenantContext is { IsResolved: true, TenantId: { } tenantId })
         {
-            var cs = await resolver.ResolveAsync(tenantId, cancellationToken).ConfigureAwait(false);
+            var cs = await resolver.ResolveAsync(tenantId, ConnectionRouting.Purpose, cancellationToken).ConfigureAwait(false);
             if (!string.IsNullOrEmpty(cs))
                 connection.ConnectionString = cs;
         }

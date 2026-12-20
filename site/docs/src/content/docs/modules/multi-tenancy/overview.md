@@ -58,6 +58,11 @@ dotnet add package Pragmatic.MultiTenancy.Persistence  # optional: DB-per-tenant
 `ITenantEntity` lives in `Pragmatic.Abstractions`, so a domain module marks its entities without
 referencing any of these.
 
+A tenant with a database of its own can also have a read connection and a migration connection
+(`TenantInfo.ReadConnectionString`, `TenantInfo.MigrationConnectionString`): reads go to the first, Pragmatic Migrations to the
+second, and each falls back to `ConnectionString` when it is not set. See
+[Connections per purpose](https://github.com/pragmatic-design/Pragmatic.Design/blob/main/Pragmatic.Persistence/docs/26-connections.md#tenants-with-a-database-of-their-own).
+
 ## Status
 
 **Functional** within 1.0.0-alpha: tenant resolution strategies, shared-schema filtering,

@@ -346,6 +346,10 @@ internal static partial class EndpointTransform
                 : ImmutableArray<string>.Empty,
             LoadsCurrentUser = (isDomainAction || isMutation) && ParseLoadsCurrentUser(symbol),
             DeclaresRecordAccess = declaresRecordAccess,
+            ReadsFromPrimary = HasAttribute(symbol, AttributeNames.ReadFromPrimary),
+            // The read route names Pragmatic.Persistence's routing: an application without it has no connection to route.
+            RoutesReads = context.SemanticModel.Compilation
+                .GetTypeByMetadataName("Pragmatic.Persistence.Connections.ConnectionRouting") is not null,
             CanRecordAccess = declaresRecordAccess && hasAuditTrail,
             QueryResultType = queryResultType,
             // Reused for the derived-permission boundary slug; an endpoint is either a query or a mutation,

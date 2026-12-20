@@ -192,6 +192,7 @@ internal static class QueryTransform
             RequiredPermissions = declaredPermissions,
             UnresolvedPermissionPaths = unresolvedPermissions,
             RequiresAllPermissions = requiresAll,
+            ReadsFromPrimary = targetSymbol.GetAttributes().Any(a => a.AttributeClass?.ToDisplayString() == AttributeNames.ReadFromPrimary),
             HasBaseQuery = baseQuery is not null,
             BaseQueryTypeName = baseQuery?.ToDisplayString(),
             EagerLoadPaths = eagerLoadPaths,

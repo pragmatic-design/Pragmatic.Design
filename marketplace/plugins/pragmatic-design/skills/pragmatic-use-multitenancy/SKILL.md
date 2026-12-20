@@ -142,6 +142,8 @@ Behind the gateway, `X-Tenant-Id` from the client is stripped and recomputed fro
 db.ConnectionStringTemplate = "…Database=tenant_{0}"; })`. A tenant whose `TenantInfo.ConnectionString`
 is set gets its own database (an interceptor rewrites the connection on open, no DbContext change), and
 the others stay on the shared one with row filtering; both kinds can coexist.
+`TenantInfo.ReadConnectionString` sends that tenant's reads to its replica, and `TenantInfo.MigrationConnectionString` gives the
+migrations their own user; each falls back to `ConnectionString` (not in 1.0.0-alpha.7).
 
 ⚠️ **Nothing creates the database.** Provisioning is `ITenantDatabaseProvisioner` (Postgres and SQL
 Server ship; register one with `mt.Services.UseAutoProvision<T>()`), and **the application calls it** at onboarding, then

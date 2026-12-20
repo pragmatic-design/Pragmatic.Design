@@ -111,6 +111,9 @@ public abstract partial class DomainActionInvoker<TAction, TReturn> : ActionInvo
 
         // [Transactional]: one transaction around the whole body, opened before anything runs so every
         // nested save lands inside it.
+        // An action may write, so it runs on the primary, every read it makes included: a read it asks of a query stays there too.
+        using var primaryRoute = global::Pragmatic.Persistence.Connections.ConnectionRouting.Primary();
+
         global::Pragmatic.Persistence.Repository.ITransaction? transaction = null;
         if (IsTransactional && UnitOfWork is not null)
             transaction = await UnitOfWork.BeginTransactionAsync(ct).ConfigureAwait(false);
