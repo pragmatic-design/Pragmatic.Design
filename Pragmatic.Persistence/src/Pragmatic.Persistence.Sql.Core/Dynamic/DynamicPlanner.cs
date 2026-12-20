@@ -88,6 +88,7 @@ internal static partial class DynamicPlanner
         }
 
         var joins = new List<string>();
+        var families = new SqlCallerFamilies(dialect); // the families of the root and of the entities its navigations join
         var innerAliases = new HashSet<string>(StringComparer.Ordinal); // optional navigations the predicates need a row for
         var predicates = new List<string>();
         var orderings = new List<string>();
@@ -114,9 +115,8 @@ internal static partial class DynamicPlanner
             // The entity's rules, every time: a runtime chain cannot opt out (WithoutFilters is an operator of the typed chain). The
             // shape reader built the trees of this call; translating those same objects is what lets their leaves be found.
             for (var i = 0; i < map.Rules.Length; i++)
-                predicates.Add(Predicate(i < shape.Rules.Count ? shape.Rules[i] : map.Rules[i](), map));
-            if (map.RowPredicate is { } rowPredicate)
-                predicates.Add(rowPredicate); // a derived type's rows and a [SoftDelete] entity's live ones, as the generator adds them to every plan
+                predicates.Add(RulePredicate(map, i, Predicate(i < shape.Rules.Count ? shape.Rules[i] : map.Rules[i](), map), families));
+            predicates.AddRange(RootPredicates(map, families)); // a derived type's rows, a [SoftDelete] entity's live ones, a Pragmatic entity's families
             rulesApplied = true;
         }
 
@@ -128,7 +128,7 @@ internal static partial class DynamicPlanner
                 return joined.Translate(lambda, predicate: true, dialect, values, kinds, joins, Capture, innerAliases);
             if (reopened is not null && row != on.Type)
                 return reopened.Translate(lambda, predicate: true, dialect, values, kinds, joins, Capture, innerAliases);
-            var translator = new ExpressionTranslator(on, lambda.Parameters[0], dialect, values, kinds, joins, Capture, innerAliases);
+            var translator = new ExpressionTranslator(on, lambda.Parameters[0], dialect, values, kinds, joins, Capture, innerAliases, families: families);
             if (groupKey is not null && row != on.Type)
                 translator.OverGroups(groupKey);
             return translator.Predicate(lambda.Body);
@@ -148,7 +148,7 @@ internal static partial class DynamicPlanner
                 return reopened.Translate(lambda, predicate: false, dialect, values, kinds, joins, Capture, innerAliases);
             }
 
-            var translator = new ExpressionTranslator(map, lambda.Parameters[0], dialect, values, kinds, joins, Capture);
+            var translator = new ExpressionTranslator(map, lambda.Parameters[0], dialect, values, kinds, joins, Capture, families: families);
             if (groupKey is not null && lambda.Parameters[0].Type != map.Type)
                 translator.OverGroups(groupKey);
             var text = translator.Column(lambda.Body);
@@ -221,7 +221,7 @@ internal static partial class DynamicPlanner
                 case "GroupBy":
                     if (raw is not null || joined is not null || includes.Count > 0 || orderings.Count > 0 || skip is not null || take is not null || distinct || keyset is not null || groupKey is not null)
                         throw new NotSupportedException("GroupBy on the runtime path groups the entity's own rows, once: filter before it; order the groups and project them with a Select after it.");
-                    groupKey = GroupKeyOf(step, map, dialect, values, kinds, joins, Capture);
+                    groupKey = GroupKeyOf(step, map, dialect, values, kinds, joins, Capture, families);
                     break;
                 case "OrderBy":
                 case "OrderByDescending":
@@ -252,7 +252,7 @@ internal static partial class DynamicPlanner
                         throw new NotSupportedException("Include works on the entity, not with a projection: project the navigation's columns instead.");
                     var lambda = Lambda(step.Arguments[1]);
                     if (groupKey is not null)
-                        (selectList, reader) = Grouped<TResult>(map, lambda, groupKey);
+                        (selectList, reader) = Grouped<TResult>(map, lambda, groupKey, dialect, values, kinds, joins, Capture, families);
                     else
                     {
                         (selectList, reader, declared) = Projection<TResult>(map, lambda, dialect, values, kinds, joins, Capture);
@@ -315,8 +315,8 @@ internal static partial class DynamicPlanner
             distinct = false;
             var inner = Render(columnsAliased);
             selectList = "COUNT(*)";
-            var countText = Finish($"SELECT COUNT(*) FROM (SELECT DISTINCT {inner.Substring("SELECT ".Length)}) t", dialect, kinds);
-            var countPlan = TextPlan<TResult>(dialect, countText, countText, kinds, null, null);
+            var countText = families.WithCallerValues(Finish($"SELECT COUNT(*) FROM (SELECT DISTINCT {inner.Substring("SELECT ".Length)}) t", dialect, kinds), kinds.Count);
+            var countPlan = TextPlan<TResult>(dialect, countText, countText, kinds, null, null, filters: families.Filters(kinds.Count));
             if (cacheable)
                 ShapeCache<TResult>.Add(shape.Key.ToString(), new ShapeEntry<TResult>(countPlan, sources.ToArray()));
             return new DynamicTranslation<TResult>(countPlan, values.ToArray());
@@ -365,7 +365,7 @@ internal static partial class DynamicPlanner
                 sql.Append(' ').Append(SqlNavigation.Inner(join, innerAliases));
             for (var i = 0; i < predicates.Count; i++)
                 sql.Append(i == 0 ? " WHERE (" : " AND (").Append(predicates[i]).Append(')');
-            if (groupKey is not null)
+            if (groupKey is { Count: > 0 }) // a report key with no part: every row is one group, as an aggregate without GROUP BY reads them
                 sql.Append(" GROUP BY ").Append(string.Join(", ", groupKey.Select(p => p.Column)));
             for (var i = 0; i < having.Count; i++)
                 sql.Append(i == 0 ? " HAVING (" : " AND (").Append(having[i]).Append(')');
@@ -385,9 +385,9 @@ internal static partial class DynamicPlanner
         var command = new StringBuilder(Render(selectList!));
         foreach (var companion in companions)
             command.Append("; ").Append(companion);
-        var text = Finish(command.ToString(), dialect, kinds);
+        var text = families.WithCallerValues(Finish(command.ToString(), dialect, kinds), kinds.Count);
         // Collection includes leave the text alone, so they are part of the plan's identity.
-        var plan = TextPlan(dialect, text, includes.Count == 0 ? text : text + "\n" + DynamicIncludes.Signature(includes), kinds, reader, load, reversed);
+        var plan = TextPlan(dialect, text, includes.Count == 0 ? text : text + "\n" + DynamicIncludes.Signature(includes), kinds, reader, load, reversed, families.Filters(kinds.Count));
         if (raw is not null)
             return new DynamicTranslation<TResult>(plan, values.ToArray());
         if (cacheable)

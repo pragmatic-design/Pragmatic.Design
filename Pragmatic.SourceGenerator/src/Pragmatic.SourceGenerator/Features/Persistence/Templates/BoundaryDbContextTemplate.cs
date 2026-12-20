@@ -402,6 +402,13 @@ internal sealed partial class BoundaryDbContextTemplate : CSharpTemplate
                     AppendLine("modelBuilder.ApplyConfiguration(new global::Pragmatic.Persistence.EFCore.UserData.UserDataRecordConfiguration());");
                 }
 
+                if (_model.HasReportQueries)
+                {
+                    AppendLine();
+                    Comment("Report queries (__ReportQueries) for the boundary that declared [EnableReportQueries]");
+                    AppendLine("modelBuilder.ApplyConfiguration(new global::Pragmatic.Persistence.EFCore.ReportQueries.ReportQueryRecordConfiguration());");
+                }
+
                 // [EnableEventOutbox] boundary: map the __EventOutbox table (written by EventOutboxInterceptor)
                 if (_model.HasEventOutbox)
                 {

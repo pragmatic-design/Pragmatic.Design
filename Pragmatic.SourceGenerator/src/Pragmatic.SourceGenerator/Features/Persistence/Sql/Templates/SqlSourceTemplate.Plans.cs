@@ -76,12 +76,28 @@ internal sealed partial class SqlSourceTemplate
 
     private static string Filters(PlanFiltersModel filters)
     {
-        static string Text(string value) => value.Length == 0 ? "null" : Literal(value);
-        var slots = filters.Slots.Select(s => $"new(typeof(global::{s.Entity}), {Sql}.Filters.SqlFilterFamily.{s.Family}, {(s.FilterClass.Length == 0 ? "null" : $"typeof(global::{s.FilterClass})")}, {Text(s.Name)}, {Text(s.Bypass)})");
+        var slots = filters.Slots.Select(FilterSlot);
         // The [VisibleBy] dimensions, by name, when a statement reads one: their ids are bound after the fixed values.
         var dimensions = filters.Dimensions.Length == 0 ? "" : ", new string[] { " + Join(filters.Dimensions.AsImmutableArray().Select(Literal)) + " }";
         return $"new {Sql}.Planning.SqlPlanFilters(new {Sql}.Filters.SqlFilterSlot[] {{ " + Join(slots) + " }, " + filters.FirstValue.ToString(System.Globalization.CultureInfo.InvariantCulture) + dimensions + ")";
     }
+
+    /// <summary>A filter slot as the runtime declares it (<c>SqlFilterSlot</c>): its entity, family, filter class, name and bypass.</summary>
+    private static string FilterSlot(FilterSlotModel s)
+    {
+        static string Text(string value) => value.Length == 0 ? "null" : Literal(value);
+        return $"new(typeof(global::{s.Entity}), {Sql}.Filters.SqlFilterFamily.{s.Family}, {(s.FilterClass.Length == 0 ? "null" : $"typeof(global::{s.FilterClass})")}, {Text(s.Name)}, {Text(s.Bypass)})";
+    }
+
+    /// <summary>A Pragmatic entity's families for the runtime path (<c>SqlEntityFamilies</c>): the slots, the marked text per dialect as the root and as a join's target, the rules' slots, the dimensions.</summary>
+    private static string Families(EntityFamiliesModel families)
+        => $"new {Sql}.Schema.SqlEntityFamilies(new {Sql}.Filters.SqlFilterSlot[] {{ {Join(families.Slots.Select(FilterSlot))} }}, "
+           + $"{DialectTexts(families.Root)}, {DialectTexts(families.Target)}, "
+           + $"new int[] {{ {Join(families.RuleSlots.Select(s => s.ToString(System.Globalization.CultureInfo.InvariantCulture)))} }}, "
+           + $"new string[] {{ {Join(families.Dimensions.AsImmutableArray().Select(Literal))} }})";
+
+    private static string DialectTexts(DialectTextsModel texts)
+        => $"new {Sql}.Schema.SqlDialectTexts({LiteralOrNull(texts.Sqlite)}, {LiteralOrNull(texts.PostgreSql)}, {LiteralOrNull(texts.SqlServer)}, {LiteralOrNull(texts.MySql)}, {LiteralOrNull(texts.Oracle)})";
 
     private void RenderHierarchyPlan(HierarchyPlanModel plan)
     {

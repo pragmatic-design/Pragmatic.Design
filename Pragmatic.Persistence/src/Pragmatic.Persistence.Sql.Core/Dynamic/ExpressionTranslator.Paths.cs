@@ -35,7 +35,7 @@ internal sealed partial class ExpressionTranslator
             return; // the same navigation, read again
         var at = _joins.Count;
         _joins.Add(join); // before the filter: a rule's own navigations join after it
-        _joins[at] = join + JoinFilter(target, alias, _dialect, _values, _kinds, _joins, _capture);
+        _joins[at] = join + JoinFilter(target, alias, _dialect, _values, _kinds, _joins, _capture, _families);
     }
 
     /// <summary>
@@ -44,15 +44,21 @@ internal sealed partial class ExpressionTranslator
     ///     filters nothing. A rule's value read from <see cref="SqlContext" /> is not a leaf of the chain's shape: such a chain is translated each
     ///     call (the planner's capture finds no leaf for it), so the value is the caller's.
     /// </summary>
-    internal static string JoinFilter(SqlEntityMap target, string alias, SqlDialect dialect, List<object?> values, List<SqlParamKind> kinds, List<string> joins, SqlCapture? capture)
+    internal static string JoinFilter(SqlEntityMap target, string alias, SqlDialect dialect, List<object?> values, List<SqlParamKind> kinds, List<string> joins, SqlCapture? capture, SqlCallerFamilies? families = null)
     {
         var parts = new List<string>();
-        if (target.RowPredicate is { } rowPredicate)
+        var carried = families is not null && SqlCallerFamilies.Carries(target); // a Pragmatic target: its live rows and tenancy, in their slots
+        if (carried && target.FixedPredicate is { } fixedPredicate)
+            parts.Add(fixedPredicate.Replace("t.\"", alias + ".\""));
+        if (carried && families!.Target(target, alias) is { } family)
+            parts.Add(family);
+        if (!carried && target.RowPredicate is { } rowPredicate)
             parts.Add(rowPredicate.Replace("t.\"", alias + ".\""));
-        foreach (var rule in target.Rules)
+        for (var i = 0; i < target.Rules.Length; i++)
         {
-            var lambda = rule();
-            parts.Add(new ExpressionTranslator(target, lambda.Parameters[0], dialect, values, kinds, joins, capture, alias: alias).Predicate(lambda.Body));
+            var lambda = target.Rules[i]();
+            var rule = new ExpressionTranslator(target, lambda.Parameters[0], dialect, values, kinds, joins, capture, alias: alias, families: families).Predicate(lambda.Body);
+            parts.Add(carried ? families!.Rule(target, i, rule) : rule);
         }
 
         return parts.Count == 0 ? "" : " AND " + string.Join(" AND ", parts.Select(p => $"({p})"));

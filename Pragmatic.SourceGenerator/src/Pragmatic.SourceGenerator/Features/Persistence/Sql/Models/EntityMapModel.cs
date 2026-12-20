@@ -28,4 +28,5 @@ internal sealed record EntityMapModel(
     EquatableArray<RollUpModel> RollUps,
     EquatableArray<SoftDeleteRuleMapModel> SoftDeleteRules,
     bool ReadsByKey,
-    bool ReadsBySpecification);
+    bool ReadsBySpecification,
+    EntityFamiliesModel? Families);

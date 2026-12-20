@@ -211,3 +211,16 @@ its kind's type (400 otherwise); the framework declares `GridLayout` (`grid-layo
 size). A DevExpress request with `layout: id` gets that layout through `UserData<TBoundary>.WithLayoutAsync`: both
 filters, the request's sort when it has one. On the Sql and documents engines the boundary's project references
 `Pragmatic.Persistence.UserData.Engines`; without it, or on a class that is not a boundary: **PRAG0767**.
+
+**`[EnableReportQueries]` on the boundary, and `[Reportable]` on the members a report may name** (not in
+1.0.0-alpha.7) let users write groupings and aggregates as data (filters, groups with a `year`/`month`/`day` bucket,
+`count`/`sum`/`average`/`min`/`max`, ordering, a limit), kept in a `__ReportQueries` table, instead of a hand-written
+report endpoint or raw SQL. `[Reportable]` goes on a property, or on the entity with a path `Member` or
+`Reference.Member` (one reference away; a collection, two hops or a `[Lookup]`: **PRAG0768**), with an optional
+`ReadPermission`. The routes under `/api/{boundary}/reports` are generated actions: save and change a draft
+(`.reports.edit`), publish it (`.reports.publish`), list, read and run (`.reports.run`). A definition naming a member
+that is not reportable or not readable by the caller is refused when saved (400). A run reads the caller's rows only
+and stops at 30 s and 10,000 rows, overridable per tenant (`ReportQueries:TimeoutSeconds`, `ReportQueries:MaxRows`):
+over a limit it is refused (422) naming it. The documents engine refuses reference paths and Cosmos when saved. On
+the Sql and documents engines the boundary's project references `Pragmatic.Persistence.ReportQueries.Engines`;
+without it, or on a class that is not a boundary: **PRAG0769**.

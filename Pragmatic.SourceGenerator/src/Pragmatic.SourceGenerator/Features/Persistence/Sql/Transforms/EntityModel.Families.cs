@@ -79,9 +79,16 @@ internal sealed partial class EntityModel
     ///     is a permission-based filter (<see cref="PragmaticFilters.PermissionBypass" />) is the permission family's, its filter the rule's type.
     /// </summary>
     public string MarkRule(Microsoft.CodeAnalysis.INamedTypeSymbol rule, string predicate)
+    {
+        var key = RuleKey(rule);
+        return $"{{fam:{key}}}({predicate}){{/fam:{key}}}";
+    }
+
+    /// <summary>The slot key of a rule's predicate (<see cref="MarkRule" />): what the runtime path marks the rule it translates with.</summary>
+    public string RuleKey(Microsoft.CodeAnalysis.INamedTypeSymbol rule)
         => PragmaticFilters.PermissionBypass(rule) is { } bypass
-            ? MarkAs("Permission", rule.ToDisplayString(), null, bypass, predicate)
-            : Mark("Rule", null, "Visibility:" + rule.ToDisplayString(), null, predicate);
+            ? Key("Permission", rule.ToDisplayString(), null, bypass)
+            : Key("Rule", "", "Visibility:" + rule.ToDisplayString(), null);
 
     /// <summary>
     ///     The predicate between its slot's marks. The key carries what the plan declares for the slot: family, entity, filter class, the name a
@@ -93,9 +100,11 @@ internal sealed partial class EntityModel
     /// <summary>A mark whose filter is any type (<paramref name="filterType" />, its full name): a data scope rule's slot names its rule.</summary>
     private string MarkAs(string family, string filterType, string? name, string? bypass, string predicate)
     {
-        var key = $"{family}|{Type.ToDisplayString()}|{filterType}|{name}|{bypass}";
+        var key = Key(family, filterType, name, bypass);
         return $"{{fam:{key}}}({predicate}){{/fam:{key}}}";
     }
+
+    private string Key(string family, string filterType, string? name, string? bypass) => $"{family}|{Type.ToDisplayString()}|{filterType}|{name}|{bypass}";
 
     /// <summary>
     ///     The data scope rules of a scoped entity computed at read time (<c>ComputedScopeFilter</c>, priority 260): each rule's predicate in the

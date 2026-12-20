@@ -242,6 +242,7 @@ from a release tag lists that release.
 | Pragmatic.Persistence.EFCore | PolyForm Small Business 1.0.0 | Pragmatic.Abstractions, Pragmatic.Actions, Pragmatic.Audit.EFCore, Pragmatic.Caching, Pragmatic.Mapping.EFCore, Pragmatic.Persistence, Pragmatic.Persistence.Caching, Pragmatic.Result.EFCore | Microsoft.EntityFrameworkCore 10.0.10, Microsoft.EntityFrameworkCore.Relational 10.0.10, Microsoft.Extensions.Hosting.Abstractions 10.0.10, OpenTelemetry.Instrumentation.EntityFrameworkCore 1.15.1-beta.1 |
 | Pragmatic.Persistence.Engines | PolyForm Small Business 1.0.0 | Pragmatic.Actions, Pragmatic.Events, Pragmatic.Persistence | — |
 | Pragmatic.Persistence.Expressions | PolyForm Small Business 1.0.0 | — | — |
+| Pragmatic.Persistence.ReportQueries.Engines | PolyForm Small Business 1.0.0 | Pragmatic.Persistence | — |
 | Pragmatic.Persistence.Sql | PolyForm Small Business 1.0.0 | Pragmatic.Actions, Pragmatic.Events, Pragmatic.Persistence, Pragmatic.Persistence.Caching, Pragmatic.Persistence.Engines, Pragmatic.Persistence.Sql.Core, Pragmatic.Result | — |
 | Pragmatic.Persistence.Sql.Core | PolyForm Small Business 1.0.0 | Pragmatic.Persistence.Expressions | — |
 | Pragmatic.Persistence.Sql.Npgsql | PolyForm Small Business 1.0.0 | Pragmatic.Persistence.Sql.Core | Npgsql 10.0.0 |

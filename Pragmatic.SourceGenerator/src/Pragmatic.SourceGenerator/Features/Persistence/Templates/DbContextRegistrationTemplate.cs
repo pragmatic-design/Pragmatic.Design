@@ -439,6 +439,12 @@ internal sealed class DbContextRegistrationTemplate : CSharpTemplate
                     Comment("Users' profile data over this boundary's context ([EnableUserData])");
                     AppendLine($"global::Pragmatic.Persistence.EFCore.UserData.EfUserDataExtensions.AddEfUserData<{qualifiedBoundaryType}>(services);");
                 }
+
+                if (boundary.HasReportQueries)
+                {
+                    Comment("Report queries over this boundary's context and repositories ([EnableReportQueries])");
+                    AppendLine($"global::Pragmatic.Persistence.EFCore.ReportQueries.EfReportQueriesExtensions.AddEfReportQueries<{qualifiedBoundaryType}>(services);");
+                }
             }
 
             AppendLine();

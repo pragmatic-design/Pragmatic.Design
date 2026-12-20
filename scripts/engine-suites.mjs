@@ -57,6 +57,8 @@ const NO_CUSTOM_FIELDS = 'custom field values are judged at the save on EF Core 
   + 'work by owner decision, and the property\'s custom fields are left out there';
 const NO_DISPLAY_NAME = 'a display name is composed by one SQL statement on EF Core and the Sql engine (#1136); a document store has no such '
   + 'statement, and the property\'s display name is left out there';
+const NO_REFERENCE_REPORT = 'a report grouped through a reference (#1145): a document keeps the reference as a key, so the documents engine\'s '
+  + 'report runner refuses the path when the query is saved; the refusal is tested in the documents suite (AReportThroughAReferenceIsRefusedTests)';
 const COMPILED_AT_CALL ='a bulk write the test calls itself: the Sql engine compiles one where it is called, and the test assembly is not one its '
   + 'generator runs on; the bulk write is tested where it is compiled (Pragmatic.Persistence.Sql.Tests, BulkWritesTests), not a gap';
 
@@ -67,7 +69,7 @@ const COMPILED_AT_CALL ='a bulk write the test calls itself: the Sql engine comp
 const REAL_GAP = 'a real gap, which its issue implements on the engines: ';
 
 /** The reasons an exclusion gives, by name: what the coverage page (engine-coverage.mjs) sorts the exclusions by. */
-export const SUITE_REASONS = { REPLACED, REPLACED_FIXTURE, REPLACED_COMMITS, REPLACED_JOB_STORE, EF_ONLY, EF_PROVIDER, NO_NAVIGATION, TEST_ON_EF, TEST_ON_SQL, LIMIT_BEST_EFFORT, REAL_GAP, COPY_NAMESPACE, COMPILED_AT_CALL, NO_TRANSACTION, NO_OPTION_LABEL, NO_CUSTOM_FIELDS, NO_DISPLAY_NAME };
+export const SUITE_REASONS = { REPLACED, REPLACED_FIXTURE, REPLACED_COMMITS, REPLACED_JOB_STORE, EF_ONLY, EF_PROVIDER, NO_NAVIGATION, TEST_ON_EF, TEST_ON_SQL, LIMIT_BEST_EFFORT, REAL_GAP, COPY_NAMESPACE, COMPILED_AT_CALL, NO_TRANSACTION, NO_OPTION_LABEL, NO_CUSTOM_FIELDS, NO_DISPLAY_NAME, NO_REFERENCE_REPORT };
 
 const both = ['Sql', 'Documents'];
 const s = (path) => `${SUITE_DIR}/${path}`;
@@ -239,6 +241,13 @@ export const ALLOWED_TEST_EXCLUSIONS = {
     test('CrossCutting/ALookupWriteReloadsTheCacheTests.cs', method),
     { file: s('CrossCutting/ALookupWriteReloadsTheCacheTests.cs'), engines: ['Documents'], reason: NO_TRANSACTION },
   ])),
+
+  // A report grouped through a reference (Property.Country on a room type): a document keeps the reference as a key, so the documents
+  // engine's report runner refuses the path when the query is saved (#1145). The report queries on the entity's own members, in the same
+  // file, run there.
+  [test('Endpoints/ReportQueriesTests.cs', 'AGroupThroughAReference_ReadsTheCallersRowsOnly')]: {
+    file: s('Endpoints/ReportQueriesTests.cs'), engines: ['Documents'], reason: NO_REFERENCE_REPORT,
+  },
 
   // Six racers for a guest's last tag slot: on the documents engine more than one can take it, as decided. The sequential limit and the
   // idempotent re-add, in the same file, still run there.

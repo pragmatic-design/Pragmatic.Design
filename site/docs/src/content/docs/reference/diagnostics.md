@@ -384,6 +384,8 @@ All of them are visible in the IDE (Rider, Visual Studio, VS Code) and in `dotne
 | `PRAG0765` | Error | `[VisibleBy<TDimension>(property)]` names a property the entity does not have. Pass `nameof(...)` of the column that holds the dimension's id. |
 | `PRAG0766` | Error | The column `[VisibleBy]` names is neither the dimension's key type nor its nullable, so it cannot be compared with the caller's ids. Change the column's type, or the dimension's key. |
 | `PRAG0767` | Warning | `[EnableUserData]` cannot apply: it is not on a `[Boundary]` class, or the boundary is persisted by the Sql or documents engine and its project does not reference `Pragmatic.Persistence.UserData.Engines`, so the generated routes would have no store to read. Move the attribute to the boundary, or reference the package from the boundary's project. |
+| `PRAG0768` | Error | A `[Reportable]` member cannot be offered to report queries: the entity is not an `IEntity`, the member does not exist, its type is not one a report reads (text, a number, a date, a boolean, a `Guid`, an enum), or its path goes through a collection, two references, or a `[Lookup]` (read from the cache, not from the database). Report on a member of the entity or of one reference, and on a lookup's key. |
+| `PRAG0769` | Warning | `[EnableReportQueries]` cannot apply: it is not on a `[Boundary]` class, or the boundary is persisted by the Sql or documents engine and its project does not reference `Pragmatic.Persistence.ReportQueries.Engines`, so the generated routes would have no store or runner. Move the attribute to the boundary, or reference the package from the boundary's project. |
 
 ### Messaging: `PRAG0800-0835`
 

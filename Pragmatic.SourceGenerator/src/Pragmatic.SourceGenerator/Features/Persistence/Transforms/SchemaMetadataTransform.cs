@@ -48,7 +48,8 @@ internal static partial class SchemaMetadataTransform
         bool hasJobPersistence = false,
         bool hasNotificationStore = false,
         bool snakeCaseNames = false,
-        bool hasUserData = false)
+        bool hasUserData = false,
+        bool hasReportQueries = false)
     {
         var ctx = context ?? new SchemaResolutionContext();
         var validEntities = entities.Where(e => e.IsValid && !e.IsAbstract).ToList();
@@ -134,6 +135,10 @@ internal static partial class SchemaMetadataTransform
         // __UserData when a boundary is [EnableUserData] (dual-source with UserDataRecordConfiguration).
         if (hasUserData)
             entityTables.Add(BuildUserDataTable(provider));
+
+        // __ReportQueries when a boundary is [EnableReportQueries] (dual-source with ReportQueryRecordConfiguration).
+        if (hasReportQueries)
+            entityTables.Add(BuildReportQueriesTable(provider));
 
         if (provider == EfCoreProvider.SqlServer)
             entityTables = entityTables.Select(t => WithTSqlFilters(WithIndexableStrings(t))).ToList();

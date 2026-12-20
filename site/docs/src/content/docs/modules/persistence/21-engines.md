@@ -214,7 +214,7 @@ These work on every engine, from the same declarations:
 | A `[Projectable]` member read by a declared projection | its body computed in .NET from the columns it reads, which the statement selects; a body that reads anything but the entity's own columns is refused | its body run in the projection over the fields it names |
 | A declared query with `MapInMemory = true` | the entities read with an `Include` of each navigation the result's `Selector` reads (`[EagerLoad]`, `[MapProperty("Nav.Field")]`), then the Selector | the page's documents read whole, each such navigation set to the related document found by its key, then the Selector; a document whose required related one is missing or hidden is left out, as an INNER JOIN leaves it. One navigation deep on both |
 | `IBulkRepository<T>.UpsertByLogicKeyAsync` | the row read by the key through the shape's `By{Key}` specification, with the caller's filters, then inserted or updated in one transaction; EF Core writes one statement on the key's unique index. A row another filter hides (an owner's, a scope's) is not read here, and the insert is refused by the unique index | the same, on the document |
-| A many-to-one on the target's logic key (`ToLogicKey = true`) | the foreign key and the joins on the code, as EF Core's `HasPrincipalKey`; a chain translated at run time does not reach it (it refuses a Pragmatic entity) | the code stored and indexed, with no constraint; a query mapped in memory that reads the navigation is `PRAG3108` |
+| A many-to-one on the target's logic key (`ToLogicKey = true`) | the foreign key and the joins on the code, as EF Core's `HasPrincipalKey`; a chain translated at run time does not reach it (it refuses a Pragmatic entity it joins) | the code stored and indexed, with no constraint; a query mapped in memory that reads the navigation is `PRAG3108` |
 | The principal side of a one-to-one (`IsPrincipal = true`) | a LEFT JOIN on the dependent's key, in an include, a projection or a predicate; a chain translated at run time does not follow it | no navigation, as for any relation |
 | A LINQ operator the engine cannot translate | `PRAG3001` at the call site | `PRAG3101` at the call site |
 
@@ -268,6 +268,23 @@ On Oracle the path of `JSON_VALUE`, `JSON_QUERY` and `JSON_EXISTS` is a literal,
 (`ORA-40454`). The key is a path variable instead: `JSON_VALUE(c, '$[$k]' PASSING :p0 AS "k")` reads the member
 whose key is the value passed, whatever its characters, and costs what the literal path costs (measured on Oracle
 23ai, #1147). EF Core's side is #1135.
+
+### A Pragmatic entity on the runtime path
+
+A chain typed `IQueryable<T>` over a Pragmatic entity reads the caller's rows, as the compiled chain does. The
+generator compiles the entity's filter families into its map: the tenant, the owner and the scopes, `[VisibleBy]`,
+the temporal window, the soft delete, and each `[VisibleWhen]` rule in its own slot. The runtime path puts them in
+the statement it builds. The session's caller then decides, per execution, which of them hold. A mode, a lifted
+rule and `Raw` lift there what they lift on the compiled chain, and the caller's values (tenant, user, scopes,
+instant) are parameters. This is what a report query (`[EnableReportQueries]`) runs on the Sql engine.
+
+A navigation the chain reads through (`r.Property.Country`) joins its target with the target's live rows, its
+tenancy and its rules, as the compiled chain's join does. The target's owner and scopes do not apply there, as on
+EF Core. The target's slots follow the root's in the same statement, so a mode lifts the tenant on the join too.
+
+A Pragmatic entity reached through an include, an explicit `Join`, a subquery or a set operation of a runtime chain
+is still refused, with a message that says so: its rows would be read unfiltered. Write that chain on
+`session.Query<T>()`, whose plan carries every entity's families.
 
 ### A Select on a queryable handed over from another layer
 
@@ -349,6 +366,7 @@ include the module's part:
 | Per-subject keys (`__SubjectKeys`) | `Pragmatic.Cryptography.EFCore` | `Pragmatic.Cryptography.Engines` | `[DataSubject]` on an entity, beside the registry |
 | Roles, permissions and assignments | `Pragmatic.Authorization.Management.EFCore` | `Pragmatic.Authorization.Management.Engines` | `[UsePackage<AuthorizationManagementPackage, TBoundary>]` on a module: in that boundary's database |
 | Users' profile data (`__UserData`) | `Pragmatic.Persistence.EFCore` | `Pragmatic.Persistence.UserData.Engines` | `[EnableUserData]` on the boundary: its generated registration adds the store of its engine ([User data](/modules/persistence/24-user-data/)) |
+| Report queries (`__ReportQueries`) | `Pragmatic.Persistence.EFCore` | `Pragmatic.Persistence.ReportQueries.Engines` | `[EnableReportQueries]` on the boundary: its generated registration adds the store and the runner of its engine ([Report queries](/modules/persistence/25-report-queries/)) |
 
 The tables are EF Core's, column for column, so a database written by both engines holds one outbox, one trail,
 one registry and one set of keys. The audit trail and the subject registry are one per application, and the

@@ -117,6 +117,12 @@ internal sealed class BoundaryPersistenceTemplate(BoundaryPersistenceModel model
             AppendLine($"        {model.UserData}<{model.BoundaryType}>(services);");
         }
 
+        if (model.ReportQueries is not null)
+        {
+            AppendLine($"        // [EnableReportQueries]: the report queries in {name}'s database, stored and run through its session.");
+            AppendLine($"        {model.ReportQueries}<{model.BoundaryType}>(services);");
+        }
+
         if (model.CustomFieldPhase is not null)
         {
             AppendLine($"        // [HasCustomFields]: the values a save writes are judged against the tenant's definitions (the phase, keyed by {name}).");

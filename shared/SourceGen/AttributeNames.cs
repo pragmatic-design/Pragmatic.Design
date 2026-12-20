@@ -134,6 +134,10 @@ internal static class AttributeNames
     public const string EnableUserData = "Pragmatic.Persistence.UserData.EnableUserDataAttribute";
     public const string UserData = "Pragmatic.Persistence.UserData.UserDataAttribute";
 
+    // Report queries (#1145): the store and its routes on a [Boundary] class, and a member offered to them
+    public const string EnableReportQueries = "Pragmatic.Persistence.ReportQueries.EnableReportQueriesAttribute";
+    public const string Reportable = "Pragmatic.Persistence.ReportQueries.ReportableAttribute";
+
     // Freezing a record (#1139): on an [Entity], and on a member of one
     public const string Freezable = "Pragmatic.Persistence.Entity.FreezableAttribute";
     public const string EditableWhenFrozen = "Pragmatic.Persistence.Entity.EditableWhenFrozenAttribute";

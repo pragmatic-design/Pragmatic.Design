@@ -208,6 +208,12 @@ internal sealed record BoundaryDbContextModel
     public bool HasUserData { get; init; }
 
     /// <summary>
+    ///     Whether the boundary is marked <c>[EnableReportQueries]</c> (#1145): its context maps <c>__ReportQueries</c>, and its registration adds
+    ///     the queries' store and runner over it — for the reason <see cref="HasNotificationStore" /> gives.
+    /// </summary>
+    public bool HasReportQueries { get; init; }
+
+    /// <summary>
     ///     Whether the boundary is marked <c>[EnableSagaPersistence]</c>. Drives mapping the
     ///     <c>__SagaInstances</c>/<c>__SagaSteps</c> tables so EF-backed saga repositories have a
     ///     schema. Not derivable from entities — set from the boundary attribute.

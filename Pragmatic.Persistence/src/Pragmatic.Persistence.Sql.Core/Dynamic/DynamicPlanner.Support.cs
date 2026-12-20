@@ -9,14 +9,14 @@ namespace Pragmatic.Persistence.Sql.Dynamic;
 internal static partial class DynamicPlanner
 {
     /// <summary>The plan of a statement, one per (dialect, text, row type): two chains with the same SQL share its prepared command.</summary>
-    internal static SqlPlan<TResult> TextPlan<TResult>(SqlDialect dialect, string text, string cacheKey, List<SqlParamKind> kinds, Func<DbDataReader, SqlDialect, TResult>? reader, SqlLoad<TResult>? load, bool reversed = false)
+    internal static SqlPlan<TResult> TextPlan<TResult>(SqlDialect dialect, string text, string cacheKey, List<SqlParamKind> kinds, Func<DbDataReader, SqlDialect, TResult>? reader, SqlLoad<TResult>? load, bool reversed = false, SqlPlanFilters? filters = null)
     {
         var key = (dialect, reversed ? cacheKey + "\nreversed" : cacheKey, typeof(TResult)); // a Before and an After with the opposite directions share the text, not the plan
         if (!s_plans.TryGetValue(key, out var cached))
         {
             if (s_plans.Count >= CacheLimit)
                 s_plans.Clear();
-            cached = s_plans.GetOrAdd(key, _ => new SqlPlan<TResult>(text, text, text, kinds.ToArray(), BindValues, reader, load, reversed: reversed, mySql: text, oracle: text));
+            cached = s_plans.GetOrAdd(key, _ => new SqlPlan<TResult>(text, text, text, kinds.ToArray(), BindValues, reader, load, reversed: reversed, mySql: text, oracle: text, filters: filters)); // a Pragmatic root's families: the statement per caller
         }
 
         return (SqlPlan<TResult>)cached;
