@@ -75,6 +75,48 @@ public class WhatADrawKeepsForTheNextTests
         allocated.Should().Be(0L);
     }
 
+    // The shared array pool is not this thread's: another thread drawing at the same time takes from it, and a collection
+    // under memory pressure trims it. Under the gate's load a draw found it empty and allocated 1248 bytes (#1182).
+    [Theory]
+    [MemberData(nameof(Draws))]
+    public void A_draw_allocates_nothing_when_the_shared_pool_is_empty(string draw)
+    {
+        using var image = new PixelBuffer(Size, Size);
+        var operation = Operations[draw];
+        for (var i = 0; i < 3; i++)
+            operation(image);
+
+        using var drained = new DrainedSharedPool();
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        operation(image);
+        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+
+        allocated.Should().Be(0L);
+    }
+
+    [Fact]
+    public void A_kept_clip_allocates_nothing_when_the_shared_pool_is_empty()
+    {
+        using var image = new PixelBuffer(Size, Size);
+        using var clip = ClipMask.FromPath(Size, Size, new VectorPath());
+        var star = new VectorPath().MoveTo(100, 10).LineTo(130, 190).LineTo(10, 70).LineTo(190, 70).LineTo(70, 190).Close();
+        void Operation()
+        {
+            clip.Reset(Ellipse).Intersect(star);
+            ImageDrawing.Fill(image, Wave, Ink, clip: clip);
+        }
+
+        for (var i = 0; i < 3; i++)
+            Operation();
+
+        using var drained = new DrainedSharedPool();
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        Operation();
+        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+
+        allocated.Should().Be(0L);
+    }
+
     [Fact]
     public void A_draw_after_a_larger_one_paints_what_it_paints_on_its_own()
     {

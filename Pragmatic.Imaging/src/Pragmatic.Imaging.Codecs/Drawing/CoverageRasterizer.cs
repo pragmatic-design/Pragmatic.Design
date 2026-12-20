@@ -1,4 +1,3 @@
-using System.Buffers;
 using System.Numerics;
 using System.Runtime.Intrinsics;
 
@@ -21,10 +20,11 @@ internal static class CoverageRasterizer
             return;
 
         var width = edges.Width;
-        var sorted = ArrayPool<EdgeLine>.Shared.Rent(count);
-        var accumulation = ArrayPool<float>.Shared.Rent(width + 2);
-        var coverage = ArrayPool<float>.Shared.Rent(width);
-        var active = ArrayPool<int>.Shared.Rent(count);
+        var scratch = RasterScratch.Rent(count, width, edges.Height);
+        var sorted = scratch.Sorted;
+        var accumulation = scratch.Accumulation;
+        var coverage = scratch.Coverage;
+        var active = scratch.Active;
         // Only the rows where two parts of the path can share a pixel are searched for overlaps.
         var runs = edges.RowsToSearch(out var everyRow);
         var anyRow = everyRow || runs.Length > 0;
@@ -33,7 +33,7 @@ internal static class CoverageRasterizer
         try
         {
             var lines = sorted.AsSpan(0, count);
-            ByRow(edges.Lines, edges.Height, lines);
+            ByRow(edges.Lines, edges.Height, lines, scratch.Starts);
             accumulation.AsSpan(0, width + 2).Clear();
             var bottom = Math.Min((int)MathF.Ceiling(edges.Bottom), edges.Height);
             var next = 0;
@@ -96,10 +96,7 @@ internal static class CoverageRasterizer
         }
         finally
         {
-            ArrayPool<EdgeLine>.Shared.Return(sorted);
-            ArrayPool<float>.Shared.Return(accumulation);
-            ArrayPool<float>.Shared.Return(coverage);
-            ArrayPool<int>.Shared.Return(active);
+            scratch.Return();
             if (anyRow)
                 overlap.Return();
         }
@@ -147,24 +144,16 @@ internal static class CoverageRasterizer
     // The lines in order of the row their top falls in, which is all the row loop needs: a line joins the active list on
     // that row, whatever its place among the lines that join with it. A counting sort, linear in the lines and the rows,
     // where a comparison sort of a glyph run's thousands of lines cost more than drawing them.
-    private static void ByRow(ReadOnlySpan<EdgeLine> lines, int height, Span<EdgeLine> sorted)
+    private static void ByRow(ReadOnlySpan<EdgeLine> lines, int height, Span<EdgeLine> sorted, int[] starts)
     {
-        var starts = ArrayPool<int>.Shared.Rent(height + 1);
-        try
-        {
-            var counts = starts.AsSpan(0, height + 1);
-            counts.Clear();
-            foreach (ref readonly var line in lines)
-                counts[(int)line.Y0 + 1]++;
-            for (var row = 1; row <= height; row++)
-                counts[row] += counts[row - 1];
-            foreach (ref readonly var line in lines)
-                sorted[counts[(int)line.Y0]++] = line;
-        }
-        finally
-        {
-            ArrayPool<int>.Shared.Return(starts);
-        }
+        var counts = starts.AsSpan(0, height + 1);
+        counts.Clear();
+        foreach (ref readonly var line in lines)
+            counts[(int)line.Y0 + 1]++;
+        for (var row = 1; row <= height; row++)
+            counts[row] += counts[row - 1];
+        foreach (ref readonly var line in lines)
+            sorted[counts[(int)line.Y0]++] = line;
     }
 
     // The running sum of a row's cells and the coverage each sum winds to, four cells at a time: the sum within a vector by

@@ -1,4 +1,3 @@
-using System.Buffers;
 using Pragmatic.Imaging.Codecs.Transforms;
 
 namespace Pragmatic.Imaging.Codecs.Drawing;
@@ -38,20 +37,16 @@ public static partial class ImageDrawing
         var window = new PixelRectangle(0, 0, image.Width, image.Height);
         if (clip is not null)
             window = window.Intersect(clip.Bounds);
-        var below = ArrayPool<float>.Shared.Rent(image.Width * 4);
-        var above = ArrayPool<float>.Shared.Rent(image.Width * 4);
-        var coverage = ArrayPool<float>.Shared.Rent(image.Width);
-        var sink = new PaintSink(image, paint, mode, opacity, clip, below, above);
+        var rows = PaintRows.Rent(image.Width);
+        var sink = new PaintSink(image, paint, mode, opacity, clip, rows.Below, rows.Above);
         try
         {
-            TextLayout.Set(text, style, x, y, new GlyphPainter(style.Font, style.Size, sink, window, coverage), hand: true);
+            TextLayout.Set(text, style, x, y, new GlyphPainter(style.Font, style.Size, sink, window, rows.Coverage), hand: true);
         }
         finally
         {
             sink.Release();
-            ArrayPool<float>.Shared.Return(below);
-            ArrayPool<float>.Shared.Return(above);
-            ArrayPool<float>.Shared.Return(coverage);
+            rows.Return();
         }
     }
 
