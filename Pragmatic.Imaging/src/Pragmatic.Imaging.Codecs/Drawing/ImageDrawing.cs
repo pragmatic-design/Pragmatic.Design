@@ -1,4 +1,3 @@
-using System.Buffers;
 using Pragmatic.Imaging.Codecs.Transforms;
 
 namespace Pragmatic.Imaging.Codecs.Drawing;
@@ -153,9 +152,8 @@ public static partial class ImageDrawing
 
     private static void PaintEdges(PixelBuffer image, EdgeList edges, Paint paint, FillRule rule, BlendMode mode, float opacity, ClipMask? clip)
     {
-        var below = ArrayPool<float>.Shared.Rent(image.Width * 4);
-        var above = ArrayPool<float>.Shared.Rent(image.Width * 4);
-        var sink = new PaintSink(image, paint, mode, opacity, clip, below, above);
+        var rows = PaintRows.Rent(image.Width);
+        var sink = new PaintSink(image, paint, mode, opacity, clip, rows.Below, rows.Above);
         try
         {
             CoverageRasterizer.Fill(edges, rule, ref sink);
@@ -163,8 +161,7 @@ public static partial class ImageDrawing
         finally
         {
             sink.Release();
-            ArrayPool<float>.Shared.Return(below);
-            ArrayPool<float>.Shared.Return(above);
+            rows.Return();
         }
     }
 }

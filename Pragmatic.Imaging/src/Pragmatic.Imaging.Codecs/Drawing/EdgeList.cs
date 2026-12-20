@@ -1,4 +1,3 @@
-using System.Buffers;
 using System.Numerics;
 
 namespace Pragmatic.Imaging.Codecs.Drawing;
@@ -57,7 +56,9 @@ internal sealed class EdgeList : ILineSink, IDisposable
         list._top = Math.Max(window.Top, 0);
         list._right = Math.Min(window.Right, width);
         list._bottom = Math.Min(window.Bottom, height);
-        list._lines = ArrayPool<EdgeLine>.Shared.Rent(64);
+        // The lines are kept with the list, not taken from the shared pool, which another thread or a collection can leave
+        // empty (#1182).
+        list._lines = KeptArrays.AtLeast(list._lines, 64);
         list._survey.Reset();
         return list;
     }
@@ -124,8 +125,7 @@ internal sealed class EdgeList : ILineSink, IDisposable
 
     public void Dispose()
     {
-        ArrayPool<EdgeLine>.Shared.Return(_lines);
-        _lines = [];
+        _lines = KeptArrays.Keepable(_lines);
         Count = 0;
         Bottom = 0;
         t_spare = this;
@@ -139,9 +139,8 @@ internal sealed class EdgeList : ILineSink, IDisposable
         var x1 = Math.Clamp(bottom.X, _left, _right);
         if (Count == _lines.Length)
         {
-            var larger = ArrayPool<EdgeLine>.Shared.Rent(_lines.Length * 2);
+            var larger = new EdgeLine[_lines.Length * 2];
             _lines.AsSpan(0, Count).CopyTo(larger);
-            ArrayPool<EdgeLine>.Shared.Return(_lines);
             _lines = larger;
         }
 
