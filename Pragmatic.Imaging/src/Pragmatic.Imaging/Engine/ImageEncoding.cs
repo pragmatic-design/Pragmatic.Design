@@ -123,26 +123,26 @@ internal static class ImageEncoding
 
     /// <summary>The WebP file of <paramref name="image" />, lossless or, at <paramref name="quality" />, lossy.</summary>
     /// <remarks>Pixels in a <paramref name="kept" /> profile are written from a copy converted to sRGB: this encoder writes no <c>ICCP</c> chunk.</remarks>
-    public static byte[] EncodeWebP(PixelBuffer image, WebPEncoding encoding, byte quality, KeptProfile? kept = null)
+    public static byte[] EncodeWebP(PixelBuffer image, WebPEncoding encoding, byte quality, CompressionLevel level, KeptProfile? kept = null)
     {
         using var srgb = kept is { } k ? InSrgb(image, k) : null;
         image = srgb ?? image;
         return encoding switch
         {
-            WebPEncoding.Lossless => WebPEncoder.EncodeLossless(image),
+            WebPEncoding.Lossless => WebPEncoder.EncodeLossless(image, level),
             WebPEncoding.Lossy => WebPEncoder.EncodeLossy(image, quality),
             _ => throw new ArgumentOutOfRangeException(nameof(encoding), encoding, "Not a WebP encoding."),
         };
     }
 
-    public static void EncodeWebP(PixelBuffer image, WebPEncoding encoding, byte quality, Stream output, KeptProfile? kept = null)
+    public static void EncodeWebP(PixelBuffer image, WebPEncoding encoding, byte quality, CompressionLevel level, Stream output, KeptProfile? kept = null)
     {
         using var srgb = kept is { } k ? InSrgb(image, k) : null;
         image = srgb ?? image;
         switch (encoding)
         {
             case WebPEncoding.Lossless:
-                WebPEncoder.EncodeLossless(image, output);
+                WebPEncoder.EncodeLossless(image, output, level);
                 return;
             case WebPEncoding.Lossy:
                 WebPEncoder.EncodeLossy(image, output, quality);

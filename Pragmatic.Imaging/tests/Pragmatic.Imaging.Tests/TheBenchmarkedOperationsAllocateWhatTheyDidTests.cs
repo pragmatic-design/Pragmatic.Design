@@ -154,6 +154,12 @@ public sealed class TheBenchmarkedOperationsAllocateWhatTheyDidTests : IDisposab
     [NativeRequiredFact]
     public void EncodeWebPLosslessNative_OneCall_AllocatesTheEncodedImage() => Expect(1498816, () => _webp.EncodeWebPLossless_Native());
 
+    [Fact]
+    public void EncodeWebPLosslessSmallestManaged_OneCall_AllocatesTheEncodedImage() => Expect(1145152, () => _webp.EncodeWebPLosslessSmallest_Managed());
+
+    [Fact]
+    public void EncodeWebPLosslessSmallestLibWebP_OneCall_AllocatesTheEncodedImage() => Expect(1417136, () => _webp.EncodeWebPLosslessSmallest_LibWebP());
+
     // The file (19,248 B in a Release build): the encoder keeps its working state on the thread, and takes
     // the planes, tokens and partitions from the pool. In this Debug build each read of the quantizer step
     // tables (a ReadOnlySpan<short>) allocates 72 B more, twelve reads an encode, where optimized code

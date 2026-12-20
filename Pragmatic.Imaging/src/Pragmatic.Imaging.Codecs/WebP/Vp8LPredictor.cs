@@ -147,7 +147,7 @@ internal static class Vp8LPredictor
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static uint Average(uint a, uint b) => (((a ^ b) & 0xFEFEFEFE) >> 1) + (a & b);
+    internal static uint Average(uint a, uint b) => (((a ^ b) & 0xFEFEFEFE) >> 1) + (a & b);
 
     /// <summary>
     ///     Mode 11, Select: the left or the top pixel, whichever is nearer the gradient estimate L + T - TL.
@@ -172,7 +172,7 @@ internal static class Vp8LPredictor
 
     /// <summary>The sum over the four channels of their absolute difference: one SAD instruction where there is one.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static int Distance(uint a, uint b)
+    internal static int Distance(uint a, uint b)
     {
         if (Sse2.IsSupported)
             return Sse2.SumAbsoluteDifferences(Vector128.CreateScalar(a).AsByte(), Vector128.CreateScalar(b).AsByte()).AsUInt16().ToScalar();
@@ -184,13 +184,13 @@ internal static class Vp8LPredictor
                Math.Abs((int)(a & 0xFF) - (int)(b & 0xFF));
     }
 
-    private static uint ClampAddSubtractFull(uint a, uint b, uint c) =>
+    internal static uint ClampAddSubtractFull(uint a, uint b, uint c) =>
         (Clamp((int)(a >> 24) + (int)(b >> 24) - (int)(c >> 24)) << 24) |
         (Clamp((int)((a >> 16) & 0xFF) + (int)((b >> 16) & 0xFF) - (int)((c >> 16) & 0xFF)) << 16) |
         (Clamp((int)((a >> 8) & 0xFF) + (int)((b >> 8) & 0xFF) - (int)((c >> 8) & 0xFF)) << 8) |
         Clamp((int)(a & 0xFF) + (int)(b & 0xFF) - (int)(c & 0xFF));
 
-    private static uint ClampAddSubtractHalf(uint a, uint b) =>
+    internal static uint ClampAddSubtractHalf(uint a, uint b) =>
         (Half((int)(a >> 24), (int)(b >> 24)) << 24) |
         (Half((int)((a >> 16) & 0xFF), (int)((b >> 16) & 0xFF)) << 16) |
         (Half((int)((a >> 8) & 0xFF), (int)((b >> 8) & 0xFF)) << 8) |

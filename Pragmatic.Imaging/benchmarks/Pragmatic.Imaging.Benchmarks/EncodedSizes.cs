@@ -46,7 +46,12 @@ public static class EncodedSizes
                 WebPEncoder.EncodeLossy(pixels, WebPQuality).Length));
 
         foreach (var (name, pixels) in new[] { ("synthetic 1600x1200", image), ("photograph 600x400", photo) })
-            rows.Add(new($"WebP lossless {name}", LibWebP.EncodeLossless(pixels).Length, WebPEncoder.EncodeLossless(pixels).Length));
+        {
+            var libwebp = LibWebP.EncodeLossless(pixels).Length;
+            rows.Add(new($"WebP lossless {name}", libwebp, WebPEncoder.EncodeLossless(pixels).Length));
+            rows.Add(new($"WebP lossless smallest {name}", libwebp,
+                WebPEncoder.EncodeLossless(pixels, System.IO.Compression.CompressionLevel.SmallestSize).Length));
+        }
 
         // What an application writes through ImagePipeline.Encode: each format at the module's own defaults, whatever the codec's are.
         var coffee = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "References", "Photographs", "coffee.png"));

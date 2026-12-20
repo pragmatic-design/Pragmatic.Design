@@ -1,3 +1,4 @@
+using System.IO.Compression;
 using Pragmatic.Imaging.Codecs;
 using Pragmatic.Imaging.Codecs.Color;
 using Pragmatic.Imaging.Codecs.Transforms;
@@ -265,23 +266,31 @@ public sealed partial class ImagePipeline : IDisposable, IAsyncDisposable
     /// <summary>Encode the current image as WebP, lossless or lossy.</summary>
     /// <param name="encoding">Lossless, or lossy, as <see cref="Encode" /> with <see cref="ImageFormat.WebP" /> writes.</param>
     /// <param name="quality">For lossy, 0 to 100 on libwebp's scale, where 75 is its default. Ignored for lossless.</param>
+    /// <param name="level">
+    /// For lossless, <see cref="CompressionLevel.SmallestSize" /> writes a smaller file, about as small as libwebp's at its default
+    /// effort and in less time than it takes, but some twenty times slower than every other level. Ignored for lossy.
+    /// </param>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="quality" /> is above 100, or <paramref name="encoding" /> is not one of the values.</exception>
-    public byte[] EncodeWebP(WebPEncoding encoding, byte quality = 75)
+    public byte[] EncodeWebP(WebPEncoding encoding, byte quality = 75, CompressionLevel level = CompressionLevel.Optimal)
     {
         ThrowIfDisposed();
-        return ImageEncoding.EncodeWebP(_image, encoding, quality, Kept);
+        return ImageEncoding.EncodeWebP(_image, encoding, quality, level, Kept);
     }
 
     /// <summary>Encode the current image as WebP, lossless or lossy, and write it to a stream.</summary>
     /// <param name="output">Where the file is written.</param>
     /// <param name="encoding">Lossless, or lossy, as <see cref="EncodeTo" /> with <see cref="ImageFormat.WebP" /> writes.</param>
     /// <param name="quality">For lossy, 0 to 100 on libwebp's scale, where 75 is its default. Ignored for lossless.</param>
+    /// <param name="level">
+    /// For lossless, <see cref="CompressionLevel.SmallestSize" /> writes a smaller file, about as small as libwebp's at its default
+    /// effort and in less time than it takes, but some twenty times slower than every other level. Ignored for lossy.
+    /// </param>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="quality" /> is above 100, or <paramref name="encoding" /> is not one of the values.</exception>
-    public void EncodeWebPTo(Stream output, WebPEncoding encoding, byte quality = 75)
+    public void EncodeWebPTo(Stream output, WebPEncoding encoding, byte quality = 75, CompressionLevel level = CompressionLevel.Optimal)
     {
         ArgumentNullException.ThrowIfNull(output);
         ThrowIfDisposed();
-        ImageEncoding.EncodeWebP(_image, encoding, quality, output, Kept);
+        ImageEncoding.EncodeWebP(_image, encoding, quality, level, output, Kept);
     }
 
     /// <summary>

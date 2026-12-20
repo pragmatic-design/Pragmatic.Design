@@ -26,7 +26,8 @@ public static class ManagedPipeline
     }
 
     /// <summary>The lossless WebP encoder alone, from pixels already in a buffer.</summary>
-    public static byte[] EncodeWebP(PixelBuffer image) => WebPEncoder.EncodeLossless(image);
+    public static byte[] EncodeWebP(PixelBuffer image, System.IO.Compression.CompressionLevel level = System.IO.Compression.CompressionLevel.Optimal) =>
+        WebPEncoder.EncodeLossless(image, level);
 
     public static int DecodeBmp(byte[] encoded)
     {

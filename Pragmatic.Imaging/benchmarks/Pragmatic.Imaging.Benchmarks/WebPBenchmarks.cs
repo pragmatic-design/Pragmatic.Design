@@ -1,3 +1,4 @@
+using System.IO.Compression;
 using BenchmarkDotNet.Attributes;
 using BenchmarkDotNet.Configs;
 using Pragmatic.Imaging.Benchmarks.Pipelines;
@@ -9,8 +10,8 @@ namespace Pragmatic.Imaging.Benchmarks;
 /// <summary>
 ///     WebP: the managed codec against the Rust library it replaced (image-webp, through the native
 ///     pipeline). Decode a lossy 4 MP photo and a lossless 2 MP image that libwebp wrote; encode the 2 MP
-///     image lossless, from pixels already in memory. Lossy encode against libwebp: the 2 MP image, a
-///     photograph and the thumbnail-sized photo.
+///     image lossless, from pixels already in memory, and at the smallest size against libwebp. Lossy encode
+///     against libwebp: the 2 MP image, a photograph and the thumbnail-sized photo.
 /// </summary>
 [MemoryDiagnoser]
 [GroupBenchmarksBy(BenchmarkLogicalGroupRule.ByCategory)]
@@ -61,6 +62,13 @@ public class WebPBenchmarks
 
     [Benchmark, BenchmarkCategory("Encode WebP lossless 2MP")]
     public byte[] EncodeWebPLossless_Managed() => ManagedPipeline.EncodeWebP(_image);
+
+    // The smallest size is held to the file libwebp writes at its default effort, so to its time too.
+    [Benchmark(Baseline = true), BenchmarkCategory("Encode WebP lossless smallest 2MP")]
+    public byte[] EncodeWebPLosslessSmallest_LibWebP() => LibWebP.EncodeLossless(_image);
+
+    [Benchmark, BenchmarkCategory("Encode WebP lossless smallest 2MP")]
+    public byte[] EncodeWebPLosslessSmallest_Managed() => ManagedPipeline.EncodeWebP(_image, CompressionLevel.SmallestSize);
 
     // The native library never wrote lossy WebP: the reference is libwebp, through SkiaSharp, which runs
     // it at method 3.

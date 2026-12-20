@@ -122,7 +122,8 @@ on four photographs; `dotnet run -c Release --project benchmarks/Pragmatic.Imagi
 | WebP, `Encode` at 75 | within 0.1% |
 | JPEG at 85, 4:2:0 | 0.99 of its file |
 | JPEG at 85, the default 4:4:4 | 28% larger on the coffee photograph, 42% on the benchmarks' thumbnail: by choice, for the colour above |
-| WebP lossless | 3% to 11% larger: the encoder, [#1194](https://github.com/pragmatic-design/Pragmatic.Design/issues/1194) |
+| WebP lossless, `CompressionLevel.SmallestSize` | 0.95 to 0.98 of its file, in 0.63 of its time on the benchmarks' 2 MP image |
+| WebP lossless, the default level | 3% to 11% larger, in a twentieth of the time: the encoder of image-webp, the library it replaced |
 
 ### Drawing a shape
 
