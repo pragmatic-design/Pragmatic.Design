@@ -195,13 +195,11 @@ public sealed class TheBenchmarkedOperationsAllocateWhatTheyDidTests : IDisposab
 
     // The managed AVIF encoder takes its planes, maps and tile state from pools, and the tiles of a frame over a
     // megapixel are coded on the thread pool, which this count does not see. In Release what is left is the file
-    // (BenchmarkDotNet counts 14.0, 27.98 and 1.98 KB); in this Debug build the reads of its ReadOnlySpan tables
-    // allocate, as the WebP encoder's do, 24 to 60 KB more an encode.
+    // (BenchmarkDotNet counts 11.58, 27.98 and 1.98 KB); in this Debug build the reads of its ReadOnlySpan tables
+    // allocate, as the WebP encoder's do, 32 to 60 KB more an encode. ravif's file on the 2 MP image changes with the
+    // host's threads, so that row is not here (ALLOCATIONS_NOT_JUDGED in scripts/benchmarks.mjs).
     [Fact]
-    public void EncodeAvifManaged_OneCall_AllocatesWhatItDid() => Expect(74744, () => _avif.EncodeAvif_Managed());
-
-    [Fact]
-    public void EncodeAvifNative_OneCall_AllocatesTheEncodedImage() => Expect(15224, () => _avif.EncodeAvif_Native());
+    public void EncodeAvifManaged_OneCall_AllocatesWhatItDid() => Expect(72264, () => _avif.EncodeAvif_Managed());
 
     [Fact]
     public void EncodeAvifPhotoManaged_OneCall_AllocatesWhatItDid() => Expect(61120, () => _avif.EncodeAvifPhoto_Managed());

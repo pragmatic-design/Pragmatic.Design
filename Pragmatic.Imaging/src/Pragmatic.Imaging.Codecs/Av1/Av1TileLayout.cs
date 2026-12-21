@@ -3,8 +3,9 @@ namespace Pragmatic.Imaging.Codecs.Av1;
 /// <summary>
 ///     How a frame is cut into tiles, with uniform spacing (AV1 5.9.15, <c>tile_info()</c>). A frame under
 ///     <see cref="LeastTiledSamples" /> is one tile, coded on one thread. A larger one aims at a tile per 256×256 samples,
-///     as ravif does at its default speed, cutting the longer side of the tile each time as rav1e does; never fewer tiles
-///     than the specification requires — none wider than 4,096 samples, none larger than 4,096 × 2,304.
+///     as ravif does at its default speed, and at no more than four, cutting the longer side of the tile each time as
+///     rav1e does; never fewer tiles than the specification requires — none wider than 4,096 samples, none larger than
+///     4,096 × 2,304.
 /// </summary>
 /// <remarks>
 ///     The count follows the image, not the machine: the same image is the same file wherever it is encoded. ravif aims at
@@ -17,6 +18,12 @@ internal readonly record struct Av1TileLayout
 
     // The samples a tile aims at: ravif's min_tile_size at speed 4, squared.
     private const int TargetTileSamples = 256 * 256;
+
+    // The most tiles a frame aims at. Each tile starts its symbol statistics afresh, so a frame cut finer is a larger
+    // file: on a 2 MP image, 49 tiles cost a fifth more than 4, and 4 cost what ravif's 4 do. ravif cuts as many tiles
+    // as the host has threads, so on a four-thread host it writes the smaller file; four tiles hold its size there and
+    // its time on a 32-thread one.
+    private const int MostTiles = 4;
 
     private const int MaxTileWidthSuperblocks = 4096 / 64;
     private const int MaxTileAreaSuperblocks = 4096 * 2304 / (64 * 64);
@@ -89,7 +96,7 @@ internal readonly record struct Av1TileLayout
     public static Av1TileLayout For(int width, int height)
     {
         var samples = (long)width * height;
-        var target = samples < LeastTiledSamples ? 1 : (int)Math.Min(samples / TargetTileSamples, MaxTileColumns * MaxTileRows);
+        var target = samples < LeastTiledSamples ? 1 : (int)Math.Min(samples / TargetTileSamples, MostTiles);
         return new Av1TileLayout((width + 63) >> 6, (height + 63) >> 6, target);
     }
 

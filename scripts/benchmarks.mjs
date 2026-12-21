@@ -153,9 +153,14 @@ export const ROW_TOLERANCES = {
  * 113,875 to 114,623 B over nineteen samples (#298), then 115,033 B against a baseline of 113,810 (run
  * 47395738181); locally 113,655 to 115,325 B over six launches of the same 512 operations, a spread of
  * 1.47% (#1016). The Pragmatic code it runs is the same as the adapter's row, which stays judged.
+ *
+ * `EncodeAvif_Native` allocates ravif's file, and ravif cuts the 2 MP image into as many tiles as the host
+ * has threads: 11,472 B on the four-thread runner, 15,224 on a 32-thread machine (#1039). The managed row
+ * beside it, whose file is the same on every host, stays judged.
  */
 export const ALLOCATIONS_NOT_JUDGED = new Set([
   'Pragmatic.Persistence.Benchmarks.GridFilterBenchmarks.Search_ValueAsConstant',
+  'Pragmatic.Imaging.Benchmarks.AvifBenchmarks.EncodeAvif_Native',
 ]);
 
 /**
@@ -276,7 +281,6 @@ export const ONE_OFF_BYTES = {
   'Pragmatic.Imaging.Benchmarks.WebPBenchmarks.EncodeWebPLossySmall_Managed': 18_876,
   // The AVIF encodes (#1039) take 130 to 800 ms, a handful of operations a measurement.
   'Pragmatic.Imaging.Benchmarks.AvifBenchmarks.EncodeAvif_Managed': 18_876,
-  'Pragmatic.Imaging.Benchmarks.AvifBenchmarks.EncodeAvif_Native': 18_876,
   'Pragmatic.Imaging.Benchmarks.AvifBenchmarks.EncodeAvifPhoto_Managed': 18_876,
   'Pragmatic.Imaging.Benchmarks.AvifBenchmarks.EncodeAvifPhoto_Native': 18_876,
   'Pragmatic.Imaging.Benchmarks.AvifBenchmarks.EncodeAvifSmall_Managed': 18_876,
