@@ -28,6 +28,7 @@ public sealed class TheBenchmarkedOperationsAllocateWhatTheyDidTests : IDisposab
     private readonly UploadPathBenchmarks _uploads = new();
     private readonly WebPBenchmarks _webp = new();
     private readonly Png8Benchmarks _png8 = new();
+    private readonly AvifBenchmarks _avif = new();
 
     public TheBenchmarkedOperationsAllocateWhatTheyDidTests()
     {
@@ -35,6 +36,7 @@ public sealed class TheBenchmarkedOperationsAllocateWhatTheyDidTests : IDisposab
         _uploads.Setup();
         _webp.Setup();
         _png8.Setup();
+        _avif.Setup();
     }
 
     public void Dispose()
@@ -43,6 +45,7 @@ public sealed class TheBenchmarkedOperationsAllocateWhatTheyDidTests : IDisposab
         _uploads.Cleanup();
         _webp.Cleanup();
         _png8.Cleanup();
+        _avif.Cleanup();
     }
 
     [Fact]
@@ -189,6 +192,26 @@ public sealed class TheBenchmarkedOperationsAllocateWhatTheyDidTests : IDisposab
 
     [Fact]
     public void EncodePng8PhotoDitheredManaged_OneCall_AllocatesWhatItDid() => Expect(522120, () => _png8.EncodePng8PhotoDithered_Managed());
+
+    // The managed AVIF encoder takes its planes, maps and tile state from pools, and the tiles of a frame over a
+    // megapixel are coded on the thread pool, which this count does not see. In Release what is left is the file
+    // (BenchmarkDotNet counts 11.58, 27.98 and 1.98 KB); in this Debug build the reads of its ReadOnlySpan tables
+    // allocate, as the WebP encoder's do, 32 to 60 KB more an encode. ravif's file on the 2 MP image changes with the
+    // host's threads, so that row is not here (ALLOCATIONS_NOT_JUDGED in scripts/benchmarks.mjs).
+    [Fact]
+    public void EncodeAvifManaged_OneCall_AllocatesWhatItDid() => Expect(72264, () => _avif.EncodeAvif_Managed());
+
+    [Fact]
+    public void EncodeAvifPhotoManaged_OneCall_AllocatesWhatItDid() => Expect(61120, () => _avif.EncodeAvifPhoto_Managed());
+
+    [Fact]
+    public void EncodeAvifPhotoNative_OneCall_AllocatesTheEncodedImage() => Expect(29288, () => _avif.EncodeAvifPhoto_Native());
+
+    [Fact]
+    public void EncodeAvifSmallManaged_OneCall_AllocatesWhatItDid() => Expect(40264, () => _avif.EncodeAvifSmall_Managed());
+
+    [Fact]
+    public void EncodeAvifSmallNative_OneCall_AllocatesTheEncodedImage() => Expect(2032, () => _avif.EncodeAvifSmall_Native());
 
     private static void Expect(long bytes, Action call)
     {
