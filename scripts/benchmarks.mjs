@@ -274,6 +274,13 @@ export const ONE_OFF_BYTES = {
   'Pragmatic.Imaging.Benchmarks.WebPBenchmarks.EncodeWebPLossyPhoto_Managed': 18_876,
   'Pragmatic.Imaging.Benchmarks.WebPBenchmarks.EncodeWebPLossySmall_LibWebP': 18_876,
   'Pragmatic.Imaging.Benchmarks.WebPBenchmarks.EncodeWebPLossySmall_Managed': 18_876,
+  // The AVIF encodes (#1039) take 130 to 800 ms, a handful of operations a measurement.
+  'Pragmatic.Imaging.Benchmarks.AvifBenchmarks.EncodeAvif_Managed': 18_876,
+  'Pragmatic.Imaging.Benchmarks.AvifBenchmarks.EncodeAvif_Native': 18_876,
+  'Pragmatic.Imaging.Benchmarks.AvifBenchmarks.EncodeAvifPhoto_Managed': 18_876,
+  'Pragmatic.Imaging.Benchmarks.AvifBenchmarks.EncodeAvifPhoto_Native': 18_876,
+  'Pragmatic.Imaging.Benchmarks.AvifBenchmarks.EncodeAvifSmall_Managed': 18_876,
+  'Pragmatic.Imaging.Benchmarks.AvifBenchmarks.EncodeAvifSmall_Native': 18_876,
   // The PNG8 rows measure six operations of about 96 ms. With the code the same on both sides, the dithered
   // encode read 522,120 B in one measurement and 524,176 in the other (Benchmarks run 46858100398): 12,336 B
   // more over six operations, and 522,120 on the calling thread.

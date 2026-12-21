@@ -54,6 +54,10 @@ public static unsafe class NativePipeline
     public static byte[] EncodeWebP(byte* rgba, nuint length, uint width, uint height)
         => RustImaging.Encode(rgba, length, width, height, ImageFormat.WebP, 90);
 
+    /// <summary>ravif through the native library, which runs it at its one setting whatever the quality passed.</summary>
+    public static byte[] EncodeAvif(byte* rgba, nuint length, uint width, uint height)
+        => RustImaging.Encode(rgba, length, width, height, ImageFormat.Avif, 80);
+
     /// <summary>The encoder alone, from pixels already in memory.</summary>
     public static byte[] EncodeJpeg(byte* rgba, nuint length, uint width, uint height)
         => RustImaging.Encode(rgba, length, width, height, ImageFormat.Jpeg, Fixtures.JpegQuality);
