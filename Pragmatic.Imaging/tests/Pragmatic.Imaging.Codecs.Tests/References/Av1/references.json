@@ -1,0 +1,208 @@
+{
+  "about": "Every reference in this directory, with what produced it. Regenerate with scripts/av1-references/make-references.py; a reference is never produced by the code it checks.",
+  "references": {
+    "astronaut-422-10bit.obu": {
+      "origin": "scikit-image 0.26.0, skimage.data.astronaut: NASA, the astronaut Eileen Collins",
+      "licence": "Public domain: \"No known copyright restrictions, released into the public domain.\"",
+      "producedBy": "scripts/av1-references/make-references.py, ffmpeg crop 176x120+160+200 as yuv422p10le, then libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic: aomenc --allintra --limit=1 --obu --threads=1 --cpu-used=6 --end-usage=q --profile=2 --bit-depth=10 --input-bit-depth=10 --cq-level=30",
+      "date": "2026-12-21"
+    },
+    "astronaut-422-10bit.obu.syntax.gz": {
+      "origin": "astronaut-422-10bit.obu",
+      "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h: 249 blocks",
+      "date": "2026-12-21"
+    },
+    "astronaut-444.obu": {
+      "origin": "scikit-image 0.26.0, skimage.data.astronaut: NASA, the astronaut Eileen Collins",
+      "licence": "Public domain: \"No known copyright restrictions, released into the public domain.\"",
+      "producedBy": "scripts/av1-references/make-references.py, ffmpeg crop 160x128+180+60 as yuv444p, then libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic: aomenc --allintra --limit=1 --obu --threads=1 --cpu-used=6 --end-usage=q --profile=1 --cq-level=28",
+      "date": "2026-12-21"
+    },
+    "astronaut-444.obu.syntax.gz": {
+      "origin": "astronaut-444.obu",
+      "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h: 133 blocks",
+      "date": "2026-12-21"
+    },
+    "astronaut-grain.obu": {
+      "origin": "scikit-image 0.26.0, skimage.data.astronaut: NASA, the astronaut Eileen Collins",
+      "licence": "Public domain: \"No known copyright restrictions, released into the public domain.\"",
+      "producedBy": "scripts/av1-references/make-references.py, ffmpeg crop 128x96+200+250 as yuv420p, then libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic: aomenc --allintra --limit=1 --obu --threads=1 --cpu-used=6 --end-usage=q --full-still-picture-hdr --film-grain-test=1 --cq-level=36",
+      "date": "2026-12-21"
+    },
+    "astronaut-grain.obu.syntax.gz": {
+      "origin": "astronaut-grain.obu",
+      "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h: 113 blocks",
+      "date": "2026-12-21"
+    },
+    "chelsea-420-full-header.obu": {
+      "origin": "scikit-image 0.26.0, skimage.data.chelsea: Stefan van der Walt",
+      "licence": "CC0: \"No copyright restrictions. CC0 by the photographer (Stefan van der Walt).\"",
+      "producedBy": "scripts/av1-references/make-references.py, ffmpeg crop 248x160+100+60 as yuv420p, then libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic: aomenc --allintra --limit=1 --obu --threads=1 --cpu-used=6 --end-usage=q --full-still-picture-hdr --cpu-used=0 --cq-level=40 --enable-restoration=1 --enable-cdef=1 --deltaq-mode=4 --delta-lf-mode=1 --enable-filter-intra=1",
+      "date": "2026-12-21"
+    },
+    "chelsea-420-full-header.obu.syntax.gz": {
+      "origin": "chelsea-420-full-header.obu",
+      "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h: 273 blocks",
+      "date": "2026-12-21"
+    },
+    "chelsea-monochrome.obu": {
+      "origin": "scikit-image 0.26.0, skimage.data.chelsea: Stefan van der Walt",
+      "licence": "CC0: \"No copyright restrictions. CC0 by the photographer (Stefan van der Walt).\"",
+      "producedBy": "scripts/av1-references/make-references.py, ffmpeg crop 128x96+200+100 as yuv420p, then libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic: aomenc --allintra --limit=1 --obu --threads=1 --cpu-used=6 --end-usage=q --monochrome --cq-level=30",
+      "date": "2026-12-21"
+    },
+    "chelsea-monochrome.obu.syntax.gz": {
+      "origin": "chelsea-monochrome.obu",
+      "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h: 37 blocks",
+      "date": "2026-12-21"
+    },
+    "chelsea-qm.obu": {
+      "origin": "scikit-image 0.26.0, skimage.data.chelsea: Stefan van der Walt",
+      "licence": "CC0: \"No copyright restrictions. CC0 by the photographer (Stefan van der Walt).\"",
+      "producedBy": "scripts/av1-references/make-references.py, ffmpeg crop 200x136+150+80 as yuv420p, then libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic: aomenc --allintra --limit=1 --obu --threads=1 --cpu-used=6 --end-usage=q --enable-qm=1 --qm-min=4 --qm-max=10 --cq-level=34",
+      "date": "2026-12-21"
+    },
+    "chelsea-qm.obu.syntax.gz": {
+      "origin": "chelsea-qm.obu",
+      "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h: 176 blocks",
+      "date": "2026-12-21"
+    },
+    "coffee-420-12bit.obu": {
+      "origin": "scikit-image 0.26.0, skimage.data.coffee: Rachel Michetti, courtesy of Pikolo Espresso Bar",
+      "licence": "CC0: \"No copyright restrictions. CC0 by the photographer (Rachel Michetti).\"",
+      "producedBy": "scripts/av1-references/make-references.py, ffmpeg crop 150x100+300+200 as yuv420p12le, then libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic: aomenc --allintra --limit=1 --obu --threads=1 --cpu-used=6 --end-usage=q --profile=2 --bit-depth=12 --input-bit-depth=12 --cq-level=36",
+      "date": "2026-12-21"
+    },
+    "coffee-420-12bit.obu.syntax.gz": {
+      "origin": "coffee-420-12bit.obu",
+      "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h: 183 blocks",
+      "date": "2026-12-21"
+    },
+    "coffee-420.obu": {
+      "origin": "scikit-image 0.26.0, skimage.data.coffee: Rachel Michetti, courtesy of Pikolo Espresso Bar",
+      "licence": "CC0: \"No copyright restrictions. CC0 by the photographer (Rachel Michetti).\"",
+      "producedBy": "scripts/av1-references/make-references.py, ffmpeg crop 203x137+220+120 as yuv420p, then libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic: aomenc --allintra --limit=1 --obu --threads=1 --cpu-used=6 --end-usage=q --cq-level=32",
+      "date": "2026-12-21"
+    },
+    "coffee-420.obu.syntax.gz": {
+      "origin": "coffee-420.obu",
+      "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h: 232 blocks",
+      "date": "2026-12-21"
+    },
+    "coffee-lossless.obu": {
+      "origin": "scikit-image 0.26.0, skimage.data.coffee: Rachel Michetti, courtesy of Pikolo Espresso Bar",
+      "licence": "CC0: \"No copyright restrictions. CC0 by the photographer (Rachel Michetti).\"",
+      "producedBy": "scripts/av1-references/make-references.py, ffmpeg crop 96x64+260+160 as yuv420p, then libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic: aomenc --allintra --limit=1 --obu --threads=1 --cpu-used=6 --end-usage=q --lossless=1",
+      "date": "2026-12-21"
+    },
+    "coffee-lossless.obu.syntax.gz": {
+      "origin": "coffee-lossless.obu",
+      "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h: 72 blocks",
+      "date": "2026-12-21"
+    },
+    "coffee-reduced-tx-no-cdf-update.obu": {
+      "origin": "scikit-image 0.26.0, skimage.data.coffee: Rachel Michetti, courtesy of Pikolo Espresso Bar",
+      "licence": "CC0: \"No copyright restrictions. CC0 by the photographer (Rachel Michetti).\"",
+      "producedBy": "scripts/av1-references/make-references.py, ffmpeg crop 136x104+120+220 as yuv420p, then libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic: aomenc --allintra --limit=1 --obu --threads=1 --cpu-used=6 --end-usage=q --reduced-tx-type-set=1 --cdf-update-mode=0 --cq-level=24",
+      "date": "2026-12-21"
+    },
+    "coffee-reduced-tx-no-cdf-update.obu.syntax.gz": {
+      "origin": "coffee-reduced-tx-no-cdf-update.obu",
+      "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h: 146 blocks",
+      "date": "2026-12-21"
+    },
+    "coffee-superres.obu": {
+      "origin": "scikit-image 0.26.0, skimage.data.coffee: Rachel Michetti, courtesy of Pikolo Espresso Bar",
+      "licence": "CC0: \"No copyright restrictions. CC0 by the photographer (Rachel Michetti).\"",
+      "producedBy": "scripts/av1-references/make-references.py, ffmpeg crop 240x160+180+100 as yuv420p, then libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic: aomenc --allintra --limit=1 --obu --threads=1 --cpu-used=6 --end-usage=q --full-still-picture-hdr --cpu-used=2 --superres-mode=1 --superres-denominator=12 --superres-kf-denominator=12 --enable-restoration=1 --cq-level=36",
+      "date": "2026-12-21"
+    },
+    "coffee-superres.obu.syntax.gz": {
+      "origin": "coffee-superres.obu",
+      "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h: 271 blocks",
+      "date": "2026-12-21"
+    },
+    "libaom-scans.txt.gz": {
+      "origin": "libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic: av1_scan_orders",
+      "producedBy": "scripts/av1-references/gen-scans.c: \"size type: positions\" for each of the 19 transform sizes and 16 types, positions column-major as libaom holds coefficients",
+      "date": "2026-12-21"
+    },
+    "native-chelsea.avif": {
+      "origin": "scikit-image 0.26.0, skimage.data.chelsea: Stefan van der Walt",
+      "licence": "CC0: \"No copyright restrictions. CC0 by the photographer (Stefan van der Walt).\"",
+      "producedBy": "the native library of Pragmatic.Imaging (ravif 0.13.0, rav1e 0.8.1, quality 80, speed 4, on a 32-thread host), NativeCodec.Encode of the whole photograph, 451x300; written once by a test that is not kept",
+      "date": "2026-12-21"
+    },
+    "native-chelsea.avif.syntax.gz": {
+      "origin": "native-chelsea.avif",
+      "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h, on the primary item, which starts with a temporal delimiter: 765 blocks",
+      "date": "2026-12-21"
+    },
+    "native-coffee-203x137.avif": {
+      "origin": "scikit-image 0.26.0, skimage.data.coffee: Rachel Michetti, courtesy of Pikolo Espresso Bar",
+      "licence": "CC0: \"No copyright restrictions. CC0 by the photographer (Rachel Michetti).\"",
+      "producedBy": "the native library of Pragmatic.Imaging (ravif 0.13.0, rav1e 0.8.1, quality 80, speed 4, on a 32-thread host), NativeCodec.Encode of the crop 203x137 at (220, 120); written once by a test that is not kept",
+      "date": "2026-12-21"
+    },
+    "native-coffee-203x137.avif.syntax.gz": {
+      "origin": "native-coffee-203x137.avif",
+      "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h, on the primary item, which starts with a temporal delimiter: 318 blocks",
+      "date": "2026-12-21"
+    },
+    "native-gradient-64x48.avif": {
+      "origin": "a gradient: red by column, green by row, blue 128 (TheAvifContainerIsReadAndWrittenTests.NativeAvif)",
+      "licence": "Part of this repository",
+      "producedBy": "the native library of Pragmatic.Imaging (ravif 0.13.0, rav1e 0.8.1, quality 80, speed 4), NativeCodec.Encode; written once by a test that is not kept",
+      "date": "2026-12-21"
+    },
+    "native-gradient-64x48.avif.syntax.gz": {
+      "origin": "native-gradient-64x48.avif",
+      "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h, on the primary item, which starts with a temporal delimiter: 2 blocks",
+      "date": "2026-12-21"
+    },
+    "rocket-sky-tx64.obu": {
+      "origin": "scikit-image 0.26.0, skimage.data.rocket: SpaceX, the launch of DSCOVR on Falcon 9",
+      "licence": "Public domain: \"The image was captured by SpaceX and released in the public domain.\"",
+      "producedBy": "scripts/av1-references/make-references.py, ffmpeg crop 256x192+0+0 as yuv420p, then libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic: aomenc --allintra --limit=1 --obu --threads=1 --cpu-used=6 --end-usage=q --cpu-used=2 --enable-tx64=1 --cq-level=20",
+      "date": "2026-12-21"
+    },
+    "rocket-sky-tx64.obu.syntax.gz": {
+      "origin": "rocket-sky-tx64.obu",
+      "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h: 202 blocks",
+      "date": "2026-12-21"
+    },
+    "rocket-tiles-128.obu": {
+      "origin": "scikit-image 0.26.0, skimage.data.rocket: SpaceX, the launch of DSCOVR on Falcon 9",
+      "licence": "Public domain: \"The image was captured by SpaceX and released in the public domain.\"",
+      "producedBy": "scripts/av1-references/make-references.py, ffmpeg crop 400x300+10+200 as yuv420p, then libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic: aomenc --allintra --limit=1 --obu --threads=1 --cpu-used=6 --end-usage=q --sb-size=128 --tile-columns=1 --tile-rows=1 --cq-level=44",
+      "date": "2026-12-21"
+    },
+    "rocket-tiles-128.obu.syntax.gz": {
+      "origin": "rocket-tiles-128.obu",
+      "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h: 702 blocks",
+      "date": "2026-12-21"
+    },
+    "rocket-tiles-uneven.obu": {
+      "origin": "scikit-image 0.26.0, skimage.data.rocket: SpaceX, the launch of DSCOVR on Falcon 9",
+      "licence": "Public domain: \"The image was captured by SpaceX and released in the public domain.\"",
+      "producedBy": "scripts/av1-references/make-references.py, ffmpeg crop 330x200+50+300 as yuv420p, then libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic: aomenc --allintra --limit=1 --obu --threads=1 --cpu-used=6 --end-usage=q --sb-size=64 --tile-width=2,3 --tile-height=2 --cq-level=44",
+      "date": "2026-12-21"
+    },
+    "rocket-tiles-uneven.obu.syntax.gz": {
+      "origin": "rocket-tiles-uneven.obu",
+      "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h: 393 blocks",
+      "date": "2026-12-21"
+    },
+    "screen-palette-intrabc.obu": {
+      "origin": "drawn by scripts/av1-references/make-references.py with Pillow: rectangles, strokes, an ellipse",
+      "licence": "Part of this repository",
+      "producedBy": "scripts/av1-references/make-references.py, ffmpeg crop 256x160+0+0 as yuv444p, then libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic: aomenc --allintra --limit=1 --obu --threads=1 --cpu-used=6 --end-usage=q --profile=1 --tune-content=screen --enable-palette=1 --enable-intrabc=1 --cq-level=20",
+      "date": "2026-12-21"
+    },
+    "screen-palette-intrabc.obu.syntax.gz": {
+      "origin": "screen-palette-intrabc.obu",
+      "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h: 414 blocks",
+      "date": "2026-12-21"
+    }
+  }
+}

@@ -1,0 +1,221 @@
+"""The AV1 references of Pragmatic.Imaging.Codecs.Tests (References/Av1): still pictures written by aomenc, each with
+the syntax libaom decodes from it, and the same syntax for the AV1 payload of the native encoder's AVIF files already
+in the directory (native-*.avif). It also writes the decoder's default CDF tables (Av1/Decoding/Av1DefaultCdfTables.*)
+with gen-cdfs.c. Runs in the image the Dockerfile beside it builds:
+
+    docker build -t pragmatic-av1-references scripts/av1-references
+    docker run --rm -v <repository>:/repo pragmatic-av1-references
+
+A reference is never produced by the code it checks: the syntax is libaom's, printed by syntax_dump.h."""
+
+import datetime
+import gzip
+import json
+import pathlib
+import struct
+import subprocess
+import tempfile
+
+from PIL import Image, ImageDraw
+
+REPO = pathlib.Path('/repo')
+PHOTOGRAPHS = REPO / 'Pragmatic.Imaging/tests/Pragmatic.Imaging.Tests/References/Photographs'
+OUT = REPO / 'Pragmatic.Imaging/tests/Pragmatic.Imaging.Codecs.Tests/References/Av1'
+CDFS = REPO / 'Pragmatic.Imaging/src/Pragmatic.Imaging.Codecs/Av1/Decoding'
+LIBAOM = 'libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic'
+TODAY = datetime.date.today().isoformat()
+
+# Each still picture: the photograph, the crop (width, height, left, top), the ffmpeg pixel format, aomenc's options.
+# A --cpu-used among the options replaces the default 6: aomenc's faster speeds leave filter intra, delta q and lf and
+# loop restoration out of an all-intra frame, and these pictures exist to carry them.
+STILLS = [
+    ('coffee-420', 'coffee', (203, 137, 220, 120), 'yuv420p',
+     ['--cq-level=32']),
+    ('chelsea-420-full-header', 'chelsea', (248, 160, 100, 60), 'yuv420p',
+     ['--full-still-picture-hdr', '--cpu-used=0', '--cq-level=40', '--enable-restoration=1', '--enable-cdef=1',
+      '--deltaq-mode=4', '--delta-lf-mode=1', '--enable-filter-intra=1']),
+    ('astronaut-444', 'astronaut', (160, 128, 180, 60), 'yuv444p',
+     ['--profile=1', '--cq-level=28']),
+    ('astronaut-422-10bit', 'astronaut', (176, 120, 160, 200), 'yuv422p10le',
+     ['--profile=2', '--bit-depth=10', '--input-bit-depth=10', '--cq-level=30']),
+    ('coffee-420-12bit', 'coffee', (150, 100, 300, 200), 'yuv420p12le',
+     ['--profile=2', '--bit-depth=12', '--input-bit-depth=12', '--cq-level=36']),
+    ('chelsea-monochrome', 'chelsea', (128, 96, 200, 100), 'yuv420p',
+     ['--monochrome', '--cq-level=30']),
+    ('coffee-lossless', 'coffee', (96, 64, 260, 160), 'yuv420p',
+     ['--lossless=1']),
+    ('rocket-tiles-128', 'rocket', (400, 300, 10, 200), 'yuv420p',
+     ['--sb-size=128', '--tile-columns=1', '--tile-rows=1', '--cq-level=44']),
+    ('rocket-tiles-uneven', 'rocket', (330, 200, 50, 300), 'yuv420p',
+     ['--sb-size=64', '--tile-width=2,3', '--tile-height=2', '--cq-level=44']),
+    ('coffee-superres', 'coffee', (240, 160, 180, 100), 'yuv420p',
+     ['--full-still-picture-hdr', '--cpu-used=2', '--superres-mode=1', '--superres-denominator=12',
+      '--superres-kf-denominator=12', '--enable-restoration=1', '--cq-level=36']),
+    ('chelsea-qm', 'chelsea', (200, 136, 150, 80), 'yuv420p',
+     ['--enable-qm=1', '--qm-min=4', '--qm-max=10', '--cq-level=34']),
+    ('astronaut-grain', 'astronaut', (128, 96, 200, 250), 'yuv420p',
+     ['--full-still-picture-hdr', '--film-grain-test=1', '--cq-level=36']),
+    ('coffee-reduced-tx-no-cdf-update', 'coffee', (136, 104, 120, 220), 'yuv420p',
+     ['--reduced-tx-type-set=1', '--cdf-update-mode=0', '--cq-level=24']),
+    ('rocket-sky-tx64', 'rocket', (256, 192, 0, 0), 'yuv420p',
+     ['--cpu-used=2', '--enable-tx64=1', '--cq-level=20']),
+    ('screen-palette-intrabc', None, (256, 160, 0, 0), 'yuv444p',
+     ['--profile=1', '--tune-content=screen', '--enable-palette=1', '--enable-intrabc=1', '--cq-level=20']),
+]
+
+PHOTOGRAPH_ORIGINS = {
+    name: entry for name, entry in json.loads((PHOTOGRAPHS / 'references.json').read_text())['references'].items()
+}
+
+
+def screen_content(path, width, height):
+    """Text-like strokes and flat fills in a few colours, repeated: what palette and intra block copy are for."""
+    image = Image.new('RGB', (width, height), (250, 250, 245))
+    draw = ImageDraw.Draw(image)
+    draw.rectangle((0, 0, width - 1, 23), fill=(30, 60, 140))
+    for row in range(6):
+        y = 34 + row * 20
+        for column in range(9):
+            x = 8 + column * 27
+            draw.rectangle((x, y, x + 20, y + 11), outline=(20, 20, 20))
+            draw.line((x + 3, y + 3, x + 17, y + 8), fill=(200, 40, 40), width=2)
+    draw.ellipse((180, 100, 240, 150), fill=(40, 160, 70))
+    image.save(path)
+
+
+def y4m(source, crop, pixel_format, path):
+    width, height, left, top = crop
+    subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-i', str(source), '-vf',
+                    f'crop={width}:{height}:{left}:{top}', '-pix_fmt', pixel_format, '-strict', '-1',
+                    '-f', 'yuv4mpegpipe', str(path)], check=True)
+
+
+def syntax(obu, path):
+    """libaom's syntax for one temporal unit in Section 5 form, gzipped."""
+    result = subprocess.run(['aomdec', '--threads=1', '--row-mt=0', '--rawvideo', '-o', '/dev/null', str(obu)],
+                            check=True, capture_output=True, text=True)
+    path.write_bytes(gzip.compress(result.stderr.encode(), mtime=0))
+    return result.stderr.count('\nB ') + result.stderr.startswith('B ')
+
+
+def boxes(data, start, end):
+    while start < end:
+        size, kind = struct.unpack_from('>I4s', data, start)
+        header = 8
+        if size == 1:
+            size = struct.unpack_from('>Q', data, start + 8)[0]
+            header = 16
+        yield kind.decode(), start + header, start + size
+        start += size
+
+
+def av1_payload(avif):
+    """The primary item's bytes: the AV1 OBUs of a single-item AVIF file."""
+    data = avif.read_bytes()
+    meta = next((b, e) for kind, b, e in boxes(data, 0, len(data)) if kind == 'meta')
+    children = {kind: (b, e) for kind, b, e in boxes(data, meta[0] + 4, meta[1])}
+    pitm = children['pitm'][0]
+    primary = struct.unpack_from('>H', data, pitm + 4)[0]
+    at = children['iloc'][0]
+    version = data[at]
+    at += 4
+    offset_size, length_size = data[at] >> 4, data[at] & 15
+    base_size, index_size = data[at + 1] >> 4, (data[at + 1] & 15) if version else 0
+    at += 2
+    count = struct.unpack_from('>H' if version < 2 else '>I', data, at)[0]
+    at += 2 if version < 2 else 4
+
+    def read(size):
+        nonlocal at
+        value = int.from_bytes(data[at:at + size], 'big') if size else 0
+        at += size
+        return value
+
+    for _ in range(count):
+        item = read(2 if version < 2 else 4)
+        if version:
+            read(2)
+        read(2)
+        base = read(base_size)
+        extents = read(2)
+        payload = b''
+        for _ in range(extents):
+            read(index_size)
+            offset = read(offset_size)
+            length = read(length_size)
+            payload += data[base + offset:base + offset + length]
+        if item == primary:
+            return payload
+    raise SystemExit(f'{avif}: no primary item')
+
+
+def main():
+    for old in CDFS.glob('Av1DefaultCdfTables.Part*.cs'):
+        old.unlink()
+    subprocess.run(['gen-cdfs', str(CDFS)], check=True)
+    OUT.mkdir(parents=True, exist_ok=True)
+    manifest_path = OUT / 'references.json'
+    previous = json.loads(manifest_path.read_text())['references'] if manifest_path.exists() else {}
+    references = {}
+    scans = subprocess.run(['gen-scans'], check=True, capture_output=True, text=True).stdout
+    (OUT / 'libaom-scans.txt.gz').write_bytes(gzip.compress(scans.encode(), mtime=0))
+    references['libaom-scans.txt.gz'] = {
+        'origin': f'{LIBAOM}: av1_scan_orders',
+        'producedBy': 'scripts/av1-references/gen-scans.c: "size type: positions" for each of the 19 transform sizes '
+                      'and 16 types, positions column-major as libaom holds coefficients',
+        'date': TODAY,
+    }
+    with tempfile.TemporaryDirectory() as scratch:
+        scratch = pathlib.Path(scratch)
+        for name, photograph, crop, pixel_format, options in STILLS:
+            source = scratch / f'{name}.png'
+            if photograph is None:
+                screen_content(source, crop[0], crop[1])
+                origin = 'drawn by scripts/av1-references/make-references.py with Pillow: rectangles, strokes, an ellipse'
+                licence = 'Part of this repository'
+            else:
+                source = PHOTOGRAPHS / f'{photograph}.png'
+                origin = PHOTOGRAPH_ORIGINS[f'{photograph}.png']['origin']
+                licence = PHOTOGRAPH_ORIGINS[f'{photograph}.png']['licence']
+            raw = scratch / f'{name}.y4m'
+            y4m(source, crop, pixel_format, raw)
+            obu = OUT / f'{name}.obu'
+            command = ['aomenc', '--allintra', '--limit=1', '--obu', '--threads=1', '--cpu-used=6', '--end-usage=q',
+                       *options, '-o', str(obu), str(raw)]
+            subprocess.run(command, check=True, capture_output=True)
+            blocks = syntax(obu, OUT / f'{name}.obu.syntax.gz')
+            width, height, left, top = crop
+            references[f'{name}.obu'] = {
+                'origin': origin,
+                'licence': licence,
+                'producedBy': f'scripts/av1-references/make-references.py, ffmpeg crop {width}x{height}+{left}+{top} '
+                              f'as {pixel_format}, then {LIBAOM}: aomenc {" ".join(command[1:-3])}',
+                'date': TODAY,
+            }
+            references[f'{name}.obu.syntax.gz'] = {
+                'origin': f'{name}.obu',
+                'producedBy': f'aomdec of {LIBAOM}, with scripts/av1-references/syntax_dump.h: {blocks} blocks',
+                'date': TODAY,
+            }
+        for avif in sorted(OUT.glob('native-*.avif')):
+            obu = scratch / f'{avif.stem}.obu'
+            payload = av1_payload(avif)
+            # The AVIF specification asks writers to leave the temporal delimiter out of an item; ravif keeps it.
+            obu.write_bytes(payload if payload.startswith(b'\x12\x00') else b'\x12\x00' + payload)
+            blocks = syntax(obu, OUT / f'{avif.name}.syntax.gz')
+            references[avif.name] = previous[avif.name]
+            references[f'{avif.name}.syntax.gz'] = {
+                'origin': avif.name,
+                'producedBy': f'aomdec of {LIBAOM}, with scripts/av1-references/syntax_dump.h, on the primary item, '
+                              f'which starts with a temporal delimiter: {blocks} blocks',
+                'date': TODAY,
+            }
+    manifest = {
+        'about': 'Every reference in this directory, with what produced it. Regenerate with '
+                 'scripts/av1-references/make-references.py; a reference is never produced by the code it checks.',
+        'references': dict(sorted(references.items())),
+    }
+    manifest_path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + '\n')
+
+
+main()
