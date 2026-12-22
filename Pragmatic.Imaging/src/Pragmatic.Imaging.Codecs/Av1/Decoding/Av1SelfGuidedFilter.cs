@@ -113,27 +113,76 @@ internal static class Av1SelfGuidedFilter
         var a = statistics[..((height + 2) * stride)];
         var b = statistics[((height + 2) * stride)..];
         var n = (2 * radius + 1) * (2 * radius + 1);
-        for (var y = -1; y < height + 1; y += fast ? 2 : 1)
-        for (var x = -1; x < width + 1; x++)
+        var side = 2 * radius + 1;
+
+        // The box sums as libaom's integral images give them: each column's sum over the box's rows, kept as the box
+        // moves down, then a running sum along the row. Column i is the window's column i + firstColumn.
+        var firstColumn = Border - 1 - radius;
+        Span<int> columnSums = stackalloc int[width + 2 + 2 * radius];
+        Span<int> columnSquares = stackalloc int[columnSums.Length];
+        columnSums.Clear();
+        columnSquares.Clear();
+        for (var dy = -radius; dy <= radius; dy++)
+            AddRow(window, (dy - 1 + Border) * windowStride + firstColumn, columnSums, columnSquares, 1);
+        var step = fast ? 2 : 1;
+        for (var y = -1; y < height + 1; y += step)
         {
             int sum = 0, squares = 0;
-            for (var dy = -radius; dy <= radius; dy++)
-            for (var dx = -radius; dx <= radius; dx++)
+            for (var i = 0; i < side - 1; i++)
             {
-                int sample = window[(y + dy + Border) * windowStride + x + dx + Border];
-                sum += sample;
-                squares += sample * sample;
+                sum += columnSums[i];
+                squares += columnSquares[i];
             }
 
-            // libaom computes these in 32-bit unsigned arithmetic, and so does this.
-            var p = (uint)squares * (uint)n < (uint)sum * (uint)sum ? 0u : (uint)squares * (uint)n - (uint)sum * (uint)sum;
-            var z = (p * (uint)scale + (1u << 19)) >> 20;
-            var blend = XByXPlus1[Math.Min(z, 255u)];
-            var at = (y + 1) * stride + x + 1;
-            a[at] = blend;
-            b[at] = (int)(((uint)(256 - blend) * (uint)sum * (uint)OneByX[n - 1] + (1u << 11)) >> 12);
+            for (var x = -1; x < width + 1; x++)
+            {
+                sum += columnSums[x + side];
+                squares += columnSquares[x + side];
+                Statistics(a, b, (y + 1) * stride + x + 1, sum, squares, n, scale);
+                sum -= columnSums[x + 1];
+                squares -= columnSquares[x + 1];
+            }
+
+            if (y + step >= height + 1)
+                break;
+            for (var s = 1; s <= step; s++)
+            {
+                AddRow(window, (y + s + radius + Border) * windowStride + firstColumn, columnSums, columnSquares, 1);
+                AddRow(window, (y + s - radius - 1 + Border) * windowStride + firstColumn, columnSums, columnSquares, -1);
+            }
         }
 
+        Combine(window, windowStride, width, height, fast, a, b, filtered);
+    }
+
+    /// <summary>Adds (or with <paramref name="sign" /> -1 removes) one window row to the column sums.</summary>
+    private static void AddRow(ReadOnlySpan<byte> window, int at, Span<int> sums, Span<int> squares, int sign)
+    {
+        var row = window.Slice(at, sums.Length);
+        for (var i = 0; i < row.Length; i++)
+        {
+            int sample = row[i];
+            sums[i] += sign * sample;
+            squares[i] += sign * sample * sample;
+        }
+    }
+
+    /// <summary>A and B at one position, from its box's sum and sum of squares.</summary>
+    private static void Statistics(Span<int> a, Span<int> b, int at, int sum, int squares, int n, int scale)
+    {
+        // libaom computes these in 32-bit unsigned arithmetic, and so does this.
+        var p = (uint)squares * (uint)n < (uint)sum * (uint)sum ? 0u : (uint)squares * (uint)n - (uint)sum * (uint)sum;
+        var z = (p * (uint)scale + (1u << 19)) >> 20;
+        var blend = XByXPlus1[Math.Min(z, 255u)];
+        a[at] = blend;
+        b[at] = (int)(((uint)(256 - blend) * (uint)sum * (uint)OneByX[n - 1] + (1u << 11)) >> 12);
+    }
+
+    /// <summary>The filtered stripe from A and B, each weighted over its neighbours as the pass defines.</summary>
+    private static void Combine(ReadOnlySpan<byte> window, int windowStride, int width, int height, bool fast,
+        ReadOnlySpan<int> a, ReadOnlySpan<int> b, Span<int> filtered)
+    {
+        var stride = width + 2;
         for (var y = 0; y < height; y++)
         for (var x = 0; x < width; x++)
         {

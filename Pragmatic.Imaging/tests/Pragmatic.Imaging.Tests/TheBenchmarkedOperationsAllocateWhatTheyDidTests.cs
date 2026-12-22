@@ -221,11 +221,11 @@ public sealed class TheBenchmarkedOperationsAllocateWhatTheyDidTests : IDisposab
     // Magick.NET's, and it moved by up to 752 B between runs (ALLOCATIONS_NOT_JUDGED in scripts/benchmarks.mjs).
     [Fact]
     public void DecodeAvifManaged_OneCall_AllocatesWhatItDid() =>
-        Expect(OnNet11 ? 6965352 : 6965360, () => _avif.DecodeAvif_Managed());
+        Expect(OnNet11 ? 6956104 : 6956112, () => _avif.DecodeAvif_Managed());
 
     [Fact]
     public void DecodeAvifPhotoManaged_OneCall_AllocatesWhatItDid() =>
-        Expect(OnNet11 ? 2372992 : 2373000, () => _avif.DecodeAvifPhoto_Managed());
+        Expect(OnNet11 ? 2363744 : 2363752, () => _avif.DecodeAvifPhoto_Managed());
 
     private static void Expect(long bytes, Action call)
     {

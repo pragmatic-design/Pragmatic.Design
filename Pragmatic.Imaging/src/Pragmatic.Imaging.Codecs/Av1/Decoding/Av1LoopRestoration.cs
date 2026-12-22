@@ -147,9 +147,14 @@ internal static class Av1LoopRestoration
 
                 var samples = source.Samples[plane];
                 var rowStart = sourceRow * source.Stride[plane];
+                // The columns inside the plane in one copy, the edge sample repeated past either side.
                 var line = window.Slice(r * windowStride, windowStride);
-                for (var x = 0; x < windowStride; x++)
-                    line[x] = samples[rowStart + Math.Clamp(left - Border + x, 0, _width - 1)];
+                var first = left - Border;
+                var from = Math.Max(first, 0);
+                var to = Math.Min(first + windowStride, _width);
+                line[..(from - first)].Fill(samples[rowStart]);
+                samples.AsSpan(rowStart + from, to - from).CopyTo(line[(from - first)..]);
+                line[(to - first)..].Fill(samples[rowStart + _width - 1]);
             }
         }
     }

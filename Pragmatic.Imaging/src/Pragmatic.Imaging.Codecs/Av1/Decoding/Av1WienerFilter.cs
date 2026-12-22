@@ -1,4 +1,8 @@
 // Follows libaom (BSD-2-Clause, Copyright (c) 2016, Alliance for Open Media): see THIRD-PARTY-NOTICES.md.
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
+using System.Runtime.Intrinsics;
+
 namespace Pragmatic.Imaging.Codecs.Av1.Decoding;
 
 /// <summary>
@@ -29,25 +33,67 @@ internal static class Av1WienerFilter
 
         var rows = height + 6;
         var intermediate = scratch[..ScratchLength(width, height)];
+        Span<int> line = stackalloc int[width + 6];
         for (var r = 0; r < rows; r++)
         {
-            var line = window.Slice(r * windowStride, width + 6);
-            for (var x = 0; x < width; x++)
-            {
-                var sum = (line[x + 3] << 7) + (1 << 14);
-                for (var k = 0; k < 7; k++)
-                    sum += line[x + k] * horizontal[k];
-                intermediate[r * width + x] = Math.Clamp((sum + (1 << (Round0 - 1))) >> Round0, 0, IntermediateLimit);
-            }
+            var samples = window.Slice(r * windowStride, width + 6);
+            for (var x = 0; x < samples.Length; x++)
+                line[x] = samples[x];
+            Horizontal(line, horizontal, intermediate.Slice(r * width, width));
         }
 
         for (var y = 0; y < height; y++)
-        for (var x = 0; x < width; x++)
+            Vertical(intermediate, width, y, vertical, destination.Slice(y * destinationStride, width));
+    }
+
+    /// <summary>One row of the horizontal pass, four columns at a time: every sum is the scalar one, in 32 bits.</summary>
+    private static void Horizontal(ReadOnlySpan<int> line, ReadOnlySpan<int> taps, Span<int> output)
+    {
+        var x = 0;
+        ref var start = ref MemoryMarshal.GetReference(line);
+        var rounding = Vector128.Create((1 << 14) + (1 << (Round0 - 1)));
+        var limit = Vector128.Create(IntermediateLimit);
+        for (; x + 4 <= output.Length; x += 4)
+        {
+            var sum = rounding + (Vector128.LoadUnsafe(ref start, (nuint)(x + 3)) << 7);
+            for (var k = 0; k < 7; k++)
+                sum += Vector128.LoadUnsafe(ref start, (nuint)(x + k)) * taps[k];
+            Vector128.Min(Vector128.Max(Vector128.ShiftRightArithmetic(sum, Round0), Vector128<int>.Zero), limit)
+                .StoreUnsafe(ref MemoryMarshal.GetReference(output), (nuint)x);
+        }
+
+        for (; x < output.Length; x++)
+        {
+            var sum = (line[x + 3] << 7) + (1 << 14);
+            for (var k = 0; k < 7; k++)
+                sum += line[x + k] * taps[k];
+            output[x] = Math.Clamp((sum + (1 << (Round0 - 1))) >> Round0, 0, IntermediateLimit);
+        }
+    }
+
+    /// <summary>One row of the vertical pass, four columns at a time.</summary>
+    private static void Vertical(ReadOnlySpan<int> intermediate, int width, int y, ReadOnlySpan<int> taps, Span<byte> output)
+    {
+        var x = 0;
+        ref var start = ref MemoryMarshal.GetReference(intermediate);
+        var rounding = Vector128.Create(-(1 << (8 + Round1 - 1)) + (1 << (Round1 - 1)));
+        var top = Vector128.Create(255);
+        for (; x + 4 <= width; x += 4)
+        {
+            var sum = rounding + (Vector128.LoadUnsafe(ref start, (nuint)((y + 3) * width + x)) << 7);
+            for (var k = 0; k < 7; k++)
+                sum += Vector128.LoadUnsafe(ref start, (nuint)((y + k) * width + x)) * taps[k];
+            var value = Vector128.Min(Vector128.Max(Vector128.ShiftRightArithmetic(sum, Round1), Vector128<int>.Zero), top);
+            var bytes = Vector128.Narrow(Vector128.Narrow(value, value), Vector128<short>.Zero).AsByte();
+            Unsafe.WriteUnaligned(ref output[x], bytes.AsUInt32().ToScalar());
+        }
+
+        for (; x < width; x++)
         {
             var sum = (intermediate[(y + 3) * width + x] << 7) - (1 << (8 + Round1 - 1));
             for (var k = 0; k < 7; k++)
-                sum += intermediate[(y + k) * width + x] * vertical[k];
-            destination[y * destinationStride + x] = (byte)Math.Clamp((sum + (1 << (Round1 - 1))) >> Round1, 0, 255);
+                sum += intermediate[(y + k) * width + x] * taps[k];
+            output[x] = (byte)Math.Clamp((sum + (1 << (Round1 - 1))) >> Round1, 0, 255);
         }
     }
 

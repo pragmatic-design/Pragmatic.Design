@@ -7,7 +7,7 @@ namespace Pragmatic.Imaging.Codecs.Av1.Decoding;
 ///     block reads the deblocked frame, never a neighbour CDEF has already changed; past the decoded area a sample counts
 ///     as <see cref="VeryLarge" />, which the filter ignores.
 /// </summary>
-internal sealed class Av1Cdef
+internal sealed partial class Av1Cdef
 {
     /// <summary><c>CDEF_VERY_LARGE</c>.</summary>
     private const int VeryLarge = 30000;
@@ -33,7 +33,7 @@ internal sealed class Av1Cdef
     private readonly byte[][] _source;
     private readonly int[] _direction = new int[64];
     private readonly int[] _variance = new int[64];
-    private readonly int[] _window = new int[WindowStride * WindowStride];
+    private readonly short[] _window = new short[WindowStride * WindowStride];
 
     private Av1Cdef(Av1Frame source, Av1SequenceHeader sequence, Av1FrameHeader frame, Av1ModeInfo?[] grid)
     {
@@ -169,18 +169,18 @@ internal sealed class Av1Cdef
             var line = window.Slice(r * WindowStride, width + 2 * Border);
             if (y < 0 || y >= limitY)
             {
-                line.Fill(VeryLarge);
+                line.Fill((short)VeryLarge);
                 continue;
             }
 
             var first = originX - Border;
             var from = Math.Max(first, 0);
             var to = Math.Min(originX + width + Border, limitX);
-            line[..(from - first)].Fill(VeryLarge);
+            line[..(from - first)].Fill((short)VeryLarge);
             var samples = source.AsSpan(y * stride + from, Math.Max(to - from, 0));
             for (var x = 0; x < samples.Length; x++)
                 line[from - first + x] = samples[x];
-            line[(from - first + samples.Length)..].Fill(VeryLarge);
+            line[(from - first + samples.Length)..].Fill((short)VeryLarge);
         }
     }
 
@@ -251,96 +251,5 @@ internal sealed class Av1Cdef
 
         variance = (bestCost - cost[(best + 4) & 7]) >> 10;
         return best;
-    }
-
-    /// <summary>What every block of one plane of a unit shares: the window it reads, and the strengths that do not vary.</summary>
-    private readonly struct Plan(int[] window, int damping, int secondary)
-    {
-        /// <summary>
-        ///     <c>cdef_filter_block_internal</c> on the block whose first sample is at <paramref name="at" /> in the window,
-        ///     written to <paramref name="destination" />.
-        /// </summary>
-        public void FilterBlock(Span<byte> destination, int destinationStride, int at, int width, int height, int primary, int direction)
-        {
-            var enablePrimary = primary != 0;
-            var enableSecondary = secondary != 0;
-            var clip = enablePrimary && enableSecondary;
-            var primaryTap0 = (primary & 1) == 0 ? 4 : 3;
-            var primaryTap1 = (primary & 1) == 0 ? 2 : 3;
-            var primaryShift = Shift(primary);
-            var secondaryShift = Shift(secondary);
-            int p0 = Offset(direction, 0), p1 = Offset(direction, 1);
-            int a0 = Offset((direction + 2) & 7, 0), a1 = Offset((direction + 2) & 7, 1);
-            int b0 = Offset((direction + 6) & 7, 0), b1 = Offset((direction + 6) & 7, 1);
-            var samples = window.AsSpan();
-            for (var i = 0; i < height; i++)
-            for (var j = 0; j < width; j++)
-            {
-                var k = at + i * WindowStride + j;
-                var center = samples[k];
-                var sum = 0;
-                int max = center, min = center;
-                if (enablePrimary)
-                {
-                    int x0 = samples[k + p0], x1 = samples[k - p0], x2 = samples[k + p1], x3 = samples[k - p1];
-                    sum += primaryTap0 * (Constrain(x0 - center, primary, primaryShift) + Constrain(x1 - center, primary, primaryShift));
-                    sum += primaryTap1 * (Constrain(x2 - center, primary, primaryShift) + Constrain(x3 - center, primary, primaryShift));
-                    if (clip)
-                    {
-                        Extend(x0, x1, ref min, ref max);
-                        Extend(x2, x3, ref min, ref max);
-                    }
-                }
-
-                if (enableSecondary)
-                {
-                    int s0 = samples[k + a0], s1 = samples[k - a0], s2 = samples[k + b0], s3 = samples[k - b0];
-                    int t0 = samples[k + a1], t1 = samples[k - a1], t2 = samples[k + b1], t3 = samples[k - b1];
-                    if (clip)
-                    {
-                        Extend(s0, s1, ref min, ref max);
-                        Extend(s2, s3, ref min, ref max);
-                        Extend(t0, t1, ref min, ref max);
-                        Extend(t2, t3, ref min, ref max);
-                    }
-
-                    sum += 2 * (Constrain(s0 - center, secondary, secondaryShift) + Constrain(s1 - center, secondary, secondaryShift)
-                                + Constrain(s2 - center, secondary, secondaryShift) + Constrain(s3 - center, secondary, secondaryShift));
-                    sum += Constrain(t0 - center, secondary, secondaryShift) + Constrain(t1 - center, secondary, secondaryShift)
-                           + Constrain(t2 - center, secondary, secondaryShift) + Constrain(t3 - center, secondary, secondaryShift);
-                }
-
-                var value = center + ((8 + sum - (sum < 0 ? 1 : 0)) >> 4);
-                if (clip)
-                    value = Math.Clamp(value, min, max);
-                destination[i * destinationStride + j] = (byte)value;
-            }
-        }
-
-        /// <summary>The window offset of the <paramref name="k" />th tap of a direction.</summary>
-        private static int Offset(int direction, int k) =>
-            DirectionRows[direction * 2 + k] * WindowStride + DirectionCols[direction * 2 + k];
-
-        /// <summary><c>constrain</c>'s shift for a strength: zero strength never reaches it.</summary>
-        private int Shift(int threshold) =>
-            threshold == 0 ? 0 : Math.Max(0, damping - (31 - int.LeadingZeroCount(threshold)));
-
-        private static void Extend(int a, int b, ref int min, ref int max)
-        {
-            if (a != VeryLarge)
-                max = Math.Max(a, max);
-            if (b != VeryLarge)
-                max = Math.Max(b, max);
-            min = Math.Min(a, min);
-            min = Math.Min(b, min);
-        }
-
-        /// <summary><c>constrain</c>, with its shift worked out once per block.</summary>
-        private static int Constrain(int difference, int threshold, int shift)
-        {
-            var magnitude = Math.Abs(difference);
-            var value = Math.Clamp(threshold - (magnitude >> shift), 0, magnitude);
-            return difference < 0 ? -value : value;
-        }
     }
 }
