@@ -277,7 +277,10 @@
     <PackageVersion Include="Consul" Version="1.8.0" />
     <!-- StackExchange.Redis is already declared above (Caching module) — reused here for the Redis provider. -->
     <PackageVersion Include="Google.Cloud.SecretManager.V1" Version="2.8.0" />
-    <PackageVersion Include="KubernetesClient" Version="19.0.2" />
+    <PackageVersion Include="KubernetesClient" Version="21.0.41" />
+    <!-- Transitive pin (GHSA-r5w3-c3gf-w53h, stack exhaustion on recursive node hashing): KubernetesClient 21.0.41,
+         the latest, depends on YamlDotNet 18.1.0; 18.1.2 is the first patched version. Wired in Directory.Build.targets. -->
+    <PackageVersion Include="YamlDotNet" Version="18.1.2" />
     <!-- Base + module containers on the same version as the Testcontainers modules above. -->
     <PackageVersion Include="Testcontainers" Version="4.16.0" />
     <PackageVersion Include="Testcontainers.LocalStack" Version="4.16.0" />

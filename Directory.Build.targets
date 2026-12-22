@@ -158,6 +158,17 @@
   </ItemGroup>
 
   <!-- ============================================
+       Transitive security pin: YamlDotNet (GHSA-r5w3-c3gf-w53h)
+       ============================================
+       KubernetesClient depends on YamlDotNet 18.1.0, even in its latest release, and every version
+       below 18.1.2 can exhaust the stack on a crafted document. Pragmatic.Configuration.Kubernetes is
+       the only project that references KubernetesClient; it gets a direct pin, and its tests resolve
+       the patched version through the project reference. Version comes from CPM. -->
+  <ItemGroup Condition="@(PackageReference->AnyHaveMetadataValue('Identity', 'KubernetesClient'))">
+    <PackageReference Include="YamlDotNet" />
+  </ItemGroup>
+
+  <!-- ============================================
        Package markdown: links that resolve where they are read
        ============================================
        A consumer reads the README and the docs from the extracted package, not from the
