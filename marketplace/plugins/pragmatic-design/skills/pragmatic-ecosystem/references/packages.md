@@ -144,7 +144,7 @@ from a release tag lists that release.
 | Pragmatic.Configuration.Database | MIT | Pragmatic.Audit.AdoNet, Pragmatic.Configuration, Pragmatic.Cryptography | Microsoft.Extensions.DependencyInjection.Abstractions 10.0.10, Microsoft.Extensions.Hosting.Abstractions 10.0.10, Microsoft.Extensions.Logging.Abstractions 10.0.10 |
 | Pragmatic.Configuration.Database.Postgres | MIT | Pragmatic.Configuration.Database | Microsoft.Extensions.DependencyInjection.Abstractions 10.0.10, Microsoft.Extensions.Logging.Abstractions 10.0.10, Npgsql 10.0.0 |
 | Pragmatic.Configuration.Gcp | MIT | Pragmatic.Configuration | Google.Cloud.SecretManager.V1 2.8.0, Microsoft.Extensions.DependencyInjection.Abstractions 10.0.10, Microsoft.Extensions.Logging.Abstractions 10.0.10 |
-| Pragmatic.Configuration.Kubernetes | MIT | Pragmatic.Configuration | KubernetesClient 19.0.2, Microsoft.Extensions.DependencyInjection.Abstractions 10.0.10, Microsoft.Extensions.Logging.Abstractions 10.0.10 |
+| Pragmatic.Configuration.Kubernetes | MIT | Pragmatic.Configuration | KubernetesClient 21.0.41, Microsoft.Extensions.DependencyInjection.Abstractions 10.0.10, Microsoft.Extensions.Logging.Abstractions 10.0.10, YamlDotNet 18.1.2 |
 | Pragmatic.Configuration.Management | MIT | Pragmatic.Actions, Pragmatic.Audit, Pragmatic.Configuration | — |
 | Pragmatic.Configuration.Redis | MIT | Pragmatic.Configuration | StackExchange.Redis 3.0.11 |
 | Pragmatic.Configuration.Vault | MIT | Pragmatic.Configuration | Microsoft.Extensions.DependencyInjection.Abstractions 10.0.10, Microsoft.Extensions.Logging.Abstractions 10.0.10, VaultSharp 1.17.5.1 |
