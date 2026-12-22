@@ -14,6 +14,10 @@ internal sealed partial class Av1TileDecoder
     private bool _upAvailable;
     private bool _leftAvailable;
     private bool _chromaRef;
+    private bool _chromaUpAvailable;
+    private bool _chromaLeftAvailable;
+    private Av1ModeInfo? _chromaAboveMi;
+    private Av1ModeInfo? _chromaLeftMi;
     private int _mbToTopEdge;
     private int _mbToBottomEdge;
     private int _mbToLeftEdge;
@@ -81,6 +85,20 @@ internal sealed partial class Av1TileDecoder
         var ssy = _planes > 1 ? _ssy : 1;
         _chromaRef = ((_miRow & 1) != 0 || (_bh & 1) == 0 || ssy == 0)
             && ((_miCol & 1) != 0 || (_bw & 1) == 0 || ssx == 0);
+
+        // A chroma block of 4-wide or high luma blocks starts one unit up or left, so its neighbours are further away.
+        _chromaUpAvailable = ssy != 0 && _bh < 2 ? _miRow - 1 > _tileRowStart : _upAvailable;
+        _chromaLeftAvailable = ssx != 0 && _bw < 2 ? _miCol - 1 > _tileColStart : _leftAvailable;
+        _chromaAboveMi = null;
+        _chromaLeftMi = null;
+        if (!_chromaRef)
+            return;
+        var baseRow = _miRow - (_miRow & ssy);
+        var baseCol = _miCol - (_miCol & ssx);
+        if (_chromaUpAvailable && baseCol + ssx < _miCols)
+            _chromaAboveMi = _grid[(baseRow - 1) * _miCols + baseCol + ssx];
+        if (_chromaLeftAvailable && baseRow + ssy < _miRows)
+            _chromaLeftMi = _grid[(baseRow + ssy) * _miCols + baseCol - 1];
     }
 
     /// <summary>The record libaom's dump prints once the transform size is read.</summary>

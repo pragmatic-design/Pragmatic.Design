@@ -23,6 +23,12 @@
     <EmbeddedResource Include="Fonts\Packaged\NotoSans-Bold.ttf" LogicalName="Pragmatic.Imaging.Codecs.Fonts.NotoSans-Bold.ttf" />
   </ItemGroup>
 
+  <!-- libaom's inverse quantizer matrices for the AV1 decoder, 100 KB as bytes: scripts/av1-references/gen-qm.c writes them.
+       Without WithCulture, MSBuild reads ".bin" as the Bini culture and moves the file into a satellite assembly. -->
+  <ItemGroup>
+    <EmbeddedResource Include="Av1\Decoding\Av1QuantizerMatrices.bin.gz" LogicalName="Pragmatic.Imaging.Codecs.Av1.QuantizerMatrices.bin.gz" WithCulture="false" />
+  </ItemGroup>
+
   <ItemGroup>
     <InternalsVisibleTo Include="Pragmatic.Imaging.Codecs.Tests" />
     <!-- The module chains the core's row stages (a JPEG's rows, an sRGB conversion, a resize) into its banded thumbnail (#988)

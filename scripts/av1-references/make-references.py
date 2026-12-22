@@ -1,7 +1,8 @@
 """The AV1 references of Pragmatic.Imaging.Codecs.Tests (References/Av1): still pictures written by aomenc, each with
 the syntax libaom decodes from it, and the same syntax for the AV1 payload of the native encoder's AVIF files already
 in the directory (native-*.avif). It also writes the decoder's default CDF tables (Av1/Decoding/Av1DefaultCdfTables.*)
-with gen-cdfs.c. Runs in the image the Dockerfile beside it builds:
+with gen-cdfs.c, and its inverse quantizer matrices (Av1/Decoding/Av1QuantizerMatrices.bin.gz) with gen-qm.c. Runs in
+the image the Dockerfile beside it builds:
 
     docker build -t pragmatic-av1-references scripts/av1-references
     docker run --rm -v <repository>:/repo pragmatic-av1-references
@@ -11,6 +12,7 @@ A reference is never produced by the code it checks: the syntax is libaom's, pri
 import datetime
 import gzip
 import json
+import os
 import pathlib
 import struct
 import subprocess
@@ -61,22 +63,34 @@ STILLS = [
      ['--cpu-used=2', '--enable-tx64=1', '--cq-level=20']),
     ('screen-palette-intrabc', None, (256, 160, 0, 0), 'yuv444p',
      ['--profile=1', '--tune-content=screen', '--enable-palette=1', '--enable-intrabc=1', '--cq-level=20']),
+    ('screen-420-intrabc', None, (256, 160, 0, 0), 'yuv420p',
+     ['--tune-content=screen', '--enable-palette=1', '--enable-intrabc=1', '--cq-level=20']),
+    # 100 wide: the last luma column of 8x8 blocks is half outside, and at speed 0 the encoder splits its transforms, so
+    # chroma from luma pads the luma it stored to the chroma transform's width.
+    ('coffee-cfl-right-edge', 'coffee', (100, 68, 240, 150), 'yuv420p', ['--cpu-used=0', '--cq-level=24']),
 ]
+
+# The grid step, across and down, of each drawn picture. An odd step lets intra block copy point an odd number of
+# luma pixels away, which lands halfway between two samples of a subsampled chroma plane.
+SCREEN_STEPS = {
+    'screen-palette-intrabc': (27, 20),
+    'screen-420-intrabc': (27, 21),
+}
 
 PHOTOGRAPH_ORIGINS = {
     name: entry for name, entry in json.loads((PHOTOGRAPHS / 'references.json').read_text())['references'].items()
 }
 
 
-def screen_content(path, width, height):
+def screen_content(path, width, height, column_step, row_step):
     """Text-like strokes and flat fills in a few colours, repeated: what palette and intra block copy are for."""
     image = Image.new('RGB', (width, height), (250, 250, 245))
     draw = ImageDraw.Draw(image)
     draw.rectangle((0, 0, width - 1, 23), fill=(30, 60, 140))
     for row in range(6):
-        y = 34 + row * 20
+        y = 34 + row * row_step
         for column in range(9):
-            x = 8 + column * 27
+            x = 8 + column * column_step
             draw.rectangle((x, y, x + 20, y + 11), outline=(20, 20, 20))
             draw.line((x + 3, y + 3, x + 17, y + 8), fill=(200, 40, 40), width=2)
     draw.ellipse((180, 100, 240, 150), fill=(40, 160, 70))
@@ -90,10 +104,15 @@ def y4m(source, crop, pixel_format, path):
                     '-f', 'yuv4mpegpipe', str(path)], check=True)
 
 
-def syntax(obu, path):
-    """libaom's syntax for one temporal unit in Section 5 form, gzipped."""
-    result = subprocess.run(['aomdec', '--threads=1', '--row-mt=0', '--rawvideo', '-o', '/dev/null', str(obu)],
-                            check=True, capture_output=True, text=True)
+def syntax(obu, path, recon_path):
+    """libaom's syntax for one temporal unit in Section 5 form, and the frame its tiles reconstruct before any loop
+    filter (syntax_dump_recon), both gzipped."""
+    with tempfile.TemporaryDirectory() as scratch:
+        recon = pathlib.Path(scratch) / 'recon'
+        result = subprocess.run(['aomdec', '--threads=1', '--row-mt=0', '--rawvideo', '-o', '/dev/null', str(obu)],
+                                check=True, capture_output=True, text=True,
+                                env={**os.environ, 'SYNTAX_DUMP_RECON': str(recon)})
+        recon_path.write_bytes(gzip.compress(recon.read_bytes(), mtime=0))
     path.write_bytes(gzip.compress(result.stderr.encode(), mtime=0))
     return result.stderr.count('\nB ') + result.stderr.startswith('B ')
 
@@ -153,6 +172,10 @@ def main():
     for old in CDFS.glob('Av1DefaultCdfTables.Part*.cs'):
         old.unlink()
     subprocess.run(['gen-cdfs', str(CDFS)], check=True)
+    with tempfile.TemporaryDirectory() as scratch:
+        matrices = pathlib.Path(scratch) / 'qm.bin'
+        subprocess.run(['gen-qm', str(matrices)], check=True)
+        (CDFS / 'Av1QuantizerMatrices.bin.gz').write_bytes(gzip.compress(matrices.read_bytes(), mtime=0))
     OUT.mkdir(parents=True, exist_ok=True)
     manifest_path = OUT / 'references.json'
     previous = json.loads(manifest_path.read_text())['references'] if manifest_path.exists() else {}
@@ -165,12 +188,20 @@ def main():
                       'and 16 types, positions column-major as libaom holds coefficients',
         'date': TODAY,
     }
+    transforms = subprocess.run(['gen-itx'], check=True, capture_output=True, text=True).stdout
+    (OUT / 'libaom-inverse-transforms.txt.gz').write_bytes(gzip.compress(transforms.encode(), mtime=0))
+    references['libaom-inverse-transforms.txt.gz'] = {
+        'origin': f'{LIBAOM}: av1_highbd_inv_txfm_add_c and av1_highbd_iwht4x4_add',
+        'producedBy': 'scripts/av1-references/gen-itx.c: "size type bd: coefficients; prediction; result" for every '
+                      'transform size and type at 8, 10 and 12 bits, from pseudo-random coefficients with a fixed seed',
+        'date': TODAY,
+    }
     with tempfile.TemporaryDirectory() as scratch:
         scratch = pathlib.Path(scratch)
         for name, photograph, crop, pixel_format, options in STILLS:
             source = scratch / f'{name}.png'
             if photograph is None:
-                screen_content(source, crop[0], crop[1])
+                screen_content(source, crop[0], crop[1], *SCREEN_STEPS[name])
                 origin = 'drawn by scripts/av1-references/make-references.py with Pillow: rectangles, strokes, an ellipse'
                 licence = 'Part of this repository'
             else:
@@ -183,7 +214,7 @@ def main():
             command = ['aomenc', '--allintra', '--limit=1', '--obu', '--threads=1', '--cpu-used=6', '--end-usage=q',
                        *options, '-o', str(obu), str(raw)]
             subprocess.run(command, check=True, capture_output=True)
-            blocks = syntax(obu, OUT / f'{name}.obu.syntax.gz')
+            blocks = syntax(obu, OUT / f'{name}.obu.syntax.gz', OUT / f'{name}.obu.recon.gz')
             width, height, left, top = crop
             references[f'{name}.obu'] = {
                 'origin': origin,
@@ -197,17 +228,29 @@ def main():
                 'producedBy': f'aomdec of {LIBAOM}, with scripts/av1-references/syntax_dump.h: {blocks} blocks',
                 'date': TODAY,
             }
+            references[f'{name}.obu.recon.gz'] = {
+                'origin': f'{name}.obu',
+                'producedBy': f'aomdec of {LIBAOM}, with scripts/av1-references/syntax_dump.h: the frame before any '
+                              'loop filter, each plane row by row',
+                'date': TODAY,
+            }
         for avif in sorted(OUT.glob('native-*.avif')):
             obu = scratch / f'{avif.stem}.obu'
             payload = av1_payload(avif)
             # The AVIF specification asks writers to leave the temporal delimiter out of an item; ravif keeps it.
             obu.write_bytes(payload if payload.startswith(b'\x12\x00') else b'\x12\x00' + payload)
-            blocks = syntax(obu, OUT / f'{avif.name}.syntax.gz')
+            blocks = syntax(obu, OUT / f'{avif.name}.syntax.gz', OUT / f'{avif.name}.recon.gz')
             references[avif.name] = previous[avif.name]
             references[f'{avif.name}.syntax.gz'] = {
                 'origin': avif.name,
                 'producedBy': f'aomdec of {LIBAOM}, with scripts/av1-references/syntax_dump.h, on the primary item, '
                               f'which starts with a temporal delimiter: {blocks} blocks',
+                'date': TODAY,
+            }
+            references[f'{avif.name}.recon.gz'] = {
+                'origin': avif.name,
+                'producedBy': f'aomdec of {LIBAOM}, with scripts/av1-references/syntax_dump.h, on the primary item: '
+                              'the frame before any loop filter, each plane row by row',
                 'date': TODAY,
             }
     manifest = {

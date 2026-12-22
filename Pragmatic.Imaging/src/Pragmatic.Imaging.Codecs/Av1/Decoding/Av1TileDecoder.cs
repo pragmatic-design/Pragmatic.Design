@@ -44,11 +44,15 @@ internal sealed partial class Av1TileDecoder
     private int _deltaLfFromBase;
     private readonly bool[] _cdefTransmitted = new bool[4];
 
-    public Av1TileDecoder(Av1SequenceHeader sequence, Av1FrameHeader frame, IAv1SyntaxObserver observer)
+    /// <summary>Reads the syntax, and reconstructs the frame before its loop filters into <paramref name="picture" /> when given one.</summary>
+    public Av1TileDecoder(Av1SequenceHeader sequence, Av1FrameHeader frame, IAv1SyntaxObserver observer, Av1Frame? picture = null)
     {
         _sequence = sequence;
         _frame = frame;
         _observer = observer;
+        _picture = picture;
+        if (picture is not null)
+            _cfl = new Av1ChromaFromLuma(sequence.SubsamplingX, sequence.SubsamplingY);
         _miRows = frame.MiRows;
         _miCols = frame.MiCols;
         _planes = sequence.Planes;
