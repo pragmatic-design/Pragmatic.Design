@@ -1,4 +1,8 @@
 // Follows libaom (BSD-2-Clause, Copyright (c) 2016, Alliance for Open Media): see THIRD-PARTY-NOTICES.md.
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
+using System.Runtime.Intrinsics;
+
 namespace Pragmatic.Imaging.Codecs.Av1.Decoding;
 
 /// <summary>
@@ -183,37 +187,66 @@ internal static class Av1SelfGuidedFilter
         ReadOnlySpan<int> a, ReadOnlySpan<int> b, Span<int> filtered)
     {
         var stride = width + 2;
+        ref var aOrigin = ref MemoryMarshal.GetReference(a);
+        ref var bOrigin = ref MemoryMarshal.GetReference(b);
+        ref var windowOrigin = ref MemoryMarshal.GetReference(window);
         for (var y = 0; y < height; y++)
-        for (var x = 0; x < width; x++)
         {
-            var k = (y + 1) * stride + x + 1;
-            int weightA, weightB, shift;
-            if (!fast)
+            // The full pass weighs all eight neighbours; the fast pass has A and B on even rows only, so an even row
+            // weighs the rows above and below and an odd row its own.
+            var kind = !fast ? Full : (y & 1) == 0 ? FastEven : FastOdd;
+            var shift = kind == FastOdd ? GuidedBits + 4 - RestorationBits : GuidedBits + 5 - RestorationBits;
+            var rounding = Vector128.Create(1 << (shift - 1));
+            var rowStart = (y + 1) * stride + 1;
+            var samplesAt = (y + Border) * windowStride + Border;
+            var x = 0;
+            for (; x + 4 <= width; x += 4)
             {
-                weightA = (a[k] + a[k - 1] + a[k + 1] + a[k - stride] + a[k + stride]) * 4
-                          + (a[k - 1 - stride] + a[k - 1 + stride] + a[k + 1 - stride] + a[k + 1 + stride]) * 3;
-                weightB = (b[k] + b[k - 1] + b[k + 1] + b[k - stride] + b[k + stride]) * 4
-                          + (b[k - 1 - stride] + b[k - 1 + stride] + b[k + 1 - stride] + b[k + 1 + stride]) * 3;
-                shift = GuidedBits + 5 - RestorationBits;
-            }
-            else if ((y & 1) == 0)
-            {
-                weightA = (a[k - stride] + a[k + stride]) * 6
-                          + (a[k - 1 - stride] + a[k - 1 + stride] + a[k + 1 - stride] + a[k + 1 + stride]) * 5;
-                weightB = (b[k - stride] + b[k + stride]) * 6
-                          + (b[k - 1 - stride] + b[k - 1 + stride] + b[k + 1 - stride] + b[k + 1 + stride]) * 5;
-                shift = GuidedBits + 5 - RestorationBits;
-            }
-            else
-            {
-                weightA = a[k] * 6 + (a[k - 1] + a[k + 1]) * 5;
-                weightB = b[k] * 6 + (b[k - 1] + b[k + 1]) * 5;
-                shift = GuidedBits + 4 - RestorationBits;
+                var k = rowStart + x;
+                var packed = Unsafe.ReadUnaligned<uint>(ref Unsafe.Add(ref windowOrigin, samplesAt + x));
+                var samples = Vector128.WidenLower(Vector128.WidenLower(Vector128.CreateScalar(packed).AsByte())).AsInt32();
+                var v = Weigh(ref aOrigin, k, stride, kind) * samples + Weigh(ref bOrigin, k, stride, kind);
+                Vector128.ShiftRightArithmetic(v + rounding, shift).StoreUnsafe(ref MemoryMarshal.GetReference(filtered), (nuint)(y * width + x));
             }
 
-            var v = weightA * window[(y + Border) * windowStride + x + Border] + weightB;
-            filtered[y * width + x] = (v + (1 << (shift - 1))) >> shift;
+            for (; x < width; x++)
+            {
+                var k = rowStart + x;
+                var v = Weigh(a, k, stride, kind) * window[samplesAt + x] + Weigh(b, k, stride, kind);
+                filtered[y * width + x] = (v + (1 << (shift - 1))) >> shift;
+            }
         }
+    }
+
+    private const int Full = 0;
+    private const int FastEven = 1;
+    private const int FastOdd = 2;
+
+    /// <summary>A or B at <paramref name="k" /> weighted over its neighbours, as <paramref name="kind" /> says.</summary>
+    private static int Weigh(ReadOnlySpan<int> m, int k, int stride, int kind) => kind switch
+    {
+        Full => (m[k] + m[k - 1] + m[k + 1] + m[k - stride] + m[k + stride]) * 4
+                + (m[k - 1 - stride] + m[k - 1 + stride] + m[k + 1 - stride] + m[k + 1 + stride]) * 3,
+        FastEven => (m[k - stride] + m[k + stride]) * 6
+                    + (m[k - 1 - stride] + m[k - 1 + stride] + m[k + 1 - stride] + m[k + 1 + stride]) * 5,
+        _ => m[k] * 6 + (m[k - 1] + m[k + 1]) * 5,
+    };
+
+    /// <summary><see cref="Weigh(ReadOnlySpan{int}, int, int, int)" /> at four positions from <paramref name="k" /> on.</summary>
+    private static Vector128<int> Weigh(ref int m, int k, int stride, int kind)
+    {
+        var centre = Vector128.LoadUnsafe(ref m, (nuint)k);
+        var left = Vector128.LoadUnsafe(ref m, (nuint)(k - 1));
+        var right = Vector128.LoadUnsafe(ref m, (nuint)(k + 1));
+        if (kind == FastOdd)
+            return centre * 6 + (left + right) * 5;
+        var up = Vector128.LoadUnsafe(ref m, (nuint)(k - stride));
+        var down = Vector128.LoadUnsafe(ref m, (nuint)(k + stride));
+        var corners = Vector128.LoadUnsafe(ref m, (nuint)(k - 1 - stride)) + Vector128.LoadUnsafe(ref m, (nuint)(k - 1 + stride))
+                      + Vector128.LoadUnsafe(ref m, (nuint)(k + 1 - stride)) + Vector128.LoadUnsafe(ref m, (nuint)(k + 1 + stride));
+        return kind == Full
+            ? (centre + left + right + up + down) * 4 + corners * 3
+            : (up + down) * 6 + corners * 5;
     }
 
     /// <summary>The scratch a block filters in: A and B with their border, then each pass's result.</summary>

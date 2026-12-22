@@ -92,6 +92,8 @@
   "Pragmatic.Endpoints.Benchmarks.ResponseSerializationBenchmarks_Twitter.Root_.Host_Reflection": 2440,
   "Pragmatic.Endpoints.Benchmarks.ResponseSerializationBenchmarks_Twitter.Root_.REDox": 0,
   "Pragmatic.Endpoints.Benchmarks.ResponseSerializationBenchmarks_Twitter.Root_.Stj_FastPath": 31200,
+  "Pragmatic.Imaging.Benchmarks.AvifBenchmarks.DecodeAvifPhoto_Managed": 811992,
+  "Pragmatic.Imaging.Benchmarks.AvifBenchmarks.DecodeAvif_Managed": 3541136,
   "Pragmatic.Imaging.Benchmarks.AvifBenchmarks.EncodeAvif_Managed": 11856,
   "Pragmatic.Imaging.Benchmarks.AvifBenchmarks.EncodeAvifPhoto_Managed": 28648,
   "Pragmatic.Imaging.Benchmarks.AvifBenchmarks.EncodeAvifPhoto_Native": 29288,

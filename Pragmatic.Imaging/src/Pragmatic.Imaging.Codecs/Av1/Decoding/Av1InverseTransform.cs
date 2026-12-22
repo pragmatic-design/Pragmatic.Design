@@ -48,12 +48,28 @@ internal static partial class Av1InverseTransform
         Span<int> buffer = stackalloc int[wide * high];
         Span<int> line = stackalloc int[64];
         var row = line[..wide];
+        var lastRow = -1;
         for (var r = 0; r < high; r++)
         {
             // Every one-dimensional transform maps zeros to zeros, rounding included: a row with no coefficient is skipped.
-            if (!HasCoefficient(coefficients, r, codedRows, codedCols))
+            var coded = CodedColumns(coefficients, r, codedRows, codedCols);
+            if (coded == 0)
             {
                 buffer.Slice(r * wide, wide).Clear();
+                continue;
+            }
+
+            lastRow = r;
+            if (coded == 1 && rowType == Dct)
+            {
+                // A DCT of its first input alone is that input's DC term on every output.
+                var dc = coefficients[r];
+                if (ratio is 1 or -1)
+                    dc = RoundShift((long)dc * NewInvSqrt2, 12);
+                var value = DcOnly(Clamp(dc, bitDepth + 8), rowRange);
+                if (rowShift != 0)
+                    value = RoundShift(value, rowShift);
+                buffer.Slice(r * wide, wide).Fill(value);
                 continue;
             }
 
@@ -74,6 +90,20 @@ internal static partial class Av1InverseTransform
 
         var column = line[..high];
         var columnClamp = Math.Max(bitDepth + 6, 16);
+        if (lastRow <= 0 && colType == Dct)
+        {
+            // Only the first row is not zero: every column is a DCT of its first input alone, constant down the column.
+            for (var c = 0; c < wide; c++)
+            {
+                var source = rowType == FlipAdst ? wide - 1 - c : c;
+                var value = lastRow < 0 ? 0 : RoundShift(DcOnly(Clamp(buffer[source], columnClamp), colRange), 4);
+                for (var r = 0; r < high; r++)
+                    residual[r * wide + c] = value;
+            }
+
+            return;
+        }
+
         for (var c = 0; c < wide; c++)
         {
             var source = rowType == FlipAdst ? wide - 1 - c : c;
@@ -85,18 +115,25 @@ internal static partial class Av1InverseTransform
         }
     }
 
-    private static bool HasCoefficient(ReadOnlySpan<int> coefficients, int row, int codedRows, int codedCols)
+    /// <summary>One past the last column of <paramref name="row" /> with a coefficient; 0 when the row has none.</summary>
+    private static int CodedColumns(ReadOnlySpan<int> coefficients, int row, int codedRows, int codedCols)
     {
         if (row >= codedRows)
-            return false;
-        for (var c = 0; c < codedCols; c++)
+            return 0;
+        for (var c = codedCols - 1; c >= 0; c--)
         {
             if (coefficients[c * codedRows + row] != 0)
-                return true;
+                return c + 1;
         }
 
-        return false;
+        return 0;
     }
+
+    /// <summary>
+    ///     Every output of <see cref="InverseDct" /> when only its first input, <paramref name="dc" />, is not zero: the
+    ///     butterflies of the odd half see zeros, and the even half reduces to the 2-point DCT, clamped at each stage.
+    /// </summary>
+    private static int DcOnly(int dc, int range) => Clamp(Btf(NewInvSqrt2, dc, NewInvSqrt2, 0), range);
 
     /// <summary>
     ///     <c>av1_highbd_iwht4x4_16_add_c</c>: the reversible transform of lossless blocks, whose coefficients are the residual
