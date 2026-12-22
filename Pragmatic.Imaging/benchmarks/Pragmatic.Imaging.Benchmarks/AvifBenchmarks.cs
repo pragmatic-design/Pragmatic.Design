@@ -36,8 +36,9 @@ public class AvifBenchmarks
         Fixtures.RgbaPhoto.CopyTo(_photo.Pixels);
         _small = new PixelBuffer(Fixtures.SmallWidth, Fixtures.SmallHeight);
         Fixtures.RgbaSmall.CopyTo(_small.Pixels);
-        // The files the decode rows read are ravif's, so the managed decoder never reads its own encoder's choices.
-        _encodedImage = NativePipeline.EncodeAvif(_image.Pointer, (nuint)_image.ByteLength, Fixtures.PngWidth, Fixtures.PngHeight);
+        // The files the decode rows read are ravif's, so the managed decoder never reads its own encoder's choices. The
+        // 2 MP one is committed, being the one ravif writes differently on each host (Fixtures.Avif2Mp).
+        _encodedImage = Fixtures.Avif2Mp;
         _encodedPhoto = NativePipeline.EncodeAvif(_photo.Pointer, (nuint)_photo.ByteLength, Fixtures.PhotoWidth, Fixtures.PhotoHeight);
     }
 

@@ -57,11 +57,9 @@ public static class Verification
     }
 
     // The AVIF decode rows: both decoders read ravif's file of the 2 MP image to the same size.
-    private static unsafe void CheckAvifDecode()
+    private static void CheckAvifDecode()
     {
-        using var image = new PixelBuffer(Fixtures.PngWidth, Fixtures.PngHeight);
-        Fixtures.Rgba2Mp.CopyTo(image.Pixels);
-        var file = NativePipeline.EncodeAvif(image.Pointer, (nuint)image.ByteLength, Fixtures.PngWidth, Fixtures.PngHeight);
+        var file = Fixtures.Avif2Mp;
         using var managed = AvifDecoder.Decode(file);
         using var magick = new MagickImage(file);
         Check(managed.Width == Fixtures.PngWidth && managed.Height == Fixtures.PngHeight, "managed AVIF decode size");

@@ -65,6 +65,13 @@ public static class Fixtures
     /// </summary>
     public static readonly byte[] RgbaPhoto = DecodePhoto(Path.Combine(AppContext.BaseDirectory, "References", "Photographs", "coffee.png"));
 
+    /// <summary>
+    ///     The 2 MP image as ravif wrote it, read from a file instead of encoded here: ravif cuts the image into as
+    ///     many tiles as the host has threads, so the file it writes, and what a decoder of it allocates, would
+    ///     change from one machine to the next (provenance in <c>References/Avif/references.json</c>).
+    /// </summary>
+    public static readonly byte[] Avif2Mp = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "References", "Avif", "synthetic-2mp.ravif.avif"));
+
     private static byte[] Encode(int width, int height, SKEncodedImageFormat format, int quality)
     {
         var rgba = SyntheticPhoto.Rgba(width, height);

@@ -33,6 +33,7 @@
   <!-- The photograph the lossy WebP rows encode: the visual tests' reference, where its provenance is kept. -->
   <ItemGroup>
     <None Include="..\..\tests\Pragmatic.Imaging.Tests\References\Photographs\coffee.png" Link="References\Photographs\coffee.png" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\tests\Pragmatic.Imaging.Tests\References\Avif\synthetic-2mp.ravif.avif" Link="References\Avif\synthetic-2mp.ravif.avif" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\tests\Pragmatic.Imaging.Tests\References\Icc\AdobeCompat-v4.icc" Link="References\Icc\AdobeCompat-v4.icc" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\tests\Pragmatic.Imaging.Tests\References\Gif\coffee.gif" Link="References\Gif\coffee.gif" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\tests\Pragmatic.Imaging.Tests\References\Tiff\coffee-rgb-tiff_lzw.tiff" Link="References\Tiff\coffee-rgb-tiff_lzw.tiff" CopyToOutputDirectory="PreserveNewest" />

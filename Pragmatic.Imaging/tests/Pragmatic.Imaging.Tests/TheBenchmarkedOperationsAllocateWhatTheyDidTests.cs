@@ -216,8 +216,9 @@ public sealed class TheBenchmarkedOperationsAllocateWhatTheyDidTests : IDisposab
     // The managed AVIF decoder takes its frames and filter buffers from the array pool; what is left is the mode info
     // of every block and the tile state (BenchmarkDotNet counts 3,467 and 802 KB in Release; in this Debug build the
     // reads of its ReadOnlySpan tables allocate more, as the encoder's do), 8 B less on .NET 11 than on .NET 10.
-    // Magick.NET's rows are not here: what they allocate is Magick.NET's, and it moved by up to 752 B between runs
-    // (ALLOCATIONS_NOT_JUDGED in scripts/benchmarks.mjs).
+    // What it allocates follows the blocks of the file it reads, which is why the 2 MP row reads a committed file and
+    // not ravif's output on this host (Fixtures.Avif2Mp). Magick.NET's rows are not here: what they allocate is
+    // Magick.NET's, and it moved by up to 752 B between runs (ALLOCATIONS_NOT_JUDGED in scripts/benchmarks.mjs).
     [Fact]
     public void DecodeAvifManaged_OneCall_AllocatesWhatItDid() =>
         Expect(OnNet11 ? 6965352 : 6965360, () => _avif.DecodeAvif_Managed());
