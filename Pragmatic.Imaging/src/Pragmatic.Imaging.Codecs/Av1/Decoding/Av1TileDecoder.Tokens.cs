@@ -15,8 +15,14 @@ internal sealed partial class Av1TileDecoder
 
     private void DecodeTokens()
     {
+        if (_mi.UseIntrabc && _picture is not null)
+            PredictCopy();
         if (_mi.UseIntrabc && _mi.Skip)
+        {
+            StoreCflAfterCopy();
             return;
+        }
+
         var bsize = _mi.BlockSize;
         var maxWide = MaxBlockWide(bsize, 0);
         var maxHigh = MaxBlockHigh(bsize, 0);
@@ -40,8 +46,9 @@ internal sealed partial class Av1TileDecoder
                 for (var blkRow = row >> ssy; blkRow < unitHeight; blkRow += Av1TxSizes.HighUnits(txSize))
                 for (var blkCol = col >> ssx; blkCol < unitWidth; blkCol += Av1TxSizes.WideUnits(txSize))
                 {
-                    if (!_mi.Skip)
-                        ReadCoefficients(plane, blkRow, blkCol, txSize);
+                    var txType = _mi.Skip ? Av1TxTypes.DctDct : ReadCoefficients(plane, blkRow, blkCol, txSize);
+                    if (_picture is not null)
+                        ReconstructIntra(plane, blkRow, blkCol, txSize, txType);
                 }
 
                 continue;
@@ -55,6 +62,9 @@ internal sealed partial class Av1TileDecoder
             for (var blkCol = col >> ssx; blkCol < unitWidth; blkCol += Av1TxSizes.WideUnits(maxTx))
                 DecodeReconstructTx(plane, planeBsize, blkRow, blkCol, maxTx);
         }
+
+        if (_mi.UseIntrabc)
+            StoreCflAfterCopy();
     }
 
     /// <summary><c>decode_reconstruct_tx</c>: luma descends the partition tree to the size the block coded.</summary>
@@ -71,7 +81,9 @@ internal sealed partial class Av1TileDecoder
             return;
         if (txSize == planeTx || plane > 0)
         {
-            ReadCoefficients(plane, blkRow, blkCol, txSize);
+            var txType = ReadCoefficients(plane, blkRow, blkCol, txSize);
+            if (_picture is not null)
+                AddResidual(plane, blkRow, blkCol, txSize, txType);
             return;
         }
 
@@ -86,8 +98,8 @@ internal sealed partial class Av1TileDecoder
     private static int TxbSizeIndex(int bsize, int blkRow, int blkCol) =>
         ((blkRow >> TxbHighLog2[bsize]) << TxbStrideLog2[bsize]) + (blkCol >> TxbWideLog2[bsize]);
 
-    /// <summary><c>av1_read_coeffs_txb_facade</c>: the coefficients, then the contexts they leave.</summary>
-    private void ReadCoefficients(int plane, int blkRow, int blkCol, int txSize)
+    /// <summary><c>av1_read_coeffs_txb_facade</c>: the coefficients, then the contexts they leave. Returns the transform type.</summary>
+    private int ReadCoefficients(int plane, int blkRow, int blkCol, int txSize)
     {
         var ssx = plane == 0 ? 0 : _ssx;
         var ssy = plane == 0 ? 0 : _ssy;
@@ -109,14 +121,15 @@ internal sealed partial class Av1TileDecoder
         left[leftCount..].Clear();
 
         if (!_mi.UseIntrabc || plane != 0)
-            return;
+            return txType;
         var txWide = Av1TxSizes.WideUnits(txSize);
         var txHigh = Av1TxSizes.HighUnits(txSize);
         if (txWide != 16 && txHigh != 16)
-            return;
+            return txType;
         for (var idy = 0; idy < txHigh; idy += 4)
         for (var idx = 0; idx < txWide; idx += 4)
             _txTypeMap[(_miRow + blkRow + idy) * _txTypeStride + _miCol + blkCol + idx] = (byte)txType;
+        return txType;
     }
 
     /// <summary><c>get_txb_ctx</c>: the skip context, and the DC sign context from the neighbours' DC signs.</summary>

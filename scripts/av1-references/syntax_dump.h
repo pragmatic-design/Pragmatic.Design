@@ -14,11 +14,14 @@
  *   M plane rows cols ...     a palette's colour index map, its rows separated by '/'
  *   B mi_row mi_col ...       a block's mode info and transform size
  *   T plane row col ...       a transform block: its size, type, end of block, and each non-zero level by scan index
+ *
+ * syntax_dump_recon writes the reconstructed frame to a file of its own, not to stderr.
  */
 #ifndef AOM_AV1_DECODER_SYNTAX_DUMP_H_
 #define AOM_AV1_DECODER_SYNTAX_DUMP_H_
 
 #include <stdio.h>
+#include <stdlib.h>
 
 #include "av1/decoder/decoder.h"
 #include "av1/decoder/detokenize.h"
@@ -298,5 +301,40 @@ static inline void syntax_dump_txb_level(int c, int level) {
 }
 
 static inline void syntax_dump_txb_end(void) { fprintf(stderr, "\n"); }
+
+/*
+ * The frame as the tiles reconstruct it, before the deblocking filter, CDEF, superres and loop restoration: each coded
+ * plane in turn, row by row, one byte a sample at 8 bits and two (little-endian) above. Written to the file the
+ * environment variable SYNTAX_DUMP_RECON names, and only when it is set.
+ */
+static inline void syntax_dump_recon(const AV1_COMMON *cm) {
+  const char *path = getenv("SYNTAX_DUMP_RECON");
+  if (path == NULL) return;
+  FILE *out = fopen(path, "wb");
+  if (out == NULL) return;
+  const YV12_BUFFER_CONFIG *const buf = &cm->cur_frame->buf;
+  const int high = (buf->flags & YV12_FLAG_HIGHBITDEPTH) != 0;
+  const int planes = av1_num_planes(cm);
+  for (int plane = 0; plane < planes; plane++) {
+    const int ssx = plane ? cm->seq_params->subsampling_x : 0;
+    const int ssy = plane ? cm->seq_params->subsampling_y : 0;
+    const int width = (cm->width + ssx) >> ssx;
+    const int height = (cm->height + ssy) >> ssy;
+    const int stride = buf->strides[plane ? 1 : 0];
+    for (int row = 0; row < height; row++) {
+      if (high) {
+        const uint16_t *line =
+            CONVERT_TO_SHORTPTR(buf->buffers[plane]) + (size_t)row * stride;
+        for (int col = 0; col < width; col++) {
+          fputc(line[col] & 0xff, out);
+          fputc(line[col] >> 8, out);
+        }
+      } else {
+        fwrite(buf->buffers[plane] + (size_t)row * stride, 1, width, out);
+      }
+    }
+  }
+  fclose(out);
+}
 
 #endif  // AOM_AV1_DECODER_SYNTAX_DUMP_H_

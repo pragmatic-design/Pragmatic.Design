@@ -22,6 +22,7 @@ internal sealed partial class Av1TileDecoder
     /// <summary>Returns the context the block leaves for its neighbours: the clipped level sum and the DC sign.</summary>
     private int ReadCoeffsTxb(int plane, int blkRow, int blkCol, int txSize, int skipContext, int dcSignContext, out int txType)
     {
+        _eob = 0;
         var txsContext = Av1TxSizes.EntropyContext(txSize);
         var planeType = plane == 0 ? 0 : 1;
         if (_reader.Flag(_cdf.TxbSkip(txsContext, skipContext)))
@@ -75,6 +76,15 @@ internal sealed partial class Av1TileDecoder
                 ReadLevel(scan[0], txsContext, planeType, bhl, txClass, offsets, false);
         }
 
+        var reconstructing = _picture is not null;
+        var (dcStep, acStep, matrixLevel) = reconstructing ? Quantizer(plane) : default;
+        var matrix = reconstructing ? Av1Dequantizer.Matrix(matrixLevel, plane, txSize, txType) : [];
+        if (reconstructing)
+        {
+            _eob = eob;
+            _dequantizedCount = width * Av1TxSizes.High[coded];
+        }
+
         var count = 0;
         var culLevel = 0;
         var dc = 0;
@@ -91,6 +101,8 @@ internal sealed partial class Av1TileDecoder
                 magnitude += ReadGolomb();
             if (c == 0)
                 dc = negative ? -magnitude : magnitude;
+            if (reconstructing)
+                _dequantized[pos] = Av1Dequantizer.Coefficient(magnitude, negative, pos, dcStep, acStep, matrix, txSize);
             _scanIndices[count] = c;
             _signedLevels[count++] = negative ? -magnitude : magnitude;
             culLevel += magnitude & 0xfffff;

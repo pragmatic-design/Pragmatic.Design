@@ -15,9 +15,11 @@ RUN python3 /tools/insert-hooks.py /aom \
  && cmake --build /build --parallel 8 --target aomenc aomdec aom \
  && cp /build/aomenc /build/aomdec /usr/local/bin/
 
-COPY gen-cdfs.c gen-scans.c /tools/
+COPY gen-cdfs.c gen-scans.c gen-itx.c gen-qm.c /tools/
 RUN gcc -O1 -I/aom -I/build -o /usr/local/bin/gen-cdfs /tools/gen-cdfs.c /build/libaom.a -lm -lpthread \
- && gcc -O1 -I/aom -I/build -o /usr/local/bin/gen-scans /tools/gen-scans.c /build/libaom.a -lm -lpthread
+ && gcc -O1 -I/aom -I/build -o /usr/local/bin/gen-scans /tools/gen-scans.c /build/libaom.a -lm -lpthread \
+ && gcc -O1 -I/aom -I/build -o /usr/local/bin/gen-itx /tools/gen-itx.c /build/libaom.a -lm -lpthread \
+ && gcc -O1 -I/aom -I/build -o /usr/local/bin/gen-qm /tools/gen-qm.c /build/libaom.a -lm -lpthread
 
 COPY make-references.py /tools/
 
