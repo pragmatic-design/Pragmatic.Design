@@ -46,6 +46,18 @@ internal sealed class Av1ModeInfo
 
     public int MvCol { get; set; }
 
+    /// <summary>The loop filter deltas in force for the block, by <c>delta_lf_id_lut</c> index, when they are per plane.</summary>
+    public int[] DeltaLf { get; } = new int[4];
+
+    /// <summary>The loop filter delta in force for the block, when one moves every level.</summary>
+    public int DeltaLfFromBase { get; set; }
+
+    /// <summary>
+    ///     The CDEF strength index of the 64x64 unit whose top left 4x4 this block covers, -1 until the unit's first block
+    ///     with coefficients reads it.
+    /// </summary>
+    public int CdefStrength { get; set; } = -1;
+
     /// <summary><c>get_uv_mode</c>: the prediction a chroma mode stands for, CFL standing for DC.</summary>
     public int UvAsYMode => UvMode == UvCfl ? 0 : UvMode;
 }

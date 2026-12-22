@@ -15,7 +15,8 @@
  *   B mi_row mi_col ...       a block's mode info and transform size
  *   T plane row col ...       a transform block: its size, type, end of block, and each non-zero level by scan index
  *
- * syntax_dump_recon writes the reconstructed frame to a file of its own, not to stderr.
+ * syntax_dump_recon writes the reconstructed frame to a file of its own, not to stderr, and syntax_dump_stage the
+ * frame after each loop filter.
  */
 #ifndef AOM_AV1_DECODER_SYNTAX_DUMP_H_
 #define AOM_AV1_DECODER_SYNTAX_DUMP_H_
@@ -320,6 +321,42 @@ static inline void syntax_dump_recon(const AV1_COMMON *cm) {
     const int ssy = plane ? cm->seq_params->subsampling_y : 0;
     const int width = (cm->width + ssx) >> ssx;
     const int height = (cm->height + ssy) >> ssy;
+    const int stride = buf->strides[plane ? 1 : 0];
+    for (int row = 0; row < height; row++) {
+      if (high) {
+        const uint16_t *line =
+            CONVERT_TO_SHORTPTR(buf->buffers[plane]) + (size_t)row * stride;
+        for (int col = 0; col < width; col++) {
+          fputc(line[col] & 0xff, out);
+          fputc(line[col] >> 8, out);
+        }
+      } else {
+        fwrite(buf->buffers[plane] + (size_t)row * stride, 1, width, out);
+      }
+    }
+  }
+  fclose(out);
+}
+
+/*
+ * The frame after one of the loop filters, in syntax_dump_recon's layout, to the file the environment variable
+ * `variable` names: SYNTAX_DUMP_DEBLOCKED after the deblocking filter, SYNTAX_DUMP_CDEF after CDEF,
+ * SYNTAX_DUMP_UPSCALED after superres and SYNTAX_DUMP_FILTERED after loop restoration, which is the frame libaom
+ * outputs before any film grain. A stage libaom skips writes nothing. The widths are the buffer's own, which superres
+ * widens.
+ */
+static inline void syntax_dump_stage(const AV1_COMMON *cm,
+                                     const char *variable) {
+  const char *path = getenv(variable);
+  if (path == NULL) return;
+  FILE *out = fopen(path, "wb");
+  if (out == NULL) return;
+  const YV12_BUFFER_CONFIG *const buf = &cm->cur_frame->buf;
+  const int high = (buf->flags & YV12_FLAG_HIGHBITDEPTH) != 0;
+  const int planes = av1_num_planes(cm);
+  for (int plane = 0; plane < planes; plane++) {
+    const int width = buf->crop_widths[plane ? 1 : 0];
+    const int height = buf->crop_heights[plane ? 1 : 0];
     const int stride = buf->strides[plane ? 1 : 0];
     for (int row = 0; row < height; row++) {
       if (high) {

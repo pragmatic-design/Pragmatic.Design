@@ -1,6 +1,7 @@
 """The AV1 references of Pragmatic.Imaging.Codecs.Tests (References/Av1): still pictures written by aomenc, each with
-the syntax libaom decodes from it, and the same syntax for the AV1 payload of the native encoder's AVIF files already
-in the directory (native-*.avif). It also writes the decoder's default CDF tables (Av1/Decoding/Av1DefaultCdfTables.*)
+the syntax libaom decodes from it and the frame before and after each loop filter, and the same for the AV1 payload of
+the native encoder's AVIF files already in the directory (native-*.avif) and of AVIF files from libavif's test suite,
+which it downloads (libavif-*.avif). It also writes the decoder's default CDF tables (Av1/Decoding/Av1DefaultCdfTables.*)
 with gen-cdfs.c, and its inverse quantizer matrices (Av1/Decoding/Av1QuantizerMatrices.bin.gz) with gen-qm.c. Runs in
 the image the Dockerfile beside it builds:
 
@@ -17,6 +18,7 @@ import pathlib
 import struct
 import subprocess
 import tempfile
+import urllib.request
 
 from PIL import Image, ImageDraw
 
@@ -68,6 +70,20 @@ STILLS = [
     # 100 wide: the last luma column of 8x8 blocks is half outside, and at speed 0 the encoder splits its transforms, so
     # chroma from luma pads the luma it stored to the chroma transform's width.
     ('coffee-cfl-right-edge', 'coffee', (100, 68, 240, 150), 'yuv420p', ['--cpu-used=0', '--cq-level=24']),
+    # The loop filters on the subsamplings and superblock sizes the pictures above leave out, and at the edges of an
+    # odd size: deblocking at every sharpness, CDEF, and both loop restoration filters.
+    ('chelsea-444-filters', 'chelsea', (150, 110, 120, 70), 'yuv444p',
+     ['--profile=1', '--cpu-used=2', '--cq-level=44', '--enable-restoration=1', '--enable-cdef=1']),
+    ('coffee-422-filters', 'coffee', (182, 118, 200, 110), 'yuv422p',
+     ['--profile=2', '--cpu-used=2', '--cq-level=44', '--enable-restoration=1', '--enable-cdef=1']),
+    ('rocket-128-filters', 'rocket', (300, 226, 30, 150), 'yuv420p',
+     ['--sb-size=128', '--cpu-used=2', '--cq-level=48', '--enable-restoration=1', '--enable-cdef=1',
+      '--sharpness=5']),
+    ('astronaut-sharpness-7', 'astronaut', (121, 93, 190, 70), 'yuv420p',
+     ['--cpu-used=4', '--cq-level=52', '--sharpness=7', '--enable-restoration=1']),
+    ('chelsea-superres-cdef', 'chelsea', (210, 140, 90, 50), 'yuv420p',
+     ['--full-still-picture-hdr', '--cpu-used=2', '--superres-mode=1', '--superres-denominator=9',
+      '--superres-kf-denominator=9', '--enable-restoration=1', '--enable-cdef=1', '--cq-level=40']),
 ]
 
 # The grid step, across and down, of each drawn picture. An odd step lets intra block copy point an odd number of
@@ -76,6 +92,43 @@ SCREEN_STEPS = {
     'screen-palette-intrabc': (27, 20),
     'screen-420-intrabc': (27, 21),
 }
+
+# AVIF files of libavif's test suite, at a tag, with the licence its tests/data/README.md states for each. Each is kept
+# here as libavif-<name>.avif; its primary item is decoded like the native encoder's files.
+LIBAVIF_TAG = 'v1.4.2'
+LIBAVIF_RAW = f'https://raw.githubusercontent.com/AOMediaCodec/libavif/{LIBAVIF_TAG}/tests/data/'
+LIBAVIF_LICENCE = 'BSD-2-Clause, Copyright 2019 Joe Drago (libavif LICENSE, which tests/data/README.md names for it)'
+KODAK_LICENCE = 'Released by the Eastman Kodak Company for unrestricted usage (libavif tests/data/README.md)'
+LIBAVIF_FILES = {
+    'io/kodim03_yuv420_8bpc.avif': KODAK_LICENCE,
+    'io/kodim23_yuv420_8bpc.avif': KODAK_LICENCE,
+    'paris_icc_exif_xmp.avif': LIBAVIF_LICENCE,
+    'circle_custom_properties.avif': LIBAVIF_LICENCE,
+    'abc_color_irot_alpha_NOirot.avif': LIBAVIF_LICENCE,
+    'extended_pixi.avif': LIBAVIF_LICENCE,
+    'white_1x1.avif': LIBAVIF_LICENCE,
+}
+
+
+# What decodes those files to RGB: libavif's own avifdec, over dav1d rather than libaom so the AV1 decoder is not the one
+# the frame references come from, and without libyuv, so the YUV to RGB conversion is libavif's built-in one.
+AVIFDEC = (f'avifdec of libavif {LIBAVIF_TAG} (c5240fc79fe5c2407e10afd35f5505ef6333ea49) over dav1d 1.0.0 (Debian '
+           '1.0.0-2+deb12u1), built without libyuv')
+
+
+def libavif_name(source):
+    return 'libavif-' + source.split('/')[-1]
+
+
+def libavif_reference(name):
+    source = next(s for s in LIBAVIF_FILES if libavif_name(s) == name)
+    return {
+        'origin': f'libavif {LIBAVIF_TAG}, tests/data/{source}',
+        'licence': LIBAVIF_FILES[source],
+        'producedBy': f'downloaded unchanged from {LIBAVIF_RAW}{source}',
+        'date': TODAY,
+    }
+
 
 PHOTOGRAPH_ORIGINS = {
     name: entry for name, entry in json.loads((PHOTOGRAPHS / 'references.json').read_text())['references'].items()
@@ -104,17 +157,53 @@ def y4m(source, crop, pixel_format, path):
                     '-f', 'yuv4mpegpipe', str(path)], check=True)
 
 
+# The frame after each loop filter, in the order libaom runs them: the stage's file suffix, syntax_dump_stage's variable,
+# and what the file holds.
+STAGES = [
+    ('deblocked', 'SYNTAX_DUMP_DEBLOCKED', 'the frame after the deblocking filter'),
+    ('cdef', 'SYNTAX_DUMP_CDEF', 'the frame after CDEF'),
+    ('upscaled', 'SYNTAX_DUMP_UPSCALED', 'the frame after superres'),
+    ('filtered', 'SYNTAX_DUMP_FILTERED', 'the frame after loop restoration, the decoded picture before film grain'),
+]
+
+
 def syntax(obu, path, recon_path):
-    """libaom's syntax for one temporal unit in Section 5 form, and the frame its tiles reconstruct before any loop
-    filter (syntax_dump_recon), both gzipped."""
+    """libaom's syntax for one temporal unit in Section 5 form, the frame its tiles reconstruct before any loop filter
+    (syntax_dump_recon), and the frame after each loop filter (syntax_dump_stage), all gzipped. A stage is written only
+    where it changes the frame before it: a missing one equals the stage before. Returns the block count and the stages
+    written."""
     with tempfile.TemporaryDirectory() as scratch:
-        recon = pathlib.Path(scratch) / 'recon'
+        scratch = pathlib.Path(scratch)
+        recon = scratch / 'recon'
+        env = {**os.environ, 'SYNTAX_DUMP_RECON': str(recon)}
+        for suffix, variable, _ in STAGES:
+            env[variable] = str(scratch / suffix)
         result = subprocess.run(['aomdec', '--threads=1', '--row-mt=0', '--rawvideo', '-o', '/dev/null', str(obu)],
-                                check=True, capture_output=True, text=True,
-                                env={**os.environ, 'SYNTAX_DUMP_RECON': str(recon)})
-        recon_path.write_bytes(gzip.compress(recon.read_bytes(), mtime=0))
+                                check=True, capture_output=True, text=True, env=env)
+        previous = recon.read_bytes()
+        recon_path.write_bytes(gzip.compress(previous, mtime=0))
+        written = []
+        for suffix, _, description in STAGES:
+            stage_path = recon_path.with_name(recon_path.name.replace('.recon.gz', f'.{suffix}.gz'))
+            stage = scratch / suffix
+            current = stage.read_bytes() if stage.exists() else previous
+            if current == previous:
+                stage_path.unlink(missing_ok=True)
+                continue
+            stage_path.write_bytes(gzip.compress(current, mtime=0))
+            written.append((stage_path.name, description))
+            previous = current
     path.write_bytes(gzip.compress(result.stderr.encode(), mtime=0))
-    return result.stderr.count('\nB ') + result.stderr.startswith('B ')
+    return result.stderr.count('\nB ') + result.stderr.startswith('B '), written
+
+
+def stage_references(references, origin, written, producer):
+    for name, description in written:
+        references[name] = {
+            'origin': origin,
+            'producedBy': f'{producer}: {description}, each plane row by row',
+            'date': TODAY,
+        }
 
 
 def boxes(data, start, end):
@@ -214,7 +303,9 @@ def main():
             command = ['aomenc', '--allintra', '--limit=1', '--obu', '--threads=1', '--cpu-used=6', '--end-usage=q',
                        *options, '-o', str(obu), str(raw)]
             subprocess.run(command, check=True, capture_output=True)
-            blocks = syntax(obu, OUT / f'{name}.obu.syntax.gz', OUT / f'{name}.obu.recon.gz')
+            blocks, written = syntax(obu, OUT / f'{name}.obu.syntax.gz', OUT / f'{name}.obu.recon.gz')
+            stage_references(references, f'{name}.obu', written,
+                             f'aomdec of {LIBAOM}, with scripts/av1-references/syntax_dump.h')
             width, height, left, top = crop
             references[f'{name}.obu'] = {
                 'origin': origin,
@@ -234,13 +325,20 @@ def main():
                               'loop filter, each plane row by row',
                 'date': TODAY,
             }
-        for avif in sorted(OUT.glob('native-*.avif')):
+        for source, _ in LIBAVIF_FILES.items():
+            target = OUT / libavif_name(source)
+            if not target.exists():
+                with urllib.request.urlopen(LIBAVIF_RAW + source) as response:
+                    target.write_bytes(response.read())
+        for avif in sorted([*OUT.glob('native-*.avif'), *OUT.glob('libavif-*.avif')]):
             obu = scratch / f'{avif.stem}.obu'
             payload = av1_payload(avif)
             # The AVIF specification asks writers to leave the temporal delimiter out of an item; ravif keeps it.
             obu.write_bytes(payload if payload.startswith(b'\x12\x00') else b'\x12\x00' + payload)
-            blocks = syntax(obu, OUT / f'{avif.name}.syntax.gz', OUT / f'{avif.name}.recon.gz')
-            references[avif.name] = previous[avif.name]
+            blocks, written = syntax(obu, OUT / f'{avif.name}.syntax.gz', OUT / f'{avif.name}.recon.gz')
+            stage_references(references, avif.name, written,
+                             f'aomdec of {LIBAOM}, with scripts/av1-references/syntax_dump.h, on the primary item')
+            references[avif.name] = previous[avif.name] if avif.name in previous else libavif_reference(avif.name)
             references[f'{avif.name}.syntax.gz'] = {
                 'origin': avif.name,
                 'producedBy': f'aomdec of {LIBAOM}, with scripts/av1-references/syntax_dump.h, on the primary item, '
@@ -251,6 +349,14 @@ def main():
                 'origin': avif.name,
                 'producedBy': f'aomdec of {LIBAOM}, with scripts/av1-references/syntax_dump.h, on the primary item: '
                               'the frame before any loop filter, each plane row by row',
+                'date': TODAY,
+            }
+            decoded = OUT / f'{avif.name}.libavif.png'
+            subprocess.run(['avifdec', '--depth', '8', '--png-compress', '9', str(avif), str(decoded)],
+                           check=True, capture_output=True)
+            references[decoded.name] = {
+                'origin': avif.name,
+                'producedBy': f'{AVIFDEC} --depth 8 --png-compress 9: the file decoded to RGB, as libavif shows it',
                 'date': TODAY,
             }
     manifest = {

@@ -14,6 +14,7 @@ namespace Pragmatic.Imaging.Codecs.Avif;
 /// <param name="Primary">The primary item, whose data is the AV1 payload.</param>
 /// <param name="Items">Every item, the primary one included.</param>
 /// <param name="References">Every reference between items, from <c>iref</c>.</param>
+/// <param name="Transform">The primary item's <c>clap</c>, <c>irot</c> and <c>imir</c> properties.</param>
 internal sealed record AvifImage(
     int Width,
     int Height,
@@ -22,7 +23,8 @@ internal sealed record AvifImage(
     AvifColour Colour,
     AvifItem Primary,
     IReadOnlyList<AvifItem> Items,
-    IReadOnlyList<AvifReference> References)
+    IReadOnlyList<AvifReference> References,
+    AvifTransform Transform)
 {
     /// <summary>The items that reference the primary one with <paramref name="type" />, in the order the file lists them.</summary>
     public IEnumerable<AvifItem> Referencing(string type) =>

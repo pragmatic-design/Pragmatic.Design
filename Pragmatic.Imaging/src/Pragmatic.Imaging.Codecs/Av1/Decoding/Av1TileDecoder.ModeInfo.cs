@@ -170,6 +170,8 @@ internal sealed partial class Av1TileDecoder
             return;
         var strength = _reader.Literal(_frame.CdefBits);
         _cdefTransmitted[index] = true;
+        // The strength belongs to the block at the unit's top left, which a block of 128 shares with the units it spans.
+        _grid[(_miRow & ~15) * _miCols + (_miCol & ~15)]!.CdefStrength = strength;
         _observer.Cdef(_miRow & ~15, _miCol & ~15, strength);
     }
 

@@ -1,4 +1,6 @@
 // Follows libaom (BSD-2-Clause, Copyright (c) 2016, Alliance for Open Media): see THIRD-PARTY-NOTICES.md.
+using System.Runtime.CompilerServices;
+
 namespace Pragmatic.Imaging.Codecs.Av1.Decoding;
 
 /// <summary>
@@ -29,6 +31,7 @@ internal static partial class Av1InverseTransform
     ///     <c>inv_txfm2d_add_c</c>: the rows, each scaled by 1/sqrt(2) when the block is twice as wide as high or the other
     ///     way round, then the columns, with the clamps and the stage ranges libaom gives each bit depth.
     /// </summary>
+    [SkipLocalsInit]
     public static void Inverse(ReadOnlySpan<int> coefficients, int txSize, int txType, int bitDepth, Span<int> residual)
     {
         int wide = Av1TxSizes.Wide[txSize];
@@ -47,6 +50,13 @@ internal static partial class Av1InverseTransform
         var row = line[..wide];
         for (var r = 0; r < high; r++)
         {
+            // Every one-dimensional transform maps zeros to zeros, rounding included: a row with no coefficient is skipped.
+            if (!HasCoefficient(coefficients, r, codedRows, codedCols))
+            {
+                buffer.Slice(r * wide, wide).Clear();
+                continue;
+            }
+
             for (var c = 0; c < wide; c++)
             {
                 var value = r < codedRows && c < codedCols ? coefficients[c * codedRows + r] : 0;
@@ -73,6 +83,19 @@ internal static partial class Av1InverseTransform
             for (var r = 0; r < high; r++)
                 residual[r * wide + c] = RoundShift(column[colType == FlipAdst ? high - 1 - r : r], 4);
         }
+    }
+
+    private static bool HasCoefficient(ReadOnlySpan<int> coefficients, int row, int codedRows, int codedCols)
+    {
+        if (row >= codedRows)
+            return false;
+        for (var c = 0; c < codedCols; c++)
+        {
+            if (coefficients[c * codedRows + row] != 0)
+                return true;
+        }
+
+        return false;
     }
 
     /// <summary>

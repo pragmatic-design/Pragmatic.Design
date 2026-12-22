@@ -1,6 +1,8 @@
 using Pragmatic.Imaging.Benchmarks.Pipelines;
 using Pragmatic.Imaging.Benchmarks.Workload;
+using ImageMagick;
 using Pragmatic.Imaging.Codecs;
+using Pragmatic.Imaging.Codecs.Avif;
 using SkiaSharp;
 
 namespace Pragmatic.Imaging.Benchmarks;
@@ -38,6 +40,7 @@ public static class Verification
         }
 
         CheckDecodes(ManagedPipeline.EncodeJpeg(small), Fixtures.SmallWidth, "managed JPEG encode");
+        CheckAvifDecode();
 
         Check(NativePipeline.Decode(Fixtures.WebPLossy4Mp) == Fixtures.JpegWidth, "native WebP lossy decode width");
         Check(ManagedPipeline.DecodeWebP(Fixtures.WebPLossy4Mp) == Fixtures.JpegWidth, "managed WebP lossy decode width");
@@ -51,6 +54,18 @@ public static class Verification
             $"Optimal {ManagedPipeline.DecodeEncodePng(Fixtures.Png2Mp).Length:N0}, " +
             $"Fastest {ManagedPipeline.DecodeEncodePng(Fixtures.Png2Mp, System.IO.Compression.CompressionLevel.Fastest).Length:N0}, " +
             $"SmallestSize {ManagedPipeline.DecodeEncodePng(Fixtures.Png2Mp, System.IO.Compression.CompressionLevel.SmallestSize).Length:N0}.");
+    }
+
+    // The AVIF decode rows: both decoders read ravif's file of the 2 MP image to the same size.
+    private static unsafe void CheckAvifDecode()
+    {
+        using var image = new PixelBuffer(Fixtures.PngWidth, Fixtures.PngHeight);
+        Fixtures.Rgba2Mp.CopyTo(image.Pixels);
+        var file = NativePipeline.EncodeAvif(image.Pointer, (nuint)image.ByteLength, Fixtures.PngWidth, Fixtures.PngHeight);
+        using var managed = AvifDecoder.Decode(file);
+        using var magick = new MagickImage(file);
+        Check(managed.Width == Fixtures.PngWidth && managed.Height == Fixtures.PngHeight, "managed AVIF decode size");
+        Check(magick.Width == Fixtures.PngWidth && magick.Height == Fixtures.PngHeight, "ImageMagick AVIF decode size");
     }
 
     private static void CheckDecodes(byte[] encoded, int width, string what)

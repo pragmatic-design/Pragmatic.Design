@@ -157,10 +157,16 @@ export const ROW_TOLERANCES = {
  * `EncodeAvif_Native` allocates ravif's file, and ravif cuts the 2 MP image into as many tiles as the host
  * has threads: 11,472 B on the four-thread runner, 15,224 on a 32-thread machine (#1039). The managed row
  * beside it, whose file is the same on every host, stays judged.
+ *
+ * The `DecodeAvif*_Magick` rows run only Magick.NET, the independent decoder the managed one is timed against
+ * (#1042). On the calling thread the 2 MP decode allocated 7,684,424 B in one local run and 7,684,376 and
+ * 7,683,672 in two others, with nothing changed. The managed rows beside them stay judged.
  */
 export const ALLOCATIONS_NOT_JUDGED = new Set([
   'Pragmatic.Persistence.Benchmarks.GridFilterBenchmarks.Search_ValueAsConstant',
   'Pragmatic.Imaging.Benchmarks.AvifBenchmarks.EncodeAvif_Native',
+  'Pragmatic.Imaging.Benchmarks.AvifBenchmarks.DecodeAvif_Magick',
+  'Pragmatic.Imaging.Benchmarks.AvifBenchmarks.DecodeAvifPhoto_Magick',
 ]);
 
 /**
@@ -285,6 +291,9 @@ export const ONE_OFF_BYTES = {
   'Pragmatic.Imaging.Benchmarks.AvifBenchmarks.EncodeAvifPhoto_Native': 18_876,
   'Pragmatic.Imaging.Benchmarks.AvifBenchmarks.EncodeAvifSmall_Managed': 18_876,
   'Pragmatic.Imaging.Benchmarks.AvifBenchmarks.EncodeAvifSmall_Native': 18_876,
+  // The AVIF decodes (#1042) take 30 to 135 ms, as few operations a measurement.
+  'Pragmatic.Imaging.Benchmarks.AvifBenchmarks.DecodeAvif_Managed': 18_876,
+  'Pragmatic.Imaging.Benchmarks.AvifBenchmarks.DecodeAvifPhoto_Managed': 18_876,
   // The PNG8 rows measure six operations of about 96 ms. With the code the same on both sides, the dithered
   // encode read 522,120 B in one measurement and 524,176 in the other (Benchmarks run 46858100398): 12,336 B
   // more over six operations, and 522,120 on the calling thread.

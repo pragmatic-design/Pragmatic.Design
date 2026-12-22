@@ -213,6 +213,19 @@ public sealed class TheBenchmarkedOperationsAllocateWhatTheyDidTests : IDisposab
     [Fact]
     public void EncodeAvifSmallNative_OneCall_AllocatesTheEncodedImage() => Expect(2032, () => _avif.EncodeAvifSmall_Native());
 
+    // The managed AVIF decoder takes its frames and filter buffers from the array pool; what is left is the mode info
+    // of every block and the tile state (BenchmarkDotNet counts 3,467 and 802 KB in Release; in this Debug build the
+    // reads of its ReadOnlySpan tables allocate more, as the encoder's do), 8 B less on .NET 11 than on .NET 10.
+    // Magick.NET's rows are not here: what they allocate is Magick.NET's, and it moved by up to 752 B between runs
+    // (ALLOCATIONS_NOT_JUDGED in scripts/benchmarks.mjs).
+    [Fact]
+    public void DecodeAvifManaged_OneCall_AllocatesWhatItDid() =>
+        Expect(OnNet11 ? 6965352 : 6965360, () => _avif.DecodeAvif_Managed());
+
+    [Fact]
+    public void DecodeAvifPhotoManaged_OneCall_AllocatesWhatItDid() =>
+        Expect(OnNet11 ? 2372992 : 2373000, () => _avif.DecodeAvifPhoto_Managed());
+
     private static void Expect(long bytes, Action call)
     {
         call();

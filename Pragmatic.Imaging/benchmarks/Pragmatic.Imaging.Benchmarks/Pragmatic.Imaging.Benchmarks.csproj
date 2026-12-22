@@ -20,6 +20,12 @@
     <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" />
   </ItemGroup>
 
+  <!-- The decoder the managed AVIF decoder is measured against: ImageMagick, through libheif, the only AVIF reader at
+       hand that is not this repository's (the native library encodes AVIF and does not decode it). -->
+  <ItemGroup>
+    <PackageReference Include="Magick.NET-Q8-AnyCPU" />
+  </ItemGroup>
+
   <ItemGroup>
     <Compile Include="..\..\tests\Pragmatic.Imaging.Codecs.Tests\Workload\SyntheticPhoto.cs" Link="Workload\SyntheticPhoto.cs" />
   </ItemGroup>

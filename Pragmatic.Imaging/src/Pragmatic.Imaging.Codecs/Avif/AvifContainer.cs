@@ -10,7 +10,8 @@ namespace Pragmatic.Imaging.Codecs.Avif;
 internal static class AvifContainer
 {
     private const uint Ftyp = 0x66747970, Meta = 0x6D657461, Moov = 0x6D6F6F76, Ispe = 0x69737065, Av1C = 0x61763143,
-        Pixi = 0x70697869, Colr = 0x636F6C72, Nclx = 0x6E636C78, RIcc = 0x72494343, Prof = 0x70726F66;
+        Pixi = 0x70697869, Colr = 0x636F6C72, Nclx = 0x6E636C78, RIcc = 0x72494343, Prof = 0x70726F66, Clap = 0x636C6170,
+        Irot = 0x69726F74, Imir = 0x696D6972;
 
     private static ReadOnlySpan<byte> AvifBrand => "avif"u8;
 
@@ -74,7 +75,9 @@ internal static class AvifContainer
 
         if (configuration is null)
             throw new ImageDecodeException("AVIF: the primary item has no av1C property.");
-        return new AvifImage(width, height, configuration, pixiDepth ?? configuration.BitDepth, colour, primary, items, meta.References);
+        return new AvifImage(
+            width, height, configuration, pixiDepth ?? configuration.BitDepth, colour, primary, items, meta.References,
+            Transform(data, meta, primaryId));
     }
 
     /// <summary>
@@ -208,6 +211,32 @@ internal static class AvifContainer
         if (channels == 0)
             throw new ImageDecodeException("AVIF: the pixi property lists no channel.");
         return reader.U8();
+    }
+
+    // The transformative properties, the first of each kind winning as libavif's avifPropertyArrayFind takes it. irot
+    // keeps the low two bits of its byte, imir the low bit; clap is eight 32-bit fields, read as signed the way libavif
+    // casts them.
+    private static AvifTransform Transform(ReadOnlySpan<byte> data, AvifMeta meta, uint primary)
+    {
+        AvifCleanAperture? clap = null;
+        int? rotation = null, mirror = null;
+        foreach (var property in meta.PropertiesOf(primary))
+        {
+            var reader = new IsoReader(data, property.Payload, property.End);
+            if (property.Type == Irot)
+                rotation ??= reader.U8() & 3;
+            else if (property.Type == Imir)
+                mirror ??= reader.U8() & 1;
+            else if (property.Type == Clap && clap is null)
+            {
+                // Arguments are evaluated left to right, so the fields are read in their order.
+                clap = new AvifCleanAperture(
+                    (int)reader.U32(), (int)reader.U32(), (int)reader.U32(), (int)reader.U32(), (int)reader.U32(),
+                    (int)reader.U32(), (int)reader.U32(), (int)reader.U32());
+            }
+        }
+
+        return clap is null && rotation is null or 0 && mirror is null ? AvifTransform.None : new AvifTransform(clap, rotation ?? 0, mirror);
     }
 
     private static AvifColour Colour(ReadOnlySpan<byte> data, IsoBox property, AvifColour so)
