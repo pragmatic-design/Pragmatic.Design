@@ -29,6 +29,9 @@ internal sealed partial class Av1TileEncoder : IThreadPoolWorkItem
     // The frame's, for the tile being coded.
     private Av1Planes _source = null!;
     private Av1Planes _recon = null!;
+
+    // A monochrome frame has no chroma: no block codes a chroma mode or residual (HasChroma is 0).
+    private bool _monochrome;
     private int _miCols;
     private int _miRows;
     private int _dcStep;
@@ -79,6 +82,7 @@ internal sealed partial class Av1TileEncoder : IThreadPoolWorkItem
     {
         _source = frame.Source;
         _recon = frame.Recon;
+        _monochrome = frame.Source.Monochrome;
         _miCols = frame.MiCols;
         _miRows = frame.MiRows;
         _dcStep = frame.DcStep;

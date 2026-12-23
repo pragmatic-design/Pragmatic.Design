@@ -11,7 +11,9 @@ internal static class AvifContainer
 {
     private const uint Ftyp = 0x66747970, Meta = 0x6D657461, Moov = 0x6D6F6F76, Ispe = 0x69737065, Av1C = 0x61763143,
         Pixi = 0x70697869, Colr = 0x636F6C72, Nclx = 0x6E636C78, RIcc = 0x72494343, Prof = 0x70726F66, Clap = 0x636C6170,
-        Irot = 0x69726F74, Imir = 0x696D6972;
+        Irot = 0x69726F74, Imir = 0x696D6972, AuxC = 0x61757843;
+
+    private const string AlphaUrn = "urn:mpeg:mpegB:cicp:systems:auxiliary:alpha", HevcAlphaUrn = "urn:mpeg:hevc:2015:auxid:1";
 
     private static ReadOnlySpan<byte> AvifBrand => "avif"u8;
 
@@ -75,9 +77,49 @@ internal static class AvifContainer
 
         if (configuration is null)
             throw new ImageDecodeException("AVIF: the primary item has no av1C property.");
+        var alpha = AlphaOf(data, meta, items, primaryId);
+        var premultiplied = alpha is not null && Refers(meta, "prem", primaryId, alpha.Id);
         return new AvifImage(
             width, height, configuration, pixiDepth ?? configuration.BitDepth, colour, primary, items, meta.References,
-            Transform(data, meta, primaryId));
+            Transform(data, meta, primaryId), alpha, premultiplied);
+    }
+
+    // The alpha plane as libavif's avifDecoderFindAlphaItem finds it: the first av01 item, in the order iinf lists them,
+    // that an auxl reference makes auxiliary to the primary one and whose auxC names alpha, in AVIF's URN or in the HEVC
+    // one older writers used.
+    private static AvifItem? AlphaOf(ReadOnlySpan<byte> data, AvifMeta meta, List<AvifItem> items, uint primary)
+    {
+        foreach (var item in items)
+        {
+            if (item.Type != "av01" || item.Id == primary || !Refers(meta, "auxl", item.Id, primary))
+                continue;
+            foreach (var property in meta.PropertiesOf(item.Id))
+            {
+                if (property.Type != AuxC)
+                    continue;
+                var reader = new IsoReader(data, property.Payload, property.End);
+                reader.FullBox();
+                var type = reader.Text();
+                if (type is AlphaUrn or HevcAlphaUrn)
+                    return item.Extents.Length > 0 ? item : throw new ImageDecodeException("AVIF: the alpha item has no data.");
+                break;
+            }
+        }
+
+        return null;
+    }
+
+    // Whether an iref reference of type says that item from refers to item to. A loop, not a query: it runs on every
+    // decode, and a lambda capturing the items would allocate each time.
+    private static bool Refers(AvifMeta meta, string type, uint from, uint to)
+    {
+        foreach (var reference in meta.References)
+        {
+            if (reference.Type == type && reference.From == from && Array.IndexOf(reference.To, to) >= 0)
+                return true;
+        }
+
+        return false;
     }
 
     /// <summary>

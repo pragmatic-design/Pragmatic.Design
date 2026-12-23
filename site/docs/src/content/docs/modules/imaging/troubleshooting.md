@@ -13,7 +13,7 @@ Runtime errors and their fixes.
 
 ### "Unable to load DLL 'Pragmatic.Imaging.Native'" or `DllNotFoundException`
 
-The native binary isn't findable. Only AVIF needs it: PNG, JPEG (of every kind, CMYK, 12-bit and arithmetic-coded included), WebP, BMP, GIF, TIFF, the operations and QR codes are managed, so an app that fails here is loading or encoding an AVIF file. In order of likelihood:
+The native binary isn't findable. Only a file the managed engine does not recognise needs it: PNG, JPEG (of every kind, CMYK, 12-bit and arithmetic-coded included), WebP, AVIF, BMP, GIF, TIFF, ICO, TGA, PNM, QOI, SVG, the operations and QR codes are managed, so an app that fails here is loading a file of some other format. In order of likelihood:
 
 1. **Wrong RID / unsupported platform.** The NuGet ships `win-x64`, `linux-x64` (glibc) and `osx-arm64`; any other RID needs a locally-built binary. See [native-deployment.md](/modules/imaging/native-deployment/).
 2. **Alpine Linux (musl libc).** The native library requires glibc. Use a Debian/Ubuntu image, or build for musl.
@@ -50,7 +50,7 @@ The decoded format isn't in `ImagingOptions.AllowedFormats`. Add the format to t
 
 ### `Reason == EncodeFailed` / `UnsupportedFormat`
 
-`UnsupportedFormat`: the requested output is not an encoder target (`ImageFormat.Unknown`). `EncodeFailed`: the native encoder of an AVIF output reported an error, or a BMP, GIF or TIFF is too large for its format. Choose a valid output format.
+`UnsupportedFormat`: the requested output is not an encoder target (`ImageFormat.Unknown`). `EncodeFailed`: a BMP, GIF or TIFF is too large for its format. Choose a valid output format.
 
 ### `ArgumentException` (not `ImagingException`)
 
@@ -79,9 +79,13 @@ using (var output = File.Create("out.png"))
 
 You passed a low `quality`. `50` is visibly degraded for photos; `75` is acceptable; `85` is typical; `95+` is archival.
 
-### AVIF ignores `quality`, or a WebP is no longer exact
+### A WebP is no longer exact
 
-Expected. AVIF uses the library default in `image` 0.25. `Encode(ImageFormat.WebP, quality)` writes lossy WebP at the quality, as SkiaSharp does; for a file every pixel of which decodes back exactly, call `EncodeWebP(WebPEncoding.Lossless)`. `quality` in `Encode` affects JPEG and WebP.
+Expected. `Encode(ImageFormat.WebP, quality)` writes lossy WebP at the quality, as SkiaSharp does; for a file every pixel of which decodes back exactly, call `EncodeWebP(WebPEncoding.Lossless)`. `quality` in `Encode` affects JPEG, WebP and AVIF.
+
+### An AVIF is refused on load
+
+The message names what the file holds that the decoder does not read: a 10 or 12-bit picture, film grain, an alpha in limited range or colour premultiplied by its alpha, matrix coefficients it does not convert, or an image sequence with no still image. See [concepts](/modules/imaging/concepts/#avif).
 
 ---
 
@@ -105,7 +109,7 @@ Likely oversubscribed: CPU-bound image work doesn't scale past physical cores. U
 
 ### First call is slow, subsequent calls are fast
 
-The first call JIT-compiles the codecs (and, for AVIF, loads the native library). Pre-warm at startup if latency matters, with the formats you serve:
+The first call JIT-compiles the codecs. Pre-warm at startup if latency matters, with the formats you serve:
 
 ```csharp
 // In Program.cs startup: compiles the PNG path

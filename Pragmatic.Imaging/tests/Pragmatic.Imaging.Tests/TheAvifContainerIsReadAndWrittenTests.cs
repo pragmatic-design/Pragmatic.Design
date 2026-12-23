@@ -48,6 +48,33 @@ public class TheAvifContainerIsReadAndWrittenTests
         alpha[0].Length.Should().BeGreaterThan(0);
     }
 
+    // ravif writes the colour in 4:4:4 and the alpha in a monochrome auxiliary item: the managed decoder must read both as
+    // libheif does, the alpha to the sample and the colour within a step of the RGB conversion's rounding.
+    [NativeRequiredFact]
+    public void A_native_file_with_alpha_decodes_as_imagemagick_decodes_it()
+    {
+        var file = NativeAvif(64, 48, alpha: true);
+
+        using var managed = AvifDecoder.Decode(file);
+        using var magick = new MagickImage(file);
+        magick.Depth = 8;
+        var rgba = magick.ToByteArray(MagickFormat.Rgba);
+
+        rgba.Length.Should().Be(managed.Pixels.Length);
+        var alphaDiffering = 0;
+        var colourWorst = 0;
+        for (var i = 0; i < rgba.Length; i += 4)
+        {
+            if (rgba[i + 3] != managed.Pixels[i + 3])
+                alphaDiffering++;
+            for (var c = 0; c < 3; c++)
+                colourWorst = Math.Max(colourWorst, Math.Abs(rgba[i + c] - managed.Pixels[i + c]));
+        }
+
+        alphaDiffering.Should().Be(0);
+        colourWorst.Should().BeLessThanOrEqualTo(1);
+    }
+
     [NativeRequiredFact]
     public void A_file_written_around_a_native_payload_opens_in_imagemagick_at_its_size()
     {

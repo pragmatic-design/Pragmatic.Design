@@ -1,19 +1,19 @@
 ---
 title: "Pragmatic.Imaging"
-description: "Image processing for .NET: a managed engine for PNG, JPEG, WebP, BMP, GIF, TIFF, ICO, TGA, PNM, QOI, SVG (read) and every operation, and a Rust native library, "
+description: "Image processing for .NET: a managed engine for PNG, JPEG, WebP, AVIF, BMP, GIF, TIFF, ICO, TGA, PNM, QOI, SVG (read) and every operation, and a Rust native lib"
 editUrl: https://github.com/pragmatic-design/Pragmatic.Design/edit/main/Pragmatic.Imaging/README.md
 sidebar:
   order: 0
   label: Overview
 ---
-Image processing for .NET: a managed engine for PNG, JPEG, WebP, BMP, GIF, TIFF, ICO, TGA, PNM, QOI, SVG (read) and every operation, and a Rust native library, still shipped, for AVIF.
+Image processing for .NET: a managed engine for PNG, JPEG, WebP, AVIF, BMP, GIF, TIFF, ICO, TGA, PNM, QOI, SVG (read) and every operation, and a Rust native library, still shipped, for a file the managed engine does not recognise.
 
 `Pragmatic.Imaging` is designed for AOT-friendly server-side image work: decode, encode, resize, crop, rotate, filter, inspect, and generate QR codes without pulling in large managed imaging stacks.
 
 ## Features
 
-- Decode and encode: PNG, JPEG, WebP, GIF, BMP, TIFF, ICO (and CUR, read), TGA, PBM/PGM/PPM, QOI; AVIF encoded, its
-  header and metadata read (decoding it comes with its managed codec, #854)
+- Decode and encode: PNG, JPEG, WebP, AVIF (8-bit still pictures, alpha included), GIF, BMP, TIFF, ICO (and CUR,
+  read), TGA, PBM/PGM/PPM, QOI
 - SVG drawn to pixels at the size it asks for or any other (`ImagePipeline.LoadSvg`): shapes and paths, fills and
   strokes in a colour or a gradient, opacity, clip paths and masks, `use` and `symbol`, nested viewports, CSS, text in
   Noto Sans, Gaussian blur, images from data URIs; nothing outside the file is ever read
@@ -73,8 +73,8 @@ Image processing for .NET: a managed engine for PNG, JPEG, WebP, BMP, GIF, TIFF,
 | PBM, PGM, PPM: header, decode (plain and binary, any maxval; above 255 kept at 16 bits), encode (binary PGM or PPM, 8 or 16-bit, without alpha) | yes | |
 | QOI: header, decode, encode (the reference encoder's bytes) | yes | |
 | SVG: size, drawing (the static subset: structure, shapes and paths, fill and stroke in a colour or a gradient, opacity, clip paths, masks, CSS, text in Noto Sans, Gaussian blur, images from data URIs; patterns, markers and other filters not yet), held to resvg's test suite; not written | yes | |
-| AVIF: header (the ISOBMFF container: the primary image's size, its AV1 configuration, bit depth and colour, its items, EXIF and XMP), and a container written around an AV1 payload | yes | |
-| AVIF: encode; decode is not in the shipped binary | | yes, until its managed codec lands (#854) |
+| AVIF: header (the ISOBMFF container: the primary image's size, its AV1 configuration, bit depth and colour, its items, EXIF and XMP) | yes | |
+| AVIF: decode (8-bit 4:2:0, 4:2:2, 4:4:4 and grey, the AV1 loop filters, the container's crop, rotation and mirror, an alpha item), encode (8-bit 4:2:0 at a quality, an alpha item for a translucent image); [what is not read](#avif) | yes | |
 | Resize, thumbnail, crop, rotate, flip, filters | yes, whatever format was loaded | |
 | QR codes, `StripExif` for JPEG and PNG | yes | |
 
@@ -109,10 +109,10 @@ var jpeg = pipeline
 When the thumbnail is all you need, `ImagePipeline.LoadThumbnail(imageBytes, 1200, 800)` loads it directly: a JPEG
 is decoded already reduced, so the whole image never exists in memory ([operations](/modules/imaging/operations/)).
 
-> The `quality` parameter of `Encode` applies to **JPEG and WebP**: WebP is written lossy at it, as
-> SkiaSharp and libwebp write it; lossless WebP is `EncodeWebP(WebPEncoding.Lossless)`. AVIF uses the
-> native library default. PNG is written at zlib's level 2, the smallest file still faster than the
-> native encoder was.
+> The `quality` parameter of `Encode` applies to **JPEG, WebP and AVIF**: WebP is written lossy at it, as
+> SkiaSharp and libwebp write it; lossless WebP is `EncodeWebP(WebPEncoding.Lossless)`. AVIF takes 0 to 100,
+> and a translucent image's alpha is coded at the colour's quantizer. PNG is written at zlib's level 2, the
+> smallest file still faster than the native encoder was.
 
 A JPEG keeps the colour of every pixel (4:4:4) from quality 85 up, and averages it over each 2×2 block of
 pixels (4:2:0) below. At the same file size, 4:4:4 keeps fine colour edges closer to the source from 85 up,
@@ -166,6 +166,25 @@ var webp = pipeline.EncodeWebP(WebPEncoding.Lossy, quality: 75);
 `quality` is libwebp's scale, 0 to 100. The file is what libwebp writes at the effort SkiaSharp runs it
 at (method 3): on the reference photographs at 50, 75 and 90, SSIM within 0.001 of libwebp's and files
 within 0.2% of its size. An image with transparent pixels keeps its alpha exactly beside the frame.
+
+### AVIF
+
+An AVIF is read and written by the managed AV1 codec. A decoded file is the RGB libavif's `avifdec` writes,
+to the sample, on the reference files (4:2:0 and 4:4:4, with and without an alpha item), with the container's
+crop, rotation and mirror applied. `Encode(ImageFormat.Avif, quality)` writes 8-bit 4:2:0 at the quality,
+0 to 100; an image with a pixel less than opaque gets an alpha item, a monochrome AV1 picture coded at the
+colour's quantizer, which ImageMagick (libheif) reads back to the sample.
+
+Not read, each refused on load with an `ImagingException` whose message names it:
+
+- 10 and 12-bit pictures;
+- film grain;
+- an alpha in limited range (AVIF requires it full), and colour premultiplied by its alpha (a `prem` reference);
+- matrix coefficients 12, 15, 16 and 17 (chromaticity-derived and the YCgCo variants that need more than
+  8 bits), besides those libavif itself refuses.
+
+An image sequence is out of scope: a file with only a `moov` box is refused, and one that also has a still
+image is read as that image. The encoder writes 4:2:0 only.
 
 ### One-liner helpers
 
@@ -221,8 +240,8 @@ it.
 
 ```text
 C# API -> Engine/ (routes by format)
-            ├── PNG, JPEG, WebP, BMP, GIF, TIFF, ICO, TGA, PNM, QOI, SVG, operations, QR -> Pragmatic.Imaging.Codecs (managed)
-            └── AVIF -> LibraryImport P/Invoke -> Rust native library
+            ├── PNG, JPEG, WebP, AVIF, BMP, GIF, TIFF, ICO, TGA, PNM, QOI, SVG, operations, QR -> Pragmatic.Imaging.Codecs (managed)
+            └── a file none of them recognises -> LibraryImport P/Invoke -> Rust native library
 ```
 
 Whatever decoded a file, its pixels sit in a `PixelBuffer` (native memory from a pool, not the
@@ -495,8 +514,8 @@ path at 32.6 ms on v2 and 27.4 ms on v3 (one run each, 2026-10-17). To target ol
 
 ## Status
 
-**Preview** within 1.0.0-alpha: PNG, JPEG, WebP, BMP, GIF, TIFF, ICO, TGA, PNM, QOI and SVG, every operation and QR codes run on the managed
-engine; AVIF still runs on the native library. The package ships native binaries for
+**Preview** within 1.0.0-alpha: PNG, JPEG, WebP, AVIF, BMP, GIF, TIFF, ICO, TGA, PNM, QOI and SVG, every operation and QR codes run on
+the managed engine; only a file it does not recognise reaches the native library. The package ships native binaries for
 `win-x64`, `linux-x64` (glibc) and `osx-arm64`; the macOS one is built and stamped by the `Imaging
 Native` CI workflow on a macOS runner, and no test runs it on macOS yet
 ([native-deployment.md](/modules/imaging/native-deployment/)). See the [roadmap](https://github.com/pragmatic-design/Pragmatic.Design/blob/main/docs/ROADMAP.md).
@@ -517,8 +536,8 @@ Samples:
 ## Requirements
 
 - .NET 10.0+
-- For AVIF, one of the platforms above: the native library is loaded from the
-  package's `runtimes/` folder. PNG, JPEG, WebP, BMP, GIF, TIFF, ICO, TGA, PNM, QOI, SVG, the operations and QR codes run anywhere .NET does.
+- Every format above, the operations and QR codes run anywhere .NET does. A file the managed engine does not
+  recognise needs one of the platforms above: the native library is loaded from the package's `runtimes/` folder.
 
 ## License
 

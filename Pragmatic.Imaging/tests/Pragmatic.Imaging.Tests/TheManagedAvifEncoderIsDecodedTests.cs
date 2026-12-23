@@ -118,6 +118,59 @@ public class TheManagedAvifEncoderIsDecodedTests
         worst.Should().BeLessThan(1.0);
     }
 
+    // The alpha is a second AV1 picture, monochrome, in an auxiliary item: libheif must find it and decode the same samples
+    // the managed decoder does, and those must be the source's alpha within the loss of the quantizer, which codes the one
+    // plane of alpha at the colour's quantizer: no worse, by PSNR, than the colour's luma in the same file. Tiles and the
+    // 8×8 to 32×32 blocks are reached as for the colour.
+    [Theory]
+    [InlineData(200, 136, 80)]
+    [InlineData(2048, 520, 80)]
+    [InlineData(129, 70, 95)]
+    [InlineData(64, 64, 30)]
+    public void Imagemagick_decodes_the_alpha_the_managed_decoder_reads(int width, int height, int quality)
+    {
+        using var image = Textured(width, height, 20);
+        var pixels = image.Pixels;
+        for (var y = 0; y < height; y++)
+        {
+            for (var x = 0; x < width; x++)
+                pixels[(((y * width) + x) * 4) + 3] = (byte)(x < width / 4 ? 0 : Math.Clamp((x * 255 / width) + ((y % 9) * 4), 0, 255));
+        }
+
+        var file = AvifEncoder.Encode(image, quality);
+
+        using var managed = AvifDecoder.Decode(file);
+        using var magick = new MagickImage(file);
+        magick.HasAlpha.Should().BeTrue();
+        magick.Depth = 8;
+        var rgba = magick.ToByteArray(MagickFormat.Rgba);
+        var decoded = managed.Pixels;
+        var differing = 0;
+        double alphaError = 0, lumaError = 0;
+        for (var i = 0; i < rgba.Length; i += 4)
+        {
+            if (rgba[i + 3] != decoded[i + 3])
+                differing++;
+            alphaError += Math.Pow(decoded[i + 3] - pixels[i + 3], 2);
+            lumaError += Math.Pow(Luma(decoded, i) - Luma(pixels, i), 2);
+        }
+
+        differing.Should().Be(0);
+        alphaError.Should().BeLessThanOrEqualTo(lumaError);
+    }
+
+    private static double Luma(ReadOnlySpan<byte> rgba, int i) => (0.299 * rgba[i]) + (0.587 * rgba[i + 1]) + (0.114 * rgba[i + 2]);
+
+    [Fact]
+    public void An_opaque_image_is_written_without_an_alpha_item()
+    {
+        using var image = Textured(64, 48, 20);
+
+        var file = AvifEncoder.Encode(image, 80);
+
+        System.Text.Encoding.Latin1.GetString(file).Should().NotContain("auxl");
+    }
+
     private static bool Clipped(byte channel) => channel is 0 or 255;
 
     // A gradient with a hard edge and noise of the given amplitude, so that the blocks have a residual to code and the

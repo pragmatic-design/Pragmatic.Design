@@ -125,11 +125,11 @@ Pragmatic.Imaging does not carry other EXIF through re-encoding. If you need it,
 
 ## 7. Expecting the `quality` argument to affect PNG, or to keep WebP lossless
 
-The `quality` of `Encode` applies to **JPEG and WebP**.
+The `quality` of `Encode` applies to **JPEG, WebP and AVIF**.
 
 - **PNG / BMP / TIFF / GIF** are lossless or paletted: `quality` is ignored.
 - **WebP** is written lossy at the quality through `Encode`, as SkiaSharp writes it; for lossless, name it with `EncodeWebP`.
-  **AVIF** uses the library default (an `image` 0.25 limitation).
+  **AVIF** is always lossy: 100 is its highest quality, not lossless.
 
 ```csharp
 pipe.Encode(ImageFormat.Png, quality: 50);                 // quality ignored, normal PNG
@@ -193,7 +193,7 @@ Pass `allowUpscale: true` to enlarge, or enforce a minimum with `Resize`.
 
 ## 12. Running on Alpine Linux
 
-The native binary is built against glibc; Alpine uses musl. PNG, JPEG, WebP, BMP, GIF, TIFF, the operations and QR codes are managed and work there; the first AVIF load or encode fails with `DllNotFoundException`. For AVIF, use a Debian/Ubuntu base image, or build the native library for musl yourself (non-trivial). See [native-deployment.md](native-deployment.md).
+The native binary is built against glibc; Alpine uses musl. Every format the package reads and writes, AVIF included, the operations and QR codes are managed and work there; only a file the managed engine does not recognise reaches the native library, and there fails with `DllNotFoundException`. If you need those files, use a Debian/Ubuntu base image, or build the native library for musl yourself (non-trivial). See [native-deployment.md](native-deployment.md).
 
 ---
 

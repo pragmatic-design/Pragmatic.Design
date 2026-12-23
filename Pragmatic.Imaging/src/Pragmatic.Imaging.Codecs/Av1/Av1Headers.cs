@@ -20,8 +20,12 @@ internal static class Av1Headers
     /// </summary>
     public const int Level = 31;
 
-    /// <summary>The sequence header OBU, its header and size included: also the <c>av1C</c> record's configuration OBU.</summary>
-    public static byte[] SequenceHeader(int width, int height)
+    /// <summary>
+    ///     The sequence header OBU, its header and size included: also the <c>av1C</c> record's configuration OBU. A
+    ///     <paramref name="monochrome" /> one, for an alpha plane, declares one plane in full range and no colour
+    ///     description, as AVIF asks of an alpha item (AV1 Image File Format 1.2, 4.1).
+    /// </summary>
+    public static byte[] SequenceHeader(int width, int height, bool monochrome = false)
     {
         var bits = new Av1BitWriter();
         bits.Bits(3, 0); // seq_profile: Main, 8-bit 4:2:0
@@ -42,7 +46,17 @@ internal static class Av1Headers
         bits.Bit(false); // enable_restoration
         // color_config
         bits.Bit(false); // high_bitdepth
-        bits.Bit(false); // mono_chrome
+        bits.Bit(monochrome); // mono_chrome
+        if (monochrome)
+        {
+            bits.Bit(false); // color_description_present_flag
+            bits.Bit(true); // color_range: full
+            // A monochrome color_config() ends here: no chroma position and no separate chroma quantizers.
+            bits.Bit(false); // film_grain_params_present
+            bits.TrailingBits();
+            return Obu(SequenceHeaderObu, bits.Written);
+        }
+
         bits.Bit(true); // color_description_present_flag
         bits.Bits(8, 1); // color_primaries: BT.709, those of sRGB
         bits.Bits(8, 13); // transfer_characteristics: sRGB
@@ -67,13 +81,14 @@ internal static class Av1Headers
     ///     quantizer and segments of <paramref name="segmentation" />, <paramref name="filterLevel" /> for every plane and
     ///     direction of the loop filter and the tiles of <paramref name="layout" />, each but the last preceded by its size in
     ///     <paramref name="tileSizeBytes" /> bytes, then the tile group's header. <paramref name="tilesLength" /> is
-    ///     everything after it: the tiles and their sizes. Returns the bytes written.
+    ///     everything after it: the tiles and their sizes. A <paramref name="monochrome" /> frame has no chroma quantizer
+    ///     deltas and no chroma filter levels. Returns the bytes written.
     /// </summary>
     public static int WriteFramePrefix(
         Av1TileLayout layout, Av1Segmentation segmentation, int filterLevel, int tileSizeBytes, int tilesLength,
-        Span<byte> destination)
+        Span<byte> destination, bool monochrome = false)
     {
-        var header = FrameHeader(layout, segmentation, filterLevel, tileSizeBytes);
+        var header = FrameHeader(layout, segmentation, filterLevel, tileSizeBytes, monochrome);
         var written = WriteObuHeader(FrameObu, header.Length + tilesLength, destination);
         header.CopyTo(destination[written..]);
         return written + header.Length;
@@ -82,7 +97,7 @@ internal static class Av1Headers
     // The key frame's uncompressed header and the frame OBU's byte_alignment(), then the tile group's header: with more
     // than one tile, tile_start_and_end_present_flag (none: the group holds every tile) and its own byte_alignment().
     private static ReadOnlySpan<byte> FrameHeader(
-        Av1TileLayout layout, Av1Segmentation segmentation, int filterLevel, int tileSizeBytes)
+        Av1TileLayout layout, Av1Segmentation segmentation, int filterLevel, int tileSizeBytes, bool monochrome)
     {
         var bits = new Av1BitWriter();
         bits.Bit(false); // disable_cdf_update
@@ -91,14 +106,18 @@ internal static class Av1Headers
         TileInfo(bits, layout, tileSizeBytes);
         bits.Bits(8, (uint)segmentation.BaseQIndex); // base_q_idx
         bits.Bit(false); // DeltaQYDc: delta_coded
-        bits.Bit(false); // DeltaQUDc
-        bits.Bit(false); // DeltaQUAc
+        if (!monochrome)
+        {
+            bits.Bit(false); // DeltaQUDc
+            bits.Bit(false); // DeltaQUAc
+        }
+
         bits.Bit(false); // using_qmatrix
         SegmentationParams(bits, segmentation);
         bits.Bit(false); // delta_q_present
         bits.Bits(6, (uint)filterLevel); // loop_filter_level[0]
         bits.Bits(6, (uint)filterLevel); // loop_filter_level[1]
-        if (filterLevel > 0)
+        if (!monochrome && filterLevel > 0)
         {
             bits.Bits(6, (uint)filterLevel); // loop_filter_level[2]
             bits.Bits(6, (uint)filterLevel); // loop_filter_level[3]

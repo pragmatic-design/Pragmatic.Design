@@ -70,13 +70,14 @@ internal sealed partial class Av1TileEncoder
 
         // Chroma reads only its own neighbours, which no luma try changes: its mode is chosen once for all of them, but
         // chroma from luma reads the luma, so it is tried once the luma is chosen.
-        var uvPrediction = ChooseUvMode(c << 1, r << 1, n >> 1, HasAbove(r), HasLeft(c));
+        // A monochrome frame has no chroma to choose a mode for, and nothing to predict from luma.
+        var uvPrediction = _monochrome ? Av1IntraPredictor.Dc : ChooseUvMode(c << 1, r << 1, n >> 1, HasAbove(r), HasLeft(c));
         ReadOnlySpan<byte> otherTypes = n < 32
             ? [Av1Transform.AdstAdst, Av1Transform.AdstDct, Av1Transform.DctAdst, Av1Transform.Idtx]
             : [];
         var whole = modes.Length + otherTypes.Length;
         var split = whole + (2 * (n == 8 ? 1 : 2));
-        var tries = split + 1;
+        var tries = _monochrome ? split : split + 1;
         var best = double.MaxValue;
         var bestTry = 0;
         var bestMode = 0;
@@ -134,9 +135,13 @@ internal sealed partial class Av1TileEncoder
         Block(ref rate, r, c, n, mode, txType, uvPrediction, txN);
         var x = c << 2;
         var y = r << 2;
-        var distortion = SquaredError(_source.Y, _recon.Y, _source.LumaWidth, x, y, n)
-            + SquaredError(_source.U, _recon.U, _source.ChromaWidth, x >> 1, y >> 1, n >> 1)
-            + SquaredError(_source.V, _recon.V, _source.ChromaWidth, x >> 1, y >> 1, n >> 1);
+        var distortion = SquaredError(_source.Y, _recon.Y, _source.LumaWidth, x, y, n);
+        if (!_monochrome)
+        {
+            distortion += SquaredError(_source.U, _recon.U, _source.ChromaWidth, x >> 1, y >> 1, n >> 1)
+                + SquaredError(_source.V, _recon.V, _source.ChromaWidth, x >> 1, y >> 1, n >> 1);
+        }
+
         return distortion + (_lambda * rate.Cost / Av1RateCounter.OneBit);
     }
 
@@ -162,8 +167,12 @@ internal sealed partial class Av1TileEncoder
     private void Save(Av1BlockState state, int r, int c, int n)
     {
         CopyRegion(_recon.Y, _source.LumaWidth, c << 2, r << 2, n, state.Y, toState: true);
-        CopyRegion(_recon.U, _source.ChromaWidth, c << 1, r << 1, n >> 1, state.U, toState: true);
-        CopyRegion(_recon.V, _source.ChromaWidth, c << 1, r << 1, n >> 1, state.V, toState: true);
+        if (!_monochrome)
+        {
+            CopyRegion(_recon.U, _source.ChromaWidth, c << 1, r << 1, n >> 1, state.U, toState: true);
+            CopyRegion(_recon.V, _source.ChromaWidth, c << 1, r << 1, n >> 1, state.V, toState: true);
+        }
+
         SaveContexts(state, r, c, n);
         var units = n >> 3;
         for (var row = 0; row < units; row++)
@@ -182,8 +191,12 @@ internal sealed partial class Av1TileEncoder
     private void Restore(Av1BlockState state, int r, int c, int n)
     {
         CopyRegion(_recon.Y, _source.LumaWidth, c << 2, r << 2, n, state.Y, toState: false);
-        CopyRegion(_recon.U, _source.ChromaWidth, c << 1, r << 1, n >> 1, state.U, toState: false);
-        CopyRegion(_recon.V, _source.ChromaWidth, c << 1, r << 1, n >> 1, state.V, toState: false);
+        if (!_monochrome)
+        {
+            CopyRegion(_recon.U, _source.ChromaWidth, c << 1, r << 1, n >> 1, state.U, toState: false);
+            CopyRegion(_recon.V, _source.ChromaWidth, c << 1, r << 1, n >> 1, state.V, toState: false);
+        }
+
         RestoreContexts(state, r, c, n);
         var units = n >> 3;
         for (var row = 0; row < units; row++)

@@ -23,7 +23,7 @@ internal static class Av1Deblocker
     {
         if (level == 0)
             return;
-        for (var plane = 0; plane < 3; plane++)
+        for (var plane = 0; plane < (planes.Monochrome ? 1 : 3); plane++)
         {
             for (var pass = 0; pass < 2; pass++)
                 FilterPlane(planes, plane == 0 ? txSizes : sizes, level, plane, pass);

@@ -6,9 +6,10 @@ namespace Pragmatic.Imaging.Codecs.Tests.Av1;
 
 /// <summary>
 ///     The managed AVIF decoder against libavif: each AVIF reference beside the AV1 ones, decoded by avifdec over dav1d
-///     to <c>*.libavif.png</c> (provenance in the manifest), must come out of the managed decoder with the same red, green
-///     and blue in every pixel. The tolerance is zero: the AV1 decode is bit-exact and the YUV to RGB conversion is
-///     libavif's, operation for operation. Alpha is not compared, since the decoder does not read the alpha item yet.
+///     to <c>*.libavif.png</c> (provenance in the manifest), must come out of the managed decoder with the same red, green,
+///     blue and alpha in every pixel. The tolerance is zero: the AV1 decode is bit-exact and the YUV to RGB conversion is
+///     libavif's, operation for operation. Two references carry an alpha item, which avifdec writes as the PNG's alpha; the
+///     others are opaque, and so must the managed decode be.
 /// </summary>
 public class AvifDecoderMatchesLibavifTests
 {
@@ -24,7 +25,7 @@ public class AvifDecoderMatchesLibavifTests
 
     [Theory]
     [MemberData(nameof(Files))]
-    public void The_rgb_of_an_avif_file_is_libavifs(string name)
+    public void The_pixels_of_an_avif_file_are_libavifs(string name)
     {
         var file = File.ReadAllBytes(Path.Combine(Av1References.Directory, name));
         using var expected = PngDecoder.Decode(File.ReadAllBytes(Path.Combine(Av1References.Directory, name + ".libavif.png")));
@@ -53,7 +54,7 @@ public class AvifDecoderMatchesLibavifTests
             var ours = managed.Row(y);
             var theirs = expected.Row(y);
             for (var x = 0; x < managed.Width; x++)
-            for (var channel = 0; channel < 3; channel++)
+            for (var channel = 0; channel < 4; channel++)
             {
                 var difference = Math.Abs(ours[x * 4 + channel] - theirs[x * 4 + channel]);
                 if (difference == 0)

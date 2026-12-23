@@ -1,15 +1,17 @@
 ---
 name: pragmatic-use-imaging
-description: Use when the app makes thumbnails, converts or resizes uploads, strips metadata, applies filters, draws SVG to pixels or renders QR codes (Pragmatic.Imaging, AOT-friendly, managed but AVIF, no ImageSharp or SkiaSharp).
+description: Use when the app makes thumbnails, converts or resizes uploads, strips metadata, applies filters, draws SVG to pixels or renders QR codes (Pragmatic.Imaging, AOT-friendly, managed, no ImageSharp or SkiaSharp).
 ---
 
 # Pragmatic Use Imaging
 
 **Covers:** Server-side image processing with Pragmatic.Imaging: decode and encode PNG, JPEG, WebP, AVIF, GIF, BMP, TIFF, ICO, TGA, PBM/PGM/PPM, QOI; SVG drawn to pixels; resize, thumbnail, crop, rotate; filters, QR codes, EXIF orientation and stripping, upload limits. AOT-friendly, no ImageSharp or SkiaSharp.
 
-`Pragmatic.Imaging` is a small image pipeline: PNG, JPEG, WebP, GIF, BMP, TIFF, ICO, TGA, PNM, QOI, SVG
-(read), every operation and QR codes run on its managed engine (`Pragmatic.Imaging.Codecs`); only AVIF still
-goes through a Rust native library (built on the `image` crate). It gives server-side .NET code a predictable, AOT-friendly image pipeline
+`Pragmatic.Imaging` is a small image pipeline: PNG, JPEG, WebP, AVIF, GIF, BMP, TIFF, ICO, TGA, PNM, QOI,
+SVG (read), every operation and QR codes run on its managed engine (`Pragmatic.Imaging.Codecs`); a Rust
+native library (built on the `image` crate) is reached only by a file the managed engine does not recognise.
+Managed AVIF is not in 1.0.0-alpha.7, where AVIF is encoded by the native library, at its default quality,
+and not decoded. It gives server-side .NET code a predictable, AOT-friendly image pipeline
 without a heavy managed dependency. The core APIs are **static or fluent**, with no DI required.
 
 ## When to use
@@ -29,12 +31,13 @@ For PDF/DOCX/CSV/XLSX documents use `pragmatic-use-documents` instead; this modu
 dotnet add package Pragmatic.Imaging
 ```
 
-> **Platform note.** Every format but AVIF, the operations and QR codes need no native library. For AVIF
-> the NuGet ships native binaries for **`win-x64`**, **`linux-x64`** and
+> **Platform note.** Every format listed above, the operations and QR codes need no native library (AVIF
+> needs it in 1.0.0-alpha.7). For a file of any other format the NuGet ships native binaries for
+> **`win-x64`**, **`linux-x64`** and
 > **`osx-arm64`** (the macOS one is built by CI and not yet exercised by a test on macOS); any other RID
 > needs a locally-built native library (see the module's `native-deployment.md`). The library requires
-> **glibc** on Linux (Alpine/musl is not supported). A missing native binary fails at the first use of
-> AVIF with `DllNotFoundException`.
+> **glibc** on Linux (Alpine/musl is not supported). A missing native binary fails at its first use with
+> `DllNotFoundException`.
 
 ## Core entry points
 
@@ -72,9 +75,10 @@ Transforms: `Resize(w,h,filter)`, `Thumbnail(maxW,maxH,filter,allowUpscale)`, `C
 Filters: `Grayscale()`, `Blur(sigma)`, `Sharpen(sigma,threshold)`, `Brightness(-255..255)`, `Contrast(-100..100)`.
 `ResizeFilter`: `Nearest`, `Triangle`, `CatmullRom`, `Gaussian`, `Lanczos3` (default).
 
-> **`quality` applies to JPEG and WebP.** WebP is written lossy at it, as SkiaSharp writes it; lossless
-> WebP is `EncodeWebP(WebPEncoding.Lossless)`. AVIF uses the library default, and PNG/BMP/TIFF/GIF are lossless/paletted;
-> `quality` is ignored for them.
+> **`quality` applies to JPEG, WebP and AVIF** (AVIF's not in 1.0.0-alpha.7, which writes it at the native
+> library's default). WebP is written lossy at it, as SkiaSharp writes it; lossless WebP is
+> `EncodeWebP(WebPEncoding.Lossless)`. PNG/BMP/TIFF/GIF are lossless/paletted; `quality` is ignored for them.
+> An AVIF of 10 or 12 bits, with film grain, or animated with no still image is refused on load.
 
 ## One-liners
 

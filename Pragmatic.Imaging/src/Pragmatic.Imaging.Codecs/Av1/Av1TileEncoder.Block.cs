@@ -85,17 +85,22 @@ internal sealed partial class Av1TileEncoder
         var chromaStride = _source.ChromaWidth;
         var uvMode = Av1IntraPredictor.ModeOf(uvPrediction);
         var (alphaU, alphaV) = (0, 0);
-        if (uvMode == UvCfl)
-            (alphaU, alphaV) = PredictCfl(x, y, half, HasAbove(r), HasLeft(c), predictionU, predictionV);
-        else
+        var uvType = ModeToTxfm[uvMode];
+        var (anyU, anyV) = (false, false);
+        if (!_monochrome)
         {
-            Av1IntraPredictor.Predict(uvPrediction, _recon.U, chromaStride, x >> 1, y >> 1, half, HasAbove(r), HasLeft(c), predictionU);
-            Av1IntraPredictor.Predict(uvPrediction, _recon.V, chromaStride, x >> 1, y >> 1, half, HasAbove(r), HasLeft(c), predictionV);
+            if (uvMode == UvCfl)
+                (alphaU, alphaV) = PredictCfl(x, y, half, HasAbove(r), HasLeft(c), predictionU, predictionV);
+            else
+            {
+                Av1IntraPredictor.Predict(uvPrediction, _recon.U, chromaStride, x >> 1, y >> 1, half, HasAbove(r), HasLeft(c), predictionU);
+                Av1IntraPredictor.Predict(uvPrediction, _recon.V, chromaStride, x >> 1, y >> 1, half, HasAbove(r), HasLeft(c), predictionV);
+            }
+
+            anyU = Residual(_source.U, _recon.U, chromaStride, x >> 1, y >> 1, half, uvType, predictionU, _levelsU);
+            anyV = Residual(_source.V, _recon.V, chromaStride, x >> 1, y >> 1, half, uvType, predictionV, _levelsV);
         }
 
-        var uvType = ModeToTxfm[uvMode];
-        var anyU = Residual(_source.U, _recon.U, chromaStride, x >> 1, y >> 1, half, uvType, predictionU, _levelsU);
-        var anyV = Residual(_source.V, _recon.V, chromaStride, x >> 1, y >> 1, half, uvType, predictionV, _levelsV);
         var skip = !anyY && !anyU && !anyV;
 
         var skipContext = (above >= 0 && _skips[above] ? 1 : 0) + (left >= 0 && _skips[left] ? 1 : 0);
@@ -110,14 +115,17 @@ internal sealed partial class Av1TileEncoder
                 Av1IntraPredictor.AngleDeltaOf(prediction) + MaxAngleDelta, _cdfs.AngleDelta(mode - Av1IntraPredictor.Vertical));
         }
 
-        sink.Symbol(uvMode, _cdfs.UvMode(mode));
-        if (uvMode == UvCfl)
-            WriteCflAlphas(ref sink, alphaU, alphaV);
-        else if (Av1IntraPredictor.IsDirectional(uvMode))
+        if (!_monochrome)
         {
-            sink.Symbol(
-                Av1IntraPredictor.AngleDeltaOf(uvPrediction) + MaxAngleDelta,
-                _cdfs.AngleDelta(uvMode - Av1IntraPredictor.Vertical));
+            sink.Symbol(uvMode, _cdfs.UvMode(mode));
+            if (uvMode == UvCfl)
+                WriteCflAlphas(ref sink, alphaU, alphaV);
+            else if (Av1IntraPredictor.IsDirectional(uvMode))
+            {
+                sink.Symbol(
+                    Av1IntraPredictor.AngleDeltaOf(uvPrediction) + MaxAngleDelta,
+                    _cdfs.AngleDelta(uvMode - Av1IntraPredictor.Vertical));
+            }
         }
 
         // tx_depth: how many times the largest transform the block allows is halved.
@@ -144,8 +152,11 @@ internal sealed partial class Av1TileEncoder
                 }
             }
 
-            SetLevelContext(1, c >> 1, r >> 1, half, Coefficients(ref sink, 1, c >> 1, r >> 1, half, _levelsU, mode, uvType, true));
-            SetLevelContext(2, c >> 1, r >> 1, half, Coefficients(ref sink, 2, c >> 1, r >> 1, half, _levelsV, mode, uvType, true));
+            if (!_monochrome)
+            {
+                SetLevelContext(1, c >> 1, r >> 1, half, Coefficients(ref sink, 1, c >> 1, r >> 1, half, _levelsU, mode, uvType, true));
+                SetLevelContext(2, c >> 1, r >> 1, half, Coefficients(ref sink, 2, c >> 1, r >> 1, half, _levelsV, mode, uvType, true));
+            }
         }
 
         var units = n >> 3;

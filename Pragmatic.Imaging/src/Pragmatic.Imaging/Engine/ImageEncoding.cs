@@ -1,5 +1,6 @@
 using System.IO.Compression;
 using Pragmatic.Imaging.Codecs;
+using Pragmatic.Imaging.Codecs.Avif;
 using Pragmatic.Imaging.Codecs.Bmp;
 using Pragmatic.Imaging.Codecs.Color;
 using Pragmatic.Imaging.Codecs.Gif;
@@ -15,8 +16,8 @@ using Pragmatic.Imaging.Codecs.WebP;
 namespace Pragmatic.Imaging.Engine;
 
 /// <summary>
-///     Writes an image with the engine that handles the format: PNG, JPEG, WebP, BMP, GIF, TIFF, ICO, TGA, PNM and QOI with the managed core,
-///     straight into the output; AVIF with the native library.
+///     Writes an image with the managed core: PNG, JPEG, WebP, BMP, GIF, TIFF, ICO, TGA, PNM, QOI and AVIF, straight into the
+///     output.
 /// </summary>
 internal static class ImageEncoding
 {
@@ -50,10 +51,10 @@ internal static class ImageEncoding
         }
     }
 
-    /// <summary>Writes <paramref name="image" /> to <paramref name="output" />. <paramref name="quality" /> is JPEG's and lossy WebP's.</summary>
+    /// <summary>Writes <paramref name="image" /> to <paramref name="output" />. <paramref name="quality" /> is JPEG's, lossy WebP's and AVIF's.</summary>
     /// <param name="image">The pixels.</param>
     /// <param name="format">The format to write.</param>
-    /// <param name="quality">JPEG's, 1 to 100, and lossy WebP's, 0 to 100.</param>
+    /// <param name="quality">JPEG's, 1 to 100, and lossy WebP's and AVIF's, 0 to 100.</param>
     /// <param name="output">Where the file goes.</param>
     /// <param name="kept">
     ///     The profile the pixels are in, or null for sRGB. A JPEG or PNG carries it; any other format is written from a copy
@@ -109,6 +110,10 @@ internal static class ImageEncoding
                 return;
             case ImageFormat.Qoi:
                 Sized(() => QoiEncoder.Write(image, output));
+                return;
+            case ImageFormat.Avif:
+                // A quality above 100 is refused as lossy WebP refuses it, with the encoder's ArgumentOutOfRangeException.
+                output.Write(AvifEncoder.Encode(image, quality));
                 return;
             case ImageFormat.Unknown:
                 throw new ImagingException("Cannot encode to an unknown format.", ImagingError.UnsupportedFormat);
@@ -181,6 +186,8 @@ internal static class ImageEncoding
             return Sized(() => GifEncoder.Encode(image));
         if (format == ImageFormat.Tiff)
             return Sized(() => TiffEncoder.Encode(image));
+        if (format == ImageFormat.Avif)
+            return AvifEncoder.Encode(image, quality);
 
         using var output = new MemoryStream();
         Encode(image, format, quality, output, kept);
