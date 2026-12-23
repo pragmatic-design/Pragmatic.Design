@@ -35,7 +35,7 @@ names: its cells draw on a canvas, as a Skia application does.
 | GIF | ✓ `Pragmatic_Decodes_Gif` | ✓ `Skia_Decodes_Gif` | ✓ `Magick_Decodes_Gif` | ✓ `Vips_Decodes_Gif` |
 | BMP | ✓ `Pragmatic_Decodes_Bmp` | ✓ `Skia_Decodes_Bmp` | ✓ `Magick_Decodes_Bmp` | ✗ `Vips_Refuses_Decoding_Bmp` |
 | TIFF | ✓ `Pragmatic_Decodes_Tiff` | ✗ `Skia_Refuses_Decoding_Tiff` | ✓ `Magick_Decodes_Tiff` | ✓ `Vips_Decodes_Tiff` |
-| AVIF | ✗ `Pragmatic_Refuses_Decoding_Avif` | ✗ `Skia_Refuses_Decoding_Avif` | ✓ `Magick_Decodes_Avif` | ✓ `Vips_Decodes_Avif` |
+| AVIF | ✓ `Pragmatic_Decodes_Avif` | ✗ `Skia_Refuses_Decoding_Avif` | ✓ `Magick_Decodes_Avif` | ✓ `Vips_Decodes_Avif` |
 
 ## Encode
 

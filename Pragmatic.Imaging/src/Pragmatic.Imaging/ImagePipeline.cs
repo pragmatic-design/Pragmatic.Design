@@ -244,10 +244,10 @@ public sealed partial class ImagePipeline : IDisposable, IAsyncDisposable
     /// <summary>Encode the current image to the specified format.</summary>
     /// <param name="format">Target format.</param>
     /// <param name="quality">
-    ///     Quality for JPEG (1-100) and WebP, written lossy (0-100, libwebp's scale). AVIF is written at the library default. Ignored for
-    ///     lossless formats; lossless WebP is <see cref="EncodeWebP" /> with <see cref="WebPEncoding.Lossless" />.
+    ///     Quality for JPEG (1-100), and for WebP, written lossy (0-100, libwebp's scale), and AVIF (0-100). Ignored for lossless
+    ///     formats; lossless WebP is <see cref="EncodeWebP" /> with <see cref="WebPEncoding.Lossless" />.
     /// </param>
-    /// <exception cref="ArgumentOutOfRangeException">WebP with <paramref name="quality" /> above 100.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">WebP or AVIF with <paramref name="quality" /> above 100.</exception>
     public byte[] Encode(ImageFormat format = ImageFormat.Png, byte quality = 90)
     {
         ThrowIfDisposed();

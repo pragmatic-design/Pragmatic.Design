@@ -7,7 +7,7 @@ namespace Pragmatic.Imaging.Codecs.Avif;
 ///     libyuv (libavif v1.4.2, <c>src/reformat.c</c>): each sample through a table to a float, the matrix in float, a
 ///     subsampled chroma plane upsampled bilinearly (9/16, 3/16, 3/16, 1/16 from the four nearest samples), and each
 ///     channel clamped to [0, 1] and rounded with <c>0.5 + v * 255</c>. The order of the float operations is libavif's, so
-///     the bytes are. Alpha is opaque: an auxiliary alpha item is not read here.
+///     the bytes are. Alpha is left opaque: <see cref="AvifDecoder" /> fills it from the alpha item.
 /// </summary>
 internal static class AvifYuvToRgb
 {

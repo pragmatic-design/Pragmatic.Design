@@ -274,7 +274,7 @@ byte[] jpeg = pipe.Encode(ImageFormat.Jpeg, quality: 85);
 pipe.EncodeTo(output, ImageFormat.WebP);
 ```
 
-`quality` applies to **JPEG and WebP**, which is written lossy at it. AVIF uses the library default, and lossless/paletted formats ignore it. Supported output formats: PNG, JPEG, WebP, AVIF, GIF (first frame), BMP, TIFF.
+`quality` applies to **JPEG, WebP and AVIF**; WebP is written lossy at it, and lossless/paletted formats ignore it. Supported output formats: PNG, JPEG, WebP, AVIF, GIF (first frame), BMP, TIFF.
 
 ### `EncodeWebP(encoding, quality, level)` / `EncodeWebPTo(stream, encoding, quality, level)`
 
@@ -417,7 +417,7 @@ byte[][] custom = await ImageBatch.ProcessAsync(images, data =>
 
 - Colour-space conversion (sRGB assumed throughout)
 - EXIF-preserving operations (an encode writes no EXIF; the orientation is applied to the pixels on load, so nothing is lost by it)
-- AVIF quality control (upstream `image` 0.25 limitation)
+- AVIF of 10 or 12 bits, with film grain, or animated ([concepts](/modules/imaging/concepts/#avif))
 - Floating-point / HDR pixel formats
 
 For any of the above, use ImageSharp or a dedicated tool.

@@ -41,13 +41,8 @@ public class PragmaticImagingCodecs
     [Fact, Feature("Decode", "TIFF")]
     public void Pragmatic_Decodes_Tiff() => Cells.Decodes(Library, Format.Tiff, Sources.Photo, exact: true, Decode);
 
-    [Fact, Feature("Decode", "AVIF", Refused = true)]
-    public void Pragmatic_Refuses_Decoding_Avif()
-    {
-        var file = Reference.Encode(Sources.Photo, Format.Avif, Library);
-        var refused = Assert.Throws<ImagingException>(() => ImagePipeline.Load(file));
-        Expect.That(refused.Message.Contains("Avif is not supported", StringComparison.Ordinal), refused.Message);
-    }
+    [Fact, Feature("Decode", "AVIF")]
+    public void Pragmatic_Decodes_Avif() => Cells.Decodes(Library, Format.Avif, Sources.Photo, exact: false, Decode);
 
     [Fact, Feature("Encode", "JPEG")]
     public void Pragmatic_Encodes_Jpeg() => Cells.Encodes(Library, "JPEG", Sources.Photo, exact: false, s => Encode(s, ImageFormat.Jpeg));

@@ -5,7 +5,8 @@ namespace Pragmatic.Imaging.Codecs.Av1;
 /// <summary>
 ///     An image as the AV1 encoder works on it: 8-bit Y, Cb and Cr planes, the chroma halved both ways (4:2:0), each padded
 ///     by repeating its last column and row to the area the decoder reconstructs, the frame rounded up to 8×8 blocks
-///     (<c>MiCols</c> and <c>MiRows</c> in 4×4 units, always even).
+///     (<c>MiCols</c> and <c>MiRows</c> in 4×4 units, always even). A monochrome image, an alpha plane, has the Y plane
+///     alone.
 /// </summary>
 /// <remarks>
 ///     The planes come from the shared array pool for one image (<see cref="Rent" />) and go back with
@@ -33,14 +34,20 @@ internal sealed class Av1Planes
 
     public byte[] V { get; private set; } = [];
 
+    /// <summary>Whether the image has the Y plane alone: <see cref="U" /> and <see cref="V" /> are then empty.</summary>
+    public bool Monochrome { get; private set; }
+
     /// <summary>Planes for a <paramref name="width" /> × <paramref name="height" /> image, their samples unset.</summary>
-    public void Rent(int width, int height)
+    public void Rent(int width, int height, bool monochrome = false)
     {
         Width = width;
         Height = height;
+        Monochrome = monochrome;
         LumaWidth = (width + 7) & ~7;
         LumaHeight = (height + 7) & ~7;
         Y = ArrayPool<byte>.Shared.Rent(LumaWidth * LumaHeight);
+        if (monochrome)
+            return;
         U = ArrayPool<byte>.Shared.Rent(ChromaWidth * ChromaHeight);
         V = ArrayPool<byte>.Shared.Rent(ChromaWidth * ChromaHeight);
     }
@@ -88,6 +95,21 @@ internal sealed class Av1Planes
                 U[(cy * chromaStride) + cx] = Clamp(((cb + (1 << 17)) >> 18) + 128);
                 V[(cy * chromaStride) + cx] = Clamp(((cr + (1 << 17)) >> 18) + 128);
             }
+        }
+    }
+
+    /// <summary>
+    ///     Sets the rented Y plane, of a monochrome image, from the alpha of <paramref name="rgba" />, padded by repeating the
+    ///     last column and row.
+    /// </summary>
+    public void FromAlpha(ReadOnlySpan<byte> rgba)
+    {
+        for (var y = 0; y < LumaHeight; y++)
+        {
+            var source = rgba.Slice(Math.Min(y, Height - 1) * Width * 4, Width * 4);
+            var target = Y.AsSpan(y * LumaWidth, LumaWidth);
+            for (var x = 0; x < LumaWidth; x++)
+                target[x] = source[(Math.Min(x, Width - 1) * 4) + 3];
         }
     }
 

@@ -1,11 +1,11 @@
 ---
 title: "Architecture and Core Concepts"
-description: "`Pragmatic.Imaging` is a small image pipeline for server-side .NET: a managed engine (`Pragmatic.Imaging.Codecs`) for PNG, JPEG, WebP, BMP, GIF, TIFF, ICO, TGA,"
+description: "`Pragmatic.Imaging` is a small image pipeline for server-side .NET: a managed engine (`Pragmatic.Imaging.Codecs`) for PNG, JPEG, WebP, AVIF, BMP, GIF, TIFF, ICO"
 editUrl: https://github.com/pragmatic-design/Pragmatic.Design/edit/main/Pragmatic.Imaging/docs/concepts.md
 sidebar:
   order: 1
 ---
-`Pragmatic.Imaging` is a small image pipeline for server-side .NET: a managed engine (`Pragmatic.Imaging.Codecs`) for PNG, JPEG, WebP, BMP, GIF, TIFF, ICO, TGA, PNM, QOI, SVG (read) and every operation, and a Rust native library built on the `image` crate, still shipped, for AVIF until its managed codec lands. It exists to give server-side .NET code a small, AOT-friendly, predictable image pipeline without adopting a heavy managed dependency.
+`Pragmatic.Imaging` is a small image pipeline for server-side .NET: a managed engine (`Pragmatic.Imaging.Codecs`) for PNG, JPEG, WebP, AVIF, BMP, GIF, TIFF, ICO, TGA, PNM, QOI, SVG (read) and every operation, and a Rust native library built on the `image` crate, still shipped, for a file the managed engine does not recognise. It exists to give server-side .NET code a small, AOT-friendly, predictable image pipeline without adopting a heavy managed dependency.
 
 ---
 
@@ -21,8 +21,8 @@ Pragmatic.Imaging takes a different shape: a small, purposeful API over its own 
 
 ## The approach
 
-- **Managed engine**: `Pragmatic.Imaging.Codecs` decodes and encodes PNG and JPEG, decodes WebP (lossless, lossy with alpha, an animation's first frame) to the pixels libwebp reads and encodes it lossless or, by name, lossy, decodes and encodes BMP, GIF and TIFF as the native library did, and ICO, TGA, PNM and QOI as Pillow reads them, and runs every operation (resize, crop, rotate, flip, filters), with vector paths where they pay. Its operations give the native library's results: exactly for geometry, greyscale, brightness and contrast, within one unit per channel for blur and sharpen; a translucent image is resized, blurred and sharpened premultiplied, so its edges keep their colour where the native library mixed in the colour of its transparent pixels.
-- **Native library, for the rest**: AVIF is encoded by the Rust library, which the shipped binary does not build with an AV1 decoder; its container, the size `Identify` reports and its EXIF and XMP, is read managed. Nothing else reaches it: every JPEG is decoded managed, CMYK, YCCK, 12-bit and arithmetic-coded included, and a lossless or hierarchical one, which neither engine reads, is refused by the managed decoder.
+- **Managed engine**: `Pragmatic.Imaging.Codecs` decodes and encodes PNG and JPEG, decodes WebP (lossless, lossy with alpha, an animation's first frame) to the pixels libwebp reads and encodes it lossless or, by name, lossy, decodes AVIF to the RGB libavif writes and encodes it at a quality, alpha included ([what is not read](#avif)), decodes and encodes BMP, GIF and TIFF as the native library did, and ICO, TGA, PNM and QOI as Pillow reads them, and runs every operation (resize, crop, rotate, flip, filters), with vector paths where they pay. Its operations give the native library's results: exactly for geometry, greyscale, brightness and contrast, within one unit per channel for blur and sharpen; a translucent image is resized, blurred and sharpened premultiplied, so its edges keep their colour where the native library mixed in the colour of its transparent pixels.
+- **Native library, for the rest**: only a file whose signature the managed engine does not recognise reaches the Rust library. Every JPEG is decoded managed, CMYK, YCCK, 12-bit and arithmetic-coded included, and a lossless or hierarchical one, which neither engine reads, is refused by the managed decoder.
 - **A rasterizer by exact area**: `ImageDrawing.Fill` draws a `VectorPath` by the area of each pixel the path covers, which an accumulation over each row works out exactly (the method of font-rs), where Skia and most libraries sample each pixel on a sub-pixel grid. Curves are cut into lines within `ImageDrawing.CurveTolerance`, a tenth of a pixel. `ImageDrawing.Stroke` fills the outline of a stroke's band: its two edges, the joins on the outside of each turn and, on the inside, the point where the edges cross, so a stroke that does not overlap itself is covered exactly too; where it does overlap itself, the area along the overlap's edges is counted twice. What a shape is painted with is a `Paint`: a colour, a `LinearGradient` or `RadialGradient` mixed in straight sRGB as Skia mixes them, or an `ImagePattern` sampled bilinearly on premultiplied pixels; it composites with an opacity and a blend mode, by the arithmetic `ImagePipeline.Composite` uses. A `ClipMask` holds a path's coverage in 8 bits; drawing through it multiplies each pixel's coverage by the mask's, and `Intersect` nests clips by the product, as Skia's anti-aliased clip does; `Reset` draws a mask again in the memory it holds, so a scene drawn again keeps one. Text is its glyphs' outlines, read once per glyph and kept by the `Font`, placed by their advances and the font's kerning, and filled as one path, so it is covered by exact area as any shape is. The same rasterizer is meant to draw the PDF engine's pages.
 - **Controlled native memory**: decoded pixels live in a `PixelBuffer`, native memory from a pool the garbage collector does not move or count, whichever engine decoded them.
 - **The file's own depth**: a 16-bit PNG or TIFF stays 16-bit (a float TIFF stays float) through every operation, and PNG and TIFF write it back at 16 bits; the 8-bit formats narrow it at the encode. Files of 8 bits or fewer are 8-bit RGBA throughout.
@@ -40,14 +40,15 @@ Pragmatic.Imaging takes a different shape: a small, purposeful API over its own 
           ├──────────────────────────┐
           ▼                          ▼
     Pragmatic.Imaging.Codecs   Pragmatic.Imaging.Native.dll / .so / .dylib
-    PNG, JPEG, WebP, BMP, GIF, TIFF  AVIF
-    ICO, TGA, PNM, QOI, SVG
+    PNG, JPEG, WebP, AVIF,     a file the managed
+    BMP, GIF, TIFF, ICO, TGA,  engine does not recognise
+    PNM, QOI, SVG
     (managed)                  (LibraryImport P/Invoke)
 ```
 
 The native library file is named `Pragmatic.Imaging.Native.dll` on Windows and
 `libPragmatic.Imaging.Native.so` / `.dylib` on Linux / macOS: the name the P/Invoke asks for. An
-application that only reads and writes PNG, JPEG and WebP never loads it.
+application that reads only files the managed engine recognises never loads it.
 
 ---
 
@@ -82,13 +83,19 @@ var png  = pipe.Encode(ImageFormat.Png);    // …and a PNG copy; pipe still val
 
 ### Decoders (read)
 
-PNG, JPEG, WebP, GIF (the first frame; every frame of a GIF, WebP or APNG through [`ImageAnimation`](#animation)), BMP, TIFF, ICO and CUR (the largest entry), TGA, PBM/PGM/PPM, QOI, SVG ([drawn](#svg)). Of an AVIF, the header and the metadata: its pixels wait for the managed codec (#854).
+PNG, JPEG, WebP, GIF (the first frame; every frame of a GIF, WebP or APNG through [`ImageAnimation`](#animation)), BMP, TIFF, ICO and CUR (the largest entry), TGA, PBM/PGM/PPM, QOI, SVG ([drawn](#svg)), AVIF ([8-bit still pictures](#avif)).
 
 ### Encoders (write)
 
 PNG, JPEG, WebP, AVIF, GIF (one frame; a GIF, WebP or APNG animation through [`ImageAnimation`](#animation)), BMP, TIFF, ICO (one entry, at most 256 × 256), TGA, PGM/PPM (alpha dropped), QOI: every decodable format can also be encoded, a cursor as an icon, except SVG, which is drawn and not written.
 
-The `quality` argument (1–100) of `Encode` applies to **JPEG and WebP**. WebP is written lossy at it, as SkiaSharp and libwebp write it; lossless WebP is asked for by name, `EncodeWebP(WebPEncoding.Lossless)`. AVIF uses the native library default, which `image` 0.25 does not let a quality change. PNG/BMP/TIFF/GIF/ICO/TGA/PNM/QOI are lossless or paletted and ignore `quality` too.
+The `quality` argument of `Encode` applies to **JPEG (1–100), WebP and AVIF (0–100)**. WebP is written lossy at it, as SkiaSharp and libwebp write it; lossless WebP is asked for by name, `EncodeWebP(WebPEncoding.Lossless)`. PNG/BMP/TIFF/GIF/ICO/TGA/PNM/QOI are lossless or paletted and ignore `quality`.
+
+### AVIF
+
+An AVIF is decoded to the RGB libavif's `avifdec` writes, to the sample on the reference files (4:2:0 and 4:4:4, with and without an alpha item), with the container's crop, rotation and mirror applied. It is encoded 8-bit 4:2:0 at the quality; an image with a pixel less than opaque gets an alpha item, a monochrome AV1 picture coded at the colour's quantizer, which ImageMagick (libheif) reads back to the sample.
+
+Refused on load, with an `ImagingException` whose message names what it found: 10 and 12-bit pictures; film grain; an alpha in limited range (AVIF requires it full) and colour premultiplied by its alpha (a `prem` reference); matrix coefficients 12, 15, 16 and 17, besides those libavif itself refuses. An image sequence is out of scope: a file with only a `moov` box is refused, and one that also has a still image is read as that image.
 
 ---
 

@@ -3,8 +3,8 @@ using Pragmatic.Imaging.Codecs.Av1;
 namespace Pragmatic.Imaging.Codecs.Avif;
 
 /// <summary>
-///     Encodes RGBA to an AVIF still image: one AV1 key frame, 8-bit 4:2:0, intra-coded, in the AVIF container. Alpha is not
-///     written; every pixel is taken as opaque.
+///     Encodes RGBA to an AVIF still image: one AV1 key frame, 8-bit 4:2:0, intra-coded, in the AVIF container. An image
+///     with a pixel less than opaque also gets its alpha, a second key frame of one plane in an auxiliary item.
 /// </summary>
 public static class AvifEncoder
 {
@@ -44,30 +44,67 @@ public static class AvifEncoder
         image = lease.Image;
 
         var sequence = Av1Headers.SequenceHeader(image.Width, image.Height);
-        Span<byte> prefix = stackalloc byte[Av1Headers.MostFramePrefix];
         var workspace = Av1EncoderWorkspace.Take();
         workspace.Source.Rent(image.Width, image.Height);
         workspace.Reconstruction.Rent(image.Width, image.Height);
         workspace.Source.FromRgba(image.Pixels);
-        var encoder = workspace.Encoder;
-        encoder.Encode(workspace.Source, workspace.Reconstruction, qIndex);
-        var prefixLength = Av1Headers.WriteFramePrefix(
-            encoder.Layout, encoder.Segmentation, encoder.FilterLevel, encoder.TileSizeBytes, encoder.TilesLength, prefix);
-        var payload = workspace.Payload(sequence.Length + prefixLength + encoder.TilesLength);
-        sequence.CopyTo(payload);
-        prefix[..prefixLength].CopyTo(payload[sequence.Length..]);
-        encoder.WriteTiles(payload[(sequence.Length + prefixLength)..]);
+        var payload = Code(workspace, sequence, qIndex, alpha: false);
         if (reconstructedLuma is not null || reconstructedChroma is not null)
-            encoder.Deblock();
+            workspace.Encoder.Deblock();
         if (reconstructedLuma is not null)
             CopyLuma(workspace.Reconstruction, reconstructedLuma);
         if (reconstructedChroma is not null)
             CopyChroma(workspace.Reconstruction, reconstructedChroma);
-
         var configuration = new Av1Configuration(0, Av1Headers.Level, false, false, false, false, true, true, 0, null, sequence);
-        var file = AvifContainerWriter.Write(payload, image.Width, image.Height, configuration, AvifColour.Srgb);
+
+        // ASSUMPTION: the alpha plane is coded at the colour's quantizer; nothing here asks for a separate alpha quality.
+        Av1Configuration? alphaConfiguration = null;
+        Span<byte> alphaPayload = default;
+        if (IsTranslucent(image.Pixels))
+        {
+            workspace.Source.Release();
+            workspace.Reconstruction.Release();
+            workspace.Encoder.Release();
+            var alphaSequence = Av1Headers.SequenceHeader(image.Width, image.Height, monochrome: true);
+            workspace.Source.Rent(image.Width, image.Height, monochrome: true);
+            workspace.Reconstruction.Rent(image.Width, image.Height, monochrome: true);
+            workspace.Source.FromAlpha(image.Pixels);
+            alphaPayload = Code(workspace, alphaSequence, qIndex, alpha: true);
+            alphaConfiguration = new Av1Configuration(0, Av1Headers.Level, false, false, false, true, true, true, 0, null, alphaSequence);
+        }
+
+        var file = AvifContainerWriter.Write(
+            payload, image.Width, image.Height, configuration, AvifColour.Srgb, alphaPayload, alphaConfiguration);
         Av1EncoderWorkspace.Give(workspace);
         return file;
+    }
+
+    // The OBUs of the planes the workspace holds: the sequence header, the frame header, the tiles.
+    private static Span<byte> Code(Av1EncoderWorkspace workspace, byte[] sequence, int qIndex, bool alpha)
+    {
+        Span<byte> prefix = stackalloc byte[Av1Headers.MostFramePrefix];
+        var encoder = workspace.Encoder;
+        encoder.Encode(workspace.Source, workspace.Reconstruction, qIndex);
+        var prefixLength = Av1Headers.WriteFramePrefix(
+            encoder.Layout, encoder.Segmentation, encoder.FilterLevel, encoder.TileSizeBytes, encoder.TilesLength, prefix,
+            monochrome: alpha);
+        var payload = workspace.Payload(sequence.Length + prefixLength + encoder.TilesLength, alpha);
+        sequence.CopyTo(payload);
+        prefix[..prefixLength].CopyTo(payload[sequence.Length..]);
+        encoder.WriteTiles(payload[(sequence.Length + prefixLength)..]);
+        return payload;
+    }
+
+    // Whether any pixel is less than opaque: an opaque image is written without an alpha item, which would say nothing.
+    private static bool IsTranslucent(ReadOnlySpan<byte> rgba)
+    {
+        for (var i = 3; i < rgba.Length; i += 4)
+        {
+            if (rgba[i] != 255)
+                return true;
+        }
+
+        return false;
     }
 
     private static int QIndex(int quality)

@@ -17,8 +17,9 @@ using Pragmatic.Imaging.Codecs.WebP;
 namespace Pragmatic.Imaging.Engine;
 
 /// <summary>
-///     Reads a file with the engine that handles it: PNG, JPEG, WebP, BMP, GIF, TIFF, ICO, TGA, PNM and QOI with the managed core, AVIF
-///     with the native library, its size read from its container by the managed core. Every JPEG goes to the managed decoder: a lossless or hierarchical one, the only kinds
+///     Reads a file with the engine that handles it: PNG, JPEG, WebP, BMP, GIF, TIFF, ICO, TGA, PNM, QOI and AVIF with the managed
+///     core, and a file none of them recognises with the native library. An AVIF is returned with its container's crop, rotation
+///     and mirror applied, as libavif shows it. Every JPEG goes to the managed decoder: a lossless or hierarchical one, the only kinds
 ///     it refuses, the native library does not read either. A JPEG or PNG is returned the way it is
 ///     shown, its EXIF orientation applied whichever engine decoded it, and <see cref="Identify" /> reports that size,
 ///     so the limits are checked against the image that will exist. A WebP is returned as stored, its EXIF chunk not
@@ -110,6 +111,7 @@ internal static class ImageDecoding
                 ImageFormat.Pnm => PnmDecoder.Decode(span),
                 ImageFormat.Qoi => QoiDecoder.Decode(span),
                 ImageFormat.Svg => SvgDecoder.Decode(span),
+                ImageFormat.Avif => AvifDecoder.Decode(span),
                 _ => NativeCodec.Decode(span),
             };
         }
