@@ -8,6 +8,7 @@ namespace Pragmatic.SourceGenerator.Features.Persistence.Documents.Transforms;
 internal static class DocJsonEmitter
 {
     private const string Json = "global::Pragmatic.Persistence.Documents.Conversion.DocJson";
+    private const string Trees = "global::Pragmatic.Persistence.Documents.Conversion.DocJsonTrees";
 
     /// <summary>The expression that writes a document's partition key value to <c>w</c> from <c>e</c>: the key's text, or the field's value.</summary>
     public static string PartitionKeyWrite(DocField key, DocField partition)
@@ -28,6 +29,10 @@ internal static class DocJsonEmitter
                 return $"{Json}.WriteEmbeddedList<{field.Embedded!.ToDisplayString(DocModel.Qualified)}>(w, {name}, {value})";
             case DocKind.List:
                 return $"{Json}.WriteList<{field.Element!.ToDisplayString(DocModel.Qualified)}>(w, {name}, {value}, {Json}.WriteValue)";
+            case DocKind.JsonObject:
+                return $"{Trees}.WriteObject(w, {name}, {value})";
+            case DocKind.JsonArray:
+                return $"{Trees}.WriteJson(w, {name}, {value}?.ToJson())";
             default:
                 return $"{Json}.Write(w, {name}, {Value(field, value)})";
         }
@@ -47,6 +52,7 @@ internal static class DocJsonEmitter
         DocKind.List when field.ElementKind == DocKind.Embedded => $"{Json}.ReadEmbeddedList<{field.Embedded!.ToDisplayString(DocModel.Qualified)}>(v)",
         DocKind.List => $"{Json}.ReadList<{field.Element!.ToDisplayString(DocModel.Qualified)}>(v, static x => {ReadScalar(field.ElementKind, "x", field.Element!.ToDisplayString(DocModel.Qualified))})",
         DocKind.OptionSet => $"{field.OptionsClass}.FromKey(v.GetString()!)",
+        DocKind.JsonObject or DocKind.JsonArray => $"{field.ScalarName}.Parse(v.GetRawText())",
         _ => ReadScalar(field.Kind, "v", field.ScalarName),
     };
 

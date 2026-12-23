@@ -19,7 +19,7 @@ namespace Pragmatic.SourceGenerator.Features.Persistence.CustomFields;
 /// <summary>
 ///     The definitions tables of <c>[HasCustomFields]</c>: one per boundary whose entities declare it, with the source every engine's save reads
 ///     to judge the values (#1135). Its outputs join the traits' (<see cref="TraitFeature" />), which hand the same kinds of models to the same
-///     features. The documents engine does not judge custom field values and refuses the attribute (PRAG3115): nothing is generated for it.
+///     features, on EF Core and on both engines (#1149).
 /// </summary>
 internal static class CustomFieldFeature
 {
@@ -100,9 +100,9 @@ internal static class CustomFieldFeature
             Permissions: generated.Select(static (all, _) => all.SelectMany(static b => new[] { b.Table.ReadPermission, b.Table.ManagePermission }).ToImmutableArray()));
     }
 
-    /// <summary>EF Core, or the Sql engine: the documents engine refuses <c>[HasCustomFields]</c>.</summary>
+    /// <summary>EF Core, or one of the engines (the Sql engine, the documents engine).</summary>
     private static bool Generates(DetectedFeatures features)
-        => features.HasPersistenceEFCore || (TraitEngineChildren.Apply(features) && features.HasPersistenceSql);
+        => features.HasPersistenceEFCore || TraitEngineChildren.Apply(features);
 
     /// <summary>The option table beside the definitions table: the same boundary, so the same namespace and name.</summary>
     private static string? OptionTableOf(CustomFieldTableModel table, ImmutableArray<TraitEntityInfo> optionTables)

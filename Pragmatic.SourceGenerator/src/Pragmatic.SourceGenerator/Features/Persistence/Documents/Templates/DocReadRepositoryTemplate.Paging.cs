@@ -20,6 +20,17 @@ internal sealed partial class DocReadRepositoryTemplate
         AppendLine($"            var sorted = {ordering}.By(__PageBy_PersistenceId);");
         AppendLine("            foreach (var key in ordering.Keys)");
         AppendLine("            {");
+        if (model.CustomFieldsField is not null)
+        {
+            // A custom field's key: the values field's key, the field's id picked at runtime and checked as one field's name.
+            AppendLine($"                if (key.JsonKey is {{ }} jsonKey && key.Member == {DocTypeEmitter.Literal(Core.TraitPropertyResolver.CustomFieldsMember)})");
+            AppendLine("                {");
+            AppendLine("                    sorted = sorted.Then(__PageBy_CustomField, key.Descending, new object?[] { jsonKey });");
+            AppendLine("                    continue;");
+            AppendLine("                }");
+            AppendLine();
+        }
+
         // Typed: with no grid filter of the entity the switch has the refusal alone, which has no type.
         AppendLine("                global::Pragmatic.Persistence.Documents.Planning.DocOrderKey compiled = key.Member switch");
         AppendLine("                {");
@@ -38,6 +49,8 @@ internal sealed partial class DocReadRepositoryTemplate
         AppendLine();
         foreach (var key in model.PageKeys)
             AppendLine($"        private static readonly global::Pragmatic.Persistence.Documents.Planning.DocOrderKey __PageBy_{key.Key} = new({string.Join(", ", key.Texts.Select(DocTypeEmitter.Literal))});");
+        if (model.CustomFieldsField is { } field)
+            AppendLine($"        private static readonly global::Pragmatic.Persistence.Documents.Planning.DocOrderKey __PageBy_CustomField = global::Pragmatic.Persistence.Documents.Planning.DocOrderKey.Under({DocTypeEmitter.Literal(field)});");
         AppendLine();
     }
 }

@@ -3,7 +3,7 @@ using Pragmatic.SourceGenerator.Features.Persistence.Sql.Transforms;
 namespace Pragmatic.SourceGenerator.Features.Persistence.Sql.Templates;
 
 /// <summary>
-///     A grid on a <c>[HasCustomFields]</c> entity on the Sql engine (#1135): the entry points take the caller's readable fields, threaded to the
+///     A grid on a <c>[HasCustomFields]</c> entity on an engine (#1135, #1149): the entry points take the caller's readable fields, threaded to the
 ///     clause and the sort. A field named <c>customFields.&lt;id&gt;</c> is a clause the runtime's <c>CustomFieldGrid</c> builds, and a sort on a
 ///     key of the values column compiled for each kind of read, the field's id its parameter. The overloads without fields pass none, so a custom
 ///     field is refused as unknown there.
@@ -157,7 +157,8 @@ internal sealed partial class GridAdapterTemplate
             return;
         var member = Core.TraitPropertyResolver.CustomFieldsMember;
         AppendLine($"    private static readonly {Adapters}.CustomFieldGrid<{model.EntityType}> s_customFields = new(\"{member}\", e => e.{member});");
+        var factory = model.Ordering.JsonKeyFactory ?? model.Ordering.Key + ".OnJsonKey";
         foreach (var read in s_reads)
-            AppendLine($"    private static readonly {model.Ordering.Key} __OrderBy_CustomField{read} = {model.Ordering.Key}.OnJsonKey({SqlInterceptorGenerator.Literal(column)}, {Kinds}.{read});");
+            AppendLine($"    private static readonly {model.Ordering.Key} __OrderBy_CustomField{read} = {factory}({SqlInterceptorGenerator.Literal(column)}, {Kinds}.{read});");
     }
 }

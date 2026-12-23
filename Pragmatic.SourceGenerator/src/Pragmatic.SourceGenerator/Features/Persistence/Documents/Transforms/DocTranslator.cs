@@ -120,6 +120,8 @@ internal sealed partial class DocTranslator
     {
         if (LoweredComparison(comparison, op, out var lowered))
             return lowered;
+        if (KeyedComparison(comparison, op, out var keyed))
+            return keyed;
         var leftPath = Path(comparison.Left, out var leftField);
         var rightPath = Path(comparison.Right, out var rightField);
         if (leftPath is not null && rightPath is not null)
@@ -157,6 +159,8 @@ internal sealed partial class DocTranslator
                 comparisonIgnoresCase = ignores;
             }
 
+            if (KeyedMatch(invocation, access.Expression, name, out var keyedMatch))
+                return keyedMatch;
             var loweredPath = LoweredPath(access.Expression, out var textField); // e.Text.ToLower().StartsWith(v.ToLower())
             var ignoreCase = loweredPath is not null || comparisonIgnoresCase;
             if ((loweredPath ?? Path(access.Expression, out textField)) is not { } textPath || textField?.Kind != DocKind.String)

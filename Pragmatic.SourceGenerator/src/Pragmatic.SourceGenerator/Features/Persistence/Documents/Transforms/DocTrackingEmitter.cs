@@ -90,6 +90,8 @@ internal static class DocTrackingEmitter
         DocKind.Embedded or DocKind.List
             => $"{Runtime}.Writing.DocTracking.Bytes<{typeName}>(e, static (w, x) => {DocTypeEmitter.WriteField(field, "x." + field.Property.Name)})",
         DocKind.Localized => $"(object?){DocTypeEmitter.LocalizedText(field, "e." + field.Property.Name)}",
+        // Custom field values change in place (Set): kept as their JSON text, keys in ordinal order. The options are replaced whole.
+        DocKind.JsonObject => $"(object?)e.{field.Property.Name}?.ToJson()",
         _ => $"(object?)e.{field.Property.Name}",
     };
 }

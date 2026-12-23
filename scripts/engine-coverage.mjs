@@ -177,8 +177,6 @@ export function coveragePage(read, suiteFiles) {
   const wiring = modules.filter(([, a]) => a.reason === PROJECT_REASONS.HOST_WIRING).map(([path]) => path);
   const noLabelModules = modules.filter(([, a]) => a.reason === PROJECT_REASONS.NO_OPTION_LABEL).map(([path]) => path).sort();
   const noLabelFiles = files.filter(([, a]) => a.reason === SUITE_REASONS.NO_OPTION_LABEL).sort(([x], [y]) => x.localeCompare(y));
-  const noCustomFieldModules = modules.filter(([, a]) => a.reason === PROJECT_REASONS.NO_CUSTOM_FIELDS).map(([path]) => path).sort();
-  const noCustomFieldFiles = files.filter(([, a]) => a.reason === SUITE_REASONS.NO_CUSTOM_FIELDS).sort(([x], [y]) => x.localeCompare(y));
   const noDisplayNameModules = modules.filter(([, a]) => a.reason === PROJECT_REASONS.NO_DISPLAY_NAME).map(([path]) => path).sort();
   const noDisplayNameFiles = files.filter(([, a]) => a.reason === SUITE_REASONS.NO_DISPLAY_NAME).sort(([x], [y]) => x.localeCompare(y));
   add(
@@ -222,12 +220,6 @@ export function coveragePage(read, suiteFiles) {
     '',
     ...noLabelModules.map((path) => `- \`${path}\` (${engines(ALLOWED_EXCLUSIONS[path].engines)})`),
     ...noLabelFiles.map(([path, a]) => `- \`${suitePath(path)}\` (${engines(a.engines)}), ${methodsOf(path)} test methods`),
-    '',
-    '**Custom field values are judged on EF Core and the Sql engine only** (#1135; the documents engine is outside that work by owner',
-    'decision): the documents engine refuses `[HasCustomFields]` (PRAG3115), so its variant of the module leaves the property\'s custom fields out.',
-    '',
-    ...noCustomFieldModules.map((path) => `- \`${path}\` (${engines(ALLOWED_EXCLUSIONS[path].engines)})`),
-    ...noCustomFieldFiles.map(([path, a]) => `- \`${suitePath(path)}\` (${engines(a.engines)}), ${methodsOf(path)} test methods`),
     '',
     '**A display name is composed on EF Core and the Sql engine only** (#1136): one SQL statement composes it, which a document store has',
     'no form of; the documents engine refuses `[HasDisplayName]` (PRAG3116), so its variant of the module leaves the property\'s name out.',

@@ -47,17 +47,6 @@
     <Compile Remove="..\..\src\Showcase.Catalog\Properties\Queries\SearchPropertyLabelsQuery.cs" />
   </ItemGroup>
 
-  <!-- A property's custom fields are judged at the save on EF Core and the Sql engine (#1135); the documents engine is outside that work by
-       the owner's decision, and refuses [HasCustomFields] (PRAG3115). -->
-  <ItemGroup>
-    <Compile Remove="..\..\src\Showcase.Catalog\Properties\Property.CustomFields.cs" />
-    <Compile Remove="..\..\src\Showcase.Catalog\Properties\Mutations\CreatePropertyMutation.CustomFields.cs" />
-    <Compile Remove="..\..\src\Showcase.Catalog\Properties\Mutations\UpdatePropertyMutation.CustomFields.cs" />
-    <Compile Remove="..\..\src\Showcase.Catalog\Properties\Dtos\PropertySummaryDto.CustomFields.cs" />
-    <!-- The grid endpoint's page with custom fields; Properties\Endpoints\DevExpressSearchPropertiesEndpoint.Load.cs here reads it without. -->
-    <Compile Remove="..\..\src\Showcase.Catalog\Properties\Endpoints\DevExpressSearchPropertiesEndpoint.CustomFields.cs" />
-  </ItemGroup>
-
   <!-- A property's display name is composed by the database on EF Core and the Sql engine (#1136); a document store has no statement to
        compose it with, and the documents engine refuses [HasDisplayName] (PRAG3116). -->
   <ItemGroup>

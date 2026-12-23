@@ -148,11 +148,12 @@ hatch to arbitrary code.
 **`[HasCustomFields]` on an entity** (not in 1.0.0-alpha.7) gives it the fields each tenant defines,
 instead of a JSON bag or a column per customer request: a `CustomFields` column on the entity, and on the
 boundary a definitions table with its endpoints (`/api/{boundary}/custom-fields`, and a `/form` for the
-UI). Every save on EF Core and the Sql engine is judged against the definitions (422, or 403 for a field
-the caller may not write). A query answers only the fields the caller may read, and its result's
-`CustomFields` needs a setter (**PRAG0751**). A `[GridAdapter<T>]` filters and sorts on
-`customFields.<id>` when the endpoint passes `CustomFieldSources.ColumnsAsync(...)`. The documents
-engine refuses the attribute (**PRAG3115**).
+UI). Every save, on EF Core, the Sql engine and the documents engine, is judged against the definitions
+(422, or 403 for a field the caller may not write). A query answers only the fields the caller may read,
+and its result's `CustomFields` needs a setter (**PRAG0751**). A `[GridAdapter<T>]` filters and sorts on
+`customFields.<id>` when the endpoint passes `CustomFieldSources.ColumnsAsync(...)`. On the documents
+engine the values are a subdocument of native values with a wildcard index on MongoDB, and a field id
+that cannot be one field's name (a `.`, a leading `$`) is refused.
 
 **`[HasDisplayName("@Code @Customer.Name")]` on an entity** (not in 1.0.0-alpha.7) gives it a `DisplayName`
 (`LocalizedString`) the database composes at every save, from each tenant's pattern per entity type, per

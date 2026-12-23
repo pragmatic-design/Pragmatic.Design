@@ -1,4 +1,5 @@
 using System.Text;
+using Pragmatic.Persistence.Documents.Conversion;
 using Pragmatic.Persistence.Documents.Mongo.Bson;
 
 namespace Pragmatic.Persistence.Documents.Planning;
@@ -15,4 +16,22 @@ public sealed class DocOrderKey(string mongo, string cosmos, params string[] seg
 
     /// <summary>The field's segments in a Cosmos DB document (<c>id</c>, not <c>_id</c>).</summary>
     public IReadOnlyList<string> Segments { get; } = segments;
+
+    /// <summary>
+    ///     The field under which <see cref="Child" /> picks one key at runtime (a custom field under <c>CustomFields</c>, #1149); null for a key
+    ///     that is a field itself.
+    /// </summary>
+    public string? Parent { get; private init; }
+
+    /// <summary>A key that sorts by one field under <paramref name="parent" />, chosen when the ordering is composed (<see cref="Child" />).</summary>
+    public static DocOrderKey Under(string parent) => new(parent, $"c[\"{parent}\"]", parent) { Parent = parent };
+
+    /// <summary>The key of the field <paramref name="key" /> under <see cref="Parent" />, checked as one field's name (<see cref="DocFieldNames" />).</summary>
+    public DocOrderKey Child(string key)
+    {
+        if (Parent is not { } parent)
+            throw new InvalidOperationException($"The order key on '{Mongo}' is a field, not a field with keys under it.");
+        var name = DocFieldNames.Key(key);
+        return new DocOrderKey(parent + "." + name, $"c[\"{parent}\"][\"{name}\"]", parent, name);
+    }
 }

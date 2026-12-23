@@ -112,6 +112,10 @@ internal static class DocTypeEmitter
                 return $"{Runtime}.Conversion.DocValues.Write(w, {name}, {ProtectedText(field, value)})";
             case DocKind.Localized:
                 return $"{Runtime}.Conversion.DocValues.Write(w, {name}, {LocalizedText(field, value)})";
+            case DocKind.JsonObject:
+                return $"{Runtime}.Conversion.DocJsonTrees.WriteObject(w, {name}, {value})";
+            case DocKind.JsonArray:
+                return $"{Runtime}.Conversion.DocJsonTrees.WriteJson(w, {name}, {value}?.ToJson())";
             default:
                 return $"{Runtime}.Conversion.DocValues.Write(w, {name}, {value})";
         }
@@ -132,6 +136,10 @@ internal static class DocTypeEmitter
                 return $"{Runtime}.Conversion.DocMapping.ReadList<{field.Element!.ToDisplayString(DocModel.Qualified)}>(r.ReadDocument(), static (ref {Bson}.BsonReader x) => {ReadScalar(field.ElementKind, "x", field.Element!.ToDisplayString(DocModel.Qualified))})";
             case DocKind.OptionSet:
                 return $"{field.OptionsClass}.FromKey(r.ReadString())";
+            case DocKind.JsonObject:
+                return $"{field.ScalarName}.Parse({Runtime}.Conversion.DocJsonTrees.ReadObject(r.ReadDocument()))";
+            case DocKind.JsonArray:
+                return $"{field.ScalarName}.Parse({Runtime}.Conversion.DocJsonTrees.ReadArray(r.ReadDocument()))";
             default:
                 return ReadScalar(field.Kind, "r", field.ScalarName);
         }

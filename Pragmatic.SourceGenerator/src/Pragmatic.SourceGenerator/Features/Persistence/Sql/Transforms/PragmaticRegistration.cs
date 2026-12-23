@@ -23,7 +23,7 @@ namespace Pragmatic.SourceGenerator.Features.Persistence.Sql.Transforms;
 /// </param>
 /// <param name="customFieldPhase">
 ///     The save phase that judges custom field values, registered for a boundary with a <c>[HasCustomFields]</c> entity; null when the engine does
-///     not judge them (the documents engine refuses the attribute, PRAG3115).
+///     not judge them.
 /// </param>
 /// <param name="displayNamePhase">
 ///     The save phase that recomputes a row's display name, registered for a boundary with a <c>[HasDisplayName]</c> entity; null when the engine
@@ -65,6 +65,7 @@ internal sealed class PragmaticRegistration(EngineRegistrationModel engine, stri
         "global::Pragmatic.Notifications.Engines.Documents.DocNotificationStoreExtensions.AddDocNotificationStore",
         "global::Pragmatic.Jobs.Engines.Documents.DocJobStoreExtensions.AddDocJobStore",
         "DocPersistence", "Pragmatic.Persistence.Documents", "global::Pragmatic.Persistence.Documents.DocCommitObservers.Attach"), userLookup: "DocReadRepository",
+        customFieldPhase: "global::Pragmatic.Persistence.Documents.DocCustomFieldPhase",
         userData: "global::Pragmatic.Persistence.UserData.Engines.Documents.DocUserDataExtensions.AddDocUserData",
         reportQueries: "global::Pragmatic.Persistence.ReportQueries.Engines.Documents.DocReportQueriesExtensions.AddDocReportQueries");
 

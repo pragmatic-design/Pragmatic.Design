@@ -53,8 +53,6 @@ const NO_TRANSACTION = 'a transaction the test opens: the documents host\'s Mong
   + 'what a commit and an abort report on that engine is tested on a replica set (DocCommitHooksTests)';
 const NO_OPTION_LABEL = 'an option\'s label is read on EF Core and the Sql engine (#1134); the documents engine is outside that work by owner '
   + 'decision, and the query the test reads through is left out there';
-const NO_CUSTOM_FIELDS = 'custom field values are judged at the save on EF Core and the Sql engine (#1135); the documents engine is outside that '
-  + 'work by owner decision, and the property\'s custom fields are left out there';
 const NO_DISPLAY_NAME = 'a display name is composed by one SQL statement on EF Core and the Sql engine (#1136); a document store has no such '
   + 'statement, and the property\'s display name is left out there';
 const NO_REFERENCE_REPORT = 'a report grouped through a reference (#1145): a document keeps the reference as a key, so the documents engine\'s '
@@ -69,7 +67,7 @@ const COMPILED_AT_CALL ='a bulk write the test calls itself: the Sql engine comp
 const REAL_GAP = 'a real gap, which its issue implements on the engines: ';
 
 /** The reasons an exclusion gives, by name: what the coverage page (engine-coverage.mjs) sorts the exclusions by. */
-export const SUITE_REASONS = { REPLACED, REPLACED_FIXTURE, REPLACED_COMMITS, REPLACED_JOB_STORE, EF_ONLY, EF_PROVIDER, NO_NAVIGATION, TEST_ON_EF, TEST_ON_SQL, LIMIT_BEST_EFFORT, REAL_GAP, COPY_NAMESPACE, COMPILED_AT_CALL, NO_TRANSACTION, NO_OPTION_LABEL, NO_CUSTOM_FIELDS, NO_DISPLAY_NAME, NO_REFERENCE_REPORT };
+export const SUITE_REASONS = { REPLACED, REPLACED_FIXTURE, REPLACED_COMMITS, REPLACED_JOB_STORE, EF_ONLY, EF_PROVIDER, NO_NAVIGATION, TEST_ON_EF, TEST_ON_SQL, LIMIT_BEST_EFFORT, REAL_GAP, COPY_NAMESPACE, COMPILED_AT_CALL, NO_TRANSACTION, NO_OPTION_LABEL, NO_DISPLAY_NAME, NO_REFERENCE_REPORT };
 
 const both = ['Sql', 'Documents'];
 const s = (path) => `${SUITE_DIR}/${path}`;
@@ -111,14 +109,6 @@ export const ALLOWED_FILE_EXCLUSIONS = {
   // The same query, sorted by a category's title in the caller's content language (#1141).
   [s('CrossCutting/AGridSortedInTheContentLanguageTests.cs')]: {
     engines: ['Documents'], reason: NO_OPTION_LABEL, follows: [catalog('Properties/Queries/SearchPropertyLabelsQuery.cs')],
-  },
-  // The property's custom fields: the attribute and the mutations' member, which the documents variant of the module leaves out.
-  [s('CrossCutting/APropertysCustomFieldsAreJudgedTests.cs')]: {
-    engines: ['Documents'], reason: NO_CUSTOM_FIELDS, follows: [catalog('Properties/Property.CustomFields.cs')],
-  },
-  // The grid on a custom field: the endpoint's page with custom fields, which the documents variant of the module leaves out.
-  [s('CrossCutting/AGridReadsAPropertysCustomFieldTests.cs')]: {
-    engines: ['Documents'], reason: NO_CUSTOM_FIELDS, follows: [catalog('Properties/Endpoints/DevExpressSearchPropertiesEndpoint.CustomFields.cs')],
   },
   // The property's display name: the attribute and the query that sorts by it, which the documents variant of the module leaves out.
   [s('CrossCutting/APropertysDisplayNameIsComposedTests.cs')]: {
