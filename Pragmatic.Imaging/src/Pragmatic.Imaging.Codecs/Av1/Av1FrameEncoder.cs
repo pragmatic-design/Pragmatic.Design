@@ -16,6 +16,7 @@ internal sealed class Av1FrameEncoder
     private readonly List<Av1TileEncoder> _tiles = [];
     private readonly CountdownEvent _done = new(0);
     private readonly Av1Planes _deblocked = new();
+    private readonly Av1DeblockJob _deblock = new();
 
     /// <summary>The layout of the frame <see cref="Encode" /> coded.</summary>
     public Av1TileLayout Layout { get; private set; }
@@ -88,7 +89,7 @@ internal sealed class Av1FrameEncoder
                 _tiles[tile].ThrowIfFailed();
         }
 
-        Av1Deblocker.Filter(recon, _frame.Sizes, _frame.TxSizes, FilterLevel);
+        _deblock.Filter(recon, _frame.Sizes, _frame.TxSizes, FilterLevel);
         _deblocked.Rent(source.Width, source.Height, source.Monochrome);
         _deblocked.CopyFrom(recon);
         Cdef.Run(_frame, _deblocked);

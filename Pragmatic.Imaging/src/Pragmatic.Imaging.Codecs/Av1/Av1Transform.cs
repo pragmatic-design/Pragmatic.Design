@@ -1,5 +1,6 @@
 // Follows rav1e (BSD-2-Clause, Copyright (c) 2017-2023 the rav1e contributors): see THIRD-PARTY-NOTICES.md.
 using System.Numerics;
+using System.Runtime.CompilerServices;
 
 namespace Pragmatic.Imaging.Codecs.Av1;
 
@@ -43,6 +44,8 @@ internal static partial class Av1Transform
     ///     the <paramref name="n" />-square prediction at <paramref name="pixels" />, clipped to 8 bits: rows, the size's
     ///     rounding shift, columns, then a shift of four, each stage clamped to 16 bits as the specification clamps it.
     /// </summary>
+    // Every buffer is written before it is read, so none is zeroed first.
+    [SkipLocalsInit]
     public static void InverseAdd(ReadOnlySpan<int> coefficients, int n, int txType, Span<byte> pixels, int stride)
     {
         Span<int> buffer = stackalloc int[n * n];
@@ -52,9 +55,14 @@ internal static partial class Av1Transform
         var columnKind = VerticalKind(txType);
         for (var r = 0; r < n; r++)
         {
+            var any = 0;
             for (var i = 0; i < n; i++)
-                input[i] = Clamp16(coefficients[(i * n) + r]);
-            Inverse(rowKind, input, buffer.Slice(r * n, n), n);
+                any |= input[i] = Clamp16(coefficients[(i * n) + r]);
+            // Every 1D inverse maps zeros to zeros, each rounding of zero being zero: most rows past the last level are.
+            if (any == 0)
+                buffer.Slice(r * n, n).Clear();
+            else
+                Inverse(rowKind, input, buffer.Slice(r * n, n), n);
         }
 
         var shift = IntermediateShift[BitOperations.Log2((uint)n) - 2];

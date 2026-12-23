@@ -3,7 +3,8 @@ namespace Pragmatic.Imaging.Codecs.Av1;
 /// <summary>
 ///     The loop filter of AV1 (7.14) as a decoder runs it on a key frame of this encoder: one level for every edge, no
 ///     sharpness, no deltas; every transform edge of every intra block is filtered, the vertical ones of a plane first,
-///     then the horizontal ones. Intra prediction reads the samples before it, so it runs once the tile is coded.
+///     then the horizontal ones. Intra prediction reads the samples before it, so it runs once the tile is coded, in
+///     bands (<see cref="Av1DeblockJob" />).
 /// </summary>
 internal static class Av1Deblocker
 {
@@ -15,23 +16,15 @@ internal static class Av1Deblocker
         Math.Clamp(((Av1Quantizer.AcStep(baseQIndex) * 20723) + 1015158 + (1 << 17) >> 18) - 4, 0, 63);
 
     /// <summary>
-    ///     Filters <paramref name="planes" /> at <paramref name="level" />. Per 8×8 block row-major, <paramref name="sizes" />
-    ///     holds the size code of the block covering it (0 for 8×8 to 2 for 32×32), which is its chroma transform's width
-    ///     in 4×4 units as a power of two, and <paramref name="txSizes" /> the same for its luma transform (0 for 4×4).
+    ///     <c>edge_loop_filter()</c> over one band of <paramref name="plane" /> of <paramref name="planes" /> at
+    ///     <paramref name="level" />: for the
+    ///     vertical edges (<paramref name="pass" /> 0) the 4×4 rows <paramref name="from" /> to <paramref name="to" />,
+    ///     for the horizontal ones those columns, top to bottom. A vertical edge's filter moves samples along its row only,
+    ///     a horizontal one's along its column only, so the bands of a pass are independent. Per 8×8 block row-major,
+    ///     <paramref name="sizes" /> holds the transform width of the block covering it in 4×4 units as a power of two:
+    ///     for luma its luma transform's (0 for 4×4), for chroma its size code (0 for 8×8 to 2 for 32×32).
     /// </summary>
-    public static void Filter(Av1Planes planes, ReadOnlySpan<byte> sizes, ReadOnlySpan<byte> txSizes, int level)
-    {
-        if (level == 0)
-            return;
-        for (var plane = 0; plane < (planes.Monochrome ? 1 : 3); plane++)
-        {
-            for (var pass = 0; pass < 2; pass++)
-                FilterPlane(planes, plane == 0 ? txSizes : sizes, level, plane, pass);
-        }
-    }
-
-    // edge_loop_filter() over every 4×4 unit of one plane, for the vertical edges (pass 0) or the horizontal ones.
-    private static void FilterPlane(Av1Planes planes, ReadOnlySpan<byte> sizes, int level, int plane, int pass)
+    public static void FilterBand(Av1Planes planes, ReadOnlySpan<byte> sizes, int level, int plane, int pass, int from, int to)
     {
         var sub = plane == 0 ? 0 : 1;
         var samples = plane == 0 ? planes.Y : plane == 1 ? planes.U : planes.V;
@@ -43,9 +36,11 @@ internal static class Av1Deblocker
         var blimit = (2 * (level + 2)) + limit;
         var thresh = level >> 4;
         var step = 1 << sub;
-        for (var row = 0; row < miRows; row += step)
+        var rowTo = pass == 0 ? Math.Min(to, miRows) : miRows;
+        var colTo = pass == 1 ? Math.Min(to, miCols) : miCols;
+        for (var row = pass == 0 ? from : 0; row < rowTo; row += step)
         {
-            for (var col = 0; col < miCols; col += step)
+            for (var col = pass == 1 ? from : 0; col < colTo; col += step)
             {
                 var x = col << 2;
                 var y = row << 2;

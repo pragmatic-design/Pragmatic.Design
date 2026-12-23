@@ -21,6 +21,8 @@ internal sealed partial class Av1RestorationSearch
     private long[] _sgrError = [];
     private int[] _wienerTaps = [];
     private int[] _sgrParameters = [];
+    private double[] _sgrSetErrors = [];
+    private int[] _sgrSetWeights = [];
 
     private void Search(PlaneView view, int plane, double lambda)
     {
@@ -33,36 +35,27 @@ internal sealed partial class Av1RestorationSearch
             _units[plane] = ArrayPool<int>.Shared.Rent(count * Values);
         }
 
-        // The references a unit's filters are priced against: the last unit's, as if it had been restored by both.
+        RunUnits(PhaseCandidates, view, plane);
+
+        // Each unit's self-guided set, priced against the weights of the unit before, as if it had been restored by
+        // that filter; then the exact error of each choice.
         Span<int> wienerReference = stackalloc int[Av1RestorationCoder.WienerValues];
         Span<int> sgrReference = stackalloc int[Av1RestorationCoder.SelfGuidedValues];
         Av1RestorationCoder.Reset(wienerReference, sgrReference);
-        var size = _sizes[plane];
-        for (var row = 0; row < _rows[plane]; row++)
+        const int sets = Av1SelfGuidedSearch.Sets;
+        for (var unit = 0; unit < count; unit++)
         {
-            var (top, bottom) = view.Restoration.UnitRows(size, row, _rows[plane]);
-            for (var col = 0; col < _cols[plane]; col++)
-            {
-                var unit = (row * _cols[plane]) + col;
-                var (left, width) = view.Restoration.UnitColumns(size, col, _cols[plane]);
-                _windows.Load(view.Restoration, left, width, top, bottom);
-                _noneError[unit] = NoneError(view);
-
-                _selfGuided.Search(_windows, view.Source, view.Stride, lambda, sgrReference);
-                _sgrError[unit] = _selfGuided.Error;
-                var sgr = _sgrParameters.AsSpan(unit * SgrValues, SgrValues);
-                sgr[0] = _selfGuided.Set;
-                sgr[1] = _selfGuided.Xqd0;
-                sgr[2] = _selfGuided.Xqd1;
-                sgrReference[0] = sgr[1];
-                sgrReference[1] = sgr[2];
-
-                _wiener.Search(_windows, plane, view.Source, view.Stride, wienerReference);
-                _wienerError[unit] = _wiener.Error;
-                _wiener.Taps.CopyTo(_wienerTaps.AsSpan(unit * Av1RestorationCoder.WienerValues));
-                _wiener.Taps.CopyTo(wienerReference);
-            }
+            var (set, xqd0, xqd1) = Av1SelfGuidedSearch.Choose(
+                _sgrSetErrors.AsSpan(unit * sets, sets), _sgrSetWeights.AsSpan(unit * 2 * sets, 2 * sets), lambda, sgrReference);
+            var sgr = _sgrParameters.AsSpan(unit * SgrValues, SgrValues);
+            sgr[0] = set;
+            sgr[1] = xqd0;
+            sgr[2] = xqd1;
+            sgrReference[0] = xqd0;
+            sgrReference[1] = xqd1;
         }
+
+        RunUnits(PhaseMeasure, view, plane);
 
         var bestType = FrameNone;
         double bestCost = 0;
@@ -162,17 +155,17 @@ internal sealed partial class Av1RestorationSearch
         return bits;
     }
 
-    private long NoneError(PlaneView view)
+    private static long NoneError(Av1RestorationWindows windows, PlaneView view)
     {
         long error = 0;
-        for (var stripe = 0; stripe < _windows.Count; stripe++)
+        for (var stripe = 0; stripe < windows.Count; stripe++)
         {
-            for (var y = 0; y < _windows.Rows(stripe); y++)
+            for (var y = 0; y < windows.Rows(stripe); y++)
             {
-                var from = view.Source.AsSpan(((_windows.Top(stripe) + y) * view.Stride) + _windows.Left, _windows.Width);
+                var from = view.Source.AsSpan(((windows.Top(stripe) + y) * view.Stride) + windows.Left, windows.Width);
                 for (var x = 0; x < from.Length; x++)
                 {
-                    var d = from[x] - _windows.At(stripe, y, x);
+                    var d = from[x] - windows.At(stripe, y, x);
                     error += d * d;
                 }
             }
@@ -191,6 +184,8 @@ internal sealed partial class Av1RestorationSearch
         _sgrError = ArrayPool<long>.Shared.Rent(count);
         _wienerTaps = ArrayPool<int>.Shared.Rent(count * Av1RestorationCoder.WienerValues);
         _sgrParameters = ArrayPool<int>.Shared.Rent(count * SgrValues);
+        _sgrSetErrors = ArrayPool<double>.Shared.Rent(count * Av1SelfGuidedSearch.Sets);
+        _sgrSetWeights = ArrayPool<int>.Shared.Rent(count * 2 * Av1SelfGuidedSearch.Sets);
     }
 
     private void ReleaseCandidates()
@@ -201,12 +196,16 @@ internal sealed partial class Av1RestorationSearch
                 ArrayPool<long>.Shared.Return(buffer);
         }
 
-        foreach (var buffer in (ReadOnlySpan<int[]>)[_wienerTaps, _sgrParameters])
+        foreach (var buffer in (ReadOnlySpan<int[]>)[_wienerTaps, _sgrParameters, _sgrSetWeights])
         {
             if (buffer.Length > 0)
                 ArrayPool<int>.Shared.Return(buffer);
         }
 
+        if (_sgrSetErrors.Length > 0)
+            ArrayPool<double>.Shared.Return(_sgrSetErrors);
+        _sgrSetErrors = [];
+        _sgrSetWeights = [];
         _noneError = [];
         _wienerError = [];
         _sgrError = [];

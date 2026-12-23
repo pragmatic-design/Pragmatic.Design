@@ -1,4 +1,7 @@
 // Follows libaom (BSD-2-Clause, Copyright (c) 2016, Alliance for Open Media): see THIRD-PARTY-NOTICES.md.
+using System.Buffers.Binary;
+using System.Runtime.Intrinsics;
+
 namespace Pragmatic.Imaging.Codecs.Av1.Decoding;
 
 /// <summary>The directional predictors of <c>reconintra.c</c>, by zone, and the recursive filter intra predictor.</summary>
@@ -79,6 +82,14 @@ internal static partial class Av1IntraPredictor
                 return;
             }
 
+            if (upsample == 0)
+            {
+                var reached = Math.Min(w, maxBase - b);
+                Blend(above, Origin + b, shift, row[..reached]);
+                row[reached..w].Fill(above[Origin + maxBase]);
+                continue;
+            }
+
             for (var c = 0; c < w; c++, b += 1 << upsample)
             {
                 row[c] = b < maxBase
@@ -95,26 +106,71 @@ internal static partial class Av1IntraPredictor
     {
         var minBaseX = -(1 << upsampleAbove);
         for (var r = 0; r < h; r++)
-        for (var c = 0; c < w; c++)
         {
-            var x = (c << 6) - (r + 1) * dx;
-            var baseX = x >> (6 - upsampleAbove);
-            int value;
-            if (baseX >= minBaseX)
+            // Along a row x grows with c, so the samples taken from the left come first and those from above after; from
+            // above, the step is whole samples and the fraction the same for the rest of the row.
+            var c = 0;
+            for (; c < w; c++)
             {
-                var shift = ((x * (1 << upsampleAbove)) & 0x3f) >> 1;
-                value = above[Origin + baseX] * (32 - shift) + above[Origin + baseX + 1] * shift;
-            }
-            else
-            {
+                var x = (c << 6) - (r + 1) * dx;
+                if (x >> (6 - upsampleAbove) >= minBaseX)
+                    break;
                 var y = (r << 6) - (c + 1) * dy;
                 var baseY = y >> (6 - upsampleLeft);
                 var shift = ((y * (1 << upsampleLeft)) & 0x3f) >> 1;
-                value = left[Origin + baseY] * (32 - shift) + left[Origin + baseY + 1] * shift;
+                var value = left[Origin + baseY] * (32 - shift) + left[Origin + baseY + 1] * shift;
+                dst[r * stride + c] = (byte)((value + 16) >> 5);
             }
 
-            dst[r * stride + c] = (byte)((value + 16) >> 5);
+            if (c == w)
+                continue;
+            var from = (c << 6) - (r + 1) * dx;
+            var aboveShift = ((from * (1 << upsampleAbove)) & 0x3f) >> 1;
+            var baseX = from >> (6 - upsampleAbove);
+            if (upsampleAbove == 0)
+            {
+                Blend(above, Origin + baseX, aboveShift, dst.Slice((r * stride) + c, w - c));
+                continue;
+            }
+
+            for (; c < w; c++, baseX += 2)
+            {
+                var value = above[Origin + baseX] * (32 - aboveShift) + above[Origin + baseX + 1] * aboveShift;
+                dst[r * stride + c] = (byte)((value + 16) >> 5);
+            }
         }
+    }
+
+    // Each sample of row the blend (edge[b] * (32 - shift) + edge[b + 1] * shift + 16) >> 5, b stepping by one from
+    // first: whole integers, so sixteen or eight at a time give what one at a time does.
+    private static void Blend(ReadOnlySpan<byte> edge, int first, int shift, Span<byte> row)
+    {
+        var c = 0;
+        if (Vector128.IsHardwareAccelerated)
+        {
+            var keep = Vector128.Create((ushort)(32 - shift));
+            var take = Vector128.Create((ushort)shift);
+            var round = Vector128.Create((ushort)16);
+            for (; c + 16 <= row.Length && first + c + 17 <= edge.Length; c += 16)
+            {
+                var (aLow, aHigh) = Vector128.Widen(Vector128.Create(edge.Slice(first + c, 16)));
+                var (bLow, bHigh) = Vector128.Widen(Vector128.Create(edge.Slice(first + c + 1, 16)));
+                var low = ((aLow * keep) + (bLow * take) + round) >> 5;
+                var high = ((aHigh * keep) + (bHigh * take) + round) >> 5;
+                Vector128.Narrow(low, high).CopyTo(row[c..]);
+            }
+
+            for (; c + 8 <= row.Length && first + c + 9 <= edge.Length; c += 8)
+            {
+                var a = Vector128.WidenLower(Vector128.CreateScalarUnsafe(BinaryPrimitives.ReadUInt64LittleEndian(edge[(first + c)..])).AsByte());
+                var b = Vector128.WidenLower(Vector128.CreateScalarUnsafe(BinaryPrimitives.ReadUInt64LittleEndian(edge[(first + c + 1)..])).AsByte());
+                var blended = ((a * keep) + (b * take) + round) >> 5;
+                BinaryPrimitives.WriteUInt64LittleEndian(row[c..], Vector128.Narrow(blended, blended).AsUInt64().ToScalar());
+            }
+        }
+
+        for (; c < row.Length; c++)
+            row[c] = (byte)((edge[first + c] * (32 - shift) + edge[first + c + 1] * shift + 16) >> 5);
     }
 
     /// <summary><c>av1_dr_prediction_z3_c</c>: from the column to the left alone.</summary>

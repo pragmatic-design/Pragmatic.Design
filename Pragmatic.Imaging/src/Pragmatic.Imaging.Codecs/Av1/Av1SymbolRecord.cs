@@ -24,6 +24,11 @@ internal sealed class Av1SymbolRecord : IAv1SymbolSink
     private int[] _cdefs = [];
     private int _count;
 
+    // The sizes the last frame grew the buffers to. A record that starts small and doubles gives each smaller buffer back
+    // on the thread its tile ran on, which the next frame's tile may not run on: the pool then allocates it again.
+    private int _entriesWanted = FirstEntries;
+    private int _superblocksWanted = FirstSuperblocks;
+
     /// <summary>How many superblocks the record holds.</summary>
     public int Superblocks { get; private set; }
 
@@ -32,9 +37,9 @@ internal sealed class Av1SymbolRecord : IAv1SymbolSink
     {
         if (_entries.Length == 0)
         {
-            _entries = ArrayPool<ulong>.Shared.Rent(FirstEntries);
-            _starts = ArrayPool<int>.Shared.Rent(FirstSuperblocks);
-            _cdefs = ArrayPool<int>.Shared.Rent(FirstSuperblocks);
+            _entries = ArrayPool<ulong>.Shared.Rent(_entriesWanted);
+            _starts = ArrayPool<int>.Shared.Rent(_superblocksWanted);
+            _cdefs = ArrayPool<int>.Shared.Rent(_superblocksWanted);
         }
 
         _count = 0;
@@ -46,6 +51,8 @@ internal sealed class Av1SymbolRecord : IAv1SymbolSink
     {
         if (_entries.Length == 0)
             return;
+        _entriesWanted = _entries.Length;
+        _superblocksWanted = _starts.Length;
         ArrayPool<ulong>.Shared.Return(_entries);
         ArrayPool<int>.Shared.Return(_starts);
         ArrayPool<int>.Shared.Return(_cdefs);

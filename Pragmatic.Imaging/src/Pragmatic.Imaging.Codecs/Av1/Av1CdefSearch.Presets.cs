@@ -95,34 +95,55 @@ internal sealed partial class Av1CdefSearch
         return best;
     }
 
-    // Over every pair, the one whose error, each superblock taking it or its cheapest of the others, sums least.
+    // Over every pair, the one whose error, each superblock taking it or its cheapest of the others, sums least; of equal
+    // ones the first, luma strength first. Each luma strength's best is found on a worker of the runner, its chroma
+    // strengths in order, and the least of those, the lowest luma of equal ones, is the pair a search of all in order finds.
     private int Search(int superblocks, bool chroma)
     {
+        _searchSuperblocks = superblocks;
+        _searchChroma = chroma;
+        _phase = PhaseSearch;
+        _runner.Run(this, Strengths);
         var best = 0;
         var bestError = long.MaxValue;
-        var chromaStrengths = chroma ? Strengths : 1;
         for (var luma = 0; luma < Strengths; luma++)
         {
-            for (var c = 0; c < chromaStrengths; c++)
-            {
-                var pair = (luma * Strengths) + c;
-                long error = 0;
-                for (var sb = 0; sb < superblocks && error < bestError; sb++)
-                {
-                    if (_choice[sb] < 0)
-                        continue;
-                    var here = PairError(sb, pair);
-                    error += Math.Min(here, _cheapest[sb]);
-                }
-
-                if (error >= bestError)
-                    continue;
-                bestError = error;
-                best = pair;
-            }
+            if (_lumaBestError[luma] >= bestError)
+                continue;
+            bestError = _lumaBestError[luma];
+            best = _lumaBestPair[luma];
         }
 
         return best;
+    }
+
+    // The best pair of one luma strength, into _lumaBestPair and _lumaBestError.
+    private void SearchLuma(int luma)
+    {
+        var superblocks = _searchSuperblocks;
+        var best = luma * Strengths;
+        var bestError = long.MaxValue;
+        var chromaStrengths = _searchChroma ? Strengths : 1;
+        for (var c = 0; c < chromaStrengths; c++)
+        {
+            var pair = (luma * Strengths) + c;
+            long error = 0;
+            for (var sb = 0; sb < superblocks && error < bestError; sb++)
+            {
+                if (_choice[sb] < 0)
+                    continue;
+                var here = PairError(sb, pair);
+                error += Math.Min(here, _cheapest[sb]);
+            }
+
+            if (error >= bestError)
+                continue;
+            bestError = error;
+            best = pair;
+        }
+
+        _lumaBestPair[luma] = best;
+        _lumaBestError[luma] = bestError;
     }
 
     private long Total(int superblocks, int presets)

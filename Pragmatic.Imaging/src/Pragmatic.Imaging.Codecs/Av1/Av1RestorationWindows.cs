@@ -80,6 +80,20 @@ internal sealed class Av1RestorationWindows
         }
     }
 
+    /// <summary>
+    ///     Takes from the pool, on the calling thread, room for the windows of any unit up to <paramref name="width" />
+    ///     columns and <paramref name="height" /> rows: each stripe adds its context rows, and a unit has at most
+    ///     <see cref="MostStripes" />.
+    /// </summary>
+    public void Reserve(int width, int height)
+    {
+        var length = (width + (2 * Border)) * (height + (2 * Border * MostStripes));
+        if (_samples.Length >= length)
+            return;
+        Release();
+        _samples = ArrayPool<byte>.Shared.Rent(length);
+    }
+
     /// <summary>Gives the windows back to the pool.</summary>
     public void Release()
     {

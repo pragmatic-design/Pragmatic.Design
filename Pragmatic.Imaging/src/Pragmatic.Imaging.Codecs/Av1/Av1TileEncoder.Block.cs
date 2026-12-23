@@ -1,4 +1,6 @@
 using System.Numerics;
+using System.Runtime.CompilerServices;
+using System.Runtime.Intrinsics;
 
 namespace Pragmatic.Imaging.Codecs.Av1;
 
@@ -268,8 +270,24 @@ internal sealed partial class Av1TileEncoder
         {
             var from = source.AsSpan(((y + row) * stride) + x, n);
             var predicted = candidate.Slice(row * n, n);
-            for (var col = 0; col < n; col++)
-                cost += Math.Abs(from[col] - predicted[col]);
+            if (n < 16)
+            {
+                for (var col = 0; col < n; col++)
+                    cost += Math.Abs(from[col] - predicted[col]);
+                continue;
+            }
+
+            // Sixteen samples at a time: each lane of the widened sum holds at most 2 * 255 per 16 columns, 64 at most.
+            var sum = Vector128<ushort>.Zero;
+            for (var col = 0; col < n; col += 16)
+            {
+                var a = Vector128.Create(from.Slice(col, 16));
+                var b = Vector128.Create(predicted.Slice(col, 16));
+                var difference = Vector128.Max(a, b) - Vector128.Min(a, b);
+                sum += Vector128.WidenLower(difference) + Vector128.WidenUpper(difference);
+            }
+
+            cost += Vector128.Sum(sum);
         }
 
         return cost;
@@ -293,6 +311,8 @@ internal sealed partial class Av1TileEncoder
 
     // The levels of the block's residual against prediction, and its reconstruction written where the decoder will
     // write it: the prediction plus the inverse transform of the dequantized levels. Returns whether any level is not zero.
+    // The buffers are written whole before they are read (Quantize clears what it does not set), so they are not zeroed.
+    [SkipLocalsInit]
     private bool Residual(
         byte[] source, byte[] recon, int stride, int x, int y, int n, int txType, ReadOnlySpan<byte> prediction, Span<int> levels)
     {

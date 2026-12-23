@@ -1,3 +1,6 @@
+using System.Buffers.Binary;
+using System.Runtime.Intrinsics;
+
 namespace Pragmatic.Imaging.Codecs.Av1;
 
 /// <summary>
@@ -66,10 +69,25 @@ internal static class Av1IntraPredictor
         var mode = ModeOf(predictionId);
         Span<int> above = stackalloc int[MostSamples];
         Span<int> left = stackalloc int[MostSamples];
-        for (var i = 0; i < n; i++)
+        if (haveAbove)
         {
-            above[i] = haveAbove ? plane[((y - 1) * stride) + x + i] : haveLeft ? plane[(y * stride) + x - 1] : 127;
-            left[i] = haveLeft ? plane[((y + i) * stride) + x - 1] : haveAbove ? plane[((y - 1) * stride) + x] : 129;
+            var row = plane.Slice(((y - 1) * stride) + x, n);
+            for (var i = 0; i < n; i++)
+                above[i] = row[i];
+        }
+        else
+        {
+            above[..n].Fill(haveLeft ? plane[(y * stride) + x - 1] : 127);
+        }
+
+        if (haveLeft)
+        {
+            for (var i = 0; i < n; i++)
+                left[i] = plane[((y + i) * stride) + x - 1];
+        }
+        else
+        {
+            left[..n].Fill(haveAbove ? plane[((y - 1) * stride) + x] : 129);
         }
 
         var corner = haveAbove && haveLeft ? plane[((y - 1) * stride) + x - 1]
@@ -106,11 +124,7 @@ internal static class Av1IntraPredictor
                 break;
             case Paeth:
                 for (var r = 0; r < n; r++)
-                {
-                    for (var c = 0; c < n; c++)
-                        prediction[(r * n) + c] = (byte)PaethValue(above[c], left[r], corner);
-                }
-
+                    PaethRow(above[..n], left[r], corner, prediction.Slice(r * n, n));
                 break;
             default:
                 SmoothValues(mode, above, left, n, prediction);
@@ -179,6 +193,38 @@ internal static class Av1IntraPredictor
         }
 
         return 128;
+    }
+
+    // A row of Paeth predictions: integers and comparisons, so eight lanes at a time give what PaethValue gives one at a time.
+    private static void PaethRow(ReadOnlySpan<int> above, int left, int corner, Span<byte> row)
+    {
+        var c = 0;
+        if (Vector128.IsHardwareAccelerated)
+        {
+            var leftLanes = Vector128.Create(left);
+            var cornerLanes = Vector128.Create(corner);
+            // pTop does not depend on the column: |base - top| is |left - corner|.
+            var pTop = Vector128.Create(Math.Abs(left - corner));
+            for (; c + 8 <= row.Length; c += 8)
+            {
+                var low = PaethLanes(Vector128.Create(above.Slice(c, 4)), leftLanes, cornerLanes, pTop);
+                var high = PaethLanes(Vector128.Create(above.Slice(c + 4, 4)), leftLanes, cornerLanes, pTop);
+                var words = Vector128.Narrow(low.AsUInt32(), high.AsUInt32());
+                BinaryPrimitives.WriteUInt64LittleEndian(row[c..], Vector128.Narrow(words, words).AsUInt64().ToScalar());
+            }
+        }
+
+        for (; c < row.Length; c++)
+            row[c] = (byte)PaethValue(above[c], left, corner);
+    }
+
+    private static Vector128<int> PaethLanes(Vector128<int> top, Vector128<int> left, Vector128<int> corner, Vector128<int> pTop)
+    {
+        var pLeft = Vector128.Abs(top - corner);
+        var pCorner = Vector128.Abs(top + left - corner - corner);
+        var takeLeft = Vector128.LessThanOrEqual(pLeft, pTop) & Vector128.LessThanOrEqual(pLeft, pCorner);
+        var topOrCorner = Vector128.ConditionalSelect(Vector128.LessThanOrEqual(pTop, pCorner), top, corner);
+        return Vector128.ConditionalSelect(takeLeft, left, topOrCorner);
     }
 
     private static int PaethValue(int top, int left, int corner)

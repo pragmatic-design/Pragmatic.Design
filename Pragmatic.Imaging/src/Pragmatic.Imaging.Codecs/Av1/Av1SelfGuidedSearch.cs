@@ -13,41 +13,29 @@ namespace Pragmatic.Imaging.Codecs.Av1;
 /// <remarks>
 ///     The passes run on each stripe's own window, as the decoder runs them, so what is measured is what the decoder
 ///     shows. The error of every set is read from the least-squares sums, exactly but for the final rounding of each
-///     sample; the kept set is then filtered and its error measured sample by sample.
+///     sample; the kept set is then filtered and its error measured sample by sample. The three steps are apart because
+///     only the choice depends on the unit before (its weights are the reference the bits are priced against): the
+///     candidates and the measure of each unit can run at the same time as other units' (<see cref="Av1RestorationSearch" />).
 /// </remarks>
 internal sealed class Av1SelfGuidedSearch
 {
-    private const int Sets = 16;
+    /// <summary>The parameter sets, <c>SGRPROJ_PARAMS</c>.</summary>
+    public const int Sets = 16;
+
     private const int ProjectionBits = 7;
     private const int RestorationBits = 4;
 
     private int[] _scratch = [];
     private byte[] _filtered = [];
 
-    /// <summary>The kept parameter set.</summary>
-    public int Set { get; private set; }
-
-    /// <summary>The kept first coded weight, <c>xqd[0]</c>.</summary>
-    public int Xqd0 { get; private set; }
-
-    /// <summary>The kept second coded weight, <c>xqd[1]</c>.</summary>
-    public int Xqd1 { get; private set; }
-
-    /// <summary>The squared error of the kept filter against the source.</summary>
-    public long Error { get; private set; }
-
-    /// <summary>The bits the kept filter's parameters take against <c>reference</c>.</summary>
-    public int Bits { get; private set; }
-
     /// <summary>
-    ///     Chooses the filter of the unit in <paramref name="windows" />, whose source is <paramref name="source" />,
-    ///     <paramref name="stride" /> samples a row, its parameters priced against <paramref name="reference" />.
+    ///     The candidates of the unit in <paramref name="windows" />, whose source is <paramref name="source" />,
+    ///     <paramref name="stride" /> samples a row: for each set its estimated error, into <paramref name="errors" />, and
+    ///     its two coded weights, into <paramref name="weights" />.
     /// </summary>
-    public void Search(Av1RestorationWindows windows, byte[] source, int stride, double lambda, ReadOnlySpan<int> reference)
+    public void Candidates(Av1RestorationWindows windows, byte[] source, int stride, Span<double> errors, Span<int> weights)
     {
-        Rent(windows);
-        var bestCost = double.MaxValue;
-        Span<int> scratchReference = stackalloc int[Av1RestorationCoder.SelfGuidedValues];
+        Reserve(windows.Width);
         for (var set = 0; set < Sets; set++)
         {
             var (h00, h01, h11, c0, c1, tt) = Sums(windows, source, stride, set);
@@ -58,20 +46,32 @@ internal sealed class Av1SelfGuidedSearch
             double a = first ? w0 : 0;
             double b = second ? w1 : 0;
             var scaled = (16384.0 * tt) - (256.0 * ((a * c0) + (b * c1))) + (a * a * h00) + (2 * a * b * h01) + (b * b * h11);
-            var error = scaled / (2048.0 * 2048.0);
+            errors[set] = scaled / (2048.0 * 2048.0);
+            weights[2 * set] = xqd0;
+            weights[(2 * set) + 1] = xqd1;
+        }
+    }
+
+    /// <summary>The candidate whose error and bits, priced against <paramref name="reference" />, cost least.</summary>
+    public static (int Set, int Xqd0, int Xqd1) Choose(
+        ReadOnlySpan<double> errors, ReadOnlySpan<int> weights, double lambda, ReadOnlySpan<int> reference)
+    {
+        var bestCost = double.MaxValue;
+        (int, int, int) best = default;
+        Span<int> scratchReference = stackalloc int[Av1RestorationCoder.SelfGuidedValues];
+        for (var set = 0; set < Sets; set++)
+        {
+            var xqd0 = weights[2 * set];
+            var xqd1 = weights[(2 * set) + 1];
             reference.CopyTo(scratchReference);
-            var bits = Av1RestorationCoder.WriteSelfGuided(null, set, xqd0, xqd1, scratchReference);
-            var cost = error + (lambda * bits);
+            var cost = errors[set] + (lambda * Av1RestorationCoder.WriteSelfGuided(null, set, xqd0, xqd1, scratchReference));
             if (cost >= bestCost)
                 continue;
             bestCost = cost;
-            Set = set;
-            Xqd0 = xqd0;
-            Xqd1 = xqd1;
-            Bits = bits;
+            best = (set, xqd0, xqd1);
         }
 
-        Error = Measure(windows, source, stride);
+        return best;
     }
 
     /// <summary>Gives the scratch back to the pool.</summary>
@@ -154,18 +154,19 @@ internal sealed class Av1SelfGuidedSearch
             : (xqd0, Math.Clamp((1 << ProjectionBits) - xqd0 - xq1, -32, 95));
     }
 
-    // The kept filter applied as the decoder applies it, and its squared error against the source.
-    private long Measure(Av1RestorationWindows windows, byte[] source, int stride)
+    /// <summary>The filter of set <paramref name="set" /> applied to the unit as the decoder applies it, and its squared error against the source.</summary>
+    public long Measure(Av1RestorationWindows windows, byte[] source, int stride, int set, int xqd0, int xqd1)
     {
-        var (w0, w1) = Av1SelfGuidedFilter.Weights(Set, Xqd0, Xqd1);
+        Reserve(windows.Width);
+        var (w0, w1) = Av1SelfGuidedFilter.Weights(set, xqd0, xqd1);
         var width = windows.Width;
         long error = 0;
         for (var stripe = 0; stripe < windows.Count; stripe++)
         {
             var rows = windows.Rows(stripe);
             var window = windows.Window(stripe);
-            Av1SelfGuidedFilter.Passes(window, windows.Stride, width, rows, Set, _scratch);
-            Av1SelfGuidedFilter.Project(window, windows.Stride, width, rows, Set, w0, w1,
+            Av1SelfGuidedFilter.Passes(window, windows.Stride, width, rows, set, _scratch);
+            Av1SelfGuidedFilter.Project(window, windows.Stride, width, rows, set, w0, w1,
                 Av1SelfGuidedFilter.First(_scratch, width, rows), Av1SelfGuidedFilter.Second(_scratch, width, rows),
                 _filtered, width);
             error += Av1WienerSearch.SquaredError(_filtered, width, rows, source, stride, windows.Left, windows.Top(stripe));
@@ -174,20 +175,21 @@ internal sealed class Av1SelfGuidedSearch
         return error;
     }
 
-    private void Rent(Av1RestorationWindows windows)
+    /// <summary>Takes from the pool, on the calling thread, the scratch for units up to <paramref name="width" /> columns.</summary>
+    public void Reserve(int width)
     {
-        var length = Av1SelfGuidedFilter.ScratchLength(windows.Width, Av1RestorationPlane.StripeRows);
+        var length = Av1SelfGuidedFilter.ScratchLength(width, Av1RestorationPlane.StripeRows);
         if (_scratch.Length < length)
         {
             Release();
             _scratch = ArrayPool<int>.Shared.Rent(length);
         }
 
-        if (_filtered.Length < windows.Width * Av1RestorationPlane.StripeRows)
+        if (_filtered.Length < width * Av1RestorationPlane.StripeRows)
         {
             if (_filtered.Length > 0)
                 ArrayPool<byte>.Shared.Return(_filtered);
-            _filtered = ArrayPool<byte>.Shared.Rent(windows.Width * Av1RestorationPlane.StripeRows);
+            _filtered = ArrayPool<byte>.Shared.Rent(width * Av1RestorationPlane.StripeRows);
         }
     }
 }

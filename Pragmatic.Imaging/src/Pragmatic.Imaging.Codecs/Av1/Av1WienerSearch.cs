@@ -34,17 +34,14 @@ internal sealed class Av1WienerSearch
     /// <summary>The squared error of the kept filter against the source.</summary>
     public long Error { get; private set; }
 
-    /// <summary>The bits the kept taps take against <c>reference</c>.</summary>
-    public int Bits { get; private set; }
-
     /// <summary>
     ///     Chooses the filter of the unit in <paramref name="windows" /> of <paramref name="plane" />, whose source is
-    ///     <paramref name="source" />, <paramref name="stride" /> samples a row, its taps priced against
-    ///     <paramref name="reference" />.
+    ///     <paramref name="source" />, <paramref name="stride" /> samples a row. The taps are solved for the error alone,
+    ///     so they do not depend on the unit before; their bits are priced when the plane's units are chosen.
     /// </summary>
-    public void Search(Av1RestorationWindows windows, int plane, byte[] source, int stride, ReadOnlySpan<int> reference)
+    public void Search(Av1RestorationWindows windows, int plane, byte[] source, int stride)
     {
-        Rent(windows);
+        Reserve(windows.Width);
         var first = plane == 0 ? 0 : 1;
         // libaom's starting taps, WIENER_FILT_TAP0_MIDV to WIENER_FILT_TAP2_MIDV.
         Symmetric(_vertical, first == 0 ? 3 / 128.0 : 0, -7 / 128.0, 15 / 128.0);
@@ -61,9 +58,6 @@ internal sealed class Av1WienerSearch
             _taps[3 + k] = Quantize(k, k < first ? 0 : _horizontal[k]);
         }
 
-        Span<int> scratchReference = stackalloc int[Av1RestorationCoder.WienerValues];
-        reference.CopyTo(scratchReference);
-        Bits = Av1RestorationCoder.WriteWiener(null, plane, _taps, scratchReference);
         Error = Measure(windows, source, stride);
     }
 
@@ -101,63 +95,84 @@ internal sealed class Av1WienerSearch
 
     // One half of the filter solved with the other held: the unit filtered by the held half, then the normal equations
     // of the free taps k (each paired with 6 - k, the centre taking what they leave) against the source.
+    // The sums are taken sample by sample in raster order, as the equations were first written: their order is kept so
+    // the taps, and the file, stay what they were. The matrix is symmetric, each pair of entries summing the same products
+    // in the same order, so one of each pair is summed and copied.
     private void Solve(Av1RestorationWindows windows, byte[] source, int stride, int first, bool vertical)
     {
-        Span<double> normal = stackalloc double[9];
-        Span<double> right = stackalloc double[3];
-        normal.Clear();
-        right.Clear();
-        var held = vertical ? _horizontal : _vertical;
+        double n00 = 0, n01 = 0, n02 = 0, n11 = 0, n12 = 0, n22 = 0, r0 = 0, r1 = 0, r2 = 0;
         var width = windows.Width;
         var windowStride = windows.Stride;
-        Span<double> h = stackalloc double[3];
         for (var stripe = 0; stripe < windows.Count; stripe++)
         {
             var rows = windows.Rows(stripe);
-            var window = windows.Window(stripe);
             // Solving the vertical taps holds the horizontal: every window row filtered across, its width the unit's.
             // Solving the horizontal holds the vertical: every output row filtered down, its width the window's.
             var filteredWidth = vertical ? width : windowStride;
-            var filteredRows = vertical ? rows + (2 * Border) : rows;
-            for (var r = 0; r < filteredRows; r++)
-            {
-                for (var x = 0; x < filteredWidth; x++)
-                {
-                    double sum = 0;
-                    for (var j = 0; j < 7; j++)
-                        sum += held[j] * (vertical ? window[(r * windowStride) + x + j] : window[((r + j) * windowStride) + x]);
-                    _filteredRows[(r * filteredWidth) + x] = sum;
-                }
-            }
+            Filter(windows.Window(stripe), windowStride, vertical, vertical ? rows + (2 * Border) : rows, filteredWidth);
 
+            // g(i) is the held half's output i taps from the first along the free direction.
+            var step = vertical ? filteredWidth : 1;
             for (var y = 0; y < rows; y++)
             {
                 var from = source.AsSpan(((windows.Top(stripe) + y) * stride) + windows.Left, width);
+                var row = _filteredRows.AsSpan(y * filteredWidth);
                 for (var x = 0; x < width; x++)
                 {
-                    // g(i) is the held half's output i taps from the first along the free direction.
-                    var centre = G(vertical, filteredWidth, y, x, 3);
+                    var centre = row[x + (3 * step)];
                     var t = from[x] - centre;
-                    for (var k = first; k < 3; k++)
-                        h[k] = G(vertical, filteredWidth, y, x, k) + G(vertical, filteredWidth, y, x, 6 - k) - (2 * centre);
-                    for (var k = first; k < 3; k++)
-                    {
-                        right[k] += h[k] * t;
-                        for (var l = first; l < 3; l++)
-                            normal[(k * 3) + l] += h[k] * h[l];
-                    }
+                    var h0 = row[x] + row[x + (6 * step)] - (2 * centre);
+                    var h1 = row[x + step] + row[x + (5 * step)] - (2 * centre);
+                    var h2 = row[x + (2 * step)] + row[x + (4 * step)] - (2 * centre);
+                    r0 += h0 * t;
+                    r1 += h1 * t;
+                    r2 += h2 * t;
+                    n00 += h0 * h0;
+                    n01 += h0 * h1;
+                    n02 += h0 * h2;
+                    n11 += h1 * h1;
+                    n12 += h1 * h2;
+                    n22 += h2 * h2;
                 }
             }
         }
 
+        // The equations of the taps before first are never read: they keep the zeros they started from.
+        if (first > 0)
+            n00 = n01 = n02 = r0 = 0;
+        Span<double> normal = [n00, n01, n02, n01, n11, n12, n02, n12, n22];
+        Span<double> right = [r0, r1, r2];
         Span<double> taps = stackalloc double[3];
         if (!Gauss(normal, right, first, taps))
             return;
         Symmetric(vertical ? _vertical : _horizontal, first == 0 ? taps[0] : 0, taps[1], taps[2]);
     }
 
-    private double G(bool vertical, int filteredWidth, int y, int x, int i) =>
-        vertical ? _filteredRows[((y + i) * filteredWidth) + x] : _filteredRows[(y * filteredWidth) + x + i];
+    // The window filtered by the held half into _filteredRows: across each row, or down each column, its seven taps
+    // summed in order from zero.
+    private void Filter(ReadOnlySpan<byte> window, int windowStride, bool vertical, int filteredRows, int filteredWidth)
+    {
+        var held = vertical ? _horizontal : _vertical;
+        double t0 = held[0], t1 = held[1], t2 = held[2], t3 = held[3], t4 = held[4], t5 = held[5], t6 = held[6];
+        var step = vertical ? 1 : windowStride;
+        for (var r = 0; r < filteredRows; r++)
+        {
+            var line = window[(r * windowStride)..];
+            var target = _filteredRows.AsSpan(r * filteredWidth, filteredWidth);
+            for (var x = 0; x < target.Length; x++)
+            {
+                double sum = 0;
+                sum += t0 * line[x];
+                sum += t1 * line[x + step];
+                sum += t2 * line[x + (2 * step)];
+                sum += t3 * line[x + (3 * step)];
+                sum += t4 * line[x + (4 * step)];
+                sum += t5 * line[x + (5 * step)];
+                sum += t6 * line[x + (6 * step)];
+                target[x] = sum;
+            }
+        }
+    }
 
     // The free taps from their normal equations, by elimination with partial pivoting; false when they are singular.
     private static bool Gauss(Span<double> a, Span<double> b, int first, Span<double> x)
@@ -234,12 +249,13 @@ internal sealed class Av1WienerSearch
         return error;
     }
 
-    private void Rent(Av1RestorationWindows windows)
+    /// <summary>Takes from the pool, on the calling thread, the scratch for units up to <paramref name="width" /> columns.</summary>
+    public void Reserve(int width)
     {
         var rows = Av1RestorationPlane.StripeRows + (2 * Border);
-        var filteredLength = rows * windows.Stride;
-        var scratchLength = Av1WienerFilter.ScratchLength(windows.Width, Av1RestorationPlane.StripeRows);
-        var filteredSamples = windows.Width * Av1RestorationPlane.StripeRows;
+        var filteredLength = rows * (width + (2 * Border));
+        var scratchLength = Av1WienerFilter.ScratchLength(width, Av1RestorationPlane.StripeRows);
+        var filteredSamples = width * Av1RestorationPlane.StripeRows;
         if (_filteredRows.Length >= filteredLength && _scratch.Length >= scratchLength && _filtered.Length >= filteredSamples)
             return;
         Release();

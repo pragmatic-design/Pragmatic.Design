@@ -14,9 +14,11 @@ namespace Pragmatic.Imaging.Codecs.Av1;
 /// <remarks>
 ///     A superblock's filter reads the deblocked frame only (<see cref="Av1Cdef" />), never a neighbour's CDEF, so the
 ///     error of each strength is that superblock's alone, and the frame's error is their sum: the search is exact for what
-///     the decoder shows.
+///     the decoder shows. For the same reason the superblocks are measured, and then filtered, at the same time, each on a
+///     worker of <see cref="Av1ParallelRunner" /> with its own <see cref="Av1CdefScratch" />; only the choice of the presets
+///     reads them all.
 /// </remarks>
-internal sealed partial class Av1CdefSearch
+internal sealed partial class Av1CdefSearch : IAv1ParallelJob
 {
     /// <summary>The most presets a frame header holds: <c>cdef_bits</c> of 3.</summary>
     public const int MostPresets = 8;
@@ -28,11 +30,8 @@ internal sealed partial class Av1CdefSearch
     private const int Border = Av1CdefKernel.Border;
     private const int WindowStride = Av1CdefKernel.WindowStride;
 
-    private readonly short[] _window = new short[Av1CdefKernel.WindowLength];
-    private readonly int[] _direction = new int[64];
-    private readonly int[] _variance = new int[64];
-    private readonly int[] _blocks = new int[64];
-    private readonly byte[] _scratch = new byte[64];
+    private readonly Av1ParallelRunner _runner = new();
+    private readonly Av1CdefScratch[] _scratches = new Av1CdefScratch[Av1ParallelRunner.MostWorkers];
     private readonly byte[] _lumaStrengths = new byte[MostPresets];
     private readonly byte[] _chromaStrengths = new byte[MostPresets];
     private readonly int[] _set = new int[MostPresets];
@@ -44,6 +43,12 @@ internal sealed partial class Av1CdefSearch
     private int[] _choice = [];
     private int _superblockCols;
     private int _superblockRows;
+
+    public Av1CdefSearch()
+    {
+        for (var worker = 0; worker < Av1ParallelRunner.MostWorkers; worker++)
+            _scratches[worker] = new Av1CdefScratch();
+    }
 
     /// <summary>Whether the frame is searched for its CDEF at all; without, one preset of zero strength filters nothing.</summary>
     public bool Enabled { get; set; } = true;
@@ -76,20 +81,12 @@ internal sealed partial class Av1CdefSearch
         Rent(superblocks);
         var chroma = !frame.Source.Monochrome;
 
+        RunSuperblocks(PhaseMeasure, frame, deblocked, superblocks);
         var coded = 0;
         for (var sb = 0; sb < superblocks; sb++)
         {
-            var count = Blocks(frame, sb);
-            _choice[sb] = count == 0 ? -1 : 0;
-            if (count == 0 || !Enabled)
-                continue;
-            coded++;
-            MeasureLuma(frame, deblocked, sb, count);
-            if (chroma)
-            {
-                MeasureChroma(frame, deblocked, sb, count, 1);
-                MeasureChroma(frame, deblocked, sb, count, 2);
-            }
+            if (_choice[sb] >= 0)
+                coded++;
         }
 
         if (!Enabled)
@@ -101,17 +98,7 @@ internal sealed partial class Av1CdefSearch
         }
 
         Choose(superblocks, coded, chroma, frame.Lambda);
-        for (var sb = 0; sb < superblocks; sb++)
-        {
-            if (_choice[sb] < 0)
-                continue;
-            var count = Blocks(frame, sb);
-            Apply(frame, deblocked, sb, count, 0, _lumaStrengths[_choice[sb]]);
-            if (!chroma)
-                continue;
-            Apply(frame, deblocked, sb, count, 1, _chromaStrengths[_choice[sb]]);
-            Apply(frame, deblocked, sb, count, 2, _chromaStrengths[_choice[sb]]);
-        }
+        RunSuperblocks(PhaseApply, frame, deblocked, superblocks);
     }
 
     /// <summary>Gives the per-superblock buffers back to the pool.</summary>
@@ -128,8 +115,8 @@ internal sealed partial class Av1CdefSearch
     // Strength index i of the 32: primary Primaries[i >> 2], secondary code i & 3, coded as the frame header codes it.
     private static byte StrengthOf(int index) => (byte)((Primaries[index >> 2] * 4) + (index & 3));
 
-    // The superblock's 8×8 blocks that code coefficients, each as row * 8 + column, into _blocks: CDEF filters only them.
-    private int Blocks(Av1Frame frame, int sb)
+    // The superblock's 8×8 blocks that code coefficients, each as row * 8 + column, into scratch.Blocks: CDEF filters only them.
+    private int Blocks(Av1CdefScratch scratch, Av1Frame frame, int sb)
     {
         var miRow = (sb / _superblockCols) * 16;
         var miCol = (sb % _superblockCols) * 16;
@@ -141,70 +128,70 @@ internal sealed partial class Av1CdefSearch
             for (var c = 0; c < cols; c += 2)
             {
                 if (!frame.Skips[(((miRow + r) >> 1) * frame.BlockCols) + ((miCol + c) >> 1)])
-                    _blocks[count++] = ((r >> 1) * 8) + (c >> 1);
+                    scratch.Blocks[count++] = ((r >> 1) * 8) + (c >> 1);
             }
         }
 
         return count;
     }
 
-    private void MeasureLuma(Av1Frame frame, Av1Planes deblocked, int sb, int count)
+    private void MeasureLuma(Av1CdefScratch scratch, Av1Frame frame, Av1Planes deblocked, int sb, int count)
     {
         var (originX, originY) = Origin(sb, 0);
         var stride = deblocked.LumaWidth;
         for (var i = 0; i < count; i++)
         {
-            var block = _blocks[i];
-            _direction[block] = Av1CdefKernel.FindDirection(
-                deblocked.Y, stride, originY + ((block >> 3) * 8), originX + ((block & 7) * 8), out _variance[block]);
+            var block = scratch.Blocks[i];
+            scratch.Direction[block] = Av1CdefKernel.FindDirection(
+                deblocked.Y, stride, originY + ((block >> 3) * 8), originX + ((block & 7) * 8), out scratch.Variance[block]);
         }
 
-        Av1CdefKernel.FillWindow(_window, deblocked.Y, stride, originX, originY, 64, 64, frame.MiCols * 4, frame.MiRows * 4);
+        Av1CdefKernel.FillWindow(scratch.Window, deblocked.Y, stride, originX, originY, 64, 64, frame.MiCols * 4, frame.MiRows * 4);
         var errors = _lumaError.AsSpan(sb * Strengths, Strengths);
         for (var s = 0; s < Strengths; s++)
         {
             var strength = StrengthOf(s);
-            var kernel = new Av1CdefKernel(_window, Damping, Secondary(strength));
+            var kernel = new Av1CdefKernel(scratch.Window, Damping, Secondary(strength));
             long error = 0;
             for (var i = 0; i < count; i++)
             {
-                var block = _blocks[i];
+                var block = scratch.Blocks[i];
                 var level = strength >> 2;
                 var row = (block >> 3) * 8;
                 var column = (block & 7) * 8;
-                kernel.FilterBlock(_scratch, 8, ((row + Border) * WindowStride) + column + Border, 8, 8,
-                    Av1CdefKernel.AdjustStrength(level, _variance[block]), level != 0 ? _direction[block] : 0);
-                error += Error(frame.Source.Y, stride, originX + column, originY + row, 8);
+                kernel.FilterBlock(scratch.Filtered, 8, ((row + Border) * WindowStride) + column + Border, 8, 8,
+                    Av1CdefKernel.AdjustStrength(level, scratch.Variance[block]), level != 0 ? scratch.Direction[block] : 0);
+                error += Error(scratch, frame.Source.Y, stride, originX + column, originY + row, 8);
             }
 
             errors[s] = error;
         }
     }
 
-    private void MeasureChroma(Av1Frame frame, Av1Planes deblocked, int sb, int count, int plane)
+    private void MeasureChroma(Av1CdefScratch scratch, Av1Frame frame, Av1Planes deblocked, int sb, int count, int plane)
     {
         var (originX, originY) = Origin(sb, 1);
         var stride = deblocked.ChromaWidth;
         var samples = plane == 1 ? deblocked.U : deblocked.V;
         var source = plane == 1 ? frame.Source.U : frame.Source.V;
-        Av1CdefKernel.FillWindow(_window, samples, stride, originX, originY, 32, 32, frame.MiCols * 2, frame.MiRows * 2);
+        Av1CdefKernel.FillWindow(scratch.Window, samples, stride, originX, originY, 32, 32, frame.MiCols * 2, frame.MiRows * 2);
         var errors = _chromaError.AsSpan(sb * Strengths, Strengths);
         if (plane == 1)
             errors.Clear();
         for (var s = 0; s < Strengths; s++)
         {
             var strength = StrengthOf(s);
-            var kernel = new Av1CdefKernel(_window, Damping - 1, Secondary(strength));
+            var kernel = new Av1CdefKernel(scratch.Window, Damping - 1, Secondary(strength));
             long error = 0;
             for (var i = 0; i < count; i++)
             {
-                var block = _blocks[i];
+                var block = scratch.Blocks[i];
                 var level = strength >> 2;
                 var row = (block >> 3) * 4;
                 var column = (block & 7) * 4;
-                kernel.FilterBlock(_scratch, 4, ((row + Border) * WindowStride) + column + Border, 4, 4, level,
-                    level != 0 ? _direction[block] : 0);
-                error += Error(source, stride, originX + column, originY + row, 4);
+                kernel.FilterBlock(scratch.Filtered, 4, ((row + Border) * WindowStride) + column + Border, 4, 4, level,
+                    level != 0 ? scratch.Direction[block] : 0);
+                error += Error(scratch, source, stride, originX + column, originY + row, 4);
             }
 
             errors[s] += error;
@@ -212,7 +199,7 @@ internal sealed partial class Av1CdefSearch
     }
 
     // The superblock's coded blocks of one plane filtered at strength from the deblocked copy into the reconstruction.
-    private void Apply(Av1Frame frame, Av1Planes deblocked, int sb, int count, int plane, int strength)
+    private void Apply(Av1CdefScratch scratch, Av1Frame frame, Av1Planes deblocked, int sb, int count, int plane, int strength)
     {
         var level = strength >> 2;
         var secondary = Secondary(strength);
@@ -222,9 +209,9 @@ internal sealed partial class Av1CdefSearch
             var (lumaX, lumaY) = Origin(sb, 0);
             for (var i = 0; i < count; i++)
             {
-                var block = _blocks[i];
-                _direction[block] = Av1CdefKernel.FindDirection(
-                    deblocked.Y, deblocked.LumaWidth, lumaY + ((block >> 3) * 8), lumaX + ((block & 7) * 8), out _variance[block]);
+                var block = scratch.Blocks[i];
+                scratch.Direction[block] = Av1CdefKernel.FindDirection(
+                    deblocked.Y, deblocked.LumaWidth, lumaY + ((block >> 3) * 8), lumaX + ((block & 7) * 8), out scratch.Variance[block]);
             }
         }
 
@@ -236,27 +223,27 @@ internal sealed partial class Av1CdefSearch
         var from = plane == 0 ? deblocked.Y : plane == 1 ? deblocked.U : deblocked.V;
         var to = plane == 0 ? frame.Recon.Y : plane == 1 ? frame.Recon.U : frame.Recon.V;
         var size = 8 >> sub;
-        Av1CdefKernel.FillWindow(_window, from, stride, originX, originY, 64 >> sub, 64 >> sub, (frame.MiCols * 4) >> sub, (frame.MiRows * 4) >> sub);
-        var kernel = new Av1CdefKernel(_window, Damping - sub, secondary);
+        Av1CdefKernel.FillWindow(scratch.Window, from, stride, originX, originY, 64 >> sub, 64 >> sub, (frame.MiCols * 4) >> sub, (frame.MiRows * 4) >> sub);
+        var kernel = new Av1CdefKernel(scratch.Window, Damping - sub, secondary);
         for (var i = 0; i < count; i++)
         {
-            var block = _blocks[i];
+            var block = scratch.Blocks[i];
             var row = (block >> 3) * size;
             var column = (block & 7) * size;
-            var primary = plane == 0 ? Av1CdefKernel.AdjustStrength(level, _variance[block]) : level;
+            var primary = plane == 0 ? Av1CdefKernel.AdjustStrength(level, scratch.Variance[block]) : level;
             kernel.FilterBlock(to.AsSpan(((originY + row) * stride) + originX + column), stride,
-                ((row + Border) * WindowStride) + column + Border, size, size, primary, level != 0 ? _direction[block] : 0);
+                ((row + Border) * WindowStride) + column + Border, size, size, primary, level != 0 ? scratch.Direction[block] : 0);
         }
     }
 
-    // The squared error of the filtered block in _scratch, n wide, against the source block at (x, y).
-    private long Error(byte[] source, int stride, int x, int y, int n)
+    // The squared error of the filtered block in scratch.Filtered, n wide, against the source block at (x, y).
+    private static long Error(Av1CdefScratch scratch, byte[] source, int stride, int x, int y, int n)
     {
         long sum = 0;
         for (var row = 0; row < n; row++)
         {
             var from = source.AsSpan(((y + row) * stride) + x, n);
-            var filtered = _scratch.AsSpan(row * n, n);
+            var filtered = scratch.Filtered.AsSpan(row * n, n);
             for (var col = 0; col < n; col++)
             {
                 var d = from[col] - filtered[col];

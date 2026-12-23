@@ -39,9 +39,26 @@ internal sealed partial class Av1RestorationSearch
     private readonly int[] _rows = new int[3];
     private readonly int[][] _units = [[], [], []];
     private readonly Av1Planes _cdef = new();
-    private readonly Av1RestorationWindows _windows = new();
-    private readonly Av1SelfGuidedSearch _selfGuided = new();
-    private readonly Av1WienerSearch _wiener = new();
+    private readonly Av1ParallelRunner _runner = new();
+
+    // What each worker of the runner searches and restores a unit with.
+    private readonly Av1RestorationWindows[] _windows = new Av1RestorationWindows[Av1ParallelRunner.MostWorkers];
+    private readonly Av1SelfGuidedSearch[] _selfGuided = new Av1SelfGuidedSearch[Av1ParallelRunner.MostWorkers];
+    private readonly Av1WienerSearch[] _wiener = new Av1WienerSearch[Av1ParallelRunner.MostWorkers];
+    private readonly byte[][] _applyWindows = new byte[Av1ParallelRunner.MostWorkers][];
+    private readonly int[][] _applyScratch = new int[Av1ParallelRunner.MostWorkers][];
+
+    public Av1RestorationSearch()
+    {
+        for (var worker = 0; worker < Av1ParallelRunner.MostWorkers; worker++)
+        {
+            _windows[worker] = new Av1RestorationWindows();
+            _selfGuided[worker] = new Av1SelfGuidedSearch();
+            _wiener[worker] = new Av1WienerSearch();
+            _applyWindows[worker] = [];
+            _applyScratch[worker] = [];
+        }
+    }
 
     /// <summary>Whether the frame is searched for a restoration at all; without, no plane is restored.</summary>
     public bool Enabled { get; set; } = true;
@@ -96,6 +113,8 @@ internal sealed partial class Av1RestorationSearch
             _sizes[plane] = plane == 0 ? LumaUnitSize : LumaUnitSize >> ChromaShift;
             _cols[plane] = Av1RestorationPlane.Units(_sizes[plane], view.Restoration.Width);
             _rows[plane] = Av1RestorationPlane.Units(_sizes[plane], view.Restoration.Height);
+            if (plane == 0)
+                Reserve(view.Restoration, _sizes[0]);
             Search(view, plane, frame.Lambda);
         }
 
@@ -118,9 +137,18 @@ internal sealed partial class Av1RestorationSearch
 
         ReleaseCandidates();
         _cdef.Release();
-        _windows.Release();
-        _selfGuided.Release();
-        _wiener.Release();
+        for (var worker = 0; worker < Av1ParallelRunner.MostWorkers; worker++)
+        {
+            _windows[worker].Release();
+            _selfGuided[worker].Release();
+            _wiener[worker].Release();
+            if (_applyWindows[worker].Length > 0)
+                ArrayPool<byte>.Shared.Return(_applyWindows[worker]);
+            if (_applyScratch[worker].Length > 0)
+                ArrayPool<int>.Shared.Return(_applyScratch[worker]);
+            _applyWindows[worker] = [];
+            _applyScratch[worker] = [];
+        }
     }
 
     // One plane: the frame as CDEF left it with the deblocked frame for the stripes' context, the source, and where
@@ -145,29 +173,48 @@ internal sealed partial class Av1RestorationSearch
             : new PlaneView(new Av1RestorationPlane(_cdef.V, deblocked.V, stride, width, height, 1), source.V, recon.V, stride);
     }
 
-    // Every unit restored with its choice, from the frame as CDEF left it into the reconstruction.
+    // Every worker's buffers, for the largest unit of luma, whose units are the largest: taken here, on this thread, where
+    // Release gives them back. A worker that grew them for a wider unit would give the smaller ones back on its own thread,
+    // where the pool keeps them for that thread alone, and the next frame's worker on another thread would allocate again.
+    private void Reserve(Av1RestorationPlane luma, int size)
+    {
+        // The last unit of a row or column takes what is left past the others, up to half a unit more, and a unit starts
+        // 8 rows above its nominal place (Av1RestorationPlane.UnitRows).
+        var widest = Math.Min(size * 3 / 2, luma.Width);
+        var tallest = Math.Min((size * 3 / 2) + 8, luma.Height);
+        for (var worker = 0; worker < Av1ParallelRunner.Workers; worker++)
+        {
+            _windows[worker].Reserve(widest, tallest);
+            _selfGuided[worker].Reserve(widest);
+            _wiener[worker].Reserve(widest);
+        }
+    }
+
+    // Every unit restored with its choice, from the frame as CDEF left it into the reconstruction: each unit writes its
+    // own samples and reads only the copy CDEF left, so the units are restored at the same time.
     private void Apply(PlaneView view, int plane)
     {
-        var size = _sizes[plane];
-        var widest = Math.Min(size * 3 / 2, view.Restoration.Width);
+        var widest = Math.Min(_sizes[plane] * 3 / 2, view.Restoration.Width);
         var stripe = Av1RestorationPlane.StripeRows;
-        var window = ArrayPool<byte>.Shared.Rent((widest + (2 * Av1RestorationPlane.Border)) * (stripe + (2 * Av1RestorationPlane.Border)));
-        var scratch = ArrayPool<int>.Shared.Rent(Math.Max(Av1WienerFilter.ScratchLength(widest, stripe),
-            Av1SelfGuidedFilter.ScratchLength(widest, stripe)));
-        for (var row = 0; row < _rows[plane]; row++)
+        var window = (widest + (2 * Av1RestorationPlane.Border)) * (stripe + (2 * Av1RestorationPlane.Border));
+        var scratch = Math.Max(Av1WienerFilter.ScratchLength(widest, stripe), Av1SelfGuidedFilter.ScratchLength(widest, stripe));
+        for (var worker = 0; worker < Av1ParallelRunner.Workers; worker++)
         {
-            var (top, bottom) = view.Restoration.UnitRows(size, row, _rows[plane]);
-            for (var col = 0; col < _cols[plane]; col++)
+            if (_applyWindows[worker].Length < window)
             {
-                var unit = Unit(plane, (row * _cols[plane]) + col);
-                if (unit[0] == Av1RestorationCoder.None)
-                    continue;
-                var (left, width) = view.Restoration.UnitColumns(size, col, _cols[plane]);
-                view.Restoration.RestoreUnit(view.Recon, view.Stride, left, width, top, bottom, unit[0], unit[1..], window, scratch);
+                if (_applyWindows[worker].Length > 0)
+                    ArrayPool<byte>.Shared.Return(_applyWindows[worker]);
+                _applyWindows[worker] = ArrayPool<byte>.Shared.Rent(window);
+            }
+
+            if (_applyScratch[worker].Length < scratch)
+            {
+                if (_applyScratch[worker].Length > 0)
+                    ArrayPool<int>.Shared.Return(_applyScratch[worker]);
+                _applyScratch[worker] = ArrayPool<int>.Shared.Rent(scratch);
             }
         }
 
-        ArrayPool<byte>.Shared.Return(window);
-        ArrayPool<int>.Shared.Return(scratch);
+        RunUnits(PhaseApply, view, plane);
     }
 }
