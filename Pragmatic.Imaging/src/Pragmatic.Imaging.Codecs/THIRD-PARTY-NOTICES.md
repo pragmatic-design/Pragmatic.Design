@@ -79,8 +79,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ## libaom
 
 The AV1 decoder under `Av1/Decoding/` follows libaom, the reference AV1 codec, version 3.13.1: its
-reading of the OBUs, the headers and the tile syntax, its intra prediction, its inverse transforms and its
-reconstruction are written in C# from libaom's source, <https://aomedia.googlesource.com/aom>; its default
+reading of the OBUs, the headers and the tile syntax, its intra prediction, its inverse transforms, its
+reconstruction and its loop filters (deblocking, CDEF, superres and loop restoration) are written in C# from libaom's source, <https://aomedia.googlesource.com/aom>; its default
 CDF tables (`Av1DefaultCdfTables.*.cs`) were generated from libaom by `scripts/av1-references/gen-cdfs.c`,
 and its quantizer matrices (`Av1QuantizerMatrices.bin.gz`) by `scripts/av1-references/gen-qm.c`. libaom is distributed under the licence
 below; the Alliance for Open Media's patent licence is in the `PATENTS` file of its repository.
@@ -112,6 +112,39 @@ CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT
 LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN
 ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
 POSSIBILITY OF SUCH DAMAGE.
+```
+
+## libavif
+
+The AVIF decoder under `Avif/` follows libavif, version 1.4.2, in its conversion of a decoded picture to
+RGB (`AvifYuvToRgb.cs`, from `src/reformat.c` and `src/colr.c`), in the region a clean aperture keeps
+(`AvifCleanAperture.cs`, from `src/avif.c`), and in the order and direction of the rotation and mirror
+(`AvifTransform.cs`, from `apps/shared/avifutil.c`), written in C# from libavif's source,
+<https://github.com/AOMediaCodec/libavif>. libavif is distributed under the licence below.
+
+```
+Copyright 2019 Joe Drago. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this
+list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice,
+this list of conditions and the following disclaimer in the documentation
+and/or other materials provided with the distribution.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
 ## Noto Sans

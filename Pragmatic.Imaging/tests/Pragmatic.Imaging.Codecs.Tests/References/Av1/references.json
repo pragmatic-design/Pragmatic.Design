@@ -5,203 +5,584 @@
       "origin": "scikit-image 0.26.0, skimage.data.astronaut: NASA, the astronaut Eileen Collins",
       "licence": "Public domain: \"No known copyright restrictions, released into the public domain.\"",
       "producedBy": "scripts/av1-references/make-references.py, ffmpeg crop 176x120+160+200 as yuv422p10le, then libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic: aomenc --allintra --limit=1 --obu --threads=1 --cpu-used=6 --end-usage=q --profile=2 --bit-depth=10 --input-bit-depth=10 --cq-level=30",
-      "date": "2026-12-21"
+      "date": "2026-12-22"
+    },
+    "astronaut-422-10bit.obu.deblocked.gz": {
+      "origin": "astronaut-422-10bit.obu",
+      "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h: the frame after the deblocking filter, each plane row by row",
+      "date": "2026-12-22"
     },
     "astronaut-422-10bit.obu.recon.gz": {
       "origin": "astronaut-422-10bit.obu",
       "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h: the frame before any loop filter, each plane row by row",
-      "date": "2026-12-21"
+      "date": "2026-12-22"
     },
     "astronaut-422-10bit.obu.syntax.gz": {
       "origin": "astronaut-422-10bit.obu",
       "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h: 249 blocks",
-      "date": "2026-12-21"
+      "date": "2026-12-22"
     },
     "astronaut-444.obu": {
       "origin": "scikit-image 0.26.0, skimage.data.astronaut: NASA, the astronaut Eileen Collins",
       "licence": "Public domain: \"No known copyright restrictions, released into the public domain.\"",
       "producedBy": "scripts/av1-references/make-references.py, ffmpeg crop 160x128+180+60 as yuv444p, then libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic: aomenc --allintra --limit=1 --obu --threads=1 --cpu-used=6 --end-usage=q --profile=1 --cq-level=28",
-      "date": "2026-12-21"
+      "date": "2026-12-22"
+    },
+    "astronaut-444.obu.deblocked.gz": {
+      "origin": "astronaut-444.obu",
+      "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h: the frame after the deblocking filter, each plane row by row",
+      "date": "2026-12-22"
     },
     "astronaut-444.obu.recon.gz": {
       "origin": "astronaut-444.obu",
       "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h: the frame before any loop filter, each plane row by row",
-      "date": "2026-12-21"
+      "date": "2026-12-22"
     },
     "astronaut-444.obu.syntax.gz": {
       "origin": "astronaut-444.obu",
       "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h: 133 blocks",
-      "date": "2026-12-21"
+      "date": "2026-12-22"
     },
     "astronaut-grain.obu": {
       "origin": "scikit-image 0.26.0, skimage.data.astronaut: NASA, the astronaut Eileen Collins",
       "licence": "Public domain: \"No known copyright restrictions, released into the public domain.\"",
       "producedBy": "scripts/av1-references/make-references.py, ffmpeg crop 128x96+200+250 as yuv420p, then libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic: aomenc --allintra --limit=1 --obu --threads=1 --cpu-used=6 --end-usage=q --full-still-picture-hdr --film-grain-test=1 --cq-level=36",
-      "date": "2026-12-21"
+      "date": "2026-12-22"
+    },
+    "astronaut-grain.obu.deblocked.gz": {
+      "origin": "astronaut-grain.obu",
+      "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h: the frame after the deblocking filter, each plane row by row",
+      "date": "2026-12-22"
     },
     "astronaut-grain.obu.recon.gz": {
       "origin": "astronaut-grain.obu",
       "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h: the frame before any loop filter, each plane row by row",
-      "date": "2026-12-21"
+      "date": "2026-12-22"
     },
     "astronaut-grain.obu.syntax.gz": {
       "origin": "astronaut-grain.obu",
       "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h: 113 blocks",
-      "date": "2026-12-21"
+      "date": "2026-12-22"
+    },
+    "astronaut-sharpness-7.obu": {
+      "origin": "scikit-image 0.26.0, skimage.data.astronaut: NASA, the astronaut Eileen Collins",
+      "licence": "Public domain: \"No known copyright restrictions, released into the public domain.\"",
+      "producedBy": "scripts/av1-references/make-references.py, ffmpeg crop 121x93+190+70 as yuv420p, then libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic: aomenc --allintra --limit=1 --obu --threads=1 --cpu-used=6 --end-usage=q --cpu-used=4 --cq-level=52 --sharpness=7 --enable-restoration=1",
+      "date": "2026-12-22"
+    },
+    "astronaut-sharpness-7.obu.deblocked.gz": {
+      "origin": "astronaut-sharpness-7.obu",
+      "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h: the frame after the deblocking filter, each plane row by row",
+      "date": "2026-12-22"
+    },
+    "astronaut-sharpness-7.obu.filtered.gz": {
+      "origin": "astronaut-sharpness-7.obu",
+      "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h: the frame after loop restoration, the decoded picture before film grain, each plane row by row",
+      "date": "2026-12-22"
+    },
+    "astronaut-sharpness-7.obu.recon.gz": {
+      "origin": "astronaut-sharpness-7.obu",
+      "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h: the frame before any loop filter, each plane row by row",
+      "date": "2026-12-22"
+    },
+    "astronaut-sharpness-7.obu.syntax.gz": {
+      "origin": "astronaut-sharpness-7.obu",
+      "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h: 89 blocks",
+      "date": "2026-12-22"
     },
     "chelsea-420-full-header.obu": {
       "origin": "scikit-image 0.26.0, skimage.data.chelsea: Stefan van der Walt",
       "licence": "CC0: \"No copyright restrictions. CC0 by the photographer (Stefan van der Walt).\"",
       "producedBy": "scripts/av1-references/make-references.py, ffmpeg crop 248x160+100+60 as yuv420p, then libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic: aomenc --allintra --limit=1 --obu --threads=1 --cpu-used=6 --end-usage=q --full-still-picture-hdr --cpu-used=0 --cq-level=40 --enable-restoration=1 --enable-cdef=1 --deltaq-mode=4 --delta-lf-mode=1 --enable-filter-intra=1",
-      "date": "2026-12-21"
+      "date": "2026-12-22"
+    },
+    "chelsea-420-full-header.obu.cdef.gz": {
+      "origin": "chelsea-420-full-header.obu",
+      "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h: the frame after CDEF, each plane row by row",
+      "date": "2026-12-22"
+    },
+    "chelsea-420-full-header.obu.deblocked.gz": {
+      "origin": "chelsea-420-full-header.obu",
+      "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h: the frame after the deblocking filter, each plane row by row",
+      "date": "2026-12-22"
+    },
+    "chelsea-420-full-header.obu.filtered.gz": {
+      "origin": "chelsea-420-full-header.obu",
+      "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h: the frame after loop restoration, the decoded picture before film grain, each plane row by row",
+      "date": "2026-12-22"
     },
     "chelsea-420-full-header.obu.recon.gz": {
       "origin": "chelsea-420-full-header.obu",
       "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h: the frame before any loop filter, each plane row by row",
-      "date": "2026-12-21"
+      "date": "2026-12-22"
     },
     "chelsea-420-full-header.obu.syntax.gz": {
       "origin": "chelsea-420-full-header.obu",
       "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h: 273 blocks",
-      "date": "2026-12-21"
+      "date": "2026-12-22"
+    },
+    "chelsea-444-filters.obu": {
+      "origin": "scikit-image 0.26.0, skimage.data.chelsea: Stefan van der Walt",
+      "licence": "CC0: \"No copyright restrictions. CC0 by the photographer (Stefan van der Walt).\"",
+      "producedBy": "scripts/av1-references/make-references.py, ffmpeg crop 150x110+120+70 as yuv444p, then libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic: aomenc --allintra --limit=1 --obu --threads=1 --cpu-used=6 --end-usage=q --profile=1 --cpu-used=2 --cq-level=44 --enable-restoration=1 --enable-cdef=1",
+      "date": "2026-12-22"
+    },
+    "chelsea-444-filters.obu.cdef.gz": {
+      "origin": "chelsea-444-filters.obu",
+      "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h: the frame after CDEF, each plane row by row",
+      "date": "2026-12-22"
+    },
+    "chelsea-444-filters.obu.deblocked.gz": {
+      "origin": "chelsea-444-filters.obu",
+      "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h: the frame after the deblocking filter, each plane row by row",
+      "date": "2026-12-22"
+    },
+    "chelsea-444-filters.obu.filtered.gz": {
+      "origin": "chelsea-444-filters.obu",
+      "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h: the frame after loop restoration, the decoded picture before film grain, each plane row by row",
+      "date": "2026-12-22"
+    },
+    "chelsea-444-filters.obu.recon.gz": {
+      "origin": "chelsea-444-filters.obu",
+      "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h: the frame before any loop filter, each plane row by row",
+      "date": "2026-12-22"
+    },
+    "chelsea-444-filters.obu.syntax.gz": {
+      "origin": "chelsea-444-filters.obu",
+      "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h: 124 blocks",
+      "date": "2026-12-22"
     },
     "chelsea-monochrome.obu": {
       "origin": "scikit-image 0.26.0, skimage.data.chelsea: Stefan van der Walt",
       "licence": "CC0: \"No copyright restrictions. CC0 by the photographer (Stefan van der Walt).\"",
       "producedBy": "scripts/av1-references/make-references.py, ffmpeg crop 128x96+200+100 as yuv420p, then libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic: aomenc --allintra --limit=1 --obu --threads=1 --cpu-used=6 --end-usage=q --monochrome --cq-level=30",
-      "date": "2026-12-21"
+      "date": "2026-12-22"
+    },
+    "chelsea-monochrome.obu.deblocked.gz": {
+      "origin": "chelsea-monochrome.obu",
+      "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h: the frame after the deblocking filter, each plane row by row",
+      "date": "2026-12-22"
     },
     "chelsea-monochrome.obu.recon.gz": {
       "origin": "chelsea-monochrome.obu",
       "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h: the frame before any loop filter, each plane row by row",
-      "date": "2026-12-21"
+      "date": "2026-12-22"
     },
     "chelsea-monochrome.obu.syntax.gz": {
       "origin": "chelsea-monochrome.obu",
       "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h: 37 blocks",
-      "date": "2026-12-21"
+      "date": "2026-12-22"
     },
     "chelsea-qm.obu": {
       "origin": "scikit-image 0.26.0, skimage.data.chelsea: Stefan van der Walt",
       "licence": "CC0: \"No copyright restrictions. CC0 by the photographer (Stefan van der Walt).\"",
       "producedBy": "scripts/av1-references/make-references.py, ffmpeg crop 200x136+150+80 as yuv420p, then libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic: aomenc --allintra --limit=1 --obu --threads=1 --cpu-used=6 --end-usage=q --enable-qm=1 --qm-min=4 --qm-max=10 --cq-level=34",
-      "date": "2026-12-21"
+      "date": "2026-12-22"
+    },
+    "chelsea-qm.obu.deblocked.gz": {
+      "origin": "chelsea-qm.obu",
+      "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h: the frame after the deblocking filter, each plane row by row",
+      "date": "2026-12-22"
     },
     "chelsea-qm.obu.recon.gz": {
       "origin": "chelsea-qm.obu",
       "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h: the frame before any loop filter, each plane row by row",
-      "date": "2026-12-21"
+      "date": "2026-12-22"
     },
     "chelsea-qm.obu.syntax.gz": {
       "origin": "chelsea-qm.obu",
       "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h: 176 blocks",
-      "date": "2026-12-21"
+      "date": "2026-12-22"
+    },
+    "chelsea-superres-cdef.obu": {
+      "origin": "scikit-image 0.26.0, skimage.data.chelsea: Stefan van der Walt",
+      "licence": "CC0: \"No copyright restrictions. CC0 by the photographer (Stefan van der Walt).\"",
+      "producedBy": "scripts/av1-references/make-references.py, ffmpeg crop 210x140+90+50 as yuv420p, then libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic: aomenc --allintra --limit=1 --obu --threads=1 --cpu-used=6 --end-usage=q --full-still-picture-hdr --cpu-used=2 --superres-mode=1 --superres-denominator=9 --superres-kf-denominator=9 --enable-restoration=1 --enable-cdef=1 --cq-level=40",
+      "date": "2026-12-22"
+    },
+    "chelsea-superres-cdef.obu.cdef.gz": {
+      "origin": "chelsea-superres-cdef.obu",
+      "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h: the frame after CDEF, each plane row by row",
+      "date": "2026-12-22"
+    },
+    "chelsea-superres-cdef.obu.deblocked.gz": {
+      "origin": "chelsea-superres-cdef.obu",
+      "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h: the frame after the deblocking filter, each plane row by row",
+      "date": "2026-12-22"
+    },
+    "chelsea-superres-cdef.obu.filtered.gz": {
+      "origin": "chelsea-superres-cdef.obu",
+      "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h: the frame after loop restoration, the decoded picture before film grain, each plane row by row",
+      "date": "2026-12-22"
+    },
+    "chelsea-superres-cdef.obu.recon.gz": {
+      "origin": "chelsea-superres-cdef.obu",
+      "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h: the frame before any loop filter, each plane row by row",
+      "date": "2026-12-22"
+    },
+    "chelsea-superres-cdef.obu.syntax.gz": {
+      "origin": "chelsea-superres-cdef.obu",
+      "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h: 218 blocks",
+      "date": "2026-12-22"
+    },
+    "chelsea-superres-cdef.obu.upscaled.gz": {
+      "origin": "chelsea-superres-cdef.obu",
+      "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h: the frame after superres, each plane row by row",
+      "date": "2026-12-22"
     },
     "coffee-420-12bit.obu": {
       "origin": "scikit-image 0.26.0, skimage.data.coffee: Rachel Michetti, courtesy of Pikolo Espresso Bar",
       "licence": "CC0: \"No copyright restrictions. CC0 by the photographer (Rachel Michetti).\"",
       "producedBy": "scripts/av1-references/make-references.py, ffmpeg crop 150x100+300+200 as yuv420p12le, then libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic: aomenc --allintra --limit=1 --obu --threads=1 --cpu-used=6 --end-usage=q --profile=2 --bit-depth=12 --input-bit-depth=12 --cq-level=36",
-      "date": "2026-12-21"
+      "date": "2026-12-22"
+    },
+    "coffee-420-12bit.obu.deblocked.gz": {
+      "origin": "coffee-420-12bit.obu",
+      "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h: the frame after the deblocking filter, each plane row by row",
+      "date": "2026-12-22"
     },
     "coffee-420-12bit.obu.recon.gz": {
       "origin": "coffee-420-12bit.obu",
       "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h: the frame before any loop filter, each plane row by row",
-      "date": "2026-12-21"
+      "date": "2026-12-22"
     },
     "coffee-420-12bit.obu.syntax.gz": {
       "origin": "coffee-420-12bit.obu",
       "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h: 183 blocks",
-      "date": "2026-12-21"
+      "date": "2026-12-22"
     },
     "coffee-420.obu": {
       "origin": "scikit-image 0.26.0, skimage.data.coffee: Rachel Michetti, courtesy of Pikolo Espresso Bar",
       "licence": "CC0: \"No copyright restrictions. CC0 by the photographer (Rachel Michetti).\"",
       "producedBy": "scripts/av1-references/make-references.py, ffmpeg crop 203x137+220+120 as yuv420p, then libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic: aomenc --allintra --limit=1 --obu --threads=1 --cpu-used=6 --end-usage=q --cq-level=32",
-      "date": "2026-12-21"
+      "date": "2026-12-22"
+    },
+    "coffee-420.obu.deblocked.gz": {
+      "origin": "coffee-420.obu",
+      "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h: the frame after the deblocking filter, each plane row by row",
+      "date": "2026-12-22"
     },
     "coffee-420.obu.recon.gz": {
       "origin": "coffee-420.obu",
       "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h: the frame before any loop filter, each plane row by row",
-      "date": "2026-12-21"
+      "date": "2026-12-22"
     },
     "coffee-420.obu.syntax.gz": {
       "origin": "coffee-420.obu",
       "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h: 232 blocks",
-      "date": "2026-12-21"
+      "date": "2026-12-22"
+    },
+    "coffee-422-filters.obu": {
+      "origin": "scikit-image 0.26.0, skimage.data.coffee: Rachel Michetti, courtesy of Pikolo Espresso Bar",
+      "licence": "CC0: \"No copyright restrictions. CC0 by the photographer (Rachel Michetti).\"",
+      "producedBy": "scripts/av1-references/make-references.py, ffmpeg crop 182x118+200+110 as yuv422p, then libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic: aomenc --allintra --limit=1 --obu --threads=1 --cpu-used=6 --end-usage=q --profile=2 --cpu-used=2 --cq-level=44 --enable-restoration=1 --enable-cdef=1",
+      "date": "2026-12-22"
+    },
+    "coffee-422-filters.obu.cdef.gz": {
+      "origin": "coffee-422-filters.obu",
+      "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h: the frame after CDEF, each plane row by row",
+      "date": "2026-12-22"
+    },
+    "coffee-422-filters.obu.deblocked.gz": {
+      "origin": "coffee-422-filters.obu",
+      "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h: the frame after the deblocking filter, each plane row by row",
+      "date": "2026-12-22"
+    },
+    "coffee-422-filters.obu.filtered.gz": {
+      "origin": "coffee-422-filters.obu",
+      "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h: the frame after loop restoration, the decoded picture before film grain, each plane row by row",
+      "date": "2026-12-22"
+    },
+    "coffee-422-filters.obu.recon.gz": {
+      "origin": "coffee-422-filters.obu",
+      "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h: the frame before any loop filter, each plane row by row",
+      "date": "2026-12-22"
+    },
+    "coffee-422-filters.obu.syntax.gz": {
+      "origin": "coffee-422-filters.obu",
+      "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h: 156 blocks",
+      "date": "2026-12-22"
     },
     "coffee-cfl-right-edge.obu": {
       "origin": "scikit-image 0.26.0, skimage.data.coffee: Rachel Michetti, courtesy of Pikolo Espresso Bar",
       "licence": "CC0: \"No copyright restrictions. CC0 by the photographer (Rachel Michetti).\"",
       "producedBy": "scripts/av1-references/make-references.py, ffmpeg crop 100x68+240+150 as yuv420p, then libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic: aomenc --allintra --limit=1 --obu --threads=1 --cpu-used=6 --end-usage=q --cpu-used=0 --cq-level=24",
-      "date": "2026-12-21"
+      "date": "2026-12-22"
+    },
+    "coffee-cfl-right-edge.obu.deblocked.gz": {
+      "origin": "coffee-cfl-right-edge.obu",
+      "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h: the frame after the deblocking filter, each plane row by row",
+      "date": "2026-12-22"
+    },
+    "coffee-cfl-right-edge.obu.filtered.gz": {
+      "origin": "coffee-cfl-right-edge.obu",
+      "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h: the frame after loop restoration, the decoded picture before film grain, each plane row by row",
+      "date": "2026-12-22"
     },
     "coffee-cfl-right-edge.obu.recon.gz": {
       "origin": "coffee-cfl-right-edge.obu",
       "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h: the frame before any loop filter, each plane row by row",
-      "date": "2026-12-21"
+      "date": "2026-12-22"
     },
     "coffee-cfl-right-edge.obu.syntax.gz": {
       "origin": "coffee-cfl-right-edge.obu",
       "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h: 62 blocks",
-      "date": "2026-12-21"
+      "date": "2026-12-22"
     },
     "coffee-lossless.obu": {
       "origin": "scikit-image 0.26.0, skimage.data.coffee: Rachel Michetti, courtesy of Pikolo Espresso Bar",
       "licence": "CC0: \"No copyright restrictions. CC0 by the photographer (Rachel Michetti).\"",
       "producedBy": "scripts/av1-references/make-references.py, ffmpeg crop 96x64+260+160 as yuv420p, then libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic: aomenc --allintra --limit=1 --obu --threads=1 --cpu-used=6 --end-usage=q --lossless=1",
-      "date": "2026-12-21"
+      "date": "2026-12-22"
     },
     "coffee-lossless.obu.recon.gz": {
       "origin": "coffee-lossless.obu",
       "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h: the frame before any loop filter, each plane row by row",
-      "date": "2026-12-21"
+      "date": "2026-12-22"
     },
     "coffee-lossless.obu.syntax.gz": {
       "origin": "coffee-lossless.obu",
       "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h: 72 blocks",
-      "date": "2026-12-21"
+      "date": "2026-12-22"
     },
     "coffee-reduced-tx-no-cdf-update.obu": {
       "origin": "scikit-image 0.26.0, skimage.data.coffee: Rachel Michetti, courtesy of Pikolo Espresso Bar",
       "licence": "CC0: \"No copyright restrictions. CC0 by the photographer (Rachel Michetti).\"",
       "producedBy": "scripts/av1-references/make-references.py, ffmpeg crop 136x104+120+220 as yuv420p, then libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic: aomenc --allintra --limit=1 --obu --threads=1 --cpu-used=6 --end-usage=q --reduced-tx-type-set=1 --cdf-update-mode=0 --cq-level=24",
-      "date": "2026-12-21"
+      "date": "2026-12-22"
+    },
+    "coffee-reduced-tx-no-cdf-update.obu.deblocked.gz": {
+      "origin": "coffee-reduced-tx-no-cdf-update.obu",
+      "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h: the frame after the deblocking filter, each plane row by row",
+      "date": "2026-12-22"
     },
     "coffee-reduced-tx-no-cdf-update.obu.recon.gz": {
       "origin": "coffee-reduced-tx-no-cdf-update.obu",
       "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h: the frame before any loop filter, each plane row by row",
-      "date": "2026-12-21"
+      "date": "2026-12-22"
     },
     "coffee-reduced-tx-no-cdf-update.obu.syntax.gz": {
       "origin": "coffee-reduced-tx-no-cdf-update.obu",
       "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h: 146 blocks",
-      "date": "2026-12-21"
+      "date": "2026-12-22"
     },
     "coffee-superres.obu": {
       "origin": "scikit-image 0.26.0, skimage.data.coffee: Rachel Michetti, courtesy of Pikolo Espresso Bar",
       "licence": "CC0: \"No copyright restrictions. CC0 by the photographer (Rachel Michetti).\"",
       "producedBy": "scripts/av1-references/make-references.py, ffmpeg crop 240x160+180+100 as yuv420p, then libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic: aomenc --allintra --limit=1 --obu --threads=1 --cpu-used=6 --end-usage=q --full-still-picture-hdr --cpu-used=2 --superres-mode=1 --superres-denominator=12 --superres-kf-denominator=12 --enable-restoration=1 --cq-level=36",
-      "date": "2026-12-21"
+      "date": "2026-12-22"
+    },
+    "coffee-superres.obu.deblocked.gz": {
+      "origin": "coffee-superres.obu",
+      "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h: the frame after the deblocking filter, each plane row by row",
+      "date": "2026-12-22"
+    },
+    "coffee-superres.obu.filtered.gz": {
+      "origin": "coffee-superres.obu",
+      "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h: the frame after loop restoration, the decoded picture before film grain, each plane row by row",
+      "date": "2026-12-22"
     },
     "coffee-superres.obu.recon.gz": {
       "origin": "coffee-superres.obu",
       "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h: the frame before any loop filter, each plane row by row",
-      "date": "2026-12-21"
+      "date": "2026-12-22"
     },
     "coffee-superres.obu.syntax.gz": {
       "origin": "coffee-superres.obu",
       "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h: 271 blocks",
-      "date": "2026-12-21"
+      "date": "2026-12-22"
+    },
+    "coffee-superres.obu.upscaled.gz": {
+      "origin": "coffee-superres.obu",
+      "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h: the frame after superres, each plane row by row",
+      "date": "2026-12-22"
     },
     "libaom-inverse-transforms.txt.gz": {
       "origin": "libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic: av1_highbd_inv_txfm_add_c and av1_highbd_iwht4x4_add",
       "producedBy": "scripts/av1-references/gen-itx.c: \"size type bd: coefficients; prediction; result\" for every transform size and type at 8, 10 and 12 bits, from pseudo-random coefficients with a fixed seed",
-      "date": "2026-12-21"
+      "date": "2026-12-22"
     },
     "libaom-scans.txt.gz": {
       "origin": "libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic: av1_scan_orders",
       "producedBy": "scripts/av1-references/gen-scans.c: \"size type: positions\" for each of the 19 transform sizes and 16 types, positions column-major as libaom holds coefficients",
-      "date": "2026-12-21"
+      "date": "2026-12-22"
+    },
+    "libavif-abc_color_irot_alpha_NOirot.avif": {
+      "origin": "libavif v1.4.2, tests/data/abc_color_irot_alpha_NOirot.avif",
+      "licence": "BSD-2-Clause, Copyright 2019 Joe Drago (libavif LICENSE, which tests/data/README.md names for it)",
+      "producedBy": "downloaded unchanged from https://raw.githubusercontent.com/AOMediaCodec/libavif/v1.4.2/tests/data/abc_color_irot_alpha_NOirot.avif",
+      "date": "2026-12-22"
+    },
+    "libavif-abc_color_irot_alpha_NOirot.avif.libavif.png": {
+      "origin": "libavif-abc_color_irot_alpha_NOirot.avif",
+      "producedBy": "avifdec of libavif v1.4.2 (c5240fc79fe5c2407e10afd35f5505ef6333ea49) over dav1d 1.0.0 (Debian 1.0.0-2+deb12u1), built without libyuv --depth 8 --png-compress 9: the file decoded to RGB, as libavif shows it",
+      "date": "2026-12-22"
+    },
+    "libavif-abc_color_irot_alpha_NOirot.avif.recon.gz": {
+      "origin": "libavif-abc_color_irot_alpha_NOirot.avif",
+      "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h, on the primary item: the frame before any loop filter, each plane row by row",
+      "date": "2026-12-22"
+    },
+    "libavif-abc_color_irot_alpha_NOirot.avif.syntax.gz": {
+      "origin": "libavif-abc_color_irot_alpha_NOirot.avif",
+      "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h, on the primary item, which starts with a temporal delimiter: 392 blocks",
+      "date": "2026-12-22"
+    },
+    "libavif-circle_custom_properties.avif": {
+      "origin": "libavif v1.4.2, tests/data/circle_custom_properties.avif",
+      "licence": "BSD-2-Clause, Copyright 2019 Joe Drago (libavif LICENSE, which tests/data/README.md names for it)",
+      "producedBy": "downloaded unchanged from https://raw.githubusercontent.com/AOMediaCodec/libavif/v1.4.2/tests/data/circle_custom_properties.avif",
+      "date": "2026-12-22"
+    },
+    "libavif-circle_custom_properties.avif.deblocked.gz": {
+      "origin": "libavif-circle_custom_properties.avif",
+      "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h, on the primary item: the frame after the deblocking filter, each plane row by row",
+      "date": "2026-12-22"
+    },
+    "libavif-circle_custom_properties.avif.libavif.png": {
+      "origin": "libavif-circle_custom_properties.avif",
+      "producedBy": "avifdec of libavif v1.4.2 (c5240fc79fe5c2407e10afd35f5505ef6333ea49) over dav1d 1.0.0 (Debian 1.0.0-2+deb12u1), built without libyuv --depth 8 --png-compress 9: the file decoded to RGB, as libavif shows it",
+      "date": "2026-12-22"
+    },
+    "libavif-circle_custom_properties.avif.recon.gz": {
+      "origin": "libavif-circle_custom_properties.avif",
+      "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h, on the primary item: the frame before any loop filter, each plane row by row",
+      "date": "2026-12-22"
+    },
+    "libavif-circle_custom_properties.avif.syntax.gz": {
+      "origin": "libavif-circle_custom_properties.avif",
+      "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h, on the primary item, which starts with a temporal delimiter: 62 blocks",
+      "date": "2026-12-22"
+    },
+    "libavif-extended_pixi.avif": {
+      "origin": "libavif v1.4.2, tests/data/extended_pixi.avif",
+      "licence": "BSD-2-Clause, Copyright 2019 Joe Drago (libavif LICENSE, which tests/data/README.md names for it)",
+      "producedBy": "downloaded unchanged from https://raw.githubusercontent.com/AOMediaCodec/libavif/v1.4.2/tests/data/extended_pixi.avif",
+      "date": "2026-12-22"
+    },
+    "libavif-extended_pixi.avif.libavif.png": {
+      "origin": "libavif-extended_pixi.avif",
+      "producedBy": "avifdec of libavif v1.4.2 (c5240fc79fe5c2407e10afd35f5505ef6333ea49) over dav1d 1.0.0 (Debian 1.0.0-2+deb12u1), built without libyuv --depth 8 --png-compress 9: the file decoded to RGB, as libavif shows it",
+      "date": "2026-12-22"
+    },
+    "libavif-extended_pixi.avif.recon.gz": {
+      "origin": "libavif-extended_pixi.avif",
+      "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h, on the primary item: the frame before any loop filter, each plane row by row",
+      "date": "2026-12-22"
+    },
+    "libavif-extended_pixi.avif.syntax.gz": {
+      "origin": "libavif-extended_pixi.avif",
+      "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h, on the primary item, which starts with a temporal delimiter: 1 blocks",
+      "date": "2026-12-22"
+    },
+    "libavif-kodim03_yuv420_8bpc.avif": {
+      "origin": "libavif v1.4.2, tests/data/io/kodim03_yuv420_8bpc.avif",
+      "licence": "Released by the Eastman Kodak Company for unrestricted usage (libavif tests/data/README.md)",
+      "producedBy": "downloaded unchanged from https://raw.githubusercontent.com/AOMediaCodec/libavif/v1.4.2/tests/data/io/kodim03_yuv420_8bpc.avif",
+      "date": "2026-12-22"
+    },
+    "libavif-kodim03_yuv420_8bpc.avif.cdef.gz": {
+      "origin": "libavif-kodim03_yuv420_8bpc.avif",
+      "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h, on the primary item: the frame after CDEF, each plane row by row",
+      "date": "2026-12-22"
+    },
+    "libavif-kodim03_yuv420_8bpc.avif.deblocked.gz": {
+      "origin": "libavif-kodim03_yuv420_8bpc.avif",
+      "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h, on the primary item: the frame after the deblocking filter, each plane row by row",
+      "date": "2026-12-22"
+    },
+    "libavif-kodim03_yuv420_8bpc.avif.libavif.png": {
+      "origin": "libavif-kodim03_yuv420_8bpc.avif",
+      "producedBy": "avifdec of libavif v1.4.2 (c5240fc79fe5c2407e10afd35f5505ef6333ea49) over dav1d 1.0.0 (Debian 1.0.0-2+deb12u1), built without libyuv --depth 8 --png-compress 9: the file decoded to RGB, as libavif shows it",
+      "date": "2026-12-22"
+    },
+    "libavif-kodim03_yuv420_8bpc.avif.recon.gz": {
+      "origin": "libavif-kodim03_yuv420_8bpc.avif",
+      "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h, on the primary item: the frame before any loop filter, each plane row by row",
+      "date": "2026-12-22"
+    },
+    "libavif-kodim03_yuv420_8bpc.avif.syntax.gz": {
+      "origin": "libavif-kodim03_yuv420_8bpc.avif",
+      "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h, on the primary item, which starts with a temporal delimiter: 2313 blocks",
+      "date": "2026-12-22"
+    },
+    "libavif-kodim23_yuv420_8bpc.avif": {
+      "origin": "libavif v1.4.2, tests/data/io/kodim23_yuv420_8bpc.avif",
+      "licence": "Released by the Eastman Kodak Company for unrestricted usage (libavif tests/data/README.md)",
+      "producedBy": "downloaded unchanged from https://raw.githubusercontent.com/AOMediaCodec/libavif/v1.4.2/tests/data/io/kodim23_yuv420_8bpc.avif",
+      "date": "2026-12-22"
+    },
+    "libavif-kodim23_yuv420_8bpc.avif.cdef.gz": {
+      "origin": "libavif-kodim23_yuv420_8bpc.avif",
+      "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h, on the primary item: the frame after CDEF, each plane row by row",
+      "date": "2026-12-22"
+    },
+    "libavif-kodim23_yuv420_8bpc.avif.deblocked.gz": {
+      "origin": "libavif-kodim23_yuv420_8bpc.avif",
+      "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h, on the primary item: the frame after the deblocking filter, each plane row by row",
+      "date": "2026-12-22"
+    },
+    "libavif-kodim23_yuv420_8bpc.avif.libavif.png": {
+      "origin": "libavif-kodim23_yuv420_8bpc.avif",
+      "producedBy": "avifdec of libavif v1.4.2 (c5240fc79fe5c2407e10afd35f5505ef6333ea49) over dav1d 1.0.0 (Debian 1.0.0-2+deb12u1), built without libyuv --depth 8 --png-compress 9: the file decoded to RGB, as libavif shows it",
+      "date": "2026-12-22"
+    },
+    "libavif-kodim23_yuv420_8bpc.avif.recon.gz": {
+      "origin": "libavif-kodim23_yuv420_8bpc.avif",
+      "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h, on the primary item: the frame before any loop filter, each plane row by row",
+      "date": "2026-12-22"
+    },
+    "libavif-kodim23_yuv420_8bpc.avif.syntax.gz": {
+      "origin": "libavif-kodim23_yuv420_8bpc.avif",
+      "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h, on the primary item, which starts with a temporal delimiter: 1701 blocks",
+      "date": "2026-12-22"
+    },
+    "libavif-paris_icc_exif_xmp.avif": {
+      "origin": "libavif v1.4.2, tests/data/paris_icc_exif_xmp.avif",
+      "licence": "BSD-2-Clause, Copyright 2019 Joe Drago (libavif LICENSE, which tests/data/README.md names for it)",
+      "producedBy": "downloaded unchanged from https://raw.githubusercontent.com/AOMediaCodec/libavif/v1.4.2/tests/data/paris_icc_exif_xmp.avif",
+      "date": "2026-12-22"
+    },
+    "libavif-paris_icc_exif_xmp.avif.deblocked.gz": {
+      "origin": "libavif-paris_icc_exif_xmp.avif",
+      "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h, on the primary item: the frame after the deblocking filter, each plane row by row",
+      "date": "2026-12-22"
+    },
+    "libavif-paris_icc_exif_xmp.avif.libavif.png": {
+      "origin": "libavif-paris_icc_exif_xmp.avif",
+      "producedBy": "avifdec of libavif v1.4.2 (c5240fc79fe5c2407e10afd35f5505ef6333ea49) over dav1d 1.0.0 (Debian 1.0.0-2+deb12u1), built without libyuv --depth 8 --png-compress 9: the file decoded to RGB, as libavif shows it",
+      "date": "2026-12-22"
+    },
+    "libavif-paris_icc_exif_xmp.avif.recon.gz": {
+      "origin": "libavif-paris_icc_exif_xmp.avif",
+      "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h, on the primary item: the frame before any loop filter, each plane row by row",
+      "date": "2026-12-22"
+    },
+    "libavif-paris_icc_exif_xmp.avif.syntax.gz": {
+      "origin": "libavif-paris_icc_exif_xmp.avif",
+      "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h, on the primary item, which starts with a temporal delimiter: 1062 blocks",
+      "date": "2026-12-22"
+    },
+    "libavif-white_1x1.avif": {
+      "origin": "libavif v1.4.2, tests/data/white_1x1.avif",
+      "licence": "BSD-2-Clause, Copyright 2019 Joe Drago (libavif LICENSE, which tests/data/README.md names for it)",
+      "producedBy": "downloaded unchanged from https://raw.githubusercontent.com/AOMediaCodec/libavif/v1.4.2/tests/data/white_1x1.avif",
+      "date": "2026-12-22"
+    },
+    "libavif-white_1x1.avif.libavif.png": {
+      "origin": "libavif-white_1x1.avif",
+      "producedBy": "avifdec of libavif v1.4.2 (c5240fc79fe5c2407e10afd35f5505ef6333ea49) over dav1d 1.0.0 (Debian 1.0.0-2+deb12u1), built without libyuv --depth 8 --png-compress 9: the file decoded to RGB, as libavif shows it",
+      "date": "2026-12-22"
+    },
+    "libavif-white_1x1.avif.recon.gz": {
+      "origin": "libavif-white_1x1.avif",
+      "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h, on the primary item: the frame before any loop filter, each plane row by row",
+      "date": "2026-12-22"
+    },
+    "libavif-white_1x1.avif.syntax.gz": {
+      "origin": "libavif-white_1x1.avif",
+      "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h, on the primary item, which starts with a temporal delimiter: 1 blocks",
+      "date": "2026-12-22"
     },
     "native-chelsea.avif": {
       "origin": "scikit-image 0.26.0, skimage.data.chelsea: Stefan van der Walt",
@@ -209,15 +590,35 @@
       "producedBy": "the native library of Pragmatic.Imaging (ravif 0.13.0, rav1e 0.8.1, quality 80, speed 4, on a 32-thread host), NativeCodec.Encode of the whole photograph, 451x300; written once by a test that is not kept",
       "date": "2026-12-21"
     },
+    "native-chelsea.avif.cdef.gz": {
+      "origin": "native-chelsea.avif",
+      "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h, on the primary item: the frame after CDEF, each plane row by row",
+      "date": "2026-12-22"
+    },
+    "native-chelsea.avif.deblocked.gz": {
+      "origin": "native-chelsea.avif",
+      "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h, on the primary item: the frame after the deblocking filter, each plane row by row",
+      "date": "2026-12-22"
+    },
+    "native-chelsea.avif.filtered.gz": {
+      "origin": "native-chelsea.avif",
+      "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h, on the primary item: the frame after loop restoration, the decoded picture before film grain, each plane row by row",
+      "date": "2026-12-22"
+    },
+    "native-chelsea.avif.libavif.png": {
+      "origin": "native-chelsea.avif",
+      "producedBy": "avifdec of libavif v1.4.2 (c5240fc79fe5c2407e10afd35f5505ef6333ea49) over dav1d 1.0.0 (Debian 1.0.0-2+deb12u1), built without libyuv --depth 8 --png-compress 9: the file decoded to RGB, as libavif shows it",
+      "date": "2026-12-22"
+    },
     "native-chelsea.avif.recon.gz": {
       "origin": "native-chelsea.avif",
       "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h, on the primary item: the frame before any loop filter, each plane row by row",
-      "date": "2026-12-21"
+      "date": "2026-12-22"
     },
     "native-chelsea.avif.syntax.gz": {
       "origin": "native-chelsea.avif",
       "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h, on the primary item, which starts with a temporal delimiter: 765 blocks",
-      "date": "2026-12-21"
+      "date": "2026-12-22"
     },
     "native-coffee-203x137.avif": {
       "origin": "scikit-image 0.26.0, skimage.data.coffee: Rachel Michetti, courtesy of Pikolo Espresso Bar",
@@ -225,15 +626,35 @@
       "producedBy": "the native library of Pragmatic.Imaging (ravif 0.13.0, rav1e 0.8.1, quality 80, speed 4, on a 32-thread host), NativeCodec.Encode of the crop 203x137 at (220, 120); written once by a test that is not kept",
       "date": "2026-12-21"
     },
+    "native-coffee-203x137.avif.cdef.gz": {
+      "origin": "native-coffee-203x137.avif",
+      "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h, on the primary item: the frame after CDEF, each plane row by row",
+      "date": "2026-12-22"
+    },
+    "native-coffee-203x137.avif.deblocked.gz": {
+      "origin": "native-coffee-203x137.avif",
+      "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h, on the primary item: the frame after the deblocking filter, each plane row by row",
+      "date": "2026-12-22"
+    },
+    "native-coffee-203x137.avif.filtered.gz": {
+      "origin": "native-coffee-203x137.avif",
+      "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h, on the primary item: the frame after loop restoration, the decoded picture before film grain, each plane row by row",
+      "date": "2026-12-22"
+    },
+    "native-coffee-203x137.avif.libavif.png": {
+      "origin": "native-coffee-203x137.avif",
+      "producedBy": "avifdec of libavif v1.4.2 (c5240fc79fe5c2407e10afd35f5505ef6333ea49) over dav1d 1.0.0 (Debian 1.0.0-2+deb12u1), built without libyuv --depth 8 --png-compress 9: the file decoded to RGB, as libavif shows it",
+      "date": "2026-12-22"
+    },
     "native-coffee-203x137.avif.recon.gz": {
       "origin": "native-coffee-203x137.avif",
       "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h, on the primary item: the frame before any loop filter, each plane row by row",
-      "date": "2026-12-21"
+      "date": "2026-12-22"
     },
     "native-coffee-203x137.avif.syntax.gz": {
       "origin": "native-coffee-203x137.avif",
       "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h, on the primary item, which starts with a temporal delimiter: 318 blocks",
-      "date": "2026-12-21"
+      "date": "2026-12-22"
     },
     "native-gradient-64x48.avif": {
       "origin": "a gradient: red by column, green by row, blue 128 (TheAvifContainerIsReadAndWrittenTests.NativeAvif)",
@@ -241,95 +662,151 @@
       "producedBy": "the native library of Pragmatic.Imaging (ravif 0.13.0, rav1e 0.8.1, quality 80, speed 4), NativeCodec.Encode; written once by a test that is not kept",
       "date": "2026-12-21"
     },
+    "native-gradient-64x48.avif.cdef.gz": {
+      "origin": "native-gradient-64x48.avif",
+      "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h, on the primary item: the frame after CDEF, each plane row by row",
+      "date": "2026-12-22"
+    },
+    "native-gradient-64x48.avif.deblocked.gz": {
+      "origin": "native-gradient-64x48.avif",
+      "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h, on the primary item: the frame after the deblocking filter, each plane row by row",
+      "date": "2026-12-22"
+    },
+    "native-gradient-64x48.avif.libavif.png": {
+      "origin": "native-gradient-64x48.avif",
+      "producedBy": "avifdec of libavif v1.4.2 (c5240fc79fe5c2407e10afd35f5505ef6333ea49) over dav1d 1.0.0 (Debian 1.0.0-2+deb12u1), built without libyuv --depth 8 --png-compress 9: the file decoded to RGB, as libavif shows it",
+      "date": "2026-12-22"
+    },
     "native-gradient-64x48.avif.recon.gz": {
       "origin": "native-gradient-64x48.avif",
       "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h, on the primary item: the frame before any loop filter, each plane row by row",
-      "date": "2026-12-21"
+      "date": "2026-12-22"
     },
     "native-gradient-64x48.avif.syntax.gz": {
       "origin": "native-gradient-64x48.avif",
       "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h, on the primary item, which starts with a temporal delimiter: 2 blocks",
-      "date": "2026-12-21"
+      "date": "2026-12-22"
+    },
+    "rocket-128-filters.obu": {
+      "origin": "scikit-image 0.26.0, skimage.data.rocket: SpaceX, the launch of DSCOVR on Falcon 9",
+      "licence": "Public domain: \"The image was captured by SpaceX and released in the public domain.\"",
+      "producedBy": "scripts/av1-references/make-references.py, ffmpeg crop 300x226+30+150 as yuv420p, then libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic: aomenc --allintra --limit=1 --obu --threads=1 --cpu-used=6 --end-usage=q --sb-size=128 --cpu-used=2 --cq-level=48 --enable-restoration=1 --enable-cdef=1 --sharpness=5",
+      "date": "2026-12-22"
+    },
+    "rocket-128-filters.obu.cdef.gz": {
+      "origin": "rocket-128-filters.obu",
+      "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h: the frame after CDEF, each plane row by row",
+      "date": "2026-12-22"
+    },
+    "rocket-128-filters.obu.deblocked.gz": {
+      "origin": "rocket-128-filters.obu",
+      "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h: the frame after the deblocking filter, each plane row by row",
+      "date": "2026-12-22"
+    },
+    "rocket-128-filters.obu.filtered.gz": {
+      "origin": "rocket-128-filters.obu",
+      "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h: the frame after loop restoration, the decoded picture before film grain, each plane row by row",
+      "date": "2026-12-22"
+    },
+    "rocket-128-filters.obu.recon.gz": {
+      "origin": "rocket-128-filters.obu",
+      "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h: the frame before any loop filter, each plane row by row",
+      "date": "2026-12-22"
+    },
+    "rocket-128-filters.obu.syntax.gz": {
+      "origin": "rocket-128-filters.obu",
+      "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h: 382 blocks",
+      "date": "2026-12-22"
     },
     "rocket-sky-tx64.obu": {
       "origin": "scikit-image 0.26.0, skimage.data.rocket: SpaceX, the launch of DSCOVR on Falcon 9",
       "licence": "Public domain: \"The image was captured by SpaceX and released in the public domain.\"",
       "producedBy": "scripts/av1-references/make-references.py, ffmpeg crop 256x192+0+0 as yuv420p, then libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic: aomenc --allintra --limit=1 --obu --threads=1 --cpu-used=6 --end-usage=q --cpu-used=2 --enable-tx64=1 --cq-level=20",
-      "date": "2026-12-21"
+      "date": "2026-12-22"
     },
     "rocket-sky-tx64.obu.recon.gz": {
       "origin": "rocket-sky-tx64.obu",
       "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h: the frame before any loop filter, each plane row by row",
-      "date": "2026-12-21"
+      "date": "2026-12-22"
     },
     "rocket-sky-tx64.obu.syntax.gz": {
       "origin": "rocket-sky-tx64.obu",
       "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h: 202 blocks",
-      "date": "2026-12-21"
+      "date": "2026-12-22"
     },
     "rocket-tiles-128.obu": {
       "origin": "scikit-image 0.26.0, skimage.data.rocket: SpaceX, the launch of DSCOVR on Falcon 9",
       "licence": "Public domain: \"The image was captured by SpaceX and released in the public domain.\"",
       "producedBy": "scripts/av1-references/make-references.py, ffmpeg crop 400x300+10+200 as yuv420p, then libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic: aomenc --allintra --limit=1 --obu --threads=1 --cpu-used=6 --end-usage=q --sb-size=128 --tile-columns=1 --tile-rows=1 --cq-level=44",
-      "date": "2026-12-21"
+      "date": "2026-12-22"
+    },
+    "rocket-tiles-128.obu.deblocked.gz": {
+      "origin": "rocket-tiles-128.obu",
+      "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h: the frame after the deblocking filter, each plane row by row",
+      "date": "2026-12-22"
     },
     "rocket-tiles-128.obu.recon.gz": {
       "origin": "rocket-tiles-128.obu",
       "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h: the frame before any loop filter, each plane row by row",
-      "date": "2026-12-21"
+      "date": "2026-12-22"
     },
     "rocket-tiles-128.obu.syntax.gz": {
       "origin": "rocket-tiles-128.obu",
       "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h: 702 blocks",
-      "date": "2026-12-21"
+      "date": "2026-12-22"
     },
     "rocket-tiles-uneven.obu": {
       "origin": "scikit-image 0.26.0, skimage.data.rocket: SpaceX, the launch of DSCOVR on Falcon 9",
       "licence": "Public domain: \"The image was captured by SpaceX and released in the public domain.\"",
       "producedBy": "scripts/av1-references/make-references.py, ffmpeg crop 330x200+50+300 as yuv420p, then libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic: aomenc --allintra --limit=1 --obu --threads=1 --cpu-used=6 --end-usage=q --sb-size=64 --tile-width=2,3 --tile-height=2 --cq-level=44",
-      "date": "2026-12-21"
+      "date": "2026-12-22"
+    },
+    "rocket-tiles-uneven.obu.deblocked.gz": {
+      "origin": "rocket-tiles-uneven.obu",
+      "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h: the frame after the deblocking filter, each plane row by row",
+      "date": "2026-12-22"
     },
     "rocket-tiles-uneven.obu.recon.gz": {
       "origin": "rocket-tiles-uneven.obu",
       "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h: the frame before any loop filter, each plane row by row",
-      "date": "2026-12-21"
+      "date": "2026-12-22"
     },
     "rocket-tiles-uneven.obu.syntax.gz": {
       "origin": "rocket-tiles-uneven.obu",
       "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h: 393 blocks",
-      "date": "2026-12-21"
+      "date": "2026-12-22"
     },
     "screen-420-intrabc.obu": {
       "origin": "drawn by scripts/av1-references/make-references.py with Pillow: rectangles, strokes, an ellipse",
       "licence": "Part of this repository",
       "producedBy": "scripts/av1-references/make-references.py, ffmpeg crop 256x160+0+0 as yuv420p, then libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic: aomenc --allintra --limit=1 --obu --threads=1 --cpu-used=6 --end-usage=q --tune-content=screen --enable-palette=1 --enable-intrabc=1 --cq-level=20",
-      "date": "2026-12-21"
+      "date": "2026-12-22"
     },
     "screen-420-intrabc.obu.recon.gz": {
       "origin": "screen-420-intrabc.obu",
       "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h: the frame before any loop filter, each plane row by row",
-      "date": "2026-12-21"
+      "date": "2026-12-22"
     },
     "screen-420-intrabc.obu.syntax.gz": {
       "origin": "screen-420-intrabc.obu",
       "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h: 427 blocks",
-      "date": "2026-12-21"
+      "date": "2026-12-22"
     },
     "screen-palette-intrabc.obu": {
       "origin": "drawn by scripts/av1-references/make-references.py with Pillow: rectangles, strokes, an ellipse",
       "licence": "Part of this repository",
       "producedBy": "scripts/av1-references/make-references.py, ffmpeg crop 256x160+0+0 as yuv444p, then libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic: aomenc --allintra --limit=1 --obu --threads=1 --cpu-used=6 --end-usage=q --profile=1 --tune-content=screen --enable-palette=1 --enable-intrabc=1 --cq-level=20",
-      "date": "2026-12-21"
+      "date": "2026-12-22"
     },
     "screen-palette-intrabc.obu.recon.gz": {
       "origin": "screen-palette-intrabc.obu",
       "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h: the frame before any loop filter, each plane row by row",
-      "date": "2026-12-21"
+      "date": "2026-12-22"
     },
     "screen-palette-intrabc.obu.syntax.gz": {
       "origin": "screen-palette-intrabc.obu",
       "producedBy": "aomdec of libaom v3.13.1 (d772e334cc724105040382a977ebb10dfd393293), built with AOM_TARGET_CPU=generic, with scripts/av1-references/syntax_dump.h: 414 blocks",
-      "date": "2026-12-21"
+      "date": "2026-12-22"
     }
   }
 }

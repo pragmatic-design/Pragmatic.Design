@@ -1,4 +1,6 @@
 // Follows libaom (BSD-2-Clause, Copyright (c) 2016, Alliance for Open Media): see THIRD-PARTY-NOTICES.md.
+using System.Runtime.CompilerServices;
+
 namespace Pragmatic.Imaging.Codecs.Av1.Decoding;
 
 /// <summary>
@@ -18,7 +20,18 @@ internal static partial class Av1InverseTransform
     private const int C49 = 1474, C50 = 1380, C51 = 1285, C52 = 1189, C53 = 1092, C54 = 995, C55 = 897, C56 = 799;
     private const int C57 = 700, C58 = 601, C59 = 501, C60 = 401, C61 = 301, C62 = 201, C63 = 101;
 
+    /// <summary>
+    ///     The bit reversal of 0 to 31 within 5 bits; reversed within fewer bits, a value is its entry shifted right by the
+    ///     bits short of 5.
+    /// </summary>
+    private static ReadOnlySpan<byte> Reversed5 =>
+    [
+        0, 16, 8, 24, 4, 20, 12, 28, 2, 18, 10, 26, 6, 22, 14, 30,
+        1, 17, 9, 25, 5, 21, 13, 29, 3, 19, 11, 27, 7, 23, 15, 31,
+    ];
+
     /// <summary><c>av1_idct4</c> to <c>av1_idct64</c>, in place.</summary>
+    [SkipLocalsInit]
     private static void InverseDct(Span<int> data, int range)
     {
         var n = data.Length;
@@ -31,7 +44,7 @@ internal static partial class Av1InverseTransform
         }
 
         var half = n >> 1;
-        var bits = System.Numerics.BitOperations.Log2((uint)half);
+        var unused = 5 - System.Numerics.BitOperations.Log2((uint)half);
         Span<int> even = stackalloc int[half];
         Span<int> a = stackalloc int[half];
         Span<int> b = stackalloc int[half];
@@ -39,7 +52,7 @@ internal static partial class Av1InverseTransform
         {
             even[i] = data[2 * i];
             // libaom's first stage: the odd inputs in bit-reversed order.
-            a[i] = data[2 * BitReverse(i, bits) + 1];
+            a[i] = data[2 * (Reversed5[i] >> unused) + 1];
         }
 
         InverseDct(even, range);
@@ -56,14 +69,6 @@ internal static partial class Av1InverseTransform
             data[i] = Clamp(even[i] + odd[half - 1 - i], range);
             data[n - 1 - i] = Clamp(even[i] - odd[half - 1 - i], range);
         }
-    }
-
-    private static int BitReverse(int value, int bits)
-    {
-        var reversed = 0;
-        for (var i = 0; i < bits; i++)
-            reversed |= ((value >> i) & 1) << (bits - 1 - i);
-        return reversed;
     }
 
     /// <summary><c>av1_idct4</c>'s odd half: its second stage.</summary>

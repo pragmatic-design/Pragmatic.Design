@@ -22,6 +22,12 @@ internal sealed partial class Av1TileDecoder
 
     private readonly int[] _sgrReference = new int[3 * 2];
 
+    /// <summary>The values of one unit in <see cref="RestorationUnits" />: its type, then up to six coefficients.</summary>
+    public const int RestorationUnitValues = 7;
+
+    /// <summary>Each plane's restoration units as the tiles code them, in raster order, <see cref="RestorationUnitValues" /> apiece.</summary>
+    public int[]?[] RestorationUnits { get; } = new int[]?[3];
+
     /// <summary><c>av1_reset_loop_restoration</c>.</summary>
     private void ResetRestorationReferences()
     {
@@ -48,6 +54,7 @@ internal sealed partial class Av1TileDecoder
             var planeHeight = (_frame.Height + ((1 << ssy) >> 1)) >> ssy;
             var horizontalUnits = Math.Max((planeWidth + (size >> 1)) / size, 1);
             var verticalUnits = Math.Max((planeHeight + (size >> 1)) / size, 1);
+            RestorationUnits[plane] ??= new int[horizontalUnits * verticalUnits * RestorationUnitValues];
 
             var miToNumX = _frame.SuperresScaled ? (4 >> ssx) * _frame.SuperresDenominator : 4 >> ssx;
             var miToNumY = 4 >> ssy;
@@ -91,6 +98,9 @@ internal sealed partial class Av1TileDecoder
             count = 3;
         }
 
+        var stored = RestorationUnits[plane]!.AsSpan(unit * RestorationUnitValues, RestorationUnitValues);
+        stored[0] = type;
+        coefficients.CopyTo(stored[1..]);
         _observer.Restoration(plane, unit, type, coefficients[..count]);
     }
 

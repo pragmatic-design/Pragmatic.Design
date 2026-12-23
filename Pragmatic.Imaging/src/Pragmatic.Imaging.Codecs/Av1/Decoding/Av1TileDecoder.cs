@@ -74,6 +74,9 @@ internal sealed partial class Av1TileDecoder
         _aboveTxfm = new byte[alignedCols];
     }
 
+    /// <summary>The mode info of each 4x4 unit, row by row, which the loop filters read once the tiles are decoded.</summary>
+    public Av1ModeInfo?[] Grid => _grid;
+
     /// <summary>Reads every tile of <paramref name="obus" />, whose tile ranges index <paramref name="buffer" />.</summary>
     public void DecodeTiles(byte[] buffer, Av1Obus obus)
     {

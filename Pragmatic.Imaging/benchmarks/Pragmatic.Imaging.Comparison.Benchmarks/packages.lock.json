@@ -178,6 +178,7 @@
         "type": "Project",
         "dependencies": {
           "BenchmarkDotNet": "[0.15.8, )",
+          "Magick.NET-Q8-AnyCPU": "[15.1.1, )",
           "Pragmatic.Imaging": "[1.0.0, )",
           "Pragmatic.Imaging.Codecs": "[1.0.0, )",
           "SkiaSharp": "[4.153.1, )",

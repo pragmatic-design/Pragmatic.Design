@@ -118,6 +118,9 @@ internal sealed partial class Av1TileDecoder
                 deltaLf[0] = _deltaLfFromBase;
                 count = 1;
             }
+
+            _deltaLf.CopyTo(_mi.DeltaLf, 0);
+            _mi.DeltaLfFromBase = _deltaLfFromBase;
         }
 
         _observer.Block(_miRow, _miCol, _mi, _chromaRef && _planes > 1, deltaLf[..count]);
