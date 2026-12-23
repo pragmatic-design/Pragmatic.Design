@@ -20,13 +20,11 @@ const NO_NAVIGATION = 'refused by the documents engine by design (#479): a docum
 const HOST_WIRING = 'the host\'s wiring on EF Core (#534), in place of which each engine host compiles its own ShowcaseEngine';
 const NO_OPTION_LABEL = 'an option\'s label is read on EF Core and the Sql engine (#1134); the documents engine is outside that work by owner decision, '
   + 'and refuses a query whose DTO reads one (PRAG3108)';
-const NO_CUSTOM_FIELDS = 'custom field values are judged at the save on EF Core and the Sql engine (#1135); the documents engine is outside that '
-  + 'work by owner decision, and refuses [HasCustomFields] (PRAG3115)';
 const NO_DISPLAY_NAME = 'a display name is composed by one SQL statement on EF Core and the Sql engine (#1136); a document store has no such '
   + 'statement, and the documents engine refuses [HasDisplayName] (PRAG3116)';
 
 /** The reasons an exclusion gives, by name: what the coverage page (engine-coverage.mjs) sorts the exclusions by. */
-export const PROJECT_REASONS = { EF_ONLY, NO_NAVIGATION, HOST_WIRING, NO_OPTION_LABEL, NO_CUSTOM_FIELDS, NO_DISPLAY_NAME };
+export const PROJECT_REASONS = { EF_ONLY, NO_NAVIGATION, HOST_WIRING, NO_OPTION_LABEL, NO_DISPLAY_NAME };
 
 /** The files a module project may leave out, the engines it may leave each out on, and why. Paths from the repository's root. */
 export const ALLOWED_EXCLUSIONS = {
@@ -42,11 +40,6 @@ export const ALLOWED_EXCLUSIONS = {
   // A facility's detail projects its inspections, kept by a document as their facility's key.
   'examples/showcase/src/Showcase.Catalog/Facilities/Queries/GetFacilityDetailQuery.cs': { engines: ['Documents'], reason: NO_NAVIGATION + ' (PRAG3108)' },
   'examples/showcase/src/Showcase.Catalog/Properties/Queries/SearchPropertyLabelsQuery.cs': { engines: ['Documents'], reason: NO_OPTION_LABEL },
-  'examples/showcase/src/Showcase.Catalog/Properties/Property.CustomFields.cs': { engines: ['Documents'], reason: NO_CUSTOM_FIELDS },
-  'examples/showcase/src/Showcase.Catalog/Properties/Mutations/CreatePropertyMutation.CustomFields.cs': { engines: ['Documents'], reason: NO_CUSTOM_FIELDS },
-  'examples/showcase/src/Showcase.Catalog/Properties/Mutations/UpdatePropertyMutation.CustomFields.cs': { engines: ['Documents'], reason: NO_CUSTOM_FIELDS },
-  'examples/showcase/src/Showcase.Catalog/Properties/Dtos/PropertySummaryDto.CustomFields.cs': { engines: ['Documents'], reason: NO_CUSTOM_FIELDS },
-  'examples/showcase/src/Showcase.Catalog/Properties/Endpoints/DevExpressSearchPropertiesEndpoint.CustomFields.cs': { engines: ['Documents'], reason: NO_CUSTOM_FIELDS },
   'examples/showcase/src/Showcase.Catalog/Properties/Property.DisplayName.cs': { engines: ['Documents'], reason: NO_DISPLAY_NAME },
   'examples/showcase/src/Showcase.Catalog/Properties/Queries/SearchPropertyNamesQuery.cs': { engines: ['Documents'], reason: NO_DISPLAY_NAME },
   'examples/showcase/src/Showcase.Catalog/Properties/Dtos/PropertyNameDto.cs': { engines: ['Documents'], reason: NO_DISPLAY_NAME },

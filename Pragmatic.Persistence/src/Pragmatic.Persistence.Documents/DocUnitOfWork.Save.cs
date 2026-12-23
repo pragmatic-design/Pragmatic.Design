@@ -46,6 +46,8 @@ public sealed partial class DocUnitOfWork
         if (written.Count == 0)
             return await PhasesOnlyAsync(now, userId, ct).ConfigureAwait(false);
         SavePhases.Apply(written, now, userId, _tenant, _requireTenant, CompiledScopeRules.Registry, _scopeRules, _savingHooks);
+        foreach (var phase in _phases)
+            await phase.JudgeAsync(new DocSaveContext(written, Session, now, userId), ct).ConfigureAwait(false);
 
         var own = Session.Transaction is null && await Session.SupportsTransactionsAsync(ct).ConfigureAwait(false) ? Session.BeginTransaction() : null;
         try

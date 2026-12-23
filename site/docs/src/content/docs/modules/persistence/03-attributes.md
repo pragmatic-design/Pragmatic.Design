@@ -381,7 +381,8 @@ A definition names its `kind` (`Text`, `TranslatedText`, `Number`, `Boolean`, `C
 
 ### What happens automatically
 
-- **Every save is judged**, on EF Core and on the Sql engine, whatever wrote the row: a field nobody
+- **Every save is judged**, on EF Core, on the Sql engine and on the documents engine, whatever wrote
+  the row: a field nobody
   defined in the caller's tenant, a value of the wrong kind (a `Link` is an absolute `http` or `https`
   address, a `Date` is `yyyy-MM-dd`), a missing required field, and an option that is unknown or
   retired are refused with `CustomFieldError` (`CUSTOM_FIELD_REFUSED`, **422**); a field the caller may
@@ -395,11 +396,18 @@ A definition names its `kind` (`Text`, `TranslatedText`, `Number`, `Boolean`, `C
   is a parameter, never spliced into the SQL. A field the caller may not read, or that does not exist,
   is refused like any column the grid does not declare. See
   [Grid Filtering](/modules/persistence/10-grid-filtering/#a-custom-field-as-a-column).
+- **On the documents engine** the values are a `CustomFields` subdocument of native values (a string, a
+  number, a boolean; a `Date` stays its `yyyy-MM-dd` text), so a query compares a number with numbers.
+  A document store has no parameter for a field's name, so the key is checked as one field's name
+  where the query is written: an empty key, one with a `.`, a quote, a backslash or a control
+  character, or one starting with `$`, is refused. MongoDB gets a wildcard index on
+  `CustomFields.$**`, which the schema creates with the others; Cosmos DB's automatic policy indexes
+  every path already. See [Engines](/modules/persistence/21-engines/#custom-fields-on-the-documents-engine).
 
-Its limits, as built today: the documents engine refuses the attribute (`PRAG3115`); a set-based bulk
-write (`ExecuteUpdate`) is not judged; a `TranslatedText` field cannot be filtered or sorted on; the
-PrimeNG adapter refuses custom fields; and on EF Core a grid reads a field only on PostgreSQL,
-SQL Server and SQLite.
+Its limits, as built today: a set-based bulk write (`ExecuteUpdate`) is not judged; a
+`TranslatedText` field cannot be filtered or sorted on; the PrimeNG adapter refuses custom fields; on
+EF Core a grid reads a field only on PostgreSQL, SQL Server and SQLite; and on Cosmos DB the grid on a
+custom field is not tested against a server (see [Engines](/modules/persistence/21-engines/#custom-fields-on-the-documents-engine)).
 
 ---
 

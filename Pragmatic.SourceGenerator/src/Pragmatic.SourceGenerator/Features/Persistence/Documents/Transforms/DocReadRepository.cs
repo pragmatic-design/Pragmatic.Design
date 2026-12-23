@@ -39,7 +39,8 @@ internal static class DocReadRepository
             PragmaticReadRepository.DerivesFromAnEntity(entity),
             Identity.Transforms.UserEntityTransform.MatchPropertyOf(entity),
             PageKeysOf(document, sortMembers ?? []),
-            Persistence.Transforms.LogicKeyRead.Of(entity, "entity"));
+            Persistence.Transforms.LogicKeyRead.Of(entity, "entity"),
+            document is null ? null : DocGrids.CustomFieldsField(document));
     }
 
     /// <summary>

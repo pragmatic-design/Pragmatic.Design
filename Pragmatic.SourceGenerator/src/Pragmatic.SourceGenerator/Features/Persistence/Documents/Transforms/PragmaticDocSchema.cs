@@ -177,6 +177,11 @@ internal static class PragmaticDocSchema
                 Index([key.Name]); // a reference's key, named after it (PragmaticRelations): the relation a document keeps
         }
 
+        // [HasCustomFields] (#1149): a grid filters and sorts on a key known at run time, so one wildcard index covers every key under the values
+        // field. MongoDB only: Cosmos DB's automatic policy indexes every path already, and its schema creates no index that is not unique.
+        if (DocGrids.CustomFieldsField(model) is { } customFields)
+            indexes.Add(($"IX_{model.Collection}_{customFields}_Wildcard", [customFields + ".$**"], false, null, null, null));
+
         // [Index] (#524): not unique, the fields as written; last, as the Sql engine's schema adds them.
         foreach (var declared in Persistence.Transforms.EntityTransform.CollectIndexes(entity))
             Index([.. declared.Columns.Select(n => model.Field(n)?.Name ?? n)]);

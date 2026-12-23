@@ -2,7 +2,7 @@ using System.Text.Json;
 
 namespace Showcase.Catalog.Properties.Mutations;
 
-// A part of its own for the same reason as Property.CustomFields.cs: the documents variant leaves both out (PRAG3115).
+// A part of its own, as Property.CustomFields.cs is: the custom fields feature in one place.
 public partial class CreatePropertyMutation
 {
     /// <summary>

@@ -139,18 +139,6 @@ internal static class DocDiagnostics
         isEnabledByDefault: true);
 
     /// <summary>
-    ///     An error: a <c>[HasCustomFields]</c> entity of a boundary the documents engine serves (#1135). The values are judged against their
-    ///     definitions at the save on EF Core and the Sql engine; the documents engine has no such check yet, so a save would store any value.
-    /// </summary>
-    public static readonly DiagnosticDescriptor CustomFieldsNotSupported = new(
-        "PRAG3115",
-        "[HasCustomFields] on the documents engine",
-        "{0} declares [HasCustomFields] and its boundary {1} is persisted by the documents engine, which does not judge custom field values against their definitions: persist the boundary on EF Core or the Sql engine",
-        Category,
-        DiagnosticSeverity.Error,
-        isEnabledByDefault: true);
-
-    /// <summary>
     ///     An error: a <c>[HasDisplayName]</c> entity of a boundary the documents engine serves (#1136). The name is composed by one SQL statement
     ///     over the record, its parent and its children; a document store has no such statement, so the name would never be written.
     /// </summary>

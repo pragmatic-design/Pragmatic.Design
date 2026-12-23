@@ -6,44 +6,6 @@ using Pragmatic.SourceGenerator.Features.Persistence.Sql.Transforms;
 
 namespace Pragmatic.SourceGenerator.Features.Persistence.Documents.Transforms;
 
-/// <summary>The kinds of value a document field holds, each written and read one way.</summary>
-internal enum DocKind
-{
-    String,
-    Int32,
-    Int64,
-
-    /// <summary>A <c>ulong</c>, stored as an Int64 (BSON and JSON have no unsigned 64-bit number): a Pragmatic entity's RowVersion.</summary>
-    UInt64,
-    Double,
-    Decimal,
-    Boolean,
-    Guid,
-    DateTimeOffset,
-    DateTime,
-    Enum,
-    Embedded,
-    List,
-
-    /// <summary>A <c>Pragmatic.Cryptography.ProtectedValue</c>: its packed bytes as Base64 text, as the audit trail's hashes are stored.</summary>
-    Protected,
-
-    /// <summary>A <c>Pragmatic.Internationalization.Types.LocalizedString</c>: the JSON text of culture → text EF Core's converter writes.</summary>
-    Localized,
-
-    /// <summary>A <c>DateOnly</c>, as its <c>yyyy-MM-dd</c> text: the Sql engine's text form, which sorts as the day does.</summary>
-    DateOnly,
-
-    /// <summary>A <c>TimeOnly</c>, as its <c>HH:mm:ss.fffffff</c> text: the Sql engine's text form, which sorts as the time does.</summary>
-    TimeOnly,
-
-    /// <summary>A <c>TimeSpan</c>, as its 64-bit ticks, as the Sql engine stores it.</summary>
-    TimeSpan,
-
-    /// <summary>An <c>[OptionSet]</c> enum, as its key (text), as EF Core's branch and the Sql engine store it: never its number.</summary>
-    OptionSet,
-}
-
 /// <summary>One field of a document: the property, its stored name, its kind; an embedded type's model, a list's element.</summary>
 internal sealed class DocField
 {
@@ -327,6 +289,8 @@ internal sealed class DocModel
         var scalar = type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } wrapped ? wrapped.TypeArguments[0] : type;
         if (ScalarKind(scalar) is { } kind)
             return new DocField(property, name, kind, nullable, null, kind, null);
+        if (JsonTreeKind(scalar) is { } tree)
+            return new DocField(property, name, tree, nullable, null, tree, null);
         if (IsEmbeddedType(scalar))
             return new DocField(property, name, DocKind.Embedded, nullable, (INamedTypeSymbol)scalar, DocKind.Embedded, scalar);
         if (allowOwned && IsOwnedType(scalar))
@@ -362,6 +326,18 @@ internal sealed class DocModel
         }
 
         return new DocModel(result, "", fields, null);
+    }
+
+    /// <summary>
+    ///     The custom field types, a JSON tree each: not a scalar, since a query compares none of them as a whole (a grid reads one key of the
+    ///     values, through <c>JsonKeyReads</c>).
+    /// </summary>
+    private static DocKind? JsonTreeKind(ITypeSymbol type)
+    {
+        var name = type.WithNullableAnnotation(NullableAnnotation.NotAnnotated).ToDisplayString();
+        return name == EntityModel.CustomFieldValuesType ? DocKind.JsonObject
+            : name == "Pragmatic.Persistence.CustomFields.CustomFieldOptions" ? DocKind.JsonArray
+            : null;
     }
 
     public static DocKind? ScalarKind(ITypeSymbol type)

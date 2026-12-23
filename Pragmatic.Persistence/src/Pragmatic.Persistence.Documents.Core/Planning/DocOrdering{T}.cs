@@ -25,6 +25,19 @@ public sealed class DocOrdering<T>
     /// <summary>The ordering with one key more, after the ones it has.</summary>
     public DocOrdering<T> Then(DocOrderKey key, bool descending) => new(_fallback, [.. _keys, (key, descending)]);
 
+    /// <summary>
+    ///     The ordering with one key more, a key under a field picked at runtime (<see cref="DocOrderKey.Under" />): <paramref name="values" /> holds
+    ///     its name, as the Sql engine's ordering takes a JSON key's.
+    /// </summary>
+    public DocOrdering<T> Then(DocOrderKey key, bool descending, object?[] values)
+    {
+        ArgumentNullException.ThrowIfNull(key);
+        ArgumentNullException.ThrowIfNull(values);
+        if (values is not [string name])
+            throw new ArgumentException("A key under a field is picked by one name.", nameof(values));
+        return Then(key.Child(name), descending);
+    }
+
     /// <summary>The keys the reads sort by: the ones chosen, or the fallback alone, as the Sql engine renders it.</summary>
     public IReadOnlyList<(DocOrderKey Key, bool Descending)> Keys => _keys.Length > 0 ? _keys : [(_fallback, false)];
 

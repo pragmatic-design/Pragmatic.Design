@@ -7,8 +7,7 @@ namespace Showcase.Catalog.Properties.Endpoints;
 
 /// <summary>
 ///     The grid's page with the property's custom fields (#1135): <c>customFields.&lt;id&gt;</c> filters and sorts on a field the caller may
-///     read, and each row answers only the fields they may read. A part of its own because the documents variant leaves custom fields out
-///     (PRAG3115) and links its own <c>LoadPageAsync</c>.
+///     read, and each row answers only the fields they may read, on every engine (#1149). A part of its own, as Property.CustomFields.cs is.
 /// </summary>
 public partial class DevExpressSearchPropertiesEndpoint
 {

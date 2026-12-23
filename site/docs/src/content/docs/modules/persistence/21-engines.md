@@ -273,6 +273,40 @@ On Oracle the path of `JSON_VALUE`, `JSON_QUERY` and `JSON_EXISTS` is a literal,
 whose key is the value passed, whatever its characters, and costs what the literal path costs (measured on Oracle
 23ai, #1147). EF Core's side is #1135.
 
+### Custom fields on the documents engine
+
+`[HasCustomFields]` (#1149) works on the documents engine as on the other two: every save judges the values
+against the tenant's definitions before anything is written, a read leaves out what the caller may not read, and
+a grid filters and sorts on `customFields.<id>`.
+
+- **Stored as native values.** On MongoDB, `CustomFields` is a subdocument: a string, a number (a `Decimal128`, or
+  a `double` past what one holds), a boolean, a subdocument for a `TranslatedText`. A `Date` stays its `yyyy-MM-dd`
+  text, which orders as the calendar does. So `CustomFields.weight >= 7` compares numbers, and a text stored
+  under the same key is not one of them. On Cosmos DB the values are the JSON they came as.
+- **The key is a field's name.** A document query has no parameter for a field's name, so the grid's key is put
+  in the path where the query is written (`CustomFields.<id>` on MongoDB). Before that it is checked as one
+  field's name: a key that is empty, starts with `$`, or holds a `.`, a quote, a backslash or a control
+  character is refused. On Cosmos DB a filter reads the key as a parameter (`c["CustomFields"][@p0]`), and an
+  ordering writes it into the path (`c["CustomFields"]["weight"]`) after the same check.
+- **A row without the field** reads null: a filter on a value leaves it out, and `== null` finds it. On MongoDB
+  a sort puts it first, ascending.
+- **One wildcard index.** The schema gives MongoDB `IX_<Collection>_CustomFields_Wildcard` on `CustomFields.$**`,
+  which covers every key a tenant defines. Measured on 3,000 documents of one tenant, one grid page of 50 (the
+  tenant, the live documents, a number at a key, sorted by it): the server examines **50** documents with the
+  index and **3,000** without it (a `$natural` hint), in
+  `ACustomFieldGridPageUsesTheWildcardIndexTests`. The time at that size is noise (2 ms against 1 ms on a local
+  container): the count is the measure that holds as the collection grows. Cosmos DB's automatic policy
+  indexes every path already, so its schema adds nothing.
+
+On Cosmos DB this is **not tested against a server**: the host tests run on MongoDB, and what follows is read
+from Cosmos DB's documentation, not measured.
+
+- A parameter inside the bracket path of a filter (`c["CustomFields"][@p0]`) is how the engine reads the key.
+- An `ORDER BY` on more than one path needs a composite index, and one cannot be declared for a key chosen at
+  run time: a grid sorted on a custom field and another column may be refused by the server.
+- A document without the sorted property may be left out of an ordered page, depending on the container's
+  indexing policy.
+
 ### A Pragmatic entity on the runtime path
 
 A chain typed `IQueryable<T>` over a Pragmatic entity reads the caller's rows, as the compiled chain does. The
