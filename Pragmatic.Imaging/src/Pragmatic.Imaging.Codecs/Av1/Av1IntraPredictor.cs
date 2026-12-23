@@ -2,8 +2,9 @@ namespace Pragmatic.Imaging.Codecs.Av1;
 
 /// <summary>
 ///     The intra predictions of AV1 (7.11.2) the encoder chooses from, for a square block of 4 to 32 samples, read from the
-///     reconstruction around it as the decoder reads it. The edge filter is off in the sequence header, so a directional
-///     prediction reads the edges as they are. Only the angles strictly between 90 and 180 degrees are predicted besides
+///     reconstruction around it as the decoder reads it. The sequence header turns the intra edge filter on, so a
+///     directional prediction first smooths, and for a small block upsamples, the edges it reads, as the decoder does
+///     (<see cref="Decoding.Av1IntraEdges" />). Only the angles strictly between 90 and 180 degrees are predicted besides
 ///     the two plain copies: they read the row above and the column to the left and nothing past them, so the encoder
 ///     never has to know which samples above-right and below-left the decoder considers available.
 /// </summary>
@@ -37,15 +38,6 @@ internal static class Av1IntraPredictor
     // Base angle of each directional mode, in degrees, by mode (Mode_To_Angle).
     private static ReadOnlySpan<byte> BaseAngle => [0, 90, 180, 45, 135, 113, 157, 203, 67];
 
-    // Dr_Intra_Derivative, by angle.
-    private static int Derivative(int angle) => angle switch
-    {
-        3 => 1023, 6 => 547, 9 => 372, 14 => 273, 17 => 215, 20 => 178, 23 => 151, 26 => 132, 29 => 116, 32 => 102,
-        36 => 90, 39 => 80, 42 => 71, 45 => 64, 48 => 57, 51 => 51, 54 => 45, 58 => 40, 61 => 35, 64 => 31, 67 => 27,
-        70 => 23, 73 => 19, 76 => 15, 81 => 11, 84 => 7, 87 => 3,
-        _ => throw new ArgumentOutOfRangeException(nameof(angle)),
-    };
-
     /// <summary>A prediction: a mode and, for a directional one, its angle delta in the three bits above it.</summary>
     public static int With(int mode, int angleDelta) => mode | ((angleDelta & 7) << 4);
 
@@ -58,13 +50,18 @@ internal static class Av1IntraPredictor
     /// <summary>Whether a mode codes an angle delta.</summary>
     public static bool IsDirectional(int mode) => mode is >= Vertical and < Smooth;
 
+    /// <summary>Whether a mode is one of the three smooth ones, which soften the edge filter of the blocks beside it.</summary>
+    public static bool IsSmooth(int mode) => mode is Smooth or SmoothVertical or SmoothHorizontal;
+
     /// <summary>
     ///     The prediction <paramref name="predictionId" /> (<see cref="With" />) for the <paramref name="n" />-square block at
     ///     (<paramref name="x" />, <paramref name="y" />), 4 to 32 samples, row-major into <paramref name="prediction" />.
+    ///     <paramref name="smoothNeighbour" /> is whether the block above or the one to the left predicts with a smooth mode
+    ///     in this plane (<c>get_intra_edge_filter_type</c>), which the edge filter of a directional prediction reads.
     /// </summary>
     public static void Predict(
         int predictionId, ReadOnlySpan<byte> plane, int stride, int x, int y, int n, bool haveAbove, bool haveLeft,
-        Span<byte> prediction)
+        bool smoothNeighbour, Span<byte> prediction)
     {
         var mode = ModeOf(predictionId);
         Span<int> above = stackalloc int[MostSamples];
@@ -83,7 +80,7 @@ internal static class Av1IntraPredictor
         var angle = IsDirectional(mode) ? BaseAngle[mode] + (3 * AngleDeltaOf(predictionId)) : 0;
         if (angle is > 90 and < 180)
         {
-            Directional(angle, above, left, corner, n, prediction);
+            Directional(angle, above, left, corner, n, haveAbove, haveLeft, smoothNeighbour, prediction);
             return;
         }
 
@@ -121,36 +118,45 @@ internal static class Av1IntraPredictor
         }
     }
 
-    // 7.11.2.4 for 90 < pAngle < 180 with no upsampling: each sample interpolated between two of the row above, or of
-    // the column to the left where the ray leaves the block through it; the corner is index -1 of both.
+    // 7.11.2.4 for 90 < pAngle < 180, the edges prepared as build_directional_and_filter_intra_predictors prepares them
+    // with the edge filter on: the corner smoothed from its two neighbours once the block is 16 wide or more, then each
+    // edge that has decoded samples smoothed at the strength its size and angle select, and a small block's edges
+    // upsampled. The predictor itself is the decoder's (zone 2), so the two cannot disagree on a sample.
     private static void Directional(
-        int angle, ReadOnlySpan<int> above, ReadOnlySpan<int> left, int corner, int n, Span<byte> prediction)
+        int angle, ReadOnlySpan<int> above, ReadOnlySpan<int> left, int corner, int n, bool haveAbove, bool haveLeft,
+        bool smoothNeighbour, Span<byte> prediction)
     {
-        Span<int> aboveRow = stackalloc int[MostSamples + 1];
-        Span<int> leftCol = stackalloc int[MostSamples + 1];
-        aboveRow[0] = corner;
-        leftCol[0] = corner;
-        above[..n].CopyTo(aboveRow[1..]);
-        left[..n].CopyTo(leftCol[1..]);
-        var dx = Derivative(180 - angle);
-        var dy = Derivative(angle - 90);
+        const int origin = Decoding.Av1IntraPredictor.Origin;
+        Span<byte> aboveEdge = stackalloc byte[origin + (2 * MostSamples) + 1];
+        Span<byte> leftEdge = stackalloc byte[origin + (2 * MostSamples) + 1];
         for (var i = 0; i < n; i++)
         {
-            for (var j = 0; j < n; j++)
-            {
-                var idx = (j << 6) - ((i + 1) * dx);
-                var edge = aboveRow;
-                if (idx >> 6 < -1)
-                {
-                    idx = (i << 6) - ((j + 1) * dy);
-                    edge = leftCol;
-                }
-
-                var at = (idx >> 6) + 1;
-                var shift = (idx >> 1) & 0x1F;
-                prediction[(i * n) + j] = (byte)(((edge[at] * (32 - shift)) + (edge[at + 1] * shift) + 16) >> 5);
-            }
+            aboveEdge[origin + i] = (byte)above[i];
+            leftEdge[origin + i] = (byte)left[i];
         }
+
+        aboveEdge[origin - 1] = (byte)corner;
+        leftEdge[origin - 1] = (byte)corner;
+        if (n + n >= 24)
+        {
+            var filtered = (byte)(((leftEdge[origin] * 5) + (corner * 6) + (aboveEdge[origin] * 5) + 8) >> 4);
+            aboveEdge[origin - 1] = filtered;
+            leftEdge[origin - 1] = filtered;
+        }
+
+        if (haveAbove)
+            Decoding.Av1IntraEdges.FilterEdge(aboveEdge.Slice(origin - 1, n + 1), Decoding.Av1IntraEdges.FilterStrength(n, n, angle - 90, smoothNeighbour));
+        if (haveLeft)
+            Decoding.Av1IntraEdges.FilterEdge(leftEdge.Slice(origin - 1, n + 1), Decoding.Av1IntraEdges.FilterStrength(n, n, angle - 180, smoothNeighbour));
+
+        var upsampleAbove = Decoding.Av1IntraEdges.UseUpsample(n, n, angle - 90, smoothNeighbour);
+        if (upsampleAbove)
+            Decoding.Av1IntraEdges.Upsample(aboveEdge, origin, n);
+        var upsampleLeft = Decoding.Av1IntraEdges.UseUpsample(n, n, angle - 180, smoothNeighbour);
+        if (upsampleLeft)
+            Decoding.Av1IntraEdges.Upsample(leftEdge, origin, n);
+
+        Decoding.Av1IntraPredictor.Directional(prediction, n, n, n, aboveEdge, leftEdge, upsampleAbove, upsampleLeft, angle);
     }
 
     private static byte DcValue(ReadOnlySpan<int> above, ReadOnlySpan<int> left, int n, bool haveAbove, bool haveLeft)

@@ -8,7 +8,11 @@ internal static partial class Av1IntraPredictor
     public static ReadOnlySpan<byte> ModeAngle => [0, 90, 180, 45, 135, 113, 157, 203, 67, 0, 0, 0, 0];
 
     /// <summary><c>dr_intra_derivative</c>: the step along an edge, in 1/64 of a sample, by angle.</summary>
-    private static ReadOnlySpan<short> Derivative =>
+    /// <remarks>
+    ///     An array and not a <see cref="ReadOnlySpan{T}" /> property: a span of a type wider than a byte is read from a
+    ///     fresh copy in a Debug build, and the encoder's mode search predicts with this table for every candidate.
+    /// </remarks>
+    private static readonly short[] Derivative =
     [
         0, 0, 0, 1023, 0, 0, 547, 0, 0, 372, 0, 0, 0, 0, 273, 0, 0, 215, 0, 0, 178, 0, 0, 151, 0, 0, 132, 0, 0, 116, 0, 0,
         102, 0, 0, 0, 90, 0, 0, 80, 0, 0, 71, 0, 0, 64, 0, 0, 57, 0, 0, 51, 0, 0, 45, 0, 0, 0, 40, 0, 0, 35, 0, 0, 31, 0,

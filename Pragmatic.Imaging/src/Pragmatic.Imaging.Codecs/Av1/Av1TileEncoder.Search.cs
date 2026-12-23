@@ -66,12 +66,12 @@ internal sealed partial class Av1TileEncoder
     {
         var log2 = System.Numerics.BitOperations.Log2((uint)n) - 2;
         Span<byte> modes = stackalloc byte[ModesTried];
-        RankModes(c << 2, r << 2, n, HasAbove(r), HasLeft(c), modes);
+        RankModes(r, c, n, modes);
 
         // Chroma reads only its own neighbours, which no luma try changes: its mode is chosen once for all of them, but
         // chroma from luma reads the luma, so it is tried once the luma is chosen.
         // A monochrome frame has no chroma to choose a mode for, and nothing to predict from luma.
-        var uvPrediction = _monochrome ? Av1IntraPredictor.Dc : ChooseUvMode(c << 1, r << 1, n >> 1, HasAbove(r), HasLeft(c));
+        var uvPrediction = _monochrome ? Av1IntraPredictor.Dc : ChooseUvMode(r, c, n >> 1);
         ReadOnlySpan<byte> otherTypes = n < 32
             ? [Av1Transform.AdstAdst, Av1Transform.AdstDct, Av1Transform.DctAdst, Av1Transform.Idtx]
             : [];

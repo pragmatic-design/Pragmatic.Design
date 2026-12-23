@@ -28,7 +28,10 @@ internal sealed class Av1CdfContext
     private const int CoeffBaseEobAt = EobPt1024At + EobPt1024Length;
     private const int CoeffBaseAt = CoeffBaseEobAt + CoeffBaseEobLength;
     private const int CoeffBrAt = CoeffBaseAt + CoeffBaseLength;
-    private const int Length = CoeffBrAt + CoeffBrLength;
+    private const int SwitchableRestoreAt = CoeffBrAt + CoeffBrLength;
+    private const int WienerRestoreAt = SwitchableRestoreAt + 3;
+    private const int SgrprojRestoreAt = WienerRestoreAt + 2;
+    private const int Length = SgrprojRestoreAt + 2;
 
     private const int DcSignLength = 2 * 3 * 2;
     // The coefficient tables of one quantizer bucket; those indexed by transform size hold 4×4 to 32×32.
@@ -72,7 +75,32 @@ internal sealed class Av1CdfContext
         Av1DefaultCdfs.CoeffBaseEob.Slice(q * CoeffBaseEobLength, CoeffBaseEobLength).CopyTo(all[CoeffBaseEobAt..]);
         Av1DefaultCdfs.CoeffBase.Slice(q * CoeffBaseLength, CoeffBaseLength).CopyTo(all[CoeffBaseAt..]);
         Av1DefaultCdfs.CoeffBr.Slice(q * CoeffBrLength, CoeffBrLength).CopyTo(all[CoeffBrAt..]);
+        ResetRestoration();
     }
+
+    /// <summary>
+    ///     The loop restoration CDFs back to their defaults, the decoder's tables less their terminating zero: a tile writes
+    ///     its restoration symbols after the others are kept (<see cref="Av1SymbolRecord" />), and they adapt apart.
+    /// </summary>
+    public void ResetRestoration()
+    {
+        var all = _cdfs.AsSpan();
+        Decoding.Av1DefaultCdfTables.SwitchableRestore[..2].CopyTo(all[SwitchableRestoreAt..]);
+        all[SwitchableRestoreAt + 2] = 0;
+        Decoding.Av1DefaultCdfTables.WienerRestore[..1].CopyTo(all[WienerRestoreAt..]);
+        all[WienerRestoreAt + 1] = 0;
+        Decoding.Av1DefaultCdfTables.SgrprojRestore[..1].CopyTo(all[SgrprojRestoreAt..]);
+        all[SgrprojRestoreAt + 1] = 0;
+    }
+
+    /// <summary><c>switchable_restore</c>: none, Wiener or self-guided.</summary>
+    public Span<ushort> SwitchableRestore() => Cdf(SwitchableRestoreAt, 3);
+
+    /// <summary><c>use_wiener</c>.</summary>
+    public Span<ushort> WienerRestore() => Cdf(WienerRestoreAt, 2);
+
+    /// <summary><c>use_sgrproj</c>.</summary>
+    public Span<ushort> SgrprojRestore() => Cdf(SgrprojRestoreAt, 2);
 
     /// <summary><c>intra_frame_y_mode</c>, by the contexts of the modes above and to the left.</summary>
     public Span<ushort> KfYMode(int aboveContext, int leftContext) => Cdf(KfYModeAt + (((aboveContext * 5) + leftContext) * 13), 13);

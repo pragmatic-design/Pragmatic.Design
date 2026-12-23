@@ -6,8 +6,9 @@ namespace Pragmatic.Imaging.Codecs.Av1;
 /// <summary>
 ///     The OBUs of an AV1 still picture with the reduced header (AV1 5.5 and 5.9): a sequence header, then one frame OBU
 ///     holding the key frame's header and its tiles in one tile group. 8-bit 4:2:0, full range, BT.601 matrix, sRGB
-///     primaries and transfer; 64×64 superblocks, tiles spaced uniformly (<see cref="Av1TileLayout" />); the loop filter
-///     at one level, and no CDEF, loop restoration, superres or film grain.
+///     primaries and transfer; 64×64 superblocks, tiles spaced uniformly (<see cref="Av1TileLayout" />); the intra edge
+///     filter, the loop filter at one level, CDEF (<see cref="Av1CdefSearch" />) and loop restoration
+///     (<see cref="Av1RestorationSearch" />); no superres or film grain.
 /// </summary>
 internal static class Av1Headers
 {
@@ -40,10 +41,10 @@ internal static class Av1Headers
         bits.Bits(heightBits, (uint)(height - 1));
         bits.Bit(false); // use_128x128_superblock
         bits.Bit(false); // enable_filter_intra
-        bits.Bit(false); // enable_intra_edge_filter
+        bits.Bit(true); // enable_intra_edge_filter
         bits.Bit(false); // enable_superres
-        bits.Bit(false); // enable_cdef
-        bits.Bit(false); // enable_restoration
+        bits.Bit(true); // enable_cdef
+        bits.Bit(true); // enable_restoration
         // color_config
         bits.Bit(false); // high_bitdepth
         bits.Bit(monochrome); // mono_chrome
@@ -71,24 +72,27 @@ internal static class Av1Headers
 
     /// <summary>
     ///     The most bytes <see cref="WriteFramePrefix" /> writes: the OBU header and size, a header of 80 bits at most
-    ///     besides the segments (eight times eight feature flags, and a 9-bit quantizer delta for each segment in use), and
-    ///     the tile group's flag.
+    ///     besides the segments (eight times eight feature flags, and a 9-bit quantizer delta for each segment in use) and
+    ///     the CDEF (damping and bits, then eight presets of 12 bits) and the loop restoration (each plane's type in 2 bits,
+    ///     then 3 bits of unit sizes), and the tile group's flag.
     /// </summary>
-    public const int MostFramePrefix = 1 + 5 + ((80 + 64 + (8 * 9) + 7) / 8) + 1;
+    public const int MostFramePrefix =
+        1 + 5 + ((80 + 64 + (8 * 9) + 4 + (Av1CdefSearch.MostPresets * 12) + (3 * 2) + 3 + 7) / 8) + 1;
 
     /// <summary>
     ///     The frame OBU up to its tiles: the OBU header and size, then the key frame's uncompressed header, with the base
     ///     quantizer and segments of <paramref name="segmentation" />, <paramref name="filterLevel" /> for every plane and
-    ///     direction of the loop filter and the tiles of <paramref name="layout" />, each but the last preceded by its size in
-    ///     <paramref name="tileSizeBytes" /> bytes, then the tile group's header. <paramref name="tilesLength" /> is
+    ///     direction of the loop filter, the presets of <paramref name="cdef" />, the restoration types and unit sizes of
+    ///     <paramref name="restoration" /> and the tiles of <paramref name="layout" />, each but the last preceded by its size
+    ///     in <paramref name="tileSizeBytes" /> bytes, then the tile group's header. <paramref name="tilesLength" /> is
     ///     everything after it: the tiles and their sizes. A <paramref name="monochrome" /> frame has no chroma quantizer
-    ///     deltas and no chroma filter levels. Returns the bytes written.
+    ///     deltas, no chroma filter levels, no chroma CDEF strengths and no chroma restoration. Returns the bytes written.
     /// </summary>
     public static int WriteFramePrefix(
-        Av1TileLayout layout, Av1Segmentation segmentation, int filterLevel, int tileSizeBytes, int tilesLength,
-        Span<byte> destination, bool monochrome = false)
+        Av1TileLayout layout, Av1Segmentation segmentation, int filterLevel, Av1CdefSearch cdef,
+        Av1RestorationSearch restoration, int tileSizeBytes, int tilesLength, Span<byte> destination, bool monochrome = false)
     {
-        var header = FrameHeader(layout, segmentation, filterLevel, tileSizeBytes, monochrome);
+        var header = FrameHeader(layout, segmentation, filterLevel, cdef, restoration, tileSizeBytes, monochrome);
         var written = WriteObuHeader(FrameObu, header.Length + tilesLength, destination);
         header.CopyTo(destination[written..]);
         return written + header.Length;
@@ -97,7 +101,8 @@ internal static class Av1Headers
     // The key frame's uncompressed header and the frame OBU's byte_alignment(), then the tile group's header: with more
     // than one tile, tile_start_and_end_present_flag (none: the group holds every tile) and its own byte_alignment().
     private static ReadOnlySpan<byte> FrameHeader(
-        Av1TileLayout layout, Av1Segmentation segmentation, int filterLevel, int tileSizeBytes, bool monochrome)
+        Av1TileLayout layout, Av1Segmentation segmentation, int filterLevel, Av1CdefSearch cdef,
+        Av1RestorationSearch restoration, int tileSizeBytes, bool monochrome)
     {
         var bits = new Av1BitWriter();
         bits.Bit(false); // disable_cdf_update
@@ -125,6 +130,8 @@ internal static class Av1Headers
 
         bits.Bits(3, 0); // loop_filter_sharpness
         bits.Bit(false); // loop_filter_delta_enabled
+        CdefParams(bits, cdef, monochrome);
+        LrParams(bits, restoration, monochrome);
         bits.Bit(true); // tx_mode_select: TX_MODE_SELECT, each intra block codes its transform's depth
         bits.Bit(true); // reduced_tx_set
         bits.ByteAlign(); // the frame OBU's byte_alignment()
@@ -153,6 +160,51 @@ internal static class Av1Headers
             for (var feature = 1; feature < 8; feature++)
                 bits.Bit(false); // feature_enabled
         }
+    }
+
+    // cdef_params(): the damping, the count of presets as bits, then each preset's luma primary and secondary strength
+    // and, with chroma, the same for chroma. A secondary strength of 4 is coded as 3.
+    private static void CdefParams(Av1BitWriter bits, Av1CdefSearch cdef, bool monochrome)
+    {
+        bits.Bits(2, (uint)(cdef.Damping - 3)); // cdef_damping_minus_3
+        bits.Bits(2, (uint)cdef.Bits); // cdef_bits
+        for (var i = 0; i < 1 << cdef.Bits; i++)
+        {
+            bits.Bits(4, (uint)(cdef.LumaStrengths[i] >> 2)); // cdef_y_pri_strength
+            bits.Bits(2, (uint)(cdef.LumaStrengths[i] & 3)); // cdef_y_sec_strength
+            if (monochrome)
+                continue;
+            bits.Bits(4, (uint)(cdef.ChromaStrengths[i] >> 2)); // cdef_uv_pri_strength
+            bits.Bits(2, (uint)(cdef.ChromaStrengths[i] & 3)); // cdef_uv_sec_strength
+        }
+    }
+
+    // lr_params(): each plane's type as Remap_Lr_Type codes it (none 0, switchable 1, Wiener 2, self-guided 3); then, when
+    // a plane is restored, the luma unit size above 64 (lr_unit_shift, lr_unit_extra_shift) and, when a chroma plane is,
+    // whether the chroma units are halved (lr_uv_shift).
+    private static void LrParams(Av1BitWriter bits, Av1RestorationSearch restoration, bool monochrome)
+    {
+        var planes = monochrome ? 1 : 3;
+        for (var plane = 0; plane < planes; plane++)
+        {
+            var code = restoration.Type(plane) switch
+            {
+                Av1RestorationSearch.FrameSwitchable => 1u,
+                Av1RestorationSearch.FrameWiener => 2u,
+                Av1RestorationSearch.FrameSelfGuided => 3u,
+                _ => 0u,
+            };
+            bits.Bits(2, code); // lr_type
+        }
+
+        if (!restoration.Restores)
+            return;
+        var size = restoration.UnitSize(0);
+        bits.Bit(size > 64); // lr_unit_shift
+        if (size > 64)
+            bits.Bit(size > 128); // lr_unit_extra_shift
+        if (restoration.RestoresChroma)
+            bits.Bit(restoration.UnitSize(1) < size); // lr_uv_shift
     }
 
     // tile_info() with uniform spacing: each log2 counted up from its minimum by ones, and stopped by a zero wherever

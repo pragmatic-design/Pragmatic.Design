@@ -12,7 +12,7 @@ namespace Pragmatic.Imaging.Codecs.Av1;
 ///     A CDF is held as rav1e holds it: <c>32768 - cdf</c> for each symbol but the last, and in the last cell the count of
 ///     symbols it has coded, which sets its adaptation rate. A CDF of <c>n</c> symbols is <c>n</c> cells long.
 /// </remarks>
-internal sealed class Av1RangeEncoder : IAv1SymbolSink
+internal sealed class Av1RangeEncoder
 {
     private const int ProbabilityShift = 6;
     private const int MinimumProbability = 4;
@@ -64,15 +64,11 @@ internal sealed class Av1RangeEncoder : IAv1SymbolSink
             Bit((int)((value >> bit) & 1));
     }
 
-    /// <summary>The Exp-Golomb code of <paramref name="level" />, which the specification reads with <c>read_golomb</c>.</summary>
-    public void Golomb(uint level)
+    /// <summary>Codes the symbols an <see cref="Av1SymbolRecord" /> kept, in their order.</summary>
+    public void Replay(ReadOnlySpan<ulong> entries)
     {
-        var x = level + 1;
-        var length = 32 - BitOperations.LeadingZeroCount(x);
-        for (var i = 0; i < length - 1; i++)
-            Bit(0);
-        for (var i = length - 1; i >= 0; i--)
-            Bit((int)((x >> i) & 1));
+        foreach (var entry in entries)
+            Store((ushort)entry, (ushort)(entry >> 16), (int)(entry >> 32));
     }
 
     /// <summary>
@@ -150,7 +146,8 @@ internal sealed class Av1RangeEncoder : IAv1SymbolSink
         _count = (short)s;
     }
 
-    private static void Adapt(Span<ushort> cdf, int symbol)
+    /// <summary>The adaptation of <paramref name="cdf" /> after <paramref name="symbol" />, which the decoder makes too.</summary>
+    internal static void Adapt(Span<ushort> cdf, int symbol)
     {
         var symbols = cdf.Length;
         var rate = 3 + Math.Min(symbols >> 1, 2) + (cdf[^1] >> 4);

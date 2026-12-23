@@ -17,8 +17,8 @@ internal sealed partial class Av1TileEncoder
         int x, int y, int half, bool haveAbove, bool haveLeft, Span<byte> predictionU, Span<byte> predictionV)
     {
         var chromaStride = _source.ChromaWidth;
-        Av1IntraPredictor.Predict(Av1IntraPredictor.Dc, _recon.U, chromaStride, x >> 1, y >> 1, half, haveAbove, haveLeft, predictionU);
-        Av1IntraPredictor.Predict(Av1IntraPredictor.Dc, _recon.V, chromaStride, x >> 1, y >> 1, half, haveAbove, haveLeft, predictionV);
+        Av1IntraPredictor.Predict(Av1IntraPredictor.Dc, _recon.U, chromaStride, x >> 1, y >> 1, half, haveAbove, haveLeft, false, predictionU);
+        Av1IntraPredictor.Predict(Av1IntraPredictor.Dc, _recon.V, chromaStride, x >> 1, y >> 1, half, haveAbove, haveLeft, false, predictionV);
         Span<int> lumaAc = stackalloc int[half * half];
         LumaAc(x, y, half, lumaAc);
         var fitU = CflFit(_source.U, chromaStride, x >> 1, y >> 1, half, predictionU[0], lumaAc);

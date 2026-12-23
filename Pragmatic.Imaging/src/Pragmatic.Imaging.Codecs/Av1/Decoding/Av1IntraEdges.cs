@@ -145,7 +145,7 @@ internal static partial class Av1IntraEdges
     {
         if (strength == 0)
             return;
-        ReadOnlySpan<int> kernel = strength switch
+        ReadOnlySpan<byte> kernel = strength switch
         {
             1 => [0, 4, 8, 4, 0],
             2 => [0, 5, 6, 5, 0],

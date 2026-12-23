@@ -65,6 +65,16 @@ internal sealed class Av1Planes
         V = [];
     }
 
+    /// <summary>Sets the rented planes to the samples of <paramref name="other" />, of the same size.</summary>
+    public void CopyFrom(Av1Planes other)
+    {
+        other.Y.AsSpan(0, LumaWidth * LumaHeight).CopyTo(Y);
+        if (Monochrome)
+            return;
+        other.U.AsSpan(0, ChromaWidth * ChromaHeight).CopyTo(U);
+        other.V.AsSpan(0, ChromaWidth * ChromaHeight).CopyTo(V);
+    }
+
     /// <summary>
     ///     Sets the rented planes from <paramref name="rgba" />, sRGB as BT.601 YCbCr in full range, what the sequence header
     ///     declares; each chroma sample the rounded mean of its 2×2 pixels.

@@ -82,7 +82,10 @@ The AV1 decoder under `Av1/Decoding/` follows libaom, the reference AV1 codec, v
 reading of the OBUs, the headers and the tile syntax, its intra prediction, its inverse transforms, its
 reconstruction and its loop filters (deblocking, CDEF, superres and loop restoration) are written in C# from libaom's source, <https://aomedia.googlesource.com/aom>; its default
 CDF tables (`Av1DefaultCdfTables.*.cs`) were generated from libaom by `scripts/av1-references/gen-cdfs.c`,
-and its quantizer matrices (`Av1QuantizerMatrices.bin.gz`) by `scripts/av1-references/gen-qm.c`. libaom is distributed under the licence
+and its quantizer matrices (`Av1QuantizerMatrices.bin.gz`) by `scripts/av1-references/gen-qm.c`. The
+encoder's choice of its CDEF strengths and loop restoration filters (`Av1CdefSearch`, `Av1RestorationSearch`,
+`Av1SelfGuidedSearch`, `Av1WienerSearch`) and its coding of the restoration coefficients
+(`Av1RestorationCoder`) follow libaom's encoder. libaom is distributed under the licence
 below; the Alliance for Open Media's patent licence is in the `PATENTS` file of its repository.
 
 ```
