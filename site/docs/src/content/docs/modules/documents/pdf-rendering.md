@@ -1,11 +1,14 @@
 ---
 title: "PDF Rendering"
-description: "The `Pragmatic.Documents.Pdf` package renders a `DocumentModel` to a PDF byte stream. It uses a native-backed renderer (Typst)."
+description: "The `Pragmatic.Documents.Pdf` package renders a `DocumentModel` to a PDF byte stream. The renderer is"
 editUrl: https://github.com/pragmatic-design/Pragmatic.Design/edit/main/Pragmatic.Documents/docs/pdf-rendering.md
 sidebar:
   order: 7
 ---
-The `Pragmatic.Documents.Pdf` package renders a `DocumentModel` to a PDF byte stream. It uses a native-backed renderer (Typst).
+The `Pragmatic.Documents.Pdf` package renders a `DocumentModel` to a PDF byte stream. The renderer is
+managed .NET: it lays the document out, embeds subsets of the fonts it uses and writes the file through
+`Pragmatic.Pdf`, with no native library. Merge, split and page count (`PdfOperations`) still call the native
+library for now; see *Platform support*.
 
 ---
 
@@ -65,7 +68,7 @@ PdfRenderer.RenderTo(fs, doc);
 | `ParagraphNode` | Block-level paragraph with inline children |
 | `TableNode` | Table with header row, optional styling |
 | `ImageNode` | Raster image (PNG, JPEG) with width/height/alt |
-| `BarcodeNode` | Rendered barcode (default QR code; several types supported) |
+| `BarcodeNode` | Barcode drawn as vector shapes (default QR code; several types supported) |
 | `HyperlinkNode` | Clickable link inside the PDF |
 | `TocNode` | Table of contents built from heading bookmarks |
 | `PageBreakNode` | Starts a new page |
@@ -108,26 +111,37 @@ page.Add(new ParagraphNode
 an OOXML highlight name (`yellow`, `lightGray`, `none`). A colour that is neither fails the render with
 a `PdfRenderException` instead of being dropped.
 
-The rest of `NodeStyle` is layout the PDF engine does not map: margins and padding, borders,
-background, width and height, line height, first-line indent, letter spacing, and a style on a
-`TableCell` or `TableRow`. DOCX applies the paragraph spacing, indents, line height and letter spacing,
-and a cell's shading and vertical alignment.
+The layout half of `NodeStyle` applies too: `LetterSpacing`, `LineHeight` and `FirstLineIndent` on a
+paragraph; margins, padding, borders and background on a block or a container; and on a table the
+border style, width and colour, a cell's own borders, shading and vertical alignment. Border widths and
+a `HorizontalRule`'s thickness are in millimetres, like every other dimension of the model.
 
-**Fonts** are the ones installed on the machine that renders; the engine embeds those a document uses.
-`PdfRenderOptions.CustomFonts` is not wired into the engine yet, and setting it throws
-`NotSupportedException`. Text with no `FontFamily` is set at 11 pt in the first of
-Noto Sans, Segoe UI, Helvetica, Arial, Liberation Sans and DejaVu Sans that the machine has. A
-`FontFamily` the machine does not have falls back to the same list.
+**Fonts** come from three places, searched in this order for a family:
 
-On Linux the engine sees only the font folders that fontconfig's configuration lists
-(`/etc/fonts/fonts.conf`). An image without the `fontconfig` package has none, even with font files
-installed. There a render fails with a `PdfRenderException` that starts "No fonts found on this
-machine" rather than producing a PDF with no font in it. Install both packages in the image that
-renders:
+1. `PdfRenderOptions.CustomFonts`: TrueType or OpenType files (CFF outlines included) the document can
+   name by family. A file that is not a font fails the render with a `PdfRenderException` that names its
+   index.
+2. The fonts installed on the machine, read from its font directories (on Linux `/usr/share/fonts` and
+   `/usr/local/share/fonts`, without fontconfig).
+3. Noto Sans Regular and Bold, packaged with the renderer, so a machine with no fonts at all still
+   renders.
 
-```dockerfile
-RUN apt-get update && apt-get install -y --no-install-recommends fontconfig fonts-dejavu-core
-```
+Text with no `FontFamily` is set at 11 pt in the first of Noto Sans, Segoe UI, Helvetica, Arial,
+Liberation Sans and DejaVu Sans that is found. `PreferPackagedFonts = true` puts the packaged Noto Sans
+first for every family, so every machine renders the same bytes; set it, with `Now`, for output you
+compare byte for byte.
+
+### Options
+
+| `PdfRenderOptions` | Effect |
+|---|---|
+| `CustomFonts` | Font files the document can name; see above |
+| `MaxImageDimension` | An image wider or taller than this, in pixels, is resampled to fit before it is embedded; 0, the default, keeps every image as it is |
+| `ImageQuality` | JPEG quality of an image resampled because of `MaxImageDimension` (default 85); a PNG is resampled losslessly |
+| `Now` | The moment `Date` and `Time` fields show; the current time when null. The file's creation date is the model's `CreatedDate`, written only when set |
+| `Culture` | The culture fields are formatted in; invariant when null |
+| `Compression` | How content, font and image streams are compressed (default `Flate`) |
+| `PreferPackagedFonts` | Resolve every family through the packaged Noto Sans first |
 
 ---
 
@@ -143,6 +157,9 @@ var doc = new DocumentBuilder()
 ```
 
 Margins and node dimensions are in **millimetres**. `PageSize.A4` is 210 × 297 mm; `Margins.Default` is 25 mm on every side.
+
+A `DocumentPage` can set its own `PageSize` and `Orientation`; its pages then take that size, and the
+document's applies to the rest.
 
 ### Headers and footers
 
@@ -202,7 +219,8 @@ Limitations:
 
 ## Images
 
-`PdfResources` is a dictionary of PNG bytes by name, and a node names the image as `resource:name`:
+`PdfResources` is a dictionary of image bytes (PNG or JPEG) by name, and a node names the image as
+`resource:name`. A base64 `data:` URI works too, as in DOCX:
 
 ```csharp
 var resources = new PdfResources { ["logo"] = File.ReadAllBytes("assets/logo.png") };
@@ -214,8 +232,10 @@ var doc = new DocumentBuilder()
 PdfRenderer.RenderTo(fs, doc, resources);
 ```
 
-`PdfResources` holds images only; it has no font entries. An image the engine cannot find fails the
-render with a `PdfRenderException`; see *Known limitations* for the sources it does not accept.
+`PdfResources` holds images only; fonts go in `PdfRenderOptions.CustomFonts`. An image the renderer
+cannot find or decode fails the render with a `PdfRenderException`; see *Known limitations* for the
+sources it does not accept. A JPEG is embedded as it is; a PNG is decoded (interlaced ones included) and
+its alpha channel becomes a soft mask. The same image used twice is written once.
 
 ---
 
@@ -232,65 +252,25 @@ Available types include `QrCode`, `Code128`, `Code39`, `Ean13`. The barcode rend
 
 ## Performance
 
-- The renderer is deterministic: the same model produces byte-identical output (modulo creation dates), which makes PDFs snapshot-testable.
-- Typical single-page invoice renders in ~5-15ms on modern hardware.
-
-### Memory
-
-The native engine lays a long document out **in chunks**. Typst keeps what it computed for every table
-cell until a compile ends, about 20 KB a cell, so one compile of a long table holds memory in proportion
-to its rows. A document over about 5,000 table cells is laid out a chunk at a time, and that memory is
-released between chunks. The engine's peak then follows the chunk, not the document.
-
-The figures below come from the Documents benchmarks' `memory` mode
-(`dotnet run -c Release --project Pragmatic.Documents/benchmarks/Pragmatic.Documents.Benchmarks -- memory`).
-Each row is the benchmark report template filled with typed data. They were measured on Windows, .NET 10,
-on 2026-10-17, each size in a process of its own. The *before* column is the same measure on 2026-10-16,
-when the document was laid out in one compile:
-
-| Rows | PDF bytes | Managed heap peak | Process peak working set | Before |
-|---:|---:|---:|---:|---:|
-| 1,000 | 199,467 | 6.7 MB | 198 MB | 277 MB |
-| 10,000 | 1,758,157 | 69 MB | 304 MB | 2.25 GB |
-| 50,000 | 9,868,139 | 391 MB | 819 MB | 11.2 GB |
-
-- **Still growing with the rows:** the model, the request sent to the engine, and the PDF itself. Above
-  10,000 rows most of the growth is the managed heap.
-- **The page is the one compile would make.** A chunk ends on the last page that a table row starts
-  cleanly, and the rows after it begin the next chunk. Every row lands on the page it would have, and page
-  numbers, "page N of M", the repeated header, the document information and the bookmarks are those of the
-  whole document. With a `NumPages` field in the document, each chunk is laid out twice: the count is
-  only known after the last chunk.
-- **The file is about 30% larger** than one compile's: each chunk carries its own subset of the fonts.
-- **What is not chunked:** a document with a `TocNode` or a `FootnoteNode` is still laid out in one
-  compile, however long, and holds memory as a whole. A table of contents lists every heading of the
-  document, and a footnote can be set on the page after its reference. Only a table placed directly in
-  a page's content is split; a long table inside a container is laid out whole.
-- The native memory is given back when the render returns, so a process that renders many documents
-  holds one render's peak, not their sum.
-- The engine's own peak is bounded by a test: a 10,000-row report's native allocations stay under
-  250 MB, where one compile of 2,000 rows takes about 400 MB.
+- The renderer is deterministic: with `Now` fixed and `PreferPackagedFonts` set, the same model gives
+  byte-identical output on any machine, which makes PDFs snapshot-testable. Without them a date field
+  and the machine's fonts can differ.
+- Time and memory figures for the managed renderer, against the native engine it replaces, come with the
+  Documents benchmarks in a later part of #851; the figures this page carried were the native engine's.
+- A render gives its memory back when it returns, so a process that renders many documents holds one
+  render's peak, not their sum: a test renders seven documents in a row and bounds the median growth.
 
 ---
 
 ## Platform support
 
-The PDF renderer is backed by a native library (`Pragmatic.Pdf.Native`). The package ships it for
-**`win-x64`**, **`linux-x64`** and **`osx-arm64`**. On Linux the machine also needs fontconfig and a font
-package; see *Styles and fonts*. The macOS binary is built and stamped by the `PDF Native` CI workflow on
-a macOS runner, where its Rust unit tests run; no .NET test renders a PDF on macOS yet.
+Rendering runs wherever .NET runs: `PdfRenderer.IsSupported` is `true` on every platform, and stays for
+code that probed it.
 
-On any other platform the native library is not found and a
-render call throws a `PdfRenderException` that names the platform, rather than a raw
-`DllNotFoundException`. Probe availability before rendering to degrade gracefully:
-
-```csharp
-if (PdfRenderer.IsSupported)
-    PdfRenderer.RenderTo(stream, doc);
-else
-    // fall back to DOCX, or surface a clear "PDF unavailable on this platform" message
-    DocxRenderer.RenderTo(stream, doc);
-```
+`PdfOperations` (merge, split, page count) and `PdfBatch.RenderAndMergeAsync`, which merges, still call
+the native library `Pragmatic.Pdf.Native`, shipped for **`win-x64`**, **`linux-x64`** and **`osx-arm64`**,
+until they move onto the managed reader and writer in a later part of #851. On any other platform they
+throw a `PdfRenderException` that names the platform, rather than a raw `DllNotFoundException`.
 
 ---
 
@@ -299,13 +279,11 @@ else
 - No full CSS/HTML input: feed the document model directly.
 - No form fields (fillable PDFs are out of scope).
 - No digital signatures: sign with a separate step after rendering.
-- No PDF/A profile tagging yet.
-- The layout half of `NodeStyle` (spacing, borders, background, line height) is not applied; see
-  *Styles and fonts*.
-- `ImageNode.Source` for PDF must be a `resource:name` (from `PdfResources`). A `data:` URI, a file
+- No PDF/A profile tagging, encryption or attachments yet (#992).
+- No bidirectional text or Arabic shaping: right-to-left scripts are not laid out correctly yet.
+- `ImageNode.Source` for PDF is a `resource:name` (from `PdfResources`) or a base64 `data:` URI. A file
   path, a remote URL or a name that is not in the resources fails the render with a
-  `PdfRenderException`. DOCX also takes a base64 `data:` URI; only Email takes a URL, which the mail
-  client fetches.
+  `PdfRenderException`; only Email takes a URL, which the mail client fetches.
 
 ---
 

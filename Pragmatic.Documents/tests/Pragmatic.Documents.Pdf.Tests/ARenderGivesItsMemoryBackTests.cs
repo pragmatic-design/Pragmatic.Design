@@ -6,10 +6,15 @@ using Xunit.Abstractions;
 namespace Pragmatic.Documents.Pdf.Tests;
 
 /// <summary>
-///     A PDF render gives its native memory back when it returns: a host that renders documents does not grow by
+///     A PDF render gives its memory back when it returns: a host that renders documents does not grow by
 ///     every document it has rendered (#275).
 /// </summary>
 /// <remarks>
+///     <para>
+///         The renderer is managed now (#851), and the test stays as the guard for it: a cache that keeps what each
+///         render computed would show here the same way. What follows is why the test was written, against the
+///         native engine.
+///     </para>
 ///     <para>
 ///         Typst memoizes what it computes in process-wide caches, and kept every render's entries until
 ///         something evicted them; nothing did, so each 1,000-row report left about 195 MB behind. The managed
@@ -53,8 +58,8 @@ public class ARenderGivesItsMemoryBackTests(ITestOutputHelper output)
     // median was 0.2 MB on Windows and at most 61 KB on Linux, over a run that took a 34.6 MB arena step.
     private const long MedianBound = 10 * 1024 * 1024;
 
-    [NativeRequiredFact]
-    public void RepeatedRenders_DoNotKeepTheirNativeMemory()
+    [Fact]
+    public void RepeatedRenders_DoNotKeepTheirMemory()
     {
         for (var i = 0; i < WarmUpRenders; i++)
             PdfRenderer.Render(Report(i));

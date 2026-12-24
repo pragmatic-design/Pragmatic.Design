@@ -29,6 +29,12 @@
           "bblanchon.PDFium.macOS": "157.0.8100"
         }
       },
+      "PdfPig": {
+        "type": "Direct",
+        "requested": "[0.1.16, )",
+        "resolved": "0.1.16",
+        "contentHash": "qQcbsNMYVY+K5ELptax2S8thNMk0+rSQq3H/KdYj3LLcko8yTCz8y5KIvsKxIyAuTN0ZYNnfsZkM+0EvxTwHVA=="
+      },
       "Verify.Xunit": {
         "type": "Direct",
         "requested": "[26.6.0, )",
@@ -236,7 +242,9 @@
       "pragmatic.documents.pdf": {
         "type": "Project",
         "dependencies": {
-          "Pragmatic.Documents.Model": "[1.0.0, )"
+          "Pragmatic.Documents.Model": "[1.0.0, )",
+          "Pragmatic.Imaging.Codecs": "[1.0.0, )",
+          "Pragmatic.Pdf": "[1.0.0, )"
         }
       },
       "pragmatic.documents.templates": {
@@ -285,6 +293,12 @@
           "Microsoft.Extensions.Logging.Abstractions": "[10.0.10, )",
           "Pragmatic.Abstractions": "[1.0.0, )",
           "Pragmatic.Ensure": "[1.0.0, )"
+        }
+      },
+      "pragmatic.pdf": {
+        "type": "Project",
+        "dependencies": {
+          "Pragmatic.Imaging.Codecs": "[1.0.0, )"
         }
       },
       "pragmatic.testing": {
@@ -374,6 +388,12 @@
           "bblanchon.PDFium.Win32": "157.0.8100",
           "bblanchon.PDFium.macOS": "157.0.8100"
         }
+      },
+      "PdfPig": {
+        "type": "Direct",
+        "requested": "[0.1.16, )",
+        "resolved": "0.1.16",
+        "contentHash": "qQcbsNMYVY+K5ELptax2S8thNMk0+rSQq3H/KdYj3LLcko8yTCz8y5KIvsKxIyAuTN0ZYNnfsZkM+0EvxTwHVA=="
       },
       "Verify.Xunit": {
         "type": "Direct",
@@ -559,7 +579,9 @@
       "pragmatic.documents.pdf": {
         "type": "Project",
         "dependencies": {
-          "Pragmatic.Documents.Model": "[1.0.0, )"
+          "Pragmatic.Documents.Model": "[1.0.0, )",
+          "Pragmatic.Imaging.Codecs": "[1.0.0, )",
+          "Pragmatic.Pdf": "[1.0.0, )"
         }
       },
       "pragmatic.documents.templates": {
@@ -606,6 +628,12 @@
         "dependencies": {
           "Pragmatic.Abstractions": "[1.0.0, )",
           "Pragmatic.Ensure": "[1.0.0, )"
+        }
+      },
+      "pragmatic.pdf": {
+        "type": "Project",
+        "dependencies": {
+          "Pragmatic.Imaging.Codecs": "[1.0.0, )"
         }
       },
       "pragmatic.testing": {

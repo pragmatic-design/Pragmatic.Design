@@ -16,6 +16,15 @@
       },
       "pragmatic.documents.model": {
         "type": "Project"
+      },
+      "pragmatic.imaging.codecs": {
+        "type": "Project"
+      },
+      "pragmatic.pdf": {
+        "type": "Project",
+        "dependencies": {
+          "Pragmatic.Imaging.Codecs": "[1.0.0, )"
+        }
       }
     },
     "net11.0": {
@@ -33,6 +42,15 @@
       },
       "pragmatic.documents.model": {
         "type": "Project"
+      },
+      "pragmatic.imaging.codecs": {
+        "type": "Project"
+      },
+      "pragmatic.pdf": {
+        "type": "Project",
+        "dependencies": {
+          "Pragmatic.Imaging.Codecs": "[1.0.0, )"
+        }
       }
     }
   }

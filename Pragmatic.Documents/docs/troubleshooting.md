@@ -6,25 +6,15 @@ Runtime errors and their fixes. Organised by symptom.
 
 ## PDF
 
-### "Unable to load DLL 'Pragmatic.Pdf.Native.dll'" at startup
+### `PdfRenderException`: "The native PDF library … could not be loaded"
 
-The PDF renderer is native-backed. The native binary ships in the NuGet under `runtimes/{rid}/native/`. If it isn't resolved:
+Rendering is managed and never needs the native library. Merge, split and page count (`PdfOperations`,
+and `PdfBatch.RenderAndMergeAsync`) still do, until a later part of #851 moves them to managed code. The
+native binary ships in the NuGet under `runtimes/{rid}/native/`. If it isn't resolved:
 
 1. **Verify the RID is supported.** The package ships `win-x64`, `linux-x64` and `osx-arm64`. For other platforms, open an issue.
 2. **Check your publish output.** For self-contained deployments the native binary must be next to the app (`dotnet publish -r win-x64 --self-contained`).
-3. **Check Docker images.** Pragmatic.Documents.Pdf needs a base image with glibc on Linux; `alpine` (musl) is not supported today.
-
-### `PdfRenderException`: "No fonts found on this machine"
-
-The engine found no font at all. On Linux it reads only the folders fontconfig's configuration lists
-(`/etc/fonts/fonts.conf`), so an image without the `fontconfig` package has none, even with font files
-in `/usr/share/fonts`. Add both packages to the image that renders:
-
-```dockerfile
-RUN apt-get update && apt-get install -y --no-install-recommends fontconfig fonts-dejavu-core
-```
-
-See *Styles and fonts* in [pdf-rendering.md](pdf-rendering.md).
+3. **Check Docker images.** The native library needs a base image with glibc on Linux; `alpine` (musl) is not supported today.
 
 ### PDF opens but renders blank pages
 
@@ -33,17 +23,17 @@ See *Styles and fonts* in [pdf-rendering.md](pdf-rendering.md).
 
 ### The PDF uses another font than the one you set
 
-The engine takes fonts from the machine that renders. A `FontFamily` that is not installed there
-falls back to the default list (Noto Sans, Segoe UI, Helvetica, Arial, Liberation Sans, DejaVu Sans),
-so the PDF comes out in a font that looks close but is not the one you named. Install the family where
-the PDF is produced (the build agent or the container, not only your machine). `PdfResources` carries
-images only, and `PdfRenderOptions.CustomFonts` is not wired into the engine yet. See *Styles and
-fonts* in [pdf-rendering.md](pdf-rendering.md).
+The renderer takes fonts from `PdfRenderOptions.CustomFonts`, then from the machine that renders, then
+from the packaged Noto Sans. A `FontFamily` found in none of them falls back to the default list (Noto
+Sans, Segoe UI, Helvetica, Arial, Liberation Sans, DejaVu Sans), so the PDF comes out in a font that looks
+close but is not the one you named. Pass the font file in `CustomFonts`, so the family travels with the
+application instead of depending on the build agent or the container. See *Styles and fonts* in
+[pdf-rendering.md](pdf-rendering.md).
 
 ### PDF size is unexpectedly large
 
-- Images are embedded as the bytes you pass in `PdfResources`. Compress them before adding them if
-  they are larger than necessary.
+- A JPEG is embedded as the bytes you pass in `PdfResources`. Set `PdfRenderOptions.MaxImageDimension`
+  to resample larger images before they are embedded, and `ImageQuality` for the JPEGs it re-encodes.
 - The fonts the engine uses are embedded as subsets: only the glyphs the document needs.
 
 ---

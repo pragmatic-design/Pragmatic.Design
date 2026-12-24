@@ -839,7 +839,9 @@
       "pragmatic.documents.pdf": {
         "type": "Project",
         "dependencies": {
-          "Pragmatic.Documents.Model": "[1.0.0, )"
+          "Pragmatic.Documents.Model": "[1.0.0, )",
+          "Pragmatic.Imaging.Codecs": "[1.0.0, )",
+          "Pragmatic.Pdf": "[1.0.0, )"
         }
       },
       "pragmatic.documents.spreadsheet": {
@@ -976,6 +978,9 @@
           "Pragmatic.Identity.AspNetCore": "[1.0.0, )",
           "Pragmatic.Identity.Local": "[1.0.0, )"
         }
+      },
+      "pragmatic.imaging.codecs": {
+        "type": "Project"
       },
       "pragmatic.internationalization": {
         "type": "Project",
@@ -1138,6 +1143,12 @@
           "Pragmatic.MultiTenancy.AspNetCore": "[1.0.0, )",
           "Pragmatic.Persistence.EFCore": "[1.0.0, )",
           "System.Security.Cryptography.Pkcs": "[9.0.21, )"
+        }
+      },
+      "pragmatic.pdf": {
+        "type": "Project",
+        "dependencies": {
+          "Pragmatic.Imaging.Codecs": "[1.0.0, )"
         }
       },
       "pragmatic.persistence": {

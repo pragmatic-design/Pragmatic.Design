@@ -8,16 +8,16 @@ internal static partial class NativePdfImports
     internal const string LibName = "Pragmatic.Pdf.Native";
 
     /// <summary>
-    /// Translates a native-library load failure into a clear <see cref="PdfRenderException"/>. The
-    /// native Typst backend ships for win-x64 and linux-x64; elsewhere the P/Invoke throws
-    /// <see cref="DllNotFoundException"/> (or <see cref="BadImageFormatException"/> on an arch mismatch)
-    /// — this turns that low-level failure into an actionable message instead of a raw interop error.
+    /// Translates a native-library load failure into a clear <see cref="PdfRenderException"/>. Merge,
+    /// split and page count still call the native library, which ships for win-x64 and linux-x64;
+    /// elsewhere the P/Invoke throws <see cref="DllNotFoundException"/> (or
+    /// <see cref="BadImageFormatException"/> on an arch mismatch) — this turns that low-level failure into
+    /// an actionable message instead of a raw interop error. Rendering is managed and never reaches it.
     /// </summary>
     internal static PdfRenderException NativeUnavailable(Exception inner) => new(
-        $"The native PDF library '{LibName}' could not be loaded on this platform " +
-        $"(RID: {RuntimeInformation.RuntimeIdentifier}). Native PDF rendering ships for win-x64 and " +
-        "linux-x64; see the PDF rendering documentation for platform support. Check PdfRenderer.IsSupported " +
-        "to degrade gracefully.", inner);
+        $"The native PDF library '{LibName}', which merge, split and page count use, could not be loaded on " +
+        $"this platform (RID: {RuntimeInformation.RuntimeIdentifier}). It ships for win-x64 and linux-x64. " +
+        "Rendering a document does not need it.", inner);
 
     [LibraryImport(LibName)]
     [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]

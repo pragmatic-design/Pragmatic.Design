@@ -43,6 +43,11 @@
     <InternalsVisibleTo Include="Pragmatic.Pdf" />
     <!-- Its tests embed the packaged fonts through the same parser, to compare what a reader extracts with the font. -->
     <InternalsVisibleTo Include="Pragmatic.Pdf.Tests" />
+    <!-- The DocumentModel renderer resolves families against the machine's fonts and the packaged ones, measures and
+         shapes text with the parsers, and draws barcodes from the core's encoders. -->
+    <InternalsVisibleTo Include="Pragmatic.Documents.Pdf" />
+    <!-- Its tests render through a font collection with no machine font in it. -->
+    <InternalsVisibleTo Include="Pragmatic.Documents.Pdf.Tests" />
   </ItemGroup>
 
 </Project>

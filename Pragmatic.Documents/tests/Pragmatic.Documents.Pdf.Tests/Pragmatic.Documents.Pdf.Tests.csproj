@@ -5,7 +5,24 @@
     <NoWarn>$(NoWarn);CA2007</NoWarn>
     <!-- Pages compared as images, rasterised by PDFium (shared/VisualTesting). -->
     <IncludeVisualTestingPdf>true</IncludeVisualTestingPdf>
+    <!-- Parity/NativeEngine.cs calls the native engine to record the references, as the renderer called it. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="References\**\*" CopyToOutputDirectory="PreserveNewest" />
+    <!-- A font no machine has, for CustomFonts: the font codec's own fixture, with its provenance beside it there. -->
+    <None Include="..\..\..\Pragmatic.Imaging\tests\Pragmatic.Imaging.Codecs.Tests\References\Fonts\PragmaticCffTestSans.otf" Link="References\Fonts\PragmaticCffTestSans.otf" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The reference set's image is the low-level package's own fixture. -->
+    <None Include="..\Pragmatic.Pdf.Tests\Fixtures\interlaced.png" Link="References\Images\interlaced.png" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\Pragmatic.Pdf.Tests\Fixtures\interlaced.png" Link="Fixtures\interlaced.png" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\Pragmatic.Pdf.Tests\Fixtures\big.jpg" Link="Fixtures\big.jpg" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The independent reader the layout tests read the renderer's output back through (Directory.Packages.props). -->
+    <PackageReference Include="PdfPig" />
+  </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Pragmatic.Documents.Pdf\Pragmatic.Documents.Pdf.csproj" />

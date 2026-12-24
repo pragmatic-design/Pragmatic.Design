@@ -29,7 +29,7 @@ public sealed class APageRasterisesThroughAnIndependentRendererTests
         ],
     });
 
-    [NativeRequiredFact]
+    [Fact]
     public void Render_OfOnePageTwice_GivesTheSamePixels()
     {
         var pdf = Pdf();
@@ -40,7 +40,7 @@ public sealed class APageRasterisesThroughAnIndependentRendererTests
         VisualComparison.AssertSimilar(second, first, VisualThresholds.Identical, nameof(Render_OfOnePageTwice_GivesTheSamePixels));
     }
 
-    [NativeRequiredFact]
+    [Fact]
     public void Render_OfAPage_IsThePageAtTheResolutionAskedWithItsTextDrawn()
     {
         var pdf = Pdf();
