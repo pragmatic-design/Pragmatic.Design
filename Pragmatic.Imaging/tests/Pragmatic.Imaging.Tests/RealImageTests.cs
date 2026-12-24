@@ -14,7 +14,7 @@ public class RealImageTests
     private static byte[] LoadFixture(string name)
         => File.ReadAllBytes(Path.Combine(FixturesPath, name));
 
-    [NativeRequiredFact]
+    [Fact]
     public void Info_RealPng_ReturnsValidDimensions()
     {
         var bytes = LoadFixture("sample.png");
@@ -26,7 +26,7 @@ public class RealImageTests
         info.Format.Should().Be(ImageFormat.Png);
     }
 
-    [NativeRequiredFact]
+    [Fact]
     public void Load_RealPng_DecodesSuccessfully()
     {
         var bytes = LoadFixture("sample.png");
@@ -37,7 +37,7 @@ public class RealImageTests
         pipeline.Height.Should().BeGreaterThan(0);
     }
 
-    [NativeRequiredFact]
+    [Fact]
     public void Resize_RealPng_ToThumbnail()
     {
         var bytes = LoadFixture("sample.png");
@@ -57,7 +57,7 @@ public class RealImageTests
         thumbnail.Length.Should().BeLessThan(bytes.Length);
     }
 
-    [NativeRequiredFact]
+    [Fact]
     public void Convert_RealPng_ToJpeg()
     {
         var bytes = LoadFixture("sample.png");
@@ -74,7 +74,7 @@ public class RealImageTests
         info.Format.Should().Be(ImageFormat.Jpeg);
     }
 
-    [NativeRequiredFact]
+    [Fact]
     public void Convert_RealPng_ToWebP()
     {
         var bytes = LoadFixture("sample.png");
@@ -90,7 +90,7 @@ public class RealImageTests
         webp[3].Should().Be((byte)'F');
     }
 
-    [NativeRequiredFact]
+    [Fact]
     public void FullPipeline_RealPng_ResizeCropGrayscaleEncodeJpeg()
     {
         var bytes = LoadFixture("sample.png");
@@ -110,7 +110,7 @@ public class RealImageTests
         info.Format.Should().Be(ImageFormat.Jpeg);
     }
 
-    [NativeRequiredFact]
+    [Fact]
     public void FullPipeline_RealPng_ResizeFlipBrightnessEncodeWebP()
     {
         var bytes = LoadFixture("sample.png");
@@ -130,7 +130,7 @@ public class RealImageTests
         info.Height.Should().Be(256);
     }
 
-    [NativeRequiredFact]
+    [Fact]
     public void Rotate_RealPng_90Degrees()
     {
         var bytes = LoadFixture("sample.png");
@@ -149,7 +149,7 @@ public class RealImageTests
         result.Should().NotBeEmpty();
     }
 
-    [NativeRequiredFact]
+    [Fact]
     public void Blur_RealPng_ProducesLargerPngDueToEntropy()
     {
         var bytes = LoadFixture("sample.png");
@@ -165,7 +165,7 @@ public class RealImageTests
         info.Width.Should().BeGreaterThan(0);
     }
 
-    [NativeRequiredFact]
+    [Fact]
     public void Sharpen_RealPng_ProducesValidOutput()
     {
         var bytes = LoadFixture("sample.png");
@@ -179,7 +179,7 @@ public class RealImageTests
         info.Width.Should().BeGreaterThan(0);
     }
 
-    [NativeRequiredFact]
+    [Fact]
     public void StripExif_RealPng_ProducesValidOutput()
     {
         var bytes = LoadFixture("sample.png");
@@ -193,7 +193,7 @@ public class RealImageTests
         info.Width.Should().BeGreaterThan(0);
     }
 
-    [NativeRequiredFact]
+    [Fact]
     public void MultiFormat_Roundtrip_RealPng()
     {
         var bytes = LoadFixture("sample.png");

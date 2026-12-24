@@ -13,8 +13,7 @@ namespace Pragmatic.Imaging.Engine;
 
 /// <summary>
 ///     Which format encoded bytes are, from their signature: the formats the managed core reads, AVIF's container
-///     among them, whose pixels still go to the native library (<see cref="ImageDecoding" />). Anything else is
-///     <see cref="ImageFormat.Unknown" /> here and goes to the native library, which names its own formats. Nothing past
+///     among them. Anything else is <see cref="ImageFormat.Unknown" /> here, and <see cref="ImageDecoding" /> refuses it. Nothing past
 ///     the first bytes is read, and no extension is trusted. TGA has no signature: it is recognised last, by a header
 ///     whose every field holds a value the format defines.
 /// </summary>

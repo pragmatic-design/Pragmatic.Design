@@ -1,0 +1,178 @@
+{
+  "references": {
+    "recordings.tsv": {
+      "origin": "the native library this module shipped until it was removed: size, SHA-256 and, for the quality tests, SSIM/PSNR/CIEDE2000 of every output a parity test compares with",
+      "licence": "MIT, as the rest of the repository; the crates it was built from are MIT or MIT/Apache-2.0",
+      "producedBy": "Pragmatic.Imaging/native/pragmatic-imaging (image 0.25.10, zune-jpeg 0.5.15, image-webp 0.2.4, gif 0.14.2, tiff 0.11.3, png 0.18.1, color_quant 1.1.0, qrcode 0.14.1), win-x64 build of commit 2e56fb89, recorded through tests/Pragmatic.Imaging.Tests/Parity/NativeReference.cs with PRAGMATIC_RECORD_NATIVE set",
+      "date": "2026-12-24"
+    },
+    "apply-0d3faca19698a25e0c56.bin": {
+      "origin": "the native library this module shipped until it was removed: the output bytes of one call, gzip, kept where a test reads them",
+      "licence": "MIT, as the rest of the repository; the crates it was built from are MIT or MIT/Apache-2.0",
+      "producedBy": "Pragmatic.Imaging/native/pragmatic-imaging (image 0.25.10, zune-jpeg 0.5.15, image-webp 0.2.4, gif 0.14.2, tiff 0.11.3, png 0.18.1, color_quant 1.1.0, qrcode 0.14.1), win-x64 build of commit 2e56fb89, recorded through tests/Pragmatic.Imaging.Tests/Parity/NativeReference.cs with PRAGMATIC_RECORD_NATIVE set",
+      "date": "2026-12-24"
+    },
+    "apply-0ec63b0faf1f37e0ac73.bin": {
+      "origin": "the native library this module shipped until it was removed: the output bytes of one call, gzip, kept where a test reads them",
+      "licence": "MIT, as the rest of the repository; the crates it was built from are MIT or MIT/Apache-2.0",
+      "producedBy": "Pragmatic.Imaging/native/pragmatic-imaging (image 0.25.10, zune-jpeg 0.5.15, image-webp 0.2.4, gif 0.14.2, tiff 0.11.3, png 0.18.1, color_quant 1.1.0, qrcode 0.14.1), win-x64 build of commit 2e56fb89, recorded through tests/Pragmatic.Imaging.Tests/Parity/NativeReference.cs with PRAGMATIC_RECORD_NATIVE set",
+      "date": "2026-12-24"
+    },
+    "apply-365f2c7dfb3b083ef1d2.bin": {
+      "origin": "the native library this module shipped until it was removed: the output bytes of one call, gzip, kept where a test reads them",
+      "licence": "MIT, as the rest of the repository; the crates it was built from are MIT or MIT/Apache-2.0",
+      "producedBy": "Pragmatic.Imaging/native/pragmatic-imaging (image 0.25.10, zune-jpeg 0.5.15, image-webp 0.2.4, gif 0.14.2, tiff 0.11.3, png 0.18.1, color_quant 1.1.0, qrcode 0.14.1), win-x64 build of commit 2e56fb89, recorded through tests/Pragmatic.Imaging.Tests/Parity/NativeReference.cs with PRAGMATIC_RECORD_NATIVE set",
+      "date": "2026-12-24"
+    },
+    "apply-3fa9b3bb46fefc6f67d3.bin": {
+      "origin": "the native library this module shipped until it was removed: the output bytes of one call, gzip, kept where a test reads them",
+      "licence": "MIT, as the rest of the repository; the crates it was built from are MIT or MIT/Apache-2.0",
+      "producedBy": "Pragmatic.Imaging/native/pragmatic-imaging (image 0.25.10, zune-jpeg 0.5.15, image-webp 0.2.4, gif 0.14.2, tiff 0.11.3, png 0.18.1, color_quant 1.1.0, qrcode 0.14.1), win-x64 build of commit 2e56fb89, recorded through tests/Pragmatic.Imaging.Tests/Parity/NativeReference.cs with PRAGMATIC_RECORD_NATIVE set",
+      "date": "2026-12-24"
+    },
+    "apply-4336f4ff4249f31871d8.bin": {
+      "origin": "the native library this module shipped until it was removed: the output bytes of one call, gzip, kept where a test reads them",
+      "licence": "MIT, as the rest of the repository; the crates it was built from are MIT or MIT/Apache-2.0",
+      "producedBy": "Pragmatic.Imaging/native/pragmatic-imaging (image 0.25.10, zune-jpeg 0.5.15, image-webp 0.2.4, gif 0.14.2, tiff 0.11.3, png 0.18.1, color_quant 1.1.0, qrcode 0.14.1), win-x64 build of commit 2e56fb89, recorded through tests/Pragmatic.Imaging.Tests/Parity/NativeReference.cs with PRAGMATIC_RECORD_NATIVE set",
+      "date": "2026-12-24"
+    },
+    "apply-488d627225d38ae2f3d0.bin": {
+      "origin": "the native library this module shipped until it was removed: the output bytes of one call, gzip, kept where a test reads them",
+      "licence": "MIT, as the rest of the repository; the crates it was built from are MIT or MIT/Apache-2.0",
+      "producedBy": "Pragmatic.Imaging/native/pragmatic-imaging (image 0.25.10, zune-jpeg 0.5.15, image-webp 0.2.4, gif 0.14.2, tiff 0.11.3, png 0.18.1, color_quant 1.1.0, qrcode 0.14.1), win-x64 build of commit 2e56fb89, recorded through tests/Pragmatic.Imaging.Tests/Parity/NativeReference.cs with PRAGMATIC_RECORD_NATIVE set",
+      "date": "2026-12-24"
+    },
+    "apply-566e8cbf3aff229b1027.bin": {
+      "origin": "the native library this module shipped until it was removed: the output bytes of one call, gzip, kept where a test reads them",
+      "licence": "MIT, as the rest of the repository; the crates it was built from are MIT or MIT/Apache-2.0",
+      "producedBy": "Pragmatic.Imaging/native/pragmatic-imaging (image 0.25.10, zune-jpeg 0.5.15, image-webp 0.2.4, gif 0.14.2, tiff 0.11.3, png 0.18.1, color_quant 1.1.0, qrcode 0.14.1), win-x64 build of commit 2e56fb89, recorded through tests/Pragmatic.Imaging.Tests/Parity/NativeReference.cs with PRAGMATIC_RECORD_NATIVE set",
+      "date": "2026-12-24"
+    },
+    "apply-673e1da5c6e1bca1403c.bin": {
+      "origin": "the native library this module shipped until it was removed: the output bytes of one call, gzip, kept where a test reads them",
+      "licence": "MIT, as the rest of the repository; the crates it was built from are MIT or MIT/Apache-2.0",
+      "producedBy": "Pragmatic.Imaging/native/pragmatic-imaging (image 0.25.10, zune-jpeg 0.5.15, image-webp 0.2.4, gif 0.14.2, tiff 0.11.3, png 0.18.1, color_quant 1.1.0, qrcode 0.14.1), win-x64 build of commit 2e56fb89, recorded through tests/Pragmatic.Imaging.Tests/Parity/NativeReference.cs with PRAGMATIC_RECORD_NATIVE set",
+      "date": "2026-12-24"
+    },
+    "apply-7eef9e0f6bd0a4c6b258.bin": {
+      "origin": "the native library this module shipped until it was removed: the output bytes of one call, gzip, kept where a test reads them",
+      "licence": "MIT, as the rest of the repository; the crates it was built from are MIT or MIT/Apache-2.0",
+      "producedBy": "Pragmatic.Imaging/native/pragmatic-imaging (image 0.25.10, zune-jpeg 0.5.15, image-webp 0.2.4, gif 0.14.2, tiff 0.11.3, png 0.18.1, color_quant 1.1.0, qrcode 0.14.1), win-x64 build of commit 2e56fb89, recorded through tests/Pragmatic.Imaging.Tests/Parity/NativeReference.cs with PRAGMATIC_RECORD_NATIVE set",
+      "date": "2026-12-24"
+    },
+    "apply-8bc41bb687fa10faa297.bin": {
+      "origin": "the native library this module shipped until it was removed: the output bytes of one call, gzip, kept where a test reads them",
+      "licence": "MIT, as the rest of the repository; the crates it was built from are MIT or MIT/Apache-2.0",
+      "producedBy": "Pragmatic.Imaging/native/pragmatic-imaging (image 0.25.10, zune-jpeg 0.5.15, image-webp 0.2.4, gif 0.14.2, tiff 0.11.3, png 0.18.1, color_quant 1.1.0, qrcode 0.14.1), win-x64 build of commit 2e56fb89, recorded through tests/Pragmatic.Imaging.Tests/Parity/NativeReference.cs with PRAGMATIC_RECORD_NATIVE set",
+      "date": "2026-12-24"
+    },
+    "apply-a34d6bd9b8b4182f90ba.bin": {
+      "origin": "the native library this module shipped until it was removed: the output bytes of one call, gzip, kept where a test reads them",
+      "licence": "MIT, as the rest of the repository; the crates it was built from are MIT or MIT/Apache-2.0",
+      "producedBy": "Pragmatic.Imaging/native/pragmatic-imaging (image 0.25.10, zune-jpeg 0.5.15, image-webp 0.2.4, gif 0.14.2, tiff 0.11.3, png 0.18.1, color_quant 1.1.0, qrcode 0.14.1), win-x64 build of commit 2e56fb89, recorded through tests/Pragmatic.Imaging.Tests/Parity/NativeReference.cs with PRAGMATIC_RECORD_NATIVE set",
+      "date": "2026-12-24"
+    },
+    "apply-a4a06680fea03e5d1b83.bin": {
+      "origin": "the native library this module shipped until it was removed: the output bytes of one call, gzip, kept where a test reads them",
+      "licence": "MIT, as the rest of the repository; the crates it was built from are MIT or MIT/Apache-2.0",
+      "producedBy": "Pragmatic.Imaging/native/pragmatic-imaging (image 0.25.10, zune-jpeg 0.5.15, image-webp 0.2.4, gif 0.14.2, tiff 0.11.3, png 0.18.1, color_quant 1.1.0, qrcode 0.14.1), win-x64 build of commit 2e56fb89, recorded through tests/Pragmatic.Imaging.Tests/Parity/NativeReference.cs with PRAGMATIC_RECORD_NATIVE set",
+      "date": "2026-12-24"
+    },
+    "apply-aa61fc237e05e5baa91b.bin": {
+      "origin": "the native library this module shipped until it was removed: the output bytes of one call, gzip, kept where a test reads them",
+      "licence": "MIT, as the rest of the repository; the crates it was built from are MIT or MIT/Apache-2.0",
+      "producedBy": "Pragmatic.Imaging/native/pragmatic-imaging (image 0.25.10, zune-jpeg 0.5.15, image-webp 0.2.4, gif 0.14.2, tiff 0.11.3, png 0.18.1, color_quant 1.1.0, qrcode 0.14.1), win-x64 build of commit 2e56fb89, recorded through tests/Pragmatic.Imaging.Tests/Parity/NativeReference.cs with PRAGMATIC_RECORD_NATIVE set",
+      "date": "2026-12-24"
+    },
+    "apply-d05f6c3f4c015031895a.bin": {
+      "origin": "the native library this module shipped until it was removed: the output bytes of one call, gzip, kept where a test reads them",
+      "licence": "MIT, as the rest of the repository; the crates it was built from are MIT or MIT/Apache-2.0",
+      "producedBy": "Pragmatic.Imaging/native/pragmatic-imaging (image 0.25.10, zune-jpeg 0.5.15, image-webp 0.2.4, gif 0.14.2, tiff 0.11.3, png 0.18.1, color_quant 1.1.0, qrcode 0.14.1), win-x64 build of commit 2e56fb89, recorded through tests/Pragmatic.Imaging.Tests/Parity/NativeReference.cs with PRAGMATIC_RECORD_NATIVE set",
+      "date": "2026-12-24"
+    },
+    "apply-e986c258d836d9529055.bin": {
+      "origin": "the native library this module shipped until it was removed: the output bytes of one call, gzip, kept where a test reads them",
+      "licence": "MIT, as the rest of the repository; the crates it was built from are MIT or MIT/Apache-2.0",
+      "producedBy": "Pragmatic.Imaging/native/pragmatic-imaging (image 0.25.10, zune-jpeg 0.5.15, image-webp 0.2.4, gif 0.14.2, tiff 0.11.3, png 0.18.1, color_quant 1.1.0, qrcode 0.14.1), win-x64 build of commit 2e56fb89, recorded through tests/Pragmatic.Imaging.Tests/Parity/NativeReference.cs with PRAGMATIC_RECORD_NATIVE set",
+      "date": "2026-12-24"
+    },
+    "apply-ef723c8e8addf0bed34d.bin": {
+      "origin": "the native library this module shipped until it was removed: the output bytes of one call, gzip, kept where a test reads them",
+      "licence": "MIT, as the rest of the repository; the crates it was built from are MIT or MIT/Apache-2.0",
+      "producedBy": "Pragmatic.Imaging/native/pragmatic-imaging (image 0.25.10, zune-jpeg 0.5.15, image-webp 0.2.4, gif 0.14.2, tiff 0.11.3, png 0.18.1, color_quant 1.1.0, qrcode 0.14.1), win-x64 build of commit 2e56fb89, recorded through tests/Pragmatic.Imaging.Tests/Parity/NativeReference.cs with PRAGMATIC_RECORD_NATIVE set",
+      "date": "2026-12-24"
+    },
+    "decode-pixels-35f7399144ffe497ee3f.bin": {
+      "origin": "the native library this module shipped until it was removed: the output bytes of one call, gzip, kept where a test reads them",
+      "licence": "MIT, as the rest of the repository; the crates it was built from are MIT or MIT/Apache-2.0",
+      "producedBy": "Pragmatic.Imaging/native/pragmatic-imaging (image 0.25.10, zune-jpeg 0.5.15, image-webp 0.2.4, gif 0.14.2, tiff 0.11.3, png 0.18.1, color_quant 1.1.0, qrcode 0.14.1), win-x64 build of commit 2e56fb89, recorded through tests/Pragmatic.Imaging.Tests/Parity/NativeReference.cs with PRAGMATIC_RECORD_NATIVE set",
+      "date": "2026-12-24"
+    },
+    "decode-pixels-3b358ad4bd255dfc7c5c.bin": {
+      "origin": "the native library this module shipped until it was removed: the output bytes of one call, gzip, kept where a test reads them",
+      "licence": "MIT, as the rest of the repository; the crates it was built from are MIT or MIT/Apache-2.0",
+      "producedBy": "Pragmatic.Imaging/native/pragmatic-imaging (image 0.25.10, zune-jpeg 0.5.15, image-webp 0.2.4, gif 0.14.2, tiff 0.11.3, png 0.18.1, color_quant 1.1.0, qrcode 0.14.1), win-x64 build of commit 2e56fb89, recorded through tests/Pragmatic.Imaging.Tests/Parity/NativeReference.cs with PRAGMATIC_RECORD_NATIVE set",
+      "date": "2026-12-24"
+    },
+    "decode-pixels-5c884a7d03050f9c4eb9.bin": {
+      "origin": "the native library this module shipped until it was removed: the output bytes of one call, gzip, kept where a test reads them",
+      "licence": "MIT, as the rest of the repository; the crates it was built from are MIT or MIT/Apache-2.0",
+      "producedBy": "Pragmatic.Imaging/native/pragmatic-imaging (image 0.25.10, zune-jpeg 0.5.15, image-webp 0.2.4, gif 0.14.2, tiff 0.11.3, png 0.18.1, color_quant 1.1.0, qrcode 0.14.1), win-x64 build of commit 2e56fb89, recorded through tests/Pragmatic.Imaging.Tests/Parity/NativeReference.cs with PRAGMATIC_RECORD_NATIVE set",
+      "date": "2026-12-24"
+    },
+    "encode-avif-0ac7ff85a05574367a55.bin": {
+      "origin": "the native library this module shipped until it was removed: the output bytes of one call, gzip, kept where a test reads them",
+      "licence": "MIT, as the rest of the repository; the crates it was built from are MIT or MIT/Apache-2.0",
+      "producedBy": "Pragmatic.Imaging/native/pragmatic-imaging (image 0.25.10, zune-jpeg 0.5.15, image-webp 0.2.4, gif 0.14.2, tiff 0.11.3, png 0.18.1, color_quant 1.1.0, qrcode 0.14.1), win-x64 build of commit 2e56fb89, recorded through tests/Pragmatic.Imaging.Tests/Parity/NativeReference.cs with PRAGMATIC_RECORD_NATIVE set",
+      "date": "2026-12-24"
+    },
+    "encode-avif-80b826263d287a167665.bin": {
+      "origin": "the native library this module shipped until it was removed: the output bytes of one call, gzip, kept where a test reads them",
+      "licence": "MIT, as the rest of the repository; the crates it was built from are MIT or MIT/Apache-2.0",
+      "producedBy": "Pragmatic.Imaging/native/pragmatic-imaging (image 0.25.10, zune-jpeg 0.5.15, image-webp 0.2.4, gif 0.14.2, tiff 0.11.3, png 0.18.1, color_quant 1.1.0, qrcode 0.14.1), win-x64 build of commit 2e56fb89, recorded through tests/Pragmatic.Imaging.Tests/Parity/NativeReference.cs with PRAGMATIC_RECORD_NATIVE set",
+      "date": "2026-12-24"
+    },
+    "encode-avif-82ceb801fc8baedba6e8.bin": {
+      "origin": "the native library this module shipped until it was removed: the output bytes of one call, gzip, kept where a test reads them",
+      "licence": "MIT, as the rest of the repository; the crates it was built from are MIT or MIT/Apache-2.0",
+      "producedBy": "Pragmatic.Imaging/native/pragmatic-imaging (image 0.25.10, zune-jpeg 0.5.15, image-webp 0.2.4, gif 0.14.2, tiff 0.11.3, png 0.18.1, color_quant 1.1.0, qrcode 0.14.1), win-x64 build of commit 2e56fb89, recorded through tests/Pragmatic.Imaging.Tests/Parity/NativeReference.cs with PRAGMATIC_RECORD_NATIVE set",
+      "date": "2026-12-24"
+    },
+    "encode-avif-85252e17631820061007.bin": {
+      "origin": "the native library this module shipped until it was removed: the output bytes of one call, gzip, kept where a test reads them",
+      "licence": "MIT, as the rest of the repository; the crates it was built from are MIT or MIT/Apache-2.0",
+      "producedBy": "Pragmatic.Imaging/native/pragmatic-imaging (image 0.25.10, zune-jpeg 0.5.15, image-webp 0.2.4, gif 0.14.2, tiff 0.11.3, png 0.18.1, color_quant 1.1.0, qrcode 0.14.1), win-x64 build of commit 2e56fb89, recorded through tests/Pragmatic.Imaging.Tests/Parity/NativeReference.cs with PRAGMATIC_RECORD_NATIVE set",
+      "date": "2026-12-24"
+    },
+    "encode-avif-906a72b3a12777b6a8c3.bin": {
+      "origin": "the native library this module shipped until it was removed: the output bytes of one call, gzip, kept where a test reads them",
+      "licence": "MIT, as the rest of the repository; the crates it was built from are MIT or MIT/Apache-2.0",
+      "producedBy": "Pragmatic.Imaging/native/pragmatic-imaging (image 0.25.10, zune-jpeg 0.5.15, image-webp 0.2.4, gif 0.14.2, tiff 0.11.3, png 0.18.1, color_quant 1.1.0, qrcode 0.14.1), win-x64 build of commit 2e56fb89, recorded through tests/Pragmatic.Imaging.Tests/Parity/NativeReference.cs with PRAGMATIC_RECORD_NATIVE set",
+      "date": "2026-12-24"
+    },
+    "encode-avif-a6f3e3190154f7611dcc.bin": {
+      "origin": "the native library this module shipped until it was removed: the output bytes of one call, gzip, kept where a test reads them",
+      "licence": "MIT, as the rest of the repository; the crates it was built from are MIT or MIT/Apache-2.0",
+      "producedBy": "Pragmatic.Imaging/native/pragmatic-imaging (image 0.25.10, zune-jpeg 0.5.15, image-webp 0.2.4, gif 0.14.2, tiff 0.11.3, png 0.18.1, color_quant 1.1.0, qrcode 0.14.1), win-x64 build of commit 2e56fb89, recorded through tests/Pragmatic.Imaging.Tests/Parity/NativeReference.cs with PRAGMATIC_RECORD_NATIVE set",
+      "date": "2026-12-24"
+    },
+    "encode-avif-c56200ce565ff050b608.bin": {
+      "origin": "the native library this module shipped until it was removed: the output bytes of one call, gzip, kept where a test reads them",
+      "licence": "MIT, as the rest of the repository; the crates it was built from are MIT or MIT/Apache-2.0",
+      "producedBy": "Pragmatic.Imaging/native/pragmatic-imaging (image 0.25.10, zune-jpeg 0.5.15, image-webp 0.2.4, gif 0.14.2, tiff 0.11.3, png 0.18.1, color_quant 1.1.0, qrcode 0.14.1), win-x64 build of commit 2e56fb89, recorded through tests/Pragmatic.Imaging.Tests/Parity/NativeReference.cs with PRAGMATIC_RECORD_NATIVE set",
+      "date": "2026-12-24"
+    },
+    "encode-avif-d677ca5694a39085cde3.bin": {
+      "origin": "the native library this module shipped until it was removed: the output bytes of one call, gzip, kept where a test reads them",
+      "licence": "MIT, as the rest of the repository; the crates it was built from are MIT or MIT/Apache-2.0",
+      "producedBy": "Pragmatic.Imaging/native/pragmatic-imaging (image 0.25.10, zune-jpeg 0.5.15, image-webp 0.2.4, gif 0.14.2, tiff 0.11.3, png 0.18.1, color_quant 1.1.0, qrcode 0.14.1), win-x64 build of commit 2e56fb89, recorded through tests/Pragmatic.Imaging.Tests/Parity/NativeReference.cs with PRAGMATIC_RECORD_NATIVE set",
+      "date": "2026-12-24"
+    },
+    "encode-avif-eb193f4a2986b92fee50.bin": {
+      "origin": "the native library this module shipped until it was removed: the output bytes of one call, gzip, kept where a test reads them",
+      "licence": "MIT, as the rest of the repository; the crates it was built from are MIT or MIT/Apache-2.0",
+      "producedBy": "Pragmatic.Imaging/native/pragmatic-imaging (image 0.25.10, zune-jpeg 0.5.15, image-webp 0.2.4, gif 0.14.2, tiff 0.11.3, png 0.18.1, color_quant 1.1.0, qrcode 0.14.1), win-x64 build of commit 2e56fb89, recorded through tests/Pragmatic.Imaging.Tests/Parity/NativeReference.cs with PRAGMATIC_RECORD_NATIVE set",
+      "date": "2026-12-24"
+    }
+  }
+}

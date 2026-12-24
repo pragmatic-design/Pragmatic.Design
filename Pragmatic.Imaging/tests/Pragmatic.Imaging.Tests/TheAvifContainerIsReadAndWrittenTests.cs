@@ -12,7 +12,7 @@ namespace Pragmatic.Imaging.Tests;
 /// </summary>
 public class TheAvifContainerIsReadAndWrittenTests
 {
-    [NativeRequiredFact]
+    [Fact]
     public void A_file_the_native_encoder_wrote_is_read()
     {
         var file = NativeAvif(64, 48, alpha: false);
@@ -35,7 +35,7 @@ public class TheAvifContainerIsReadAndWrittenTests
         ((int)magick.Width, (int)magick.Height).Should().Be((64, 48));
     }
 
-    [NativeRequiredFact]
+    [Fact]
     public void The_alpha_plane_of_a_native_file_is_read_as_an_auxiliary_item()
     {
         var file = NativeAvif(32, 32, alpha: true);
@@ -50,7 +50,7 @@ public class TheAvifContainerIsReadAndWrittenTests
 
     // ravif writes the colour in 4:4:4 and the alpha in a monochrome auxiliary item: the managed decoder must read both as
     // libheif does, the alpha to the sample and the colour within a step of the RGB conversion's rounding.
-    [NativeRequiredFact]
+    [Fact]
     public void A_native_file_with_alpha_decodes_as_imagemagick_decodes_it()
     {
         var file = NativeAvif(64, 48, alpha: true);
@@ -75,7 +75,7 @@ public class TheAvifContainerIsReadAndWrittenTests
         colourWorst.Should().BeLessThanOrEqualTo(1);
     }
 
-    [NativeRequiredFact]
+    [Fact]
     public void A_file_written_around_a_native_payload_opens_in_imagemagick_at_its_size()
     {
         var native = NativeAvif(80, 56, alpha: false);
@@ -93,7 +93,7 @@ public class TheAvifContainerIsReadAndWrittenTests
         again.Primary.Data(written).ToArray().Should().Equal(read.Primary.Data(native).ToArray());
     }
 
-    [NativeRequiredFact]
+    [Fact]
     public void Identify_reads_the_size_from_the_header_alone()
     {
         var file = NativeAvif(64, 48, alpha: false);
@@ -105,7 +105,7 @@ public class TheAvifContainerIsReadAndWrittenTests
         info.Should().Be(new ImageInfo(64, 48, ImageFormat.Avif));
     }
 
-    [NativeRequiredFact]
+    [Fact]
     public void A_truncated_file_is_refused_as_a_decode_failure()
     {
         var file = NativeAvif(16, 16, alpha: false);
@@ -163,7 +163,6 @@ public class TheAvifContainerIsReadAndWrittenTests
             }
         }
 
-        using var encoded = NativeCodec.Encode(image, ImageFormat.Avif, 80);
-        return encoded.AsSpan().ToArray();
+        return Parity.NativeReference.EncodeAvif(new Parity.NativeReference.Image(pixels.ToArray(), width, height));
     }
 }

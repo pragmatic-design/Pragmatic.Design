@@ -12,10 +12,12 @@
 # Rust build artifacts
 **/target/
 
-# The native libraries, built by CI (pdf-native.yml, imaging-native.yml) and fetched by
+# The native libraries, built by CI (pdf-native.yml) and fetched by
 # scripts/fetch-native.mjs, or built here by scripts/refresh-native.mjs: never committed (#159).
 # Listed by path, so grep finds them and nothing else under a runtimes/ is caught.
 Pragmatic.Documents/runtimes/
+# Pragmatic.Imaging has had no native library since #991; a checkout from before it may still hold the old
+# binaries here, which must not be committed.
 Pragmatic.Imaging/runtimes/
 
 # Temp pack files

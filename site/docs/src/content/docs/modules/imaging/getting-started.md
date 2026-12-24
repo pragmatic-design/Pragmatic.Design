@@ -15,7 +15,7 @@ Five concrete scenarios, each ~3 minutes.
 dotnet add package Pragmatic.Imaging
 ```
 
-PNG, JPEG, WebP, AVIF, BMP, GIF, TIFF, ICO, TGA, PNM, QOI, SVG, every operation and QR codes are managed. For a file of any other format the NuGet includes a native binary for `win-x64`, `linux-x64` (glibc) and `osx-arm64`; the macOS one is built and stamped by the `Imaging Native` CI workflow on a macOS runner, and no test runs it on macOS yet. See [native-deployment.md](/modules/imaging/native-deployment/).
+PNG, JPEG, WebP, AVIF, BMP, GIF, TIFF, ICO, TGA, PNM, QOI, SVG, every operation and QR codes are managed, and the package carries no native library: nothing else to install, on any platform .NET runs on. See [deployment.md](/modules/imaging/deployment/).
 
 ---
 
@@ -171,5 +171,5 @@ Always pass `ImagingOptions` (start from `ImagingOptions.Strict`) for untrusted 
 ## Next
 
 - [Operations reference](/modules/imaging/operations/): full method catalogue with parameters and semantics
-- [Native deployment](/modules/imaging/native-deployment/): platforms, AOT, Docker notes
+- [Deployment](/modules/imaging/deployment/): publishing, AOT and containers
 - [Concepts](/modules/imaging/concepts/): architecture, thread safety, error model

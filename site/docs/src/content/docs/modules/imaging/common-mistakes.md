@@ -196,13 +196,7 @@ Pass `allowUpscale: true` to enlarge, or enforce a minimum with `Resize`.
 
 ---
 
-## 12. Running on Alpine Linux
-
-The native binary is built against glibc; Alpine uses musl. Every format the package reads and writes, AVIF included, the operations and QR codes are managed and work there; only a file the managed engine does not recognise reaches the native library, and there fails with `DllNotFoundException`. If you need those files, use a Debian/Ubuntu base image, or build the native library for musl yourself (non-trivial). See [native-deployment.md](/modules/imaging/native-deployment/).
-
----
-
-## 13. Expecting cancellation to interrupt a decode or an operation
+## 12. Expecting cancellation to interrupt a decode or an operation
 
 A decode, an encode or an operation runs to completion once started: none of them checks a token midway. `CancellationToken` is checked **between** steps (before/after each call), not during one. For long batches, use `ImageBatch` with `maxConcurrency` to cap work in flight.
 

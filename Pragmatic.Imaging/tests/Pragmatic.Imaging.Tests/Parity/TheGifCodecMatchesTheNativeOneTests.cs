@@ -21,7 +21,7 @@ public sealed class TheGifCodecMatchesTheNativeOneTests
     [Fact]
     public void TheFiles_AreEachListedWithTheirProvenance() => ReferenceManifest.AssertComplete(Files);
 
-    [NativeRequiredFact]
+    [Fact]
     public void Decode_OfEveryFile_ReadsWhatTheNativeDecoderRead()
     {
         var failures = new List<string>();
@@ -67,7 +67,7 @@ public sealed class TheGifCodecMatchesTheNativeOneTests
         };
     }
 
-    [NativeRequiredTheory]
+    [Theory]
     [MemberData(nameof(MadeByHand))]
     public void Decode_OfAFileMadeByHand_ReadsWhatTheNativeDecoderRead(string what, byte[] file)
     {
@@ -75,7 +75,7 @@ public sealed class TheGifCodecMatchesTheNativeOneTests
         (problem is null).Should().BeTrue($"{what}: {problem}");
     }
 
-    [NativeRequiredFact]
+    [Fact]
     public void Encode_OfImagesOfAtMost256Colours_IsTheNativeEncodersFile()
     {
         var images = new List<(string, PixelBuffer)>
@@ -95,7 +95,7 @@ public sealed class TheGifCodecMatchesTheNativeOneTests
             {
                 var native = NativeReference.EncodeGif(new NativeReference.Image(image.Pixels.ToArray(), image.Width, image.Height));
                 var managed = GifEncoder.Encode(image);
-                managed.AsSpan().SequenceEqual(native).Should().BeTrue($"{name}: the managed file is {managed.Length} B, the native {native.Length} B");
+                (NativeReference.Digest(managed) == native.Sha256).Should().BeTrue($"{name}: the managed file is {managed.Length} B, the native {native.Length} B");
             }
         }
     }
@@ -103,7 +103,7 @@ public sealed class TheGifCodecMatchesTheNativeOneTests
     // Null when the managed decoder reads what the native one read, or refuses as it did.
     private static string? Compare(byte[] encoded)
     {
-        NativeReference.Image? native;
+        NativeReference.Decoded? native;
         try
         {
             native = NativeReference.Decode(encoded);
@@ -129,18 +129,13 @@ public sealed class TheGifCodecMatchesTheNativeOneTests
                 return native is null && managed is null ? null : $"native {(native is null ? "refused" : "read")} it, managed {(managed is null ? "refused" : "read")} it";
             if (managed.Width != native.Value.Width || managed.Height != native.Value.Height)
                 return $"{managed.Width} x {managed.Height}, native {native.Value.Width} x {native.Value.Height}";
-            return managed.Pixels.SequenceEqual(native.Value.Rgba) ? null : "the pixels differ";
+            return NativeReference.Digest(managed.Pixels) == native.Value.Sha256 ? null : "the pixels differ";
         }
     }
 
-    // A Pillow file's pixels, as the native library read them: 256 colours of a photograph.
-    private static PixelBuffer Pillow(string file)
-    {
-        var native = NativeReference.Decode(File.ReadAllBytes(Path.Combine(Files, file)));
-        var image = new PixelBuffer(native.Width, native.Height);
-        native.Rgba.CopyTo(image.Pixels);
-        return image;
-    }
+    // A Pillow file's pixels, 256 colours of a photograph: read by the managed decoder, which reads every file of
+    // the set as the native library read it.
+    private static PixelBuffer Pillow(string file) => GifDecoder.Decode(File.ReadAllBytes(Path.Combine(Files, file)));
 
     private static PixelBuffer Make(int width, int height, Func<int, int, int, (byte R, byte G, byte B, byte A)> pixel)
     {

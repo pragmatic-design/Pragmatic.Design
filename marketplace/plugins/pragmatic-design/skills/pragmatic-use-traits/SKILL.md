@@ -85,7 +85,7 @@ first and the row second, skipping (and retrying next run) any blob it cannot re
 
 `ThumbnailMaxWidth` + `ThumbnailMaxHeight` (both, default `0` = off) make the upload derive an image's
 thumbnail once, stored beside it (`ThumbnailUri`, nullable) and served at `…/attachments/{aid}/thumbnail`.
-It needs `Pragmatic.Imaging` (native) referenced; without it nothing is generated and the build
+It needs `Pragmatic.Imaging` referenced; without it nothing is generated and the build
 reports **PRAG2651**.
 
 A generated boundary interface (e.g. `IBookingReservationCommentsActions`, named

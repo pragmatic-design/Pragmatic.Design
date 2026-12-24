@@ -21,8 +21,8 @@ cd Pragmatic.Design
 dotnet restore Pragmatic.Design.slnx
 ```
 
-The PDF and Imaging modules load native libraries that are not in the repository: CI builds them from the
-Rust source under each module's `native/`. The gate fails until your machine's are in place, and says so.
+The PDF engine loads a native library that is not in the repository: CI builds it from the Rust source
+under `Pragmatic.Documents/native/`. The gate fails until your machine's are in place, and says so.
 Either of these puts them there:
 
 ```bash

@@ -4,7 +4,7 @@ namespace Pragmatic.Imaging.Tests;
 
 public class ImagePipelineTests
 {
-    [NativeRequiredFact]
+    [Fact]
     public void Load_ValidPng_DecodesSuccessfully()
     {
         var png = TestHelper.CreateTestPng(16, 16);
@@ -15,7 +15,7 @@ public class ImagePipelineTests
         pipeline.Height.Should().Be(16);
     }
 
-    [NativeRequiredFact]
+    [Fact]
     public void Resize_DownscalesImage()
     {
         var png = TestHelper.CreateTestPng(100, 100);
@@ -27,7 +27,7 @@ public class ImagePipelineTests
         pipeline.Height.Should().Be(50);
     }
 
-    [NativeRequiredFact]
+    [Fact]
     public void Resize_UpscalesImage()
     {
         var png = TestHelper.CreateTestPng(10, 10);
@@ -39,7 +39,7 @@ public class ImagePipelineTests
         pipeline.Height.Should().Be(40);
     }
 
-    [NativeRequiredFact]
+    [Fact]
     public void Crop_ExtractsRegion()
     {
         var png = TestHelper.CreateTestPng(100, 100);
@@ -51,7 +51,7 @@ public class ImagePipelineTests
         pipeline.Height.Should().Be(20);
     }
 
-    [NativeRequiredFact]
+    [Fact]
     public void Rotate90_SwapsDimensions()
     {
         var png = TestHelper.CreateTestPng(40, 20);
@@ -63,7 +63,7 @@ public class ImagePipelineTests
         pipeline.Height.Should().Be(40);
     }
 
-    [NativeRequiredFact]
+    [Fact]
     public void Rotate180_PreservesDimensions()
     {
         var png = TestHelper.CreateTestPng(30, 20);
@@ -75,7 +75,7 @@ public class ImagePipelineTests
         pipeline.Height.Should().Be(20);
     }
 
-    [NativeRequiredFact]
+    [Fact]
     public void FlipHorizontal_PreservesDimensions()
     {
         var png = TestHelper.CreateTestPng(16, 16);
@@ -87,7 +87,7 @@ public class ImagePipelineTests
         pipeline.Height.Should().Be(16);
     }
 
-    [NativeRequiredFact]
+    [Fact]
     public void FlipVertical_PreservesDimensions()
     {
         var png = TestHelper.CreateTestPng(16, 16);
@@ -99,7 +99,7 @@ public class ImagePipelineTests
         pipeline.Height.Should().Be(16);
     }
 
-    [NativeRequiredFact]
+    [Fact]
     public void Encode_ProducesValidPng()
     {
         var png = TestHelper.CreateTestPng(8, 8);
@@ -115,7 +115,7 @@ public class ImagePipelineTests
         encoded[3].Should().Be(0x47); // 'G'
     }
 
-    [NativeRequiredFact]
+    [Fact]
     public void Encode_ProducesValidJpeg()
     {
         var png = TestHelper.CreateTestPng(8, 8);
@@ -129,7 +129,7 @@ public class ImagePipelineTests
         jpeg[1].Should().Be(0xD8);
     }
 
-    [NativeRequiredFact]
+    [Fact]
     public void Encode_ProducesValidWebP()
     {
         var png = TestHelper.CreateTestPng(8, 8);
@@ -145,7 +145,7 @@ public class ImagePipelineTests
         webp[3].Should().Be((byte)'F');
     }
 
-    [NativeRequiredFact]
+    [Fact]
     public void FluentChain_Resize_Grayscale_Encode()
     {
         var png = TestHelper.CreateTestPng(64, 64);
@@ -163,7 +163,7 @@ public class ImagePipelineTests
         info.Height.Should().Be(32);
     }
 
-    [NativeRequiredFact]
+    [Fact]
     public void EncodeTo_WritesToStream()
     {
         var png = TestHelper.CreateTestPng(8, 8);
@@ -175,7 +175,7 @@ public class ImagePipelineTests
         ms.Length.Should().BeGreaterThan(0);
     }
 
-    [NativeRequiredFact]
+    [Fact]
     public void Load_FromStream_Works()
     {
         var png = TestHelper.CreateTestPng(16, 16);

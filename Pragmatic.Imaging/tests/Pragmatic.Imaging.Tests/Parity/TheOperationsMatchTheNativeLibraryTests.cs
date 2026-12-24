@@ -1,6 +1,5 @@
 using Pragmatic.Imaging.Codecs;
 using Pragmatic.Imaging.Codecs.Png;
-using Pragmatic.Imaging.Native;
 using Pragmatic.Testing.Assertions;
 
 namespace Pragmatic.Imaging.Tests.Parity;
@@ -14,7 +13,7 @@ namespace Pragmatic.Imaging.Tests.Parity;
 ///     premultiplied, which the native library does not, and differ from it on purpose
 ///     (<see cref="ABlurredTransparentImageHasNoDarkFringeTests" />).
 /// </summary>
-public unsafe class TheOperationsMatchTheNativeLibraryTests
+public class TheOperationsMatchTheNativeLibraryTests
 {
     private const int Width = 61;
     private const int Height = 47;
@@ -57,70 +56,56 @@ public unsafe class TheOperationsMatchTheNativeLibraryTests
         var png = Encode(source);
         using var pipeline = ImagePipeline.Load(png);
 
-        NativeReference.Image native;
         switch (operation)
         {
             case "rotate90" or "rotate180" or "rotate270":
                 var degrees = int.Parse(operation["rotate".Length..], System.Globalization.CultureInfo.InvariantCulture);
                 pipeline.Rotate(degrees);
-                native = NativeReference.Rotate(source, degrees);
                 break;
             case "flipH":
                 pipeline.FlipHorizontal();
-                native = NativeReference.Apply(source, static (p, l, w, h, o, ol) => NativeImports.pragmatic_image_flip(p, l, w, h, 1, o, ol));
                 break;
             case "flipV":
                 pipeline.FlipVertical();
-                native = NativeReference.Apply(source, static (p, l, w, h, o, ol) => NativeImports.pragmatic_image_flip(p, l, w, h, 0, o, ol));
                 break;
             case "crop":
                 pipeline.Crop(7, 3, 40, 29);
-                native = NativeReference.Crop(source, 7, 3, 40, 29);
                 break;
             case "grayscale":
                 pipeline.Grayscale();
-                native = NativeReference.Apply(source, static (p, l, w, h, o, ol) => NativeImports.pragmatic_image_grayscale(p, l, w, h, o, ol));
                 break;
             case "brightness+40":
                 pipeline.Brightness(40);
-                native = NativeReference.Apply(source, static (p, l, w, h, o, ol) => NativeImports.pragmatic_image_brightness(p, l, w, h, 40, o, ol));
                 break;
             case "brightness-70":
                 pipeline.Brightness(-70);
-                native = NativeReference.Apply(source, static (p, l, w, h, o, ol) => NativeImports.pragmatic_image_brightness(p, l, w, h, -70, o, ol));
                 break;
             case "contrast+30":
                 pipeline.Contrast(30f);
-                native = NativeReference.Apply(source, static (p, l, w, h, o, ol) => NativeImports.pragmatic_image_contrast(p, l, w, h, 30f, o, ol));
                 break;
             case "contrast-50":
                 pipeline.Contrast(-50f);
-                native = NativeReference.Apply(source, static (p, l, w, h, o, ol) => NativeImports.pragmatic_image_contrast(p, l, w, h, -50f, o, ol));
                 break;
             case "blur0":
                 pipeline.Blur(0f);
-                native = NativeReference.Apply(source, static (p, l, w, h, o, ol) => NativeImports.pragmatic_image_blur(p, l, w, h, 0f, o, ol));
                 break;
             case "blur1.5":
                 pipeline.Blur(1.5f);
-                native = NativeReference.Apply(source, static (p, l, w, h, o, ol) => NativeImports.pragmatic_image_blur(p, l, w, h, 1.5f, o, ol));
                 break;
             case "blur3":
                 pipeline.Blur(3f);
-                native = NativeReference.Apply(source, static (p, l, w, h, o, ol) => NativeImports.pragmatic_image_blur(p, l, w, h, 3f, o, ol));
                 break;
             case "sharpen1":
                 pipeline.Sharpen();
-                native = NativeReference.Apply(source, static (p, l, w, h, o, ol) => NativeImports.pragmatic_image_sharpen(p, l, w, h, 1f, 1, o, ol));
                 break;
             case "sharpen2.5-t4":
                 pipeline.Sharpen(2.5f, 4);
-                native = NativeReference.Apply(source, static (p, l, w, h, o, ol) => NativeImports.pragmatic_image_sharpen(p, l, w, h, 2.5f, 4, o, ol));
                 break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(operation), operation, null);
         }
 
+        var native = NativeReference.Apply(source, operation);
         using var result = PngDecoder.Decode(pipeline.Encode(ImageFormat.Png));
         return (new NativeReference.Image(result.Pixels.ToArray(), result.Width, result.Height), native);
     }

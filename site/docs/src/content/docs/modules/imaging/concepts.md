@@ -5,7 +5,7 @@ editUrl: https://github.com/pragmatic-design/Pragmatic.Design/edit/main/Pragmati
 sidebar:
   order: 1
 ---
-`Pragmatic.Imaging` is a small image pipeline for server-side .NET: a managed engine (`Pragmatic.Imaging.Codecs`) for PNG, JPEG, WebP, AVIF, BMP, GIF, TIFF, ICO, TGA, PNM, QOI, SVG (read) and every operation, and a Rust native library built on the `image` crate, still shipped, for a file the managed engine does not recognise. It exists to give server-side .NET code a small, AOT-friendly, predictable image pipeline without adopting a heavy managed dependency.
+`Pragmatic.Imaging` is a small image pipeline for server-side .NET: a managed engine (`Pragmatic.Imaging.Codecs`) for PNG, JPEG, WebP, AVIF, BMP, GIF, TIFF, ICO, TGA, PNM, QOI, SVG (read) and every operation, managed code only, with no native library. It exists to give server-side .NET code a small, AOT-friendly, predictable image pipeline without adopting a heavy managed dependency.
 
 ---
 
@@ -22,9 +22,9 @@ Pragmatic.Imaging takes a different shape: a small, purposeful API over its own 
 ## The approach
 
 - **Managed engine**: `Pragmatic.Imaging.Codecs` decodes and encodes PNG and JPEG, decodes WebP (lossless, lossy with alpha, an animation's first frame) to the pixels libwebp reads and encodes it lossless or, by name, lossy, decodes AVIF to the RGB libavif writes and encodes it at a quality, alpha included ([what is not read](#avif)), decodes and encodes BMP, GIF and TIFF as the native library did, and ICO, TGA, PNM and QOI as Pillow reads them, and runs every operation (resize, crop, rotate, flip, filters), with vector paths where they pay. Its operations give the native library's results: exactly for geometry, greyscale, brightness and contrast, within one unit per channel for blur and sharpen; a translucent image is resized, blurred and sharpened premultiplied, so its edges keep their colour where the native library mixed in the colour of its transparent pixels.
-- **Native library, for the rest**: only a file whose signature the managed engine does not recognise reaches the Rust library. Every JPEG is decoded managed, CMYK, YCCK, 12-bit and arithmetic-coded included, and a lossless or hierarchical one, which neither engine reads, is refused by the managed decoder.
+- **Nothing outside it**: a file whose signature is none of those formats is refused with `ImagingError.DecodeFailed`. Until #991 a Rust library built on the `image` crate read those; the managed engine was held to its outputs, which the tests keep. Every JPEG is decoded managed, CMYK, YCCK, 12-bit and arithmetic-coded included; a lossless or hierarchical one is refused.
 - **A rasterizer by exact area**: `ImageDrawing.Fill` draws a `VectorPath` by the area of each pixel the path covers, which an accumulation over each row works out exactly (the method of font-rs), where Skia and most libraries sample each pixel on a sub-pixel grid. Curves are cut into lines within `ImageDrawing.CurveTolerance`, a tenth of a pixel. `ImageDrawing.Stroke` fills the outline of a stroke's band: its two edges, the joins on the outside of each turn and, on the inside, the point where the edges cross, so a stroke that does not overlap itself is covered exactly too; where it does overlap itself, the area along the overlap's edges is counted twice. What a shape is painted with is a `Paint`: a colour, a `LinearGradient` or `RadialGradient` mixed in straight sRGB as Skia mixes them, or an `ImagePattern` sampled bilinearly on premultiplied pixels; it composites with an opacity and a blend mode, by the arithmetic `ImagePipeline.Composite` uses. A `ClipMask` holds a path's coverage in 8 bits; drawing through it multiplies each pixel's coverage by the mask's, and `Intersect` nests clips by the product, as Skia's anti-aliased clip does; `Reset` draws a mask again in the memory it holds, so a scene drawn again keeps one. Text is its glyphs' outlines, read once per glyph and kept by the `Font`, placed by their advances and the font's kerning, and filled as one path, so it is covered by exact area as any shape is. The same rasterizer is meant to draw the PDF engine's pages.
-- **Controlled native memory**: decoded pixels live in a `PixelBuffer`, native memory from a pool the garbage collector does not move or count, whichever engine decoded them.
+- **Controlled native memory**: decoded pixels live in a `PixelBuffer`, native memory from a pool the garbage collector does not move or count.
 - **The file's own depth**: a 16-bit PNG or TIFF stays 16-bit (a float TIFF stays float) through every operation, and PNG and TIFF write it back at 16 bits; the 8-bit formats narrow it at the encode. Files of 8 bits or fewer are 8-bit RGBA throughout.
 - **Colour profiles**: a JPEG or PNG with an embedded matrix/TRC ICC profile (Adobe RGB, Display P3, ProPhoto, Rec. 2020) loads as sRGB, relative colorimetric, within ΔE2000 1 of LittleCMS; a profile that is sRGB changes nothing. A grey profile converts a grey PNG or JPEG through its tone curve, also within ΔE2000 1 of LittleCMS, and so does a LUT-based RGB profile (`mft1`, `mft2`, `mAB`) through its relative colorimetric table. A CMYK or YCCK JPEG with a CMYK profile (`mft1`, `mft2`, `mAB` of four inputs) converts its inks through it, within ΔE2000 1 of LittleCMS; without one it becomes RGB uncalibrated. With `ImagingOptions.ColorProfile = ColorProfileHandling.Keep` an RGB profile stays with the pixels and is written back on a JPEG or PNG encode.
 
@@ -37,18 +37,13 @@ Pragmatic.Imaging takes a different shape: a small, purposeful API over its own 
     │   Resize → Crop → Grayscale → …  (managed)       │
     └──────────────────────────────────────────────────┘
           │ load / encode, by format
-          ├──────────────────────────┐
-          ▼                          ▼
-    Pragmatic.Imaging.Codecs   Pragmatic.Imaging.Native.dll / .so / .dylib
-    PNG, JPEG, WebP, AVIF,     a file the managed
-    BMP, GIF, TIFF, ICO, TGA,  engine does not recognise
+          ▼
+    Pragmatic.Imaging.Codecs
+    PNG, JPEG, WebP, AVIF,
+    BMP, GIF, TIFF, ICO, TGA,
     PNM, QOI, SVG
-    (managed)                  (LibraryImport P/Invoke)
+    (managed)
 ```
-
-The native library file is named `Pragmatic.Imaging.Native.dll` on Windows and
-`libPragmatic.Imaging.Native.so` / `.dylib` on Linux / macOS: the name the P/Invoke asks for. An
-application that reads only files the managed engine recognises never loads it.
 
 ---
 
@@ -120,7 +115,7 @@ using var pipe = ImagePipeline.Load(fileStream);    // reads the whole stream (b
 
 - **Decoded pixels:** width × height × 4 bytes of native memory per live pipeline, given back to the pool on dispose. `NativeBufferPool.RentedBytes` (in `Pragmatic.Imaging.Codecs`) counts every byte rented, for a caller that wants to measure it.
 - **Encoded input read from a `Stream`:** `Load(Stream)`, `LoadAsync(Stream)` and `ImageInfo.FromStream` read the encoded bytes into a buffer rented from `ArrayPool<byte>.Shared` and return it once decoded. A seekable stream sizes the buffer from its remaining length; otherwise the buffer starts at 80 KB and doubles, up to `MaxInputBytes` (or `maxBytes` for `FromStream`). So the input is held once, for the duration of the decode, and is not a fresh allocation each call.
-- **Encoded output:** `EncodeTo(stream)` and `QrCode.GeneratePng(text, stream)` write PNG and JPEG straight into the stream (the other formats from the native encoder's buffer), without a managed copy. `Encode` and `GeneratePng(text)` return a `byte[]`, which is one copy of the encoded image. `EncodeToStreamAsync` goes through `EncodeAsync`, so it makes that copy too.
+- **Encoded output:** `EncodeTo(stream)` and `QrCode.GeneratePng(text, stream)` write PNG and JPEG straight into the stream, without a managed copy. `Encode` and `GeneratePng(text)` return a `byte[]`, which is one copy of the encoded image. `EncodeToStreamAsync` goes through `EncodeAsync`, so it makes that copy too.
 
 ### Inspecting without decoding
 
@@ -329,7 +324,7 @@ catch (ImagingException ex) when (ex.Reason == ImagingError.MaxMegapixelsExceede
 }
 ```
 
-`ImagingError` values: `NativeError`, `DecodeFailed`, `EncodeFailed`, `UnsupportedFormat`, `InputTooLarge`, `MaxWidthExceeded`, `MaxHeightExceeded`, `MaxMegapixelsExceeded`, `FormatNotAllowed`.
+`ImagingError` values: `DecodeFailed`, `EncodeFailed`, `UnsupportedFormat`, `InputTooLarge`, `MaxWidthExceeded`, `MaxHeightExceeded`, `MaxMegapixelsExceeded`, `FormatNotAllowed`, `InvalidMetadata`.
 
 **Argument-shape mistakes throw `ArgumentException`, not `ImagingException`**: a zero `Resize` dimension, an out-of-bounds `Crop`, a `Rotate` that isn't 90/180/270, a negative or non-finite blur sigma (`ArgumentOutOfRangeException`), an empty QR string or one too long for a QR code. Those are programming errors, distinct from runtime imaging failures. Encoding to `ImageFormat.Unknown` throws `ImagingException { Reason = UnsupportedFormat }`.
 
@@ -337,9 +332,9 @@ catch (ImagingException ex) when (ex.Reason == ImagingError.MaxMegapixelsExceede
 
 ## AOT and trimming
 
-The module is AOT-compatible: no reflection, no dynamic code generation, `LibraryImport`-generated P/Invoke for the native formats. `Pragmatic.Imaging.Codecs` ships a `buildTransitive` targets file that compiles its AVX2 paths in under Native AOT (see the module README). The native library ships as a `runtimes/{rid}/native/` asset in the NuGet; the `Pragmatic.Aot.Codecs` smoke publishes PNG, JPEG, the operations and QR codes Native AOT with no native library next to the binary.
+The module is AOT-compatible: no reflection, no dynamic code generation, no P/Invoke. `Pragmatic.Imaging.Codecs` ships a `buildTransitive` targets file that compiles its AVX2 paths in under Native AOT (see the module README). The `Pragmatic.Aot.Codecs` smoke publishes the codecs, the operations and QR codes Native AOT and checks that no native imaging library sits next to the binary.
 
-See [native-deployment.md](/modules/imaging/native-deployment/) for platform coverage and self-contained publish.
+See [deployment.md](/modules/imaging/deployment/) for publishing, AOT and containers.
 
 ---
 
@@ -347,4 +342,4 @@ See [native-deployment.md](/modules/imaging/native-deployment/) for platform cov
 
 - [getting-started.md](/modules/imaging/getting-started/): minimal tutorials
 - [operations.md](/modules/imaging/operations/): full reference of transform / filter methods
-- [native-deployment.md](/modules/imaging/native-deployment/): platform matrix and deployment notes
+- [deployment.md](/modules/imaging/deployment/): publishing, AOT and containers

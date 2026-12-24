@@ -51,35 +51,17 @@ public sealed class TheBenchmarkedOperationsAllocateWhatTheyDidTests : IDisposab
     [Fact]
     public void BlurManaged_OneCall_AllocatesTheResult() => Expect(40, _operations.Blur_Managed);
 
-    [NativeRequiredFact]
-    public void BlurNative_OneCall_AllocatesNothingManaged() => Expect(0, _operations.Blur_Native);
-
     [Fact]
     public void BrightnessManaged_OneCall_AllocatesNothing() => Expect(0, _operations.Brightness_Managed);
-
-    [NativeRequiredFact]
-    public void BrightnessNative_OneCall_AllocatesNothingManaged() => Expect(0, _operations.Brightness_Native);
 
     [Fact]
     public void ContrastManaged_OneCall_AllocatesNothing() => Expect(0, _operations.Contrast_Managed);
 
-    [NativeRequiredFact]
-    public void ContrastNative_OneCall_AllocatesNothingManaged() => Expect(0, _operations.Contrast_Native);
-
-    [NativeRequiredFact]
-    public void CropNative_OneCall_AllocatesNothingManaged() => Expect(0, _operations.Crop_Native);
-
     [Fact]
     public void FlipHorizontalManaged_OneCall_AllocatesNothing() => Expect(0, _operations.FlipHorizontal_Managed);
 
-    [NativeRequiredFact]
-    public void FlipHorizontalNative_OneCall_AllocatesNothingManaged() => Expect(0, _operations.FlipHorizontal_Native);
-
     [Fact]
     public void GrayscaleManaged_OneCall_AllocatesNothing() => Expect(0, _operations.Grayscale_Managed);
-
-    [NativeRequiredFact]
-    public void GrayscaleNative_OneCall_AllocatesNothingManaged() => Expect(0, _operations.Grayscale_Native);
 
     // The histogram object and its five tables of 256 counts, as the runner's baseline measures it.
     [Fact]
@@ -91,14 +73,8 @@ public sealed class TheBenchmarkedOperationsAllocateWhatTheyDidTests : IDisposab
     [Fact]
     public void Rotate90Managed_OneCall_AllocatesTheResult() => Expect(40, _operations.Rotate90_Managed);
 
-    [NativeRequiredFact]
-    public void Rotate90Native_OneCall_AllocatesNothingManaged() => Expect(0, _operations.Rotate90_Native);
-
     [Fact]
     public void SharpenManaged_OneCall_AllocatesTheResult() => Expect(40, _operations.Sharpen_Managed);
-
-    [NativeRequiredFact]
-    public void SharpenNative_OneCall_AllocatesNothingManaged() => Expect(0, _operations.Sharpen_Native);
 
     [Fact]
     public void UnsharpMaskManaged_OneCall_AllocatesTheResult() => Expect(40, _operations.UnsharpMask_Managed);
@@ -110,36 +86,18 @@ public sealed class TheBenchmarkedOperationsAllocateWhatTheyDidTests : IDisposab
     [Fact]
     public void DecodeManaged_OneCall_AllocatesWhatItDid() => Expect(OnNet11 ? 1552 : 1576, () => _uploads.Decode_Managed());
 
-    [NativeRequiredFact]
-    public void DecodeNative_OneCall_AllocatesOneWrapper() => Expect(40, () => _uploads.Decode_Native());
-
-    [NativeRequiredFact]
-    public void EncodeNative_OneCall_AllocatesTheEncodedImage() => Expect(15088, () => _uploads.Encode_Native());
-
     [Fact]
     public void PipelineManaged_OneCall_AllocatesWhatItDid() => Expect(OnNet11 ? 118536 : 118560, () => _uploads.Pipeline_Managed());
-
-    [NativeRequiredFact]
-    public void PipelineNative_OneCall_AllocatesTwoWrappersAndTheEncodedImage() => Expect(20096, () => _uploads.Pipeline_Native());
 
     [Fact]
     public void ResizeManaged_OneCall_AllocatesWhatItDid() => Expect(35056, () => _uploads.Resize_Managed());
 
-    [NativeRequiredFact]
-    public void ResizeNative_OneCall_AllocatesOneWrapper() => Expect(40, () => _uploads.Resize_Native());
-
     [Fact]
     public void ThumbnailManaged_OneCall_AllocatesWhatItDid() => Expect(OnNet11 ? 36600 : 36624, () => _uploads.Thumbnail_Managed());
-
-    [NativeRequiredFact]
-    public void ThumbnailNative_OneCall_AllocatesTwoWrappers() => Expect(80, () => _uploads.Thumbnail_Native());
 
     // The image's wrapper and nothing else: the decoder keeps its reader, lists and code tables on the thread.
     [Fact]
     public void DecodeWebPLosslessManaged_OneCall_AllocatesOneWrapper() => Expect(40, () => _webp.DecodeWebPLossless_Managed());
-
-    [NativeRequiredFact]
-    public void DecodeWebPLosslessNative_OneCall_AllocatesOneWrapper() => Expect(40, () => _webp.DecodeWebPLossless_Native());
 
     // The image's wrapper (40 B in a Release build): the decoder keeps its partitions, header, frame and
     // reconstructor on the thread. In this Debug build each read of the quantizer step tables (a
@@ -148,14 +106,8 @@ public sealed class TheBenchmarkedOperationsAllocateWhatTheyDidTests : IDisposab
     [Fact]
     public void DecodeWebPLossyManaged_OneCall_AllocatesWhatItDid() => Expect(1768, () => _webp.DecodeWebPLossy_Managed());
 
-    [NativeRequiredFact]
-    public void DecodeWebPLossyNative_OneCall_AllocatesOneWrapper() => Expect(40, () => _webp.DecodeWebPLossy_Native());
-
     [Fact]
     public void EncodeWebPLosslessManaged_OneCall_AllocatesTheEncodedImage() => Expect(1497832, () => _webp.EncodeWebPLossless_Managed());
-
-    [NativeRequiredFact]
-    public void EncodeWebPLosslessNative_OneCall_AllocatesTheEncodedImage() => Expect(1498816, () => _webp.EncodeWebPLossless_Native());
 
     [Fact]
     public void EncodeWebPLosslessSmallestManaged_OneCall_AllocatesTheEncodedImage() => Expect(1145152, () => _webp.EncodeWebPLosslessSmallest_Managed());
@@ -196,8 +148,7 @@ public sealed class TheBenchmarkedOperationsAllocateWhatTheyDidTests : IDisposab
     // The managed AVIF encoder takes its planes, maps and tile state from pools, and the tiles of a frame over a
     // megapixel are coded on the thread pool, which this count does not see. In Release what is left is the file
     // (BenchmarkDotNet counts 11.58, 27.98 and 1.98 KB); in this Debug build the reads of its ReadOnlySpan tables
-    // allocate, as the WebP encoder's do, 32 to 60 KB more an encode. ravif's file on the 2 MP image changes with the
-    // host's threads, so that row is not here (ALLOCATIONS_NOT_JUDGED in scripts/benchmarks.mjs).
+    // allocate, as the WebP encoder's do, 32 to 60 KB more an encode.
     // The loop filters' searches take their buffers from the pool too; what they add here is the Debug copies of the
     // restoration CDFs each tile resets. The mode search predicts with the decoder's directional predictor, so a table
     // it reads on every candidate must not be one of those copies (Av1IntraPredictor.Derivative): 14 MB an encode was.
@@ -208,13 +159,7 @@ public sealed class TheBenchmarkedOperationsAllocateWhatTheyDidTests : IDisposab
     public void EncodeAvifPhotoManaged_OneCall_AllocatesWhatItDid() => Expect(61688, () => _avif.EncodeAvifPhoto_Managed());
 
     [Fact]
-    public void EncodeAvifPhotoNative_OneCall_AllocatesTheEncodedImage() => Expect(29288, () => _avif.EncodeAvifPhoto_Native());
-
-    [Fact]
     public void EncodeAvifSmallManaged_OneCall_AllocatesWhatItDid() => Expect(40704, () => _avif.EncodeAvifSmall_Managed());
-
-    [Fact]
-    public void EncodeAvifSmallNative_OneCall_AllocatesTheEncodedImage() => Expect(2032, () => _avif.EncodeAvifSmall_Native());
 
     // The managed AVIF decoder takes its frames and filter buffers from the array pool; what is left is the mode info
     // of every block and the tile state (BenchmarkDotNet counts 3,467 and 802 KB in Release; in this Debug build the

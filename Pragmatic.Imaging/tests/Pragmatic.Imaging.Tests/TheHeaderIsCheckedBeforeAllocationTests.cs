@@ -45,7 +45,7 @@ public class TheHeaderIsCheckedBeforeAllocationTests
         ((ImagingException)thrown!).Reason.Should().Be(ImagingError.MaxMegapixelsExceeded);
     }
 
-    [NativeRequiredFact]
+    [Fact]
     public void An_avif_whose_ispe_announces_too_many_pixels_is_refused_with_nothing_allocated()
     {
         // A real AV1 payload of 16 x 16, in a container whose ispe says 20000 x 20000: the size a reader trusts first.

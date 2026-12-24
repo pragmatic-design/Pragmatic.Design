@@ -2,7 +2,7 @@
 /**
  * fetch-native.mjs — puts in each module's runtimes/ the native libraries CI built from the current source.
  *
- * The libraries are not committed (#159). pdf-native.yml and imaging-native.yml build them and upload each
+ * The libraries are not committed (#159). pdf-native.yml builds them and uploads each
  * one under a name that carries its source hash (native-stamp.mjs `artifactName`), so any run, of any
  * workflow, finds the build of the source it checked out. A library already in place with the right stamp
  * is kept; one fetched is checked for that stamp before it is placed.
@@ -112,7 +112,7 @@ if (probe) {
 
 if (failed) {
   console.error('\nNo CI build of this source for the libraries above. Either:');
-  console.error('   - run the crate\'s workflow on this commit (pdf-native.yml, imaging-native.yml; CI runs it itself');
+  console.error('   - run the crate\'s workflow on this commit (pdf-native.yml; CI runs it itself');
   console.error('     when a change has no build), then fetch again; or');
   console.error('   - build them here: node scripts/refresh-native.mjs  (a Rust toolchain; --linux needs Docker)');
   process.exit(1);

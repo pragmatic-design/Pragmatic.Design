@@ -31,7 +31,6 @@ jobs:
     timeout-minutes: 120
     permissions:
       contents: read
-      actions: read     # the native libraries, from the runs that built them
 
     steps:
       - name: Checkout
@@ -43,18 +42,6 @@ jobs:
           global-json-file: global.json
           # The benchmarks target net10.0: the 10 runtime runs them, the SDK global.json names builds them.
           dotnet-version: '10.0.404'
-
-      - name: Setup Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: '22'
-
-      # Pragmatic.Imaging still ships its native library for AVIF; the comparison does not call it, but the module
-      # it builds against expects the file in place, as in the benchmark workflow.
-      - name: Native libraries
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: node scripts/fetch-native.mjs --rid linux-x64
 
       # Every library's every stage once, its output checked; the sizes and the quality go to the report. A wrong
       # output stops the run here, before anything is timed.

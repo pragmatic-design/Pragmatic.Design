@@ -58,8 +58,7 @@ internal static class TraitDiagnostics
         "PRAG2651",
         "Thumbnails need Pragmatic.Imaging",
         "Type '{0}' asks [HasAttachments] for a {1}x{2} thumbnail — no Pragmatic.Imaging in this compilation, so none is generated.",
-        "Reference Pragmatic.Imaging from this module. ⚠️ It P/Invokes a native library shipped per "
-        + "runtime identifier, so the RID being deployed has to be one the package carries.");
+        "Reference Pragmatic.Imaging from this module.");
 
     /// <summary>PRAG2650: the trait's navigation property name is already taken on the parent.</summary>
     public static readonly DiagnosticDescriptor TraitNavigationCollides = DiagnosticFactory.Error(

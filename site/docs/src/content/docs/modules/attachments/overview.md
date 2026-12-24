@@ -206,9 +206,8 @@ within those bounds keeping the aspect ratio, and stores it beside the original 
 route never serves it. A file whose extension names an image format and whose bytes do not decode is
 refused at upload.
 
-⚠️ The derivation needs `Pragmatic.Imaging` referenced: a native library, so the deployed runtime
-identifier must be one the package ships. Declared without it, nothing is generated and the build
-reports **PRAG2651**.
+⚠️ The derivation needs `Pragmatic.Imaging` referenced. Declared without it, nothing is generated and the
+build reports **PRAG2651**.
 
 ## The Parent's Visibility
 

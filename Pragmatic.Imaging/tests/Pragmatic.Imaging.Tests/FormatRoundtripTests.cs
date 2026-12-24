@@ -8,37 +8,37 @@ namespace Pragmatic.Imaging.Tests;
 /// </summary>
 public class FormatRoundtripTests
 {
-    [NativeRequiredFact]
+    [Fact]
     public void Roundtrip_Png()
     {
         AssertRoundtrip(ImageFormat.Png);
     }
 
-    [NativeRequiredFact]
+    [Fact]
     public void Roundtrip_Jpeg()
     {
         AssertRoundtrip(ImageFormat.Jpeg);
     }
 
-    [NativeRequiredFact]
+    [Fact]
     public void Roundtrip_WebP()
     {
         AssertRoundtrip(ImageFormat.WebP);
     }
 
-    [NativeRequiredFact]
+    [Fact]
     public void Roundtrip_Bmp()
     {
         AssertRoundtrip(ImageFormat.Bmp);
     }
 
-    [NativeRequiredFact]
+    [Fact]
     public void Roundtrip_Gif()
     {
         AssertRoundtrip(ImageFormat.Gif);
     }
 
-    [NativeRequiredFact]
+    [Fact]
     public void Roundtrip_Tiff()
     {
         AssertRoundtrip(ImageFormat.Tiff);

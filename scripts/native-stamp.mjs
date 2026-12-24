@@ -2,8 +2,8 @@
 /**
  * native-stamp.mjs — ties each native binary to the Rust source it comes from.
  *
- * The binaries in Pragmatic.Documents/runtimes/ and Pragmatic.Imaging/runtimes/ are built outside the
- * .NET build and are not committed (#159): CI builds them (pdf-native.yml, imaging-native.yml) and a run
+ * The binaries in Pragmatic.Documents/runtimes/ are built outside the
+ * .NET build and are not committed (#159): CI builds them (pdf-native.yml) and a run
  * downloads the build of its own source (scripts/fetch-native.mjs); a developer can build them instead
  * (scripts/refresh-native.mjs). When they were committed, the PDF one on Windows stayed behind its source for five months:
  * 1668ea4cd changed the engine three hours after the DLL was committed, the DLL was never rebuilt, and
@@ -29,7 +29,7 @@ import { fileURLToPath } from 'node:url';
 
 export const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)));
 
-/** Both crates build against it: a change here makes every binary stale. */
+/** Every crate builds against it: a change here makes every binary stale. */
 const SHARED = ['shared/native/pragmatic-core/Cargo.toml', 'shared/native/pragmatic-core/src'];
 
 function crate(name, dir, env, lib, runtimes, dllName) {
@@ -64,8 +64,6 @@ export function artifactName(c, rid, hash) {
 export const CRATES = [
   crate('pdf', 'Pragmatic.Documents/native/pragmatic-pdf', 'PRAGMATIC_PDF_SOURCE_HASH',
     'pragmatic_pdf_native', 'Pragmatic.Documents/runtimes', 'Pragmatic.Pdf.Native.dll'),
-  crate('imaging', 'Pragmatic.Imaging/native/pragmatic-imaging', 'PRAGMATIC_IMAGING_SOURCE_HASH',
-    'pragmatic_imaging_native', 'Pragmatic.Imaging/runtimes', 'Pragmatic.Imaging.Native.dll'),
 ];
 
 function filesUnder(root, path) {

@@ -1,6 +1,6 @@
 # Pragmatic.Imaging
 
-Image processing for .NET: a managed engine for PNG, JPEG, WebP, AVIF, BMP, GIF, TIFF, ICO, TGA, PNM, QOI, SVG (read) and every operation, and a Rust native library, still shipped, for a file the managed engine does not recognise.
+Image processing for .NET: a managed engine for PNG, JPEG, WebP, AVIF, BMP, GIF, TIFF, ICO, TGA, PNM, QOI, SVG (read) and every operation, managed code only: no native library, on any platform.
 
 `Pragmatic.Imaging` is designed for AOT-friendly server-side image work: decode, encode, resize, crop, rotate, filter, inspect, and generate QR codes without pulling in large managed imaging stacks.
 
@@ -49,30 +49,32 @@ Image processing for .NET: a managed engine for PNG, JPEG, WebP, AVIF, BMP, GIF,
 - Batch processing with bounded concurrency
 - Safety limits through `ImagingOptions`, checked from the header before any pixel is allocated
 
-### Which engine does what
+### What the managed engine reads and writes
 
-| | Managed (`Pragmatic.Imaging.Codecs`) | Native library |
-|---|---|---|
-| PNG, JPEG: header, decode, encode (a JPEG decoded baseline, extended or progressive, Huffman or arithmetic-coded, 8 or 12-bit rounded to 8, grey, YCbCr, RGB, CMYK or YCCK, the colour space read from the markers as libjpeg reads it; a lossless or hierarchical one is refused, and the native library does not read it either) | yes | |
-| WebP: header, decode (lossless, lossy, alpha, an animation's first frame) | yes | |
-| WebP: encode, lossless, and lossy with `EncodeWebP` | yes | |
-| BMP: header, decode (1 to 8-bit palettes, RLE8, RLE4, 16, 24 and 32-bit, bitfields), encode (32-bit with alpha) | yes | |
-| GIF: header, decode (the first frame on its logical screen), encode (an exact table up to 256 colours, Wu's palette over more) | yes | |
-| GIF animation: every frame composed (disposal, transparency, interlace), delays, play count; encode with a palette per frame | yes | |
-| WebP animation: every frame composed (blend and disposal as libwebp's decoder does them), durations, play count; encode lossless | yes | |
-| APNG: every frame composed (blend over or source, disposal to background or previous, the default image left out), delays, play count; encode exactly | yes | |
-| TIFF: header, decode (the first image: strips and tiles, chunky and planar; uncompressed, PackBits, LZW, Deflate, JPEG, Group 4; 1, 8, 16-bit grey, 8 and 16-bit RGB and RGBA, 32-bit float RGB and RGBA, CMYK), encode (8 or 16-bit RGBA, uncompressed) | yes | |
-| ICO and CUR: header, decode (the largest entry, PNG or bitmap: 1, 4, 8, 24 and 32-bit with the AND mask), encode (an icon of one entry: a 32-bit bitmap with its mask below 256 pixels, a PNG at 256) | yes | |
-| TGA: header, decode (colour-mapped, true colour and grey, uncompressed and run-length, any origin; 15, 16, 24 and 32-bit, a 16-bit pixel's top bit as alpha only when the descriptor names an alpha bit), encode (run-length, 24-bit, or 32 with alpha) | yes | |
-| PBM, PGM, PPM: header, decode (plain and binary, any maxval; above 255 kept at 16 bits), encode (binary PGM or PPM, 8 or 16-bit, without alpha) | yes | |
-| QOI: header, decode, encode (the reference encoder's bytes) | yes | |
-| SVG: size, drawing (the static subset: structure, shapes and paths, fill and stroke in a colour or a gradient, opacity, clip paths, masks, CSS, text in Noto Sans, Gaussian blur, images from data URIs; patterns, markers and other filters not yet), held to resvg's test suite; not written | yes | |
-| AVIF: header (the ISOBMFF container: the primary image's size, its AV1 configuration, bit depth and colour, its items, EXIF and XMP) | yes | |
-| AVIF: decode (8-bit 4:2:0, 4:2:2, 4:4:4 and grey, the AV1 loop filters, the container's crop, rotation and mirror, an alpha item), encode (8-bit 4:2:0 at a quality, an alpha item for a translucent image); [what is not read](#avif) | yes | |
-| Resize, thumbnail, crop, rotate, flip, filters | yes, whatever format was loaded | |
-| QR codes, `StripExif` for JPEG and PNG | yes | |
+| | Managed (`Pragmatic.Imaging.Codecs`) |
+|---|---|
+| PNG, JPEG: header, decode, encode (a JPEG decoded baseline, extended or progressive, Huffman or arithmetic-coded, 8 or 12-bit rounded to 8, grey, YCbCr, RGB, CMYK or YCCK, the colour space read from the markers as libjpeg reads it; a lossless or hierarchical one is refused) | yes |
+| WebP: header, decode (lossless, lossy, alpha, an animation's first frame) | yes |
+| WebP: encode, lossless, and lossy with `EncodeWebP` | yes |
+| BMP: header, decode (1 to 8-bit palettes, RLE8, RLE4, 16, 24 and 32-bit, bitfields), encode (32-bit with alpha) | yes |
+| GIF: header, decode (the first frame on its logical screen), encode (an exact table up to 256 colours, Wu's palette over more) | yes |
+| GIF animation: every frame composed (disposal, transparency, interlace), delays, play count; encode with a palette per frame | yes |
+| WebP animation: every frame composed (blend and disposal as libwebp's decoder does them), durations, play count; encode lossless | yes |
+| APNG: every frame composed (blend over or source, disposal to background or previous, the default image left out), delays, play count; encode exactly | yes |
+| TIFF: header, decode (the first image: strips and tiles, chunky and planar; uncompressed, PackBits, LZW, Deflate, JPEG, Group 4; 1, 8, 16-bit grey, 8 and 16-bit RGB and RGBA, 32-bit float RGB and RGBA, CMYK), encode (8 or 16-bit RGBA, uncompressed) | yes |
+| ICO and CUR: header, decode (the largest entry, PNG or bitmap: 1, 4, 8, 24 and 32-bit with the AND mask), encode (an icon of one entry: a 32-bit bitmap with its mask below 256 pixels, a PNG at 256) | yes |
+| TGA: header, decode (colour-mapped, true colour and grey, uncompressed and run-length, any origin; 15, 16, 24 and 32-bit, a 16-bit pixel's top bit as alpha only when the descriptor names an alpha bit), encode (run-length, 24-bit, or 32 with alpha) | yes |
+| PBM, PGM, PPM: header, decode (plain and binary, any maxval; above 255 kept at 16 bits), encode (binary PGM or PPM, 8 or 16-bit, without alpha) | yes |
+| QOI: header, decode, encode (the reference encoder's bytes) | yes |
+| SVG: size, drawing (the static subset: structure, shapes and paths, fill and stroke in a colour or a gradient, opacity, clip paths, masks, CSS, text in Noto Sans, Gaussian blur, images from data URIs; patterns, markers and other filters not yet), held to resvg's test suite; not written | yes |
+| AVIF: header (the ISOBMFF container: the primary image's size, its AV1 configuration, bit depth and colour, its items, EXIF and XMP) | yes |
+| AVIF: decode (8-bit 4:2:0, 4:2:2, 4:4:4 and grey, the AV1 loop filters, the container's crop, rotation and mirror, an alpha item), encode (8-bit 4:2:0 at a quality, an alpha item for a translucent image); [what is not read](#avif) | yes |
+| Resize, thumbnail, crop, rotate, flip, filters | yes, whatever format was loaded |
+| QR codes, `StripExif` for JPEG and PNG | yes |
 
-The choice is made per file, from its signature and (for JPEG) its frame header; a caller sees one API.
+The decoder is chosen per file, from its signature; a file of none of these formats is refused with
+`ImagingError.DecodeFailed`. Until #991 the module shipped a Rust library, built on the `image` crate, for
+those files; it is gone, and its outputs stay in the tests the managed engine is held to.
 The operations give the native library's results: exactly for the geometric operations, greyscale,
 brightness and contrast, within one unit per channel for blur and sharpen. Resizing, blur and sharpen
 differ on purpose on a translucent image, which they process premultiplied so its edges keep their
@@ -219,15 +221,8 @@ These limits guard against oversized inputs and decompression-bomb style payload
 
 ## Runtime Notes
 
-| Platform | Package artifact |
-|----------|------------------|
-| Windows x64 | shipped in the package |
-| Linux x64 (glibc) | shipped in the package |
-| macOS arm64 | shipped in the package (built by the `Imaging Native` CI workflow; not yet exercised by a test on macOS) |
-
-The native library serves only what the table above gives it. If it is missing at runtime, loading or
-encoding one of those fails on first use; PNG, JPEG, WebP, every operation and QR codes work without
-it.
+The package is managed code only: it runs on every platform .NET runs on, with nothing to deploy beside its
+assemblies ([deployment.md](docs/deployment.md)).
 
 ## DI
 
@@ -238,10 +233,10 @@ it.
 ```text
 C# API -> Engine/ (routes by format)
             ├── PNG, JPEG, WebP, AVIF, BMP, GIF, TIFF, ICO, TGA, PNM, QOI, SVG, operations, QR -> Pragmatic.Imaging.Codecs (managed)
-            └── a file none of them recognises -> LibraryImport P/Invoke -> Rust native library
+            └── a file none of them recognises -> ImagingException (DecodeFailed)
 ```
 
-Whatever decoded a file, its pixels sit in a `PixelBuffer` (native memory from a pool, not the
+A decoded file's pixels sit in a `PixelBuffer` (native memory from a pool, not the
 managed heap) and every operation after the load runs managed.
 
 ### Pixel formats and depth
@@ -469,8 +464,8 @@ Important public entrypoints:
 
 ## The managed codecs (`Pragmatic.Imaging.Codecs`)
 
-A second package in this module holds the managed engine that replaces the native library, piece by
-piece (#821): JPEG decode (baseline, progressive, scaled 1/2 to 1/8) and encode (optimised or standard
+A second package in this module holds the managed engine, which replaced the native library piece by
+piece (#821, #991): JPEG decode (baseline, progressive, scaled 1/2 to 1/8) and encode (optimised or standard
 Huffman tables), PNG decode and encode (every colour type, 1–16 bits, Adam7), WebP decode (lossless
 VP8L, lossy VP8 with its alpha plane, the extended container and an animation's first frame, to the
 pixels libwebp reads), lossless encode (VP8L, a colour table for 256 colours or fewer) and lossy encode
@@ -512,17 +507,14 @@ path at 32.6 ms on v2 and 27.4 ms on v3 (one run each, 2026-10-17). To target ol
 ## Status
 
 **Preview** within 1.0.0-alpha: PNG, JPEG, WebP, AVIF, BMP, GIF, TIFF, ICO, TGA, PNM, QOI and SVG, every operation and QR codes run on
-the managed engine; only a file it does not recognise reaches the native library. The package ships native binaries for
-`win-x64`, `linux-x64` (glibc) and `osx-arm64`; the macOS one is built and stamped by the `Imaging
-Native` CI workflow on a macOS runner, and no test runs it on macOS yet
-([native-deployment.md](docs/native-deployment.md)). See the [roadmap](../docs/ROADMAP.md).
+the managed engine, and the package ships no native library. See the [roadmap](../docs/ROADMAP.md).
 
 ## Documentation
 
 - [Concepts](docs/concepts.md): architecture, pipeline model, safety limits, thread safety
 - [Getting Started](docs/getting-started.md): five concrete scenarios
 - [Operations Reference](docs/operations.md): full catalogue of transforms and filters
-- [Native Deployment](docs/native-deployment.md): platforms, AOT, Docker
+- [Deployment](docs/deployment.md): publishing, AOT and containers
 - [Common Mistakes](docs/common-mistakes.md)
 - [Troubleshooting](docs/troubleshooting.md)
 
@@ -533,8 +525,7 @@ Samples:
 ## Requirements
 
 - .NET 10.0+
-- Every format above, the operations and QR codes run anywhere .NET does. A file the managed engine does not
-  recognise needs one of the platforms above: the native library is loaded from the package's `runtimes/` folder.
+- Every format above, the operations and QR codes run anywhere .NET does.
 
 ## License
 

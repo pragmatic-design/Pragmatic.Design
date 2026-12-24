@@ -4,8 +4,8 @@
  * their module's runtimes/. The only way a binary there passes the gate (see scripts/native-stamp.mjs):
  * each carries the hash of the source it was built from.
  *
- *   node scripts/refresh-native.mjs [pdf] [imaging]           the host's binary (win-x64 on Windows, linux-x64 on Linux)
- *   node scripts/refresh-native.mjs [pdf] [imaging] --linux   also linux-x64, built in a rust:1-bookworm container
+ *   node scripts/refresh-native.mjs [pdf]           the host's binary (win-x64 on Windows, linux-x64 on Linux)
+ *   node scripts/refresh-native.mjs [pdf] --linux   also linux-x64, built in a rust:1-bookworm container
  *
  * With no crate named, every crate. Each crate's unit tests run first: a binary is refreshed only from
  * source whose tests pass. osx-arm64 needs a macOS machine: the CI workflows build it.

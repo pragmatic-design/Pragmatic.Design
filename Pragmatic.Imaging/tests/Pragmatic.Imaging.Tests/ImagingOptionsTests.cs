@@ -28,7 +28,7 @@ public class ImagingOptionsTests
         opts.MaxMegapixels.Should().Be(500);
     }
 
-    [NativeRequiredFact]
+    [Fact]
     public void Load_WithStrictOptions_SmallImage_Works()
     {
         var png = TestHelper.CreateTestPng(50, 50);
@@ -55,7 +55,7 @@ public class ImagingOptionsTests
         act.Should().Throw<ImagingException>().WithMessage("*stream exceeds size limit*");
     }
 
-    [NativeRequiredFact]
+    [Fact]
     public void Crop_OutOfBounds_ThrowsArgumentException()
     {
         var png = TestHelper.CreateTestPng(100, 100);
@@ -64,7 +64,7 @@ public class ImagingOptionsTests
         act.Should().Throw<ArgumentException>().WithMessage("*exceeds image bounds*");
     }
 
-    [NativeRequiredFact]
+    [Fact]
     public void Resize_ZeroDimensions_ThrowsArgumentException()
     {
         var png = TestHelper.CreateTestPng(100, 100);
@@ -73,7 +73,7 @@ public class ImagingOptionsTests
         act.Should().Throw<ArgumentException>().WithMessage("*greater than zero*");
     }
 
-    [NativeRequiredFact]
+    [Fact]
     public void Crop_ZeroDimensions_ThrowsArgumentException()
     {
         var png = TestHelper.CreateTestPng(100, 100);

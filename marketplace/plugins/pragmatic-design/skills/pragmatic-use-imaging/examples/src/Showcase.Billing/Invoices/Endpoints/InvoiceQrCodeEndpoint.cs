@@ -33,10 +33,10 @@ public partial class InvoiceQrCodeEndpoint : Endpoint<FileResponse>
         var payload = string.IsNullOrWhiteSpace(Text) ? "https://pragmaticdesign.net/invoices" : Text;
         var target = Size == 0 ? 512u : Math.Clamp(Size, 64u, 2048u);
 
-        // Native encode: QR → PNG bytes.
+        // Encode: QR → PNG bytes.
         var qrPng = QrCode.GeneratePng(payload, moduleSize: 8, margin: 2);
 
-        // Native decode → resize → encode: prove the pipeline round-trips the generated image.
+        // Decode → resize → encode: prove the pipeline round-trips the generated image.
         using var pipeline = ImagePipeline.Load(qrPng, ImagingOptions.Strict);
         pipeline.Thumbnail(target, target, allowUpscale: true);
         var png = pipeline.Encode(ImageFormat.Png);

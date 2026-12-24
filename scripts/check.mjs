@@ -1934,7 +1934,7 @@ function packageLinksAreChecked() {
 }
 
 /**
- * The native binaries in each module's runtimes/ (PDF, Imaging) against the Rust source they come
+ * The native binaries in Pragmatic.Documents/runtimes/ (the PDF engine) against the Rust source they come
  * from. Each carries the hash of its crate's source (scripts/native-stamp.mjs); a stale or unstamped
  * one fails here. ⚠️ The PDF win-x64 DLL once shipped for five months without the engine's last change,
  * and every test stayed green: no test reads a table out of a PDF. The self-test runs

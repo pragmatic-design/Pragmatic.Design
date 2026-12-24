@@ -39,16 +39,16 @@ public sealed class TheJpegEncoderHoldsItsQualityTests
     [Fact]
     public void ThePhotographs_AreEachListedWithTheirProvenance() => ReferenceManifest.AssertComplete(Photographs);
 
-    [NativeRequiredFact]
+    [Fact]
     public void Quality50_OnEveryPhotograph_HoldsItsThresholds() => Hold(50, minSsim: 0.905, maxDeltaE: 3.2);
 
-    [NativeRequiredFact]
+    [Fact]
     public void Quality75_OnEveryPhotograph_HoldsItsThresholds() => Hold(75, minSsim: 0.94, maxDeltaE: 2.7);
 
-    [NativeRequiredFact]
+    [Fact]
     public void Quality85_OnEveryPhotograph_HoldsItsThresholds() => Hold(85, minSsim: 0.958, maxDeltaE: 2.4);
 
-    [NativeRequiredFact]
+    [Fact]
     public void Quality95_OnEveryPhotograph_HoldsItsThresholds() => Hold(95, minSsim: 0.983, maxDeltaE: 2.0);
 
     private static void Hold(byte quality, double minSsim, double maxDeltaE)
@@ -61,14 +61,12 @@ public sealed class TheJpegEncoderHoldsItsQualityTests
             var name = Path.GetFileNameWithoutExtension(path);
             var source = Decode(File.ReadAllBytes(path));
             var managed = EncodeManaged(source, quality);
-            var native = NativeReference.EncodeJpeg(new NativeReference.Image(source.Pixels, source.Width, source.Height), quality);
-            var (sizeQuality, sameSize) = NativeAtSize(source, managed.Length);
+            var n = NativeReference.MeasureJpeg(new NativeReference.Image(source.Pixels, source.Width, source.Height), quality);
+            var (sizeQuality, s) = NativeAtSize(source, managed.Length);
             var m = Measure(managed, source);
-            var n = Measure(native, source);
-            var s = Measure(sameSize, source);
             table.AppendLine(CultureInfo.InvariantCulture,
-                $"  {name} | {m.Ssim:0.0000}, {m.Psnr:0.00}, {m.DeltaE:0.00}, {managed.Length} | {n.Ssim:0.0000}, {n.Psnr:0.00}, {n.DeltaE:0.00}, {native.Length}" +
-                $" | q{sizeQuality}, {s.Ssim:0.0000}, {s.Psnr:0.00}, {s.DeltaE:0.00}, {sameSize.Length}");
+                $"  {name} | {m.Ssim:0.0000}, {m.Psnr:0.00}, {m.DeltaE:0.00}, {managed.Length} | {n.Ssim:0.0000}, {n.Psnr:0.00}, {n.DeltaE:0.00}, {n.Length}" +
+                $" | q{sizeQuality}, {s.Ssim:0.0000}, {s.Psnr:0.00}, {s.DeltaE:0.00}, {s.Length}");
 
             if (m.Ssim < minSsim)
                 failures.Add($"{name}: SSIM {m.Ssim:0.0000} under the floor {minSsim}");
@@ -92,15 +90,15 @@ public sealed class TheJpegEncoderHoldsItsQualityTests
     }
 
     /// <summary>The native encoder at the highest quality whose file is no larger than <paramref name="bytes" />.</summary>
-    private static (byte Quality, byte[] Encoded) NativeAtSize(RgbaImage source, int bytes)
+    private static (byte Quality, NativeReference.Measured Encoded) NativeAtSize(RgbaImage source, int bytes)
     {
         var image = new NativeReference.Image(source.Pixels, source.Width, source.Height);
-        (byte, byte[]) best = (1, NativeReference.EncodeJpeg(image, 1));
+        (byte, NativeReference.Measured) best = (1, NativeReference.MeasureJpeg(image, 1));
         byte low = 2, high = 100;
         while (low <= high)
         {
             var middle = (byte)((low + high) / 2);
-            var encoded = NativeReference.EncodeJpeg(image, middle);
+            var encoded = NativeReference.MeasureJpeg(image, middle);
             if (encoded.Length <= bytes)
             {
                 best = (middle, encoded);

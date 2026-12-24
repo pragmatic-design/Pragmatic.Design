@@ -3,7 +3,7 @@ using System.Text;
 using ImageMagick;
 using Pragmatic.Imaging.Codecs;
 using Pragmatic.Imaging.Codecs.Avif;
-using Pragmatic.Imaging.Engine;
+using Pragmatic.Imaging.Tests.Parity;
 using Pragmatic.Testing.Assertions;
 using Pragmatic.Testing.Visual;
 using Xunit.Abstractions;
@@ -25,7 +25,7 @@ public sealed class TheAvifEncoderHoldsItsQualityTests(ITestOutputHelper output)
 
     private static readonly string Photographs = Path.Combine(AppContext.BaseDirectory, "References", "Photographs");
 
-    [NativeRequiredFact]
+    [Fact]
     public void Every_photograph_holds_the_native_quality_at_80_and_rises_with_the_setting()
     {
         var table = new StringBuilder().AppendLine(
@@ -39,8 +39,7 @@ public sealed class TheAvifEncoderHoldsItsQualityTests(ITestOutputHelper output)
             var low = Measure(AvifEncoder.Encode(source, 50), reference);
             var middle = Measure(AvifEncoder.Encode(source, 80), reference);
             var high = Measure(AvifEncoder.Encode(source, 95), reference);
-            using var nativeFile = NativeCodec.Encode(source, ImageFormat.Avif, 80);
-            var native = Measure(nativeFile.AsSpan().ToArray(), reference);
+            var native = Measure(NativeReference.EncodeAvif(new NativeReference.Image(source.Pixels.ToArray(), source.Width, source.Height)), reference);
             table.AppendLine(CultureInfo.InvariantCulture,
                 $"  {name} | {low} | {middle} | {high} | {native} | {(double)middle.Bytes / native.Bytes:0.000}");
 

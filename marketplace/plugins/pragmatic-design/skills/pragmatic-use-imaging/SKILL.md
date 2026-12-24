@@ -8,10 +8,10 @@ description: Use when the app makes thumbnails, converts or resizes uploads, str
 **Covers:** Server-side image processing with Pragmatic.Imaging: decode and encode PNG, JPEG, WebP, AVIF, GIF, BMP, TIFF, ICO, TGA, PBM/PGM/PPM, QOI; SVG drawn to pixels; resize, thumbnail, crop, rotate; filters, QR codes, EXIF orientation and stripping, upload limits. AOT-friendly, no ImageSharp or SkiaSharp.
 
 `Pragmatic.Imaging` is a small image pipeline: PNG, JPEG, WebP, AVIF, GIF, BMP, TIFF, ICO, TGA, PNM, QOI,
-SVG (read), every operation and QR codes run on its managed engine (`Pragmatic.Imaging.Codecs`); a Rust
-native library (built on the `image` crate) is reached only by a file the managed engine does not recognise.
-Managed AVIF is not in 1.0.0-alpha.7, where AVIF is encoded by the native library, at its default quality,
-and not decoded. It gives server-side .NET code a predictable, AOT-friendly image pipeline
+SVG (read), every operation and QR codes run on its managed engine (`Pragmatic.Imaging.Codecs`), and the
+package carries no native library: a file of any other format is refused with `ImagingError.DecodeFailed`.
+Not in 1.0.0-alpha.7, which still ships a Rust library (built on the `image` crate) for those files, and
+encodes AVIF through it, at its default quality, and does not decode it. It gives server-side .NET code a predictable, AOT-friendly image pipeline
 without a heavy managed dependency. The core APIs are **static or fluent**, with no DI required.
 
 ## When to use
@@ -31,13 +31,10 @@ For PDF/DOCX/CSV/XLSX documents use `pragmatic-use-documents` instead; this modu
 dotnet add package Pragmatic.Imaging
 ```
 
-> **Platform note.** Every format listed above, the operations and QR codes need no native library (AVIF
-> needs it in 1.0.0-alpha.7). For a file of any other format the NuGet ships native binaries for
-> **`win-x64`**, **`linux-x64`** and
-> **`osx-arm64`** (the macOS one is built by CI and not yet exercised by a test on macOS); any other RID
-> needs a locally-built native library (see the module's `native-deployment.md`). The library requires
-> **glibc** on Linux (Alpine/musl is not supported). A missing native binary fails at its first use with
-> `DllNotFoundException`.
+> **Platform note.** The package is managed code only and runs wherever .NET does, Alpine included: nothing
+> to deploy beside its assemblies (the module's `deployment.md`). Not in 1.0.0-alpha.7, whose native library
+> (win-x64, linux-x64 with glibc, osx-arm64) serves AVIF encoding and the files the managed engine does not
+> recognise, and fails at its first use with `DllNotFoundException` where it is missing.
 
 ## Core entry points
 
@@ -171,16 +168,17 @@ catch (ImagingException ex) when (ex.Reason is ImagingError.MaxMegapixelsExceede
 ```
 
 `ImagingError`: `DecodeFailed`, `EncodeFailed`, `UnsupportedFormat`, `InputTooLarge`,
-`MaxWidthExceeded`, `MaxHeightExceeded`, `MaxMegapixelsExceeded`, `FormatNotAllowed`, `NativeError`.
+`MaxWidthExceeded`, `MaxHeightExceeded`, `MaxMegapixelsExceeded`, `FormatNotAllowed`, `InvalidMetadata`
+(1.0.0-alpha.7 also has `NativeError`, the native library's unclassified failure).
 **Argument-shape mistakes** (zero dimension, out-of-bounds crop, non-quarter-turn rotate, a negative
-blur sigma, empty or too-long QR text) throw `ArgumentException`, not `ImagingException`.
+blur sigma, empty or too-long QR text, a QR rendered past 8192 px a side) throw `ArgumentException`, not
+`ImagingException` (in 1.0.0-alpha.7 the oversized QR is an `ImagingException`).
 
 ## Optional DI
 
 The static/fluent APIs need no DI. `AddPragmaticImaging(options?)` registers an `ImagingOptions`
-singleton **and** installs a hardened `NativeLibrary` DLL-import resolver (restricts the native
-search path, which mitigates DLL hijacking via PATH on Windows). Call it at startup if you want that
-hardening even though you use the static APIs.
+singleton, for code that prefers to resolve its options. (In 1.0.0-alpha.7 the module also installs a
+hardened DLL-import resolver for its native library at load; on `main` there is no native library.)
 
 ```csharp
 services.AddPragmaticImaging(ImagingOptions.Strict);   // in an IStartupStep, or app.Services in RunAsync

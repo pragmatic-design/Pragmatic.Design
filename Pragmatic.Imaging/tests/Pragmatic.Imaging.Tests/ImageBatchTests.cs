@@ -4,7 +4,7 @@ namespace Pragmatic.Imaging.Tests;
 
 public class ImageBatchTests
 {
-    [NativeRequiredFact]
+    [Fact]
     public async Task ThumbnailsAsync_MultiplePngs_ProducesCorrectSizes()
     {
         var images = new[]
@@ -31,7 +31,7 @@ public class ImageBatchTests
         info2.Height.Should().Be(50);
     }
 
-    [NativeRequiredFact]
+    [Fact]
     public async Task ConvertAsync_PngsToWebP_AllValid()
     {
         var images = new[]
@@ -50,7 +50,7 @@ public class ImageBatchTests
         }
     }
 
-    [NativeRequiredFact]
+    [Fact]
     public async Task ProcessAsync_CustomOperation_AppliesCorrectly()
     {
         var images = new[]
@@ -71,7 +71,7 @@ public class ImageBatchTests
             r.Should().NotBeEmpty();
     }
 
-    [NativeRequiredFact]
+    [Fact]
     public async Task ThumbnailsAsync_MaxConcurrency1_StillProcessesAll()
     {
         var images = new[]
@@ -86,7 +86,7 @@ public class ImageBatchTests
         thumbs.Should().HaveCount(3);
     }
 
-    [NativeRequiredFact]
+    [Fact]
     public async Task ProcessAsync_Empty_ReturnsEmpty()
     {
         var results = await ImageBatch.ProcessAsync(
@@ -96,7 +96,7 @@ public class ImageBatchTests
         results.Should().BeEmpty();
     }
 
-    [NativeRequiredFact]
+    [Fact]
     public async Task ThumbnailsAsync_Cancellation_ThrowsOperationCanceled()
     {
         var images = new[]

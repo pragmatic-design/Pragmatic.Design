@@ -115,10 +115,11 @@ test('the adapter search may take one measurement\'s foreign allocation over its
 // Ten samples of the imaging rows on the runner, five runs at one commit (#1011): one measured 12,335 B more
 // on the native pipeline, once, over 5 operations, while the other nine were 20,096 to the byte; before
 // that, on BenchmarkDotNet 0.14.0, 18,876 B landed on the native contrast over 13 operations. Another
-// thread's allocations, counted by a process-wide counter, on rows that measure few operations.
+// thread's allocations, counted by a process-wide counter, on rows that measure few operations. Those native
+// rows went with the native library (#991); the managed rows beside them carry the same allowance.
 test('an allocation from another thread during a slow imaging row is allowed over its operations, and no more', () => {
-  const pipeline = 'Pragmatic.Imaging.Benchmarks.UploadPathBenchmarks.Pipeline_Native';
-  const contrast = 'Pragmatic.Imaging.Benchmarks.OperationBenchmarks.Contrast_Native';
+  const pipeline = 'Pragmatic.Imaging.Benchmarks.UploadPathBenchmarks.Pipeline_Managed';
+  const contrast = 'Pragmatic.Imaging.Benchmarks.OperationBenchmarks.Contrast_Managed';
   const blur = 'Pragmatic.Imaging.Benchmarks.OperationBenchmarks.Blur_Managed';
   const baseline = { [pipeline]: 20_096, [contrast]: 0, [blur]: 104 };
   const judge = (measured, operations) => {

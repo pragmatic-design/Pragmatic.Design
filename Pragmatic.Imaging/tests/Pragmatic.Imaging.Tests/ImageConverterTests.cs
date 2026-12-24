@@ -4,7 +4,7 @@ namespace Pragmatic.Imaging.Tests;
 
 public class ImageConverterTests
 {
-    [NativeRequiredFact]
+    [Fact]
     public async Task ThumbnailAsync_WideImage_PreservesAspectRatio()
     {
         var png = TestHelper.CreateTestPng(200, 100);
@@ -18,7 +18,7 @@ public class ImageConverterTests
 
     // --- Sync siblings must mirror the async variants ---
 
-    [NativeRequiredFact]
+    [Fact]
     public void Thumbnail_Sync_PreservesAspectRatio()
     {
         var png = TestHelper.CreateTestPng(200, 100);
@@ -30,7 +30,7 @@ public class ImageConverterTests
         info.Height.Should().Be(25);
     }
 
-    [NativeRequiredFact]
+    [Fact]
     public void Convert_Sync_RespectsFormat()
     {
         var png = TestHelper.CreateTestPng(40, 40);
@@ -42,7 +42,7 @@ public class ImageConverterTests
         webp[1].Should().Be((byte)'I');
     }
 
-    [NativeRequiredFact]
+    [Fact]
     public void Resize_Sync_ProducesExactDimensions()
     {
         var png = TestHelper.CreateTestPng(100, 100);
@@ -54,7 +54,7 @@ public class ImageConverterTests
         info.Height.Should().Be(20);
     }
 
-    [NativeRequiredFact]
+    [Fact]
     public void StripExif_Sync_ProducesValidImage()
     {
         var png = TestHelper.CreateTestPng(40, 40);
@@ -67,7 +67,7 @@ public class ImageConverterTests
         info.Height.Should().Be(40);
     }
 
-    [NativeRequiredFact]
+    [Fact]
     public async Task ThumbnailAsync_TallImage_PreservesAspectRatio()
     {
         var png = TestHelper.CreateTestPng(100, 200);
@@ -79,7 +79,7 @@ public class ImageConverterTests
         info.Height.Should().Be(50);
     }
 
-    [NativeRequiredFact]
+    [Fact]
     public async Task ThumbnailAsync_SquareImage_PreservesAspectRatio()
     {
         var png = TestHelper.CreateTestPng(200, 200);
@@ -91,7 +91,7 @@ public class ImageConverterTests
         info.Height.Should().Be(100);
     }
 
-    [NativeRequiredFact]
+    [Fact]
     public async Task ThumbnailAsync_OutputFormat_RespectsFormat()
     {
         var png = TestHelper.CreateTestPng(100, 100);
@@ -104,7 +104,7 @@ public class ImageConverterTests
         thumb[1].Should().Be((byte)'I');
     }
 
-    [NativeRequiredFact]
+    [Fact]
     public async Task ConvertAsync_PngToJpeg_ProducesValidJpeg()
     {
         var png = TestHelper.CreateTestPng(32, 32);
@@ -116,7 +116,7 @@ public class ImageConverterTests
         jpeg[1].Should().Be(0xD8);
     }
 
-    [NativeRequiredFact]
+    [Fact]
     public async Task ConvertAsync_PngToWebP_ProducesValidWebP()
     {
         var png = TestHelper.CreateTestPng(32, 32);
@@ -127,7 +127,7 @@ public class ImageConverterTests
         webp[0].Should().Be((byte)'R');
     }
 
-    [NativeRequiredFact]
+    [Fact]
     public async Task StripExifAsync_ProducesValidImage()
     {
         var png = TestHelper.CreateTestPng(16, 16);
@@ -141,7 +141,7 @@ public class ImageConverterTests
         info.Format.Should().Be(ImageFormat.Png);
     }
 
-    [NativeRequiredFact]
+    [Fact]
     public async Task ResizeAsync_ExactDimensions()
     {
         var png = TestHelper.CreateTestPng(100, 100);
@@ -153,7 +153,7 @@ public class ImageConverterTests
         info.Height.Should().Be(30);
     }
 
-    [NativeRequiredFact]
+    [Fact]
     public async Task ThumbnailAsync_Cancellation_ThrowsOperationCanceled()
     {
         var png = TestHelper.CreateTestPng(100, 100);

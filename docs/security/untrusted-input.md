@@ -19,7 +19,7 @@ the converters `System.Text.Json` calls, the binders the generator emits, and th
 | Culture from `Accept-Language` and the query string | `Pragmatic.Internationalization.AspNetCore/Middleware/I18nContextMiddleware.cs` → `CultureCode.TryFromString` (`CultureCode.Factories.cs`) | Every request, when the I18n middleware is on; the header is parsed by ASP.NET Core, the culture name by us |
 | CSV | `Pragmatic.Documents.Csv/CsvReader.cs` | An application that imports an uploaded file |
 | XLSX | `Pragmatic.Documents.Xlsx/XlsxReader.cs` (a ZIP of XML parts) | An application that imports an uploaded file |
-| Images (native, Rust) | `pragmatic_image_decode`, `pragmatic_image_info`, `pragmatic_image_strip_exif` in `Pragmatic.Imaging/native/pragmatic-imaging/`; .NET side `ImagePipeline.Load` | An application that processes an uploaded image |
+| Images | The decoders and metadata readers in `Pragmatic.Imaging/src/Pragmatic.Imaging.Codecs/` (one folder per format, `Metadata/`), chosen by `Pragmatic.Imaging/src/Pragmatic.Imaging/Engine/ImageDecoding.cs`; .NET side `ImagePipeline.Load`, `ImageInfo.FromBytes`, `ImageMetadata` | An application that processes an uploaded image |
 | PDF (native, Rust) | `pragmatic_pdf_merge`, `pragmatic_pdf_split`, `pragmatic_pdf_page_count` in `Pragmatic.Documents/native/pragmatic-pdf/`; .NET side `PdfOperations` | An application that merges, splits or counts the pages of an uploaded PDF |
 
 ## Reached from another process

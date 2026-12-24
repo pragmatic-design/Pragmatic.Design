@@ -427,4 +427,4 @@ For any of the above, use ImageSharp or a dedicated tool.
 ## Related
 
 - [concepts.md](/modules/imaging/concepts/): pipeline lifecycle, thread safety, error model
-- [native-deployment.md](/modules/imaging/native-deployment/): deploying the native binary
+- [deployment.md](/modules/imaging/deployment/): publishing, AOT and containers

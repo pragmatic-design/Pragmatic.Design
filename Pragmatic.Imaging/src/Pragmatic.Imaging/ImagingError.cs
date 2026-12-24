@@ -8,13 +8,10 @@ namespace Pragmatic.Imaging;
 /// Argument-shape mistakes (a zero <c>Resize</c> dimension, an out-of-bounds <c>Crop</c>,
 /// a non-quarter-turn <c>Rotate</c>) surface as <see cref="System.ArgumentException"/>,
 /// not <see cref="ImagingException"/>. This enum covers the imaging-pipeline failures:
-/// decode/encode, safety-limit violations, and native errors.
+/// decode/encode, safety-limit violations and hostile metadata.
 /// </remarks>
 public enum ImagingError
 {
-    /// <summary>An unclassified failure from the native library.</summary>
-    NativeError = 0,
-
     /// <summary>The input could not be decoded (corrupt, truncated, or unsupported).</summary>
     DecodeFailed,
 

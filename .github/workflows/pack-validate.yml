@@ -39,7 +39,6 @@ jobs:
       actions: read     # the artifacts of other runs
     outputs:
       pdf: ${{ steps.probe.outputs.pdf }}
-      imaging: ${{ steps.probe.outputs.imaging }}
 
     steps:
       - name: Checkout
@@ -63,14 +62,9 @@ jobs:
     if: needs.native.outputs.pdf == 'missing'
     uses: ./.github/workflows/pdf-native.yml
 
-  imaging-native:
-    needs: native
-    if: needs.native.outputs.imaging == 'missing'
-    uses: ./.github/workflows/imaging-native.yml
-
   pack:
     name: Pack & Validate
-    needs: [native, pdf-native, imaging-native]
+    needs: [native, pdf-native]
     # As in ci.yml: skipped would read as passed, so this runs whatever the native jobs did and fails first.
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
@@ -81,9 +75,9 @@ jobs:
 
     steps:
       - name: The native libraries were built where they had to be
-        if: needs.native.result != 'success' || needs.pdf-native.result == 'failure' || needs.imaging-native.result == 'failure' || needs.pdf-native.result == 'cancelled' || needs.imaging-native.result == 'cancelled'
+        if: needs.native.result != 'success' || needs.pdf-native.result == 'failure' || needs.pdf-native.result == 'cancelled'
         run: |
-          echo "::error::native: ${{ needs.native.result }}, pdf: ${{ needs.pdf-native.result }}, imaging: ${{ needs.imaging-native.result }}"
+          echo "::error::native: ${{ needs.native.result }}, pdf: ${{ needs.pdf-native.result }}"
           exit 1
 
       - name: Checkout
@@ -105,9 +99,7 @@ jobs:
           path: |
             Pragmatic.Documents/runtimes/*/native/*pragmatic_pdf_native*
             Pragmatic.Documents/runtimes/win-x64/native/Pragmatic.Pdf.Native.dll
-            Pragmatic.Imaging/runtimes/*/native/*pragmatic_imaging_native*
-            Pragmatic.Imaging/runtimes/win-x64/native/Pragmatic.Imaging.Native.dll
-          key: native-all-${{ hashFiles('Pragmatic.Documents/native/pragmatic-pdf/**', 'Pragmatic.Imaging/native/pragmatic-imaging/**', 'shared/native/**') }}
+          key: native-all-${{ hashFiles('Pragmatic.Documents/native/pragmatic-pdf/**', 'shared/native/**') }}
 
       # Every RID, before the build: the projects copy and pack whichever of them exist. A release takes
       # only what this run built.

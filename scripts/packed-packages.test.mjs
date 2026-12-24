@@ -55,10 +55,10 @@ test('a build that wrote no package yields none, so the caller can refuse to cal
 // The loader looks for one name on every platform: X.dll on Windows, libX.so / libX.dylib elsewhere.
 test('native assets that share one name across platforms pass', () => {
   assert.equal(nativeNameMismatch([
-    'lib/net10.0/Pragmatic.Imaging.dll',
-    'runtimes/win-x64/native/Pragmatic.Imaging.Native.dll',
-    'runtimes/linux-x64/native/libPragmatic.Imaging.Native.so',
-    'runtimes/osx-arm64/native/libPragmatic.Imaging.Native.dylib',
+    'lib/net10.0/Pragmatic.Documents.Pdf.dll',
+    'runtimes/win-x64/native/Pragmatic.Pdf.Native.dll',
+    'runtimes/linux-x64/native/libPragmatic.Pdf.Native.so',
+    'runtimes/osx-arm64/native/libPragmatic.Pdf.Native.dylib',
   ]), null);
 });
 

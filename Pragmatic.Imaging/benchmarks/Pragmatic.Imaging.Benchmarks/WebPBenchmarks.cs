@@ -45,20 +45,11 @@ public class WebPBenchmarks
         _small.Dispose();
     }
 
-    [Benchmark(Baseline = true), BenchmarkCategory("Decode WebP lossy 4MP")]
-    public int DecodeWebPLossy_Native() => NativePipeline.Decode(_lossy);
-
     [Benchmark, BenchmarkCategory("Decode WebP lossy 4MP")]
     public int DecodeWebPLossy_Managed() => ManagedPipeline.DecodeWebP(_lossy);
 
-    [Benchmark(Baseline = true), BenchmarkCategory("Decode WebP lossless 2MP")]
-    public int DecodeWebPLossless_Native() => NativePipeline.Decode(_lossless);
-
     [Benchmark, BenchmarkCategory("Decode WebP lossless 2MP")]
     public int DecodeWebPLossless_Managed() => ManagedPipeline.DecodeWebP(_lossless);
-
-    [Benchmark(Baseline = true), BenchmarkCategory("Encode WebP lossless 2MP")]
-    public unsafe byte[] EncodeWebPLossless_Native() => NativePipeline.EncodeWebP(_image.Pointer, (nuint)_image.ByteLength, Fixtures.PngWidth, Fixtures.PngHeight);
 
     [Benchmark, BenchmarkCategory("Encode WebP lossless 2MP")]
     public byte[] EncodeWebPLossless_Managed() => ManagedPipeline.EncodeWebP(_image);

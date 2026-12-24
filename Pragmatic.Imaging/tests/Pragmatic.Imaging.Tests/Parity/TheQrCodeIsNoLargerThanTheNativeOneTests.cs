@@ -1,4 +1,3 @@
-using Pragmatic.Imaging.Codecs.Png;
 using Pragmatic.Testing.Assertions;
 using CoreQr = Pragmatic.Imaging.Codecs.Barcodes.QrCode;
 
@@ -10,7 +9,7 @@ namespace Pragmatic.Imaging.Tests.Parity;
 /// </summary>
 public class TheQrCodeIsNoLargerThanTheNativeOneTests
 {
-    [NativeRequiredTheory]
+    [Theory]
     [InlineData("1234567890")]
     [InlineData("4006381333931")]
     [InlineData("ORDER-2026-000042")]
@@ -23,20 +22,17 @@ public class TheQrCodeIsNoLargerThanTheNativeOneTests
     public void The_version_is_no_larger_than_the_native_library_s(string text)
     {
         // One pixel a module and no margin: the PNG's side is the symbol's, 17 + 4 x version.
-        using var native = PngDecoder.Decode(NativeReference.QrPng(text));
-        var nativeVersion = (native.Width - 17) / 4;
+        var nativeVersion = (NativeReference.QrSide(text) - 17) / 4;
 
         var managed = CoreQr.Encode(text);
 
         managed.Version.Should().BeLessThanOrEqualTo(nativeVersion);
     }
 
-    [NativeRequiredFact]
+    [Fact]
     public void Digits_past_what_byte_mode_holds_encode_as_the_native_library_encodes_them()
     {
         var digits = string.Concat(Enumerable.Range(0, 5596).Select(i => (char)('0' + i * 7 % 10)));
-        using var native = PngDecoder.Decode(NativeReference.QrPng(digits));
-
-        CoreQr.Encode(digits).Size.Should().Be(native.Width);
+        CoreQr.Encode(digits).Size.Should().Be(NativeReference.QrSide(digits));
     }
 }

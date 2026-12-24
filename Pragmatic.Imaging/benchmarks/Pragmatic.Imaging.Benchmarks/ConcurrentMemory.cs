@@ -19,7 +19,7 @@ namespace Pragmatic.Imaging.Benchmarks;
 ///     </para>
 ///     <para>
 ///         A sample is a lower bound of the true peak: a spike shorter than a millisecond can fall between two. The engines are
-///         <c>native</c>, the Rust library called directly; <c>codecs</c>, the managed core stage by stage, as the timed benchmarks call it
+///         <c>codecs</c>, the managed core stage by stage, as the timed benchmarks call it
 ///         (<see cref="ManagedPipeline" />); and <c>pipeline</c>, <see cref="ImagePipeline" /> as an application calls it.
 ///     </para>
 /// </remarks>
@@ -27,7 +27,7 @@ public static class ConcurrentMemory
 {
     // "loadthumbnail" is ImagePipeline.LoadThumbnail, which only has the thumbnail stages; "converter" is ImageConverter.Thumbnail into
     // a JPEG, decoded, resized and encoded in one pass, which only has the last.
-    private static readonly string[] Engines = ["native", "codecs", "pipeline", "loadthumbnail", "converter"];
+    private static readonly string[] Engines = ["codecs", "pipeline", "loadthumbnail", "converter"];
     private static readonly string[] Stages = ["decode", "thumbnail", "thumbnail+encode", "png"];
 
     public static void RunAll(IReadOnlyList<int> concurrencies)
@@ -119,10 +119,6 @@ public static class ConcurrentMemory
 
     private static Action Pick(string engine, string stage, byte[] jpeg, byte[] png) => (engine, stage) switch
     {
-        ("native", "decode") => () => NativePipeline.Decode(jpeg),
-        ("native", "thumbnail") => () => NativePipeline.DecodeThumbnail(jpeg),
-        ("native", "thumbnail+encode") => () => NativePipeline.DecodeThumbnailEncodeJpeg(jpeg),
-        ("native", "png") => () => NativePipeline.DecodeEncodePng(png),
         ("codecs", "decode") => () => ManagedPipeline.Decode(jpeg),
         ("codecs", "thumbnail") => () => ManagedPipeline.DecodeThumbnail(jpeg),
         ("codecs", "thumbnail+encode") => () => ManagedPipeline.DecodeThumbnailEncodeJpeg(jpeg),

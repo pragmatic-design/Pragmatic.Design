@@ -41,7 +41,6 @@ from there; a Dependabot alert for the same advisory is dismissed with the same 
 - `Pragmatic.Documents/native/pragmatic-pdf/osv-scanner.toml`: quick-xml, held below its fix by
   citationberg and reached only through bibliographies, citations and highlighted code, which the
   renderer cannot produce; and the unmaintained notices of crates Typst depends on.
-- `Pragmatic.Imaging/native/pragmatic-imaging/osv-scanner.toml`: paste, a compile-time macro.
 
 ## Releases
 
@@ -97,19 +96,20 @@ one this commit built against.
 
 ### The native libraries are built by CI, not committed
 
-The packages ship six shared libraries: the PDF renderer (built on Typst) and the imaging library, each
-for win-x64, linux-x64 and osx-arm64. None of them is in the repository (#159). This is where they come
+The packages ship three shared libraries: the PDF renderer (built on Typst), for win-x64, linux-x64 and
+osx-arm64. None of them is in the repository (#159). Pragmatic.Imaging shipped a library of its own until
+#991, and ships none now. This is where they come
 from, and how far to trust them.
 
-- **The source is in the repository.** The crates are `Pragmatic.Documents/native/pragmatic-pdf` and
-  `Pragmatic.Imaging/native/pragmatic-imaging`, plus `shared/native`. Each has its `Cargo.lock`.
-- **CI builds them.** The public workflows `pdf-native.yml` and `imaging-native.yml` test each crate,
+- **The source is in the repository.** The crate is `Pragmatic.Documents/native/pragmatic-pdf`, with
+  `shared/native`, and has its `Cargo.lock`.
+- **CI builds them.** The public workflow `pdf-native.yml` tests the crate,
   build it for the three RIDs (linux-x64 in a `rust:1-bookworm` container, so the library loads on that
   glibc), verify its stamp and upload it as an artifact named after the source hash,
   `<crate>-native-<rid>-<hash>`.
 - **Every run uses the build of its own source.** `ci.yml` and `pack-validate.yml` first ask whether a
   run has built the current source (`scripts/fetch-native.mjs --probe`). When none has, they call the
-  two workflows in the same run; then the gate, the container shards and the pack download the build by
+  workflow in the same run; then the gate, the container shards and the pack download the build by
   its name. The jobs that test install no Rust toolchain.
 - **Each binary names the source it came from.** At build time, each crate's `build.rs` writes the
   SHA-256 hash of that crate's source into the library. `fetch-native.mjs` refuses a download whose stamp

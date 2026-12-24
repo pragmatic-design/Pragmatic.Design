@@ -72,6 +72,12 @@ public static class Fixtures
     /// </summary>
     public static readonly byte[] Avif2Mp = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "References", "Avif", "synthetic-2mp.ravif.avif"));
 
+    /// <summary>
+    ///     The photograph as ravif wrote it, kept from the native library this module no longer ships (provenance in
+    ///     <c>References/Avif/references.json</c>).
+    /// </summary>
+    public static readonly byte[] AvifPhoto = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "References", "Avif", "coffee-600x400.ravif.avif"));
+
     private static byte[] Encode(int width, int height, SKEncodedImageFormat format, int quality)
     {
         var rgba = SyntheticPhoto.Rgba(width, height);
