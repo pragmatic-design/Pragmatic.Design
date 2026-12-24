@@ -15,10 +15,9 @@
     <ProjectReference Include="..\..\..\Pragmatic.Imaging\src\Pragmatic.Imaging\Pragmatic.Imaging.csproj" />
   </ItemGroup>
 
-  <!-- Copy both native DLLs for testing (PDF + Imaging for QR generation) -->
+  <!-- Copy the PDF native DLL for testing; Pragmatic.Imaging, used for QR generation, has none. -->
   <ItemGroup Condition="$([MSBuild]::IsOSPlatform('Windows'))">
     <None Include="..\..\runtimes\win-x64\native\Pragmatic.Pdf.Native.dll" CopyToOutputDirectory="PreserveNewest" Link="Pragmatic.Pdf.Native.dll" Visible="false" />
-    <None Include="..\..\..\Pragmatic.Imaging\runtimes\win-x64\native\Pragmatic.Imaging.Native.dll" CopyToOutputDirectory="PreserveNewest" Link="Pragmatic.Imaging.Native.dll" Visible="false" />
   </ItemGroup>
 
 </Project>

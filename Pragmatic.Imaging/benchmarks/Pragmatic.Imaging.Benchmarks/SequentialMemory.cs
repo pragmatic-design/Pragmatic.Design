@@ -9,28 +9,26 @@ namespace Pragmatic.Imaging.Benchmarks;
 
 /// <summary>
 ///     A process's question: how far does the working set rise over N decodes, one after another, from a cold start? The managed codecs
-///     pay for their JIT once per process, the native library was compiled ahead of time, and neither the allocation ratchet nor
+///     pay for their JIT once per process, and neither the allocation ratchet nor
 ///     <see cref="ConcurrentMemory" /> (which runs the stage once before it measures) can see that cost (#1021).
 /// </summary>
 /// <remarks>
 ///     <para>
-///         <c>memory-sequential [N]</c> writes each input to a file, then runs every codec and engine in a process of its own
+///         <c>memory-sequential [N]</c> writes each input to a file, then runs every codec in a process of its own
 ///         (<c>memory-sequential-one</c>), three times: with the runtime as it ships; with <c>DOTNET_TieredPGO=0</c>, where a hot method
 ///         is compiled twice instead of three times; and with <c>DOTNET_TieredCompilation=0</c>, where every method is compiled once,
-///         fully optimised. The child reads the file, takes its floor before anything is decoded (the native library is not loaded yet
-///         either), then decodes it N times while a thread samples the working set and the managed heap every millisecond. N is 100 by
+///         fully optimised. The child reads the file, takes its floor before anything is decoded, then decodes it N times while a thread samples the working set and the managed heap every millisecond. N is 100 by
 ///         default, about where dynamic PGO stops recompiling.
 ///     </para>
 ///     <para>
-///         It prints the peak above the floor, the working set above it after the last decode (the native library frees its pixels,
-///         the managed codecs keep theirs pooled for the next image), the managed heap's peak and what a full collection leaves of it,
+///         It prints the peak above the floor, the working set above it after the last decode (the managed codecs keep their pixels
+///         pooled for the next image), the managed heap's peak and what a full collection leaves of it,
 ///         and how many methods the JIT compiled and how much IL, so a run says whether the code was jitted.
 ///     </para>
 ///     <para>
 ///         The file is read once, not before every decode. Read every time, the input's arrays go to the large-object heap, which is
-///         collected only with generation 2, and the peak becomes a reading of when the collector chose to run: the native decode's
-///         managed heap peak moved between 6 and 19 MB from one run to the next for the same work. Read once, the input is the same
-///         for every engine, and what moves is the codec. The child never touches <see cref="Fixtures" />, whose inputs are built
+///         collected only with generation 2, and the peak becomes a reading of when the collector chose to run: one decode's managed heap
+///         peak moved between 6 and 19 MB from one run to the next for the same work. Read once, what moves is the codec. The child never touches <see cref="Fixtures" />, whose inputs are built
 ///         with SkiaSharp: the parent writes them, so the child's floor holds the runtime and nothing else. A sample is a lower bound
 ///         of the true peak.
 ///     </para>
@@ -45,7 +43,7 @@ public static class SequentialMemory
         ("webp-lossless", () => Fixtures.WebPLossless2Mp),
     ];
 
-    private static readonly string[] Engines = ["native", "managed"];
+    private static readonly string[] Engines = ["managed"];
 
     private static readonly (string Name, string? Variable)[] Runtimes =
     [
@@ -155,7 +153,6 @@ public static class SequentialMemory
 
     private static Action<byte[]> Pick(string codec, string engine) => (codec, engine) switch
     {
-        (_, "native") => encoded => NativePipeline.Decode(encoded),
         ("jpeg", "managed") => encoded => ManagedPipeline.Decode(encoded),
         ("png", "managed") => encoded => PngDecoder.Decode(encoded).Dispose(),
         ("webp-lossy" or "webp-lossless", "managed") => encoded => ManagedPipeline.DecodeWebP(encoded),

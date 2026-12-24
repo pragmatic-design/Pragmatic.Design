@@ -448,7 +448,7 @@ Then pick your way in:
 | Module | Purpose |
 |--------|---------|
 | [Pragmatic.Documents](Pragmatic.Documents/README.md) | PDF / DOCX / XLSX / CSV / Markup / Email templating |
-| [Pragmatic.Imaging](Pragmatic.Imaging/README.md) | Rust-native bindings for resize / format / QR code / filters |
+| [Pragmatic.Imaging](Pragmatic.Imaging/README.md) | Managed image codecs, resize, filters, drawing and QR codes, with no native library |
 | [Pragmatic.Email](Pragmatic.Email/README.md) | Templated email with attachment and inline-image support |
 | [Pragmatic.Notifications](Pragmatic.Notifications/README.md) | Multi-channel delivery (email, SMS, push) with audience/priority |
 

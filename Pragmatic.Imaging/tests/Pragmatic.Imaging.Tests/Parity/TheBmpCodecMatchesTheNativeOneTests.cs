@@ -20,7 +20,7 @@ public sealed class TheBmpCodecMatchesTheNativeOneTests
     [Fact]
     public void TheFiles_AreEachListedWithTheirProvenance() => ReferenceManifest.AssertComplete(Files);
 
-    [NativeRequiredFact]
+    [Fact]
     public void Decode_OfEveryFile_ReadsWhatTheNativeDecoderRead()
     {
         var failures = new List<string>();
@@ -29,7 +29,7 @@ public sealed class TheBmpCodecMatchesTheNativeOneTests
         {
             var name = Path.GetFileName(path);
             var encoded = File.ReadAllBytes(path);
-            NativeReference.Image? native;
+            NativeReference.Decoded? native;
             try
             {
                 native = NativeReference.Decode(encoded);
@@ -61,7 +61,7 @@ public sealed class TheBmpCodecMatchesTheNativeOneTests
                 read++;
                 if (managed.Width != native.Value.Width || managed.Height != native.Value.Height)
                     failures.Add($"{name}: {managed.Width} x {managed.Height}, native {native.Value.Width} x {native.Value.Height}");
-                else if (!managed.Pixels.SequenceEqual(native.Value.Rgba))
+                else if (NativeReference.Digest(managed.Pixels) != native.Value.Sha256)
                     failures.Add($"{name}: the pixels differ");
             }
         }
@@ -70,7 +70,7 @@ public sealed class TheBmpCodecMatchesTheNativeOneTests
         read.Should().Be(58, "the native library read 58 of the 68 files and refused 10 (two more of the suite carry an embedded ICC profile and are not here)");
     }
 
-    [NativeRequiredFact]
+    [Fact]
     public void Encode_OfThePhotographsAndAnAlphaRamp_IsTheNativeEncodersFile()
     {
         var images = Directory.EnumerateFiles(Photographs, "*.png").Order(StringComparer.Ordinal)
@@ -82,11 +82,11 @@ public sealed class TheBmpCodecMatchesTheNativeOneTests
             {
                 var native = NativeReference.EncodeBmp(new NativeReference.Image(image.Pixels.ToArray(), image.Width, image.Height));
                 var managed = BmpEncoder.Encode(image);
-                managed.AsSpan().SequenceEqual(native).Should().BeTrue($"{name}: the managed file is {managed.Length} B, the native {native.Length} B");
+                (NativeReference.Digest(managed) == native.Sha256).Should().BeTrue($"{name}: the managed file is {managed.Length} B, the native {native.Length} B");
 
                 using var stream = new MemoryStream();
                 BmpEncoder.Write(image, stream);
-                stream.ToArray().AsSpan().SequenceEqual(native).Should().BeTrue($"{name}: written to a stream");
+                (NativeReference.Digest(stream.ToArray()) == native.Sha256).Should().BeTrue($"{name}: written to a stream");
             }
         }
     }
@@ -109,12 +109,12 @@ public sealed class TheBmpCodecMatchesTheNativeOneTests
         { "an RLE4 delta, then a run", true, [0, 2, 2, 1, 3, 0x21, 0, 1] },
     };
 
-    [NativeRequiredTheory]
+    [Theory]
     [MemberData(nameof(RunLengthStreams))]
     public void Decode_OfARunLengthStream_ReadsWhatTheNativeDecoderRead(string what, bool four, byte[] stream)
     {
         var encoded = RunLengthFile(four, stream);
-        NativeReference.Image? native;
+        NativeReference.Decoded? native;
         try
         {
             native = NativeReference.Decode(encoded);
@@ -131,7 +131,7 @@ public sealed class TheBmpCodecMatchesTheNativeOneTests
         }
 
         using var managed = BmpDecoder.Decode(encoded);
-        managed.Pixels.SequenceEqual(native.Value.Rgba).Should().BeTrue($"{what}: the pixels differ");
+        (NativeReference.Digest(managed.Pixels) == native.Value.Sha256).Should().BeTrue($"{what}: the pixels differ");
     }
 
     // A 6 x 4 bottom-up BMP with an info header, a palette whose entry i is (i * 16, 255 - i * 16, i * 8), and

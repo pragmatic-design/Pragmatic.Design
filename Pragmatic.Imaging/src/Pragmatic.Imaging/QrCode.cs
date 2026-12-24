@@ -30,7 +30,7 @@ public static class QrCode
     /// <param name="errorCorrection">How much of the symbol may be lost and still be read (default M, about 15%).</param>
     /// <returns>PNG-encoded QR code image.</returns>
     /// <exception cref="ArgumentException">The text is empty or does not fit a QR code at the level, or a size or the level is out of range.</exception>
-    /// <exception cref="ImagingException">The rendered image would exceed 8192 pixels a side.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">The rendered image would exceed 8192 pixels a side.</exception>
     public static byte[] GeneratePng(string text, uint moduleSize = 10, uint margin = 2, QrErrorCorrection errorCorrection = QrErrorCorrection.M)
     {
         using var output = new MemoryStream();
@@ -57,8 +57,8 @@ public static class QrCode
         // In longs: moduleSize and margin are each bounded, their products are not bounded by uint.
         var side = ((long)symbol.Size + 2L * margin) * moduleSize;
         if (side > MaxDimension)
-            throw new ImagingException(
-                $"QR image dimension ({side}px) exceeds limit ({MaxDimension}px); reduce moduleSize or margin.");
+            throw new ArgumentOutOfRangeException(
+                nameof(moduleSize), $"QR image dimension ({side}px) exceeds limit ({MaxDimension}px); reduce moduleSize or margin.");
 
         using var image = Render(symbol, (int)side, (int)moduleSize, (int)margin);
         PngEncoder.Write(image, output, Engine.ImageEncoding.PngCompression);

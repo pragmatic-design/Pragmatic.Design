@@ -21,10 +21,8 @@ dotnet run --project Pragmatic.Imaging/samples/Pragmatic.Imaging.Samples/Pragmat
 - .NET 10 SDK (see `global.json`)
 ## External dependencies
 
-Every format the samples read and write, every operation and QR codes run on the managed engine and
-need nothing else. The package also ships a Rust native library (`pragmatic_imaging_native`), for
-**win-x64**, **linux-x64** (glibc) and **osx-arm64**, which only a file the managed engine does not
-recognise reaches; no sample loads one.
+None: every format the samples read and write, every operation and QR codes run on the managed engine, and the
+package carries no native library.
 
 Output files land under `%TEMP%/pragmatic-imaging-sample/` on Windows
 (`/tmp/pragmatic-imaging-sample/` on Linux).

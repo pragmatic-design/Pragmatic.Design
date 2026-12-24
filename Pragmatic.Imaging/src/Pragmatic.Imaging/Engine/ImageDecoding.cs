@@ -17,10 +17,10 @@ using Pragmatic.Imaging.Codecs.WebP;
 namespace Pragmatic.Imaging.Engine;
 
 /// <summary>
-///     Reads a file with the engine that handles it: PNG, JPEG, WebP, BMP, GIF, TIFF, ICO, TGA, PNM, QOI and AVIF with the managed
-///     core, and a file none of them recognises with the native library. An AVIF is returned with its container's crop, rotation
-///     and mirror applied, as libavif shows it. Every JPEG goes to the managed decoder: a lossless or hierarchical one, the only kinds
-///     it refuses, the native library does not read either. A JPEG or PNG is returned the way it is
+///     Reads a file with the engine that handles it: PNG, JPEG, WebP, BMP, GIF, TIFF, ICO, TGA, PNM, QOI and AVIF, all with the managed
+///     core; a file none of them recognises is refused as a decode failure. An AVIF is returned with its container's crop, rotation
+///     and mirror applied, as libavif shows it. Every JPEG goes to the managed decoder: a lossless or hierarchical one is the only kind
+///     it refuses. A JPEG or PNG is returned the way it is
 ///     shown, its EXIF orientation applied whichever engine decoded it, and <see cref="Identify" /> reports that size,
 ///     so the limits are checked against the image that will exist. A WebP is returned as stored, its EXIF chunk not
 ///     read, as the native library returned it, and so are a BMP and a GIF, which have no orientation to apply, and a
@@ -33,7 +33,7 @@ internal static class ImageDecoding
     {
         var format = FormatSniffer.Detect(data);
         if (format == ImageFormat.Unknown)
-            return NativeCodec.Identify(data);
+            throw Unrecognised();
 
         (int Width, int Height) size;
         try
@@ -112,7 +112,7 @@ internal static class ImageDecoding
                 ImageFormat.Qoi => QoiDecoder.Decode(span),
                 ImageFormat.Svg => SvgDecoder.Decode(span),
                 ImageFormat.Avif => AvifDecoder.Decode(span),
-                _ => NativeCodec.Decode(span),
+                _ => throw Unrecognised(),
             };
         }
         catch (ImageDecodeException e)
@@ -173,4 +173,6 @@ internal static class ImageDecoding
 
     /// <summary>The core reports a file it cannot read with its own exception; callers of this module get the module's.</summary>
     internal static ImagingException Failed(Exception e) => new(e.Message, e, ImagingError.DecodeFailed);
+
+    private static ImagingException Unrecognised() => new("The data is not in an image format this module reads.", ImagingError.DecodeFailed);
 }

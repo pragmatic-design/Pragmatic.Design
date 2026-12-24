@@ -4,7 +4,7 @@ namespace Pragmatic.Imaging.Tests;
 
 public class QrCodeAsyncTests
 {
-    [NativeRequiredFact]
+    [Fact]
     public async Task GeneratePngAsync_ProducesValidPng()
     {
         var png = await QrCode.GeneratePngAsync("https://www.pragmaticdesign.net");
@@ -14,7 +14,7 @@ public class QrCodeAsyncTests
         png[1].Should().Be(0x50);
     }
 
-    [NativeRequiredFact]
+    [Fact]
     public async Task GeneratePngAsync_ToStream_WritesData()
     {
         using var ms = new MemoryStream();
@@ -24,7 +24,7 @@ public class QrCodeAsyncTests
         ms.Length.Should().BeGreaterThan(0);
     }
 
-    [NativeRequiredFact]
+    [Fact]
     public async Task GeneratePngAsync_Cancellation_ThrowsOperationCanceled()
     {
         using var cts = new CancellationTokenSource();

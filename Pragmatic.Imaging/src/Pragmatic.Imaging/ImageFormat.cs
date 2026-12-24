@@ -1,8 +1,7 @@
 namespace Pragmatic.Imaging;
 
 /// <summary>
-/// Supported image formats. Values 0 to 7 match the native library's FormatCode enum; the formats after them are read
-/// and written by the managed core only, and the native library never sees their values.
+/// Supported image formats.
 /// </summary>
 public enum ImageFormat
 {

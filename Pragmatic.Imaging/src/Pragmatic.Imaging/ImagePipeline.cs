@@ -18,9 +18,8 @@ namespace Pragmatic.Imaging;
 /// </code>
 /// </summary>
 /// <remarks>
-/// Every operation runs managed, on pixels in native memory that the garbage collector does not move or
-/// count. PNG and JPEG are decoded and encoded managed too; the other formats go through the native
-/// library at load and encode, and nowhere else.
+/// Every decode, encode and operation runs managed, on pixels in native memory that the garbage collector does not
+/// move or count.
 /// </remarks>
 public sealed partial class ImagePipeline : IDisposable, IAsyncDisposable
 {

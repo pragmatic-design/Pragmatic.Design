@@ -120,9 +120,7 @@ internal static class ImageEncoding
             case ImageFormat.Svg:
                 throw new ImagingException("SVG is read, not written: a vector drawing is not made from pixels.", ImagingError.UnsupportedFormat);
             default:
-                using (var native = NativeCodec.Encode(image, format, quality))
-                    output.Write(native.AsSpan());
-                return;
+                throw new ImagingException($"{format} is not an image format.", ImagingError.UnsupportedFormat);
         }
     }
 

@@ -4,7 +4,7 @@ namespace Pragmatic.Imaging.Tests;
 
 public class ImagePipelineAsyncTests
 {
-    [NativeRequiredFact]
+    [Fact]
     public async Task LoadAsync_FromMemory_DecodesSuccessfully()
     {
         var png = TestHelper.CreateTestPng(16, 16);
@@ -16,7 +16,7 @@ public class ImagePipelineAsyncTests
         pipeline.Height.Should().Be(16);
     }
 
-    [NativeRequiredFact]
+    [Fact]
     public async Task LoadAsync_FromStream_DecodesSuccessfully()
     {
         var png = TestHelper.CreateTestPng(16, 16);
@@ -28,7 +28,7 @@ public class ImagePipelineAsyncTests
         pipeline.Height.Should().Be(16);
     }
 
-    [NativeRequiredFact]
+    [Fact]
     public async Task EncodeAsync_ProducesValidPng()
     {
         var png = TestHelper.CreateTestPng(8, 8);
@@ -41,7 +41,7 @@ public class ImagePipelineAsyncTests
         encoded[1].Should().Be(0x50);
     }
 
-    [NativeRequiredFact]
+    [Fact]
     public async Task EncodeToStreamAsync_WritesToStream()
     {
         var png = TestHelper.CreateTestPng(8, 8);
@@ -53,7 +53,7 @@ public class ImagePipelineAsyncTests
         ms.Length.Should().BeGreaterThan(0);
     }
 
-    [NativeRequiredFact]
+    [Fact]
     public async Task LoadAsync_Cancellation_ThrowsOperationCanceled()
     {
         var png = TestHelper.CreateTestPng(8, 8);
@@ -65,7 +65,7 @@ public class ImagePipelineAsyncTests
         await act.Should().ThrowAsync<OperationCanceledException>();
     }
 
-    [NativeRequiredFact]
+    [Fact]
     public void Thumbnail_WideImage_FitsWithinBounds()
     {
         var png = TestHelper.CreateTestPng(200, 100);
@@ -78,7 +78,7 @@ public class ImagePipelineAsyncTests
         pipeline.Height.Should().Be(50);
     }
 
-    [NativeRequiredFact]
+    [Fact]
     public void Thumbnail_TallImage_FitsWithinBounds()
     {
         var png = TestHelper.CreateTestPng(100, 200);
@@ -91,7 +91,7 @@ public class ImagePipelineAsyncTests
         pipeline.Height.Should().Be(100);
     }
 
-    [NativeRequiredFact]
+    [Fact]
     public void Thumbnail_SquareImage_FitsWithinBounds()
     {
         var png = TestHelper.CreateTestPng(200, 200);
@@ -103,7 +103,7 @@ public class ImagePipelineAsyncTests
         pipeline.Height.Should().Be(100);
     }
 
-    [NativeRequiredFact]
+    [Fact]
     public void Thumbnail_SmallerThanBounds_NoUpscale()
     {
         var png = TestHelper.CreateTestPng(50, 30);
@@ -117,7 +117,7 @@ public class ImagePipelineAsyncTests
         pipeline.Height.Should().Be(30);
     }
 
-    [NativeRequiredFact]
+    [Fact]
     public void Thumbnail_SmallerThanBounds_AllowUpscale_Upscales()
     {
         var png = TestHelper.CreateTestPng(50, 30);
@@ -130,7 +130,7 @@ public class ImagePipelineAsyncTests
         pipeline.Height.Should().Be(60);
     }
 
-    [NativeRequiredFact]
+    [Fact]
     public void Thumbnail_ZeroDimension_Throws()
     {
         var png = TestHelper.CreateTestPng(100, 100);
@@ -141,7 +141,7 @@ public class ImagePipelineAsyncTests
         act.Should().Throw<ArgumentException>();
     }
 
-    [NativeRequiredFact]
+    [Fact]
     public async Task FullAsyncPipeline_LoadThumbnailEncodeStream()
     {
         var png = TestHelper.CreateTestPng(200, 100);

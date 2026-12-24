@@ -49,7 +49,7 @@ Use this file to avoid stale package names and invented modules. If the agent ca
 | Package | Canonical source | Purpose |
 |---|---|---|
 | `Pragmatic.Storage` | `Pragmatic.Storage/src/` | `IFileStorage`; `.Azure`, `.S3`, `.GoogleCloud`, `.Sftp`, `.Ftp`, `.InMemory` |
-| `Pragmatic.Imaging` | `Pragmatic.Imaging/src/Pragmatic.Imaging/` | Resize, convert, thumbnails, EXIF strip, QR (native) |
+| `Pragmatic.Imaging` | `Pragmatic.Imaging/src/Pragmatic.Imaging/` | Resize, convert, thumbnails, EXIF strip, QR (managed; native library only in 1.0.0-alpha.7) |
 | `Pragmatic.Documents.*` | `Pragmatic.Documents/src/` | `.Templating` + `.Markup` (`.pdxdoc`/`.pdxemail`), `.Pdf`, `.Docx`, `.Csv`, `.Xlsx`, `.Email` |
 | `Pragmatic.Email` | `Pragmatic.Email/src/` | Sending: SMTP, DKIM, S/MIME, `.Testing` |
 | `Pragmatic.Notifications` | `Pragmatic.Notifications/src/` | One pipeline over email, webhook (`.Webhook`), Slack, SMS; `.EFCore` tracking |

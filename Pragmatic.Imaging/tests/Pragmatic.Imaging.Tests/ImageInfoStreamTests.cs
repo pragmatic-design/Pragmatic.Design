@@ -4,7 +4,7 @@ namespace Pragmatic.Imaging.Tests;
 
 public class ImageInfoStreamTests
 {
-    [NativeRequiredFact]
+    [Fact]
     public void FromStream_ReturnsCorrectInfo()
     {
         var png = TestHelper.CreateTestPng(32, 24);
@@ -17,7 +17,7 @@ public class ImageInfoStreamTests
         info.Format.Should().Be(ImageFormat.Png);
     }
 
-    [NativeRequiredFact]
+    [Fact]
     public async Task FromStreamAsync_ReturnsCorrectInfo()
     {
         var png = TestHelper.CreateTestPng(32, 24);

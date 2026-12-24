@@ -4,7 +4,7 @@ namespace Pragmatic.Imaging.Tests;
 
 public class QrCodeTests
 {
-    [NativeRequiredFact]
+    [Fact]
     public void GeneratePng_SimpleText_ProducesValidPng()
     {
         var png = QrCode.GeneratePng("https://www.pragmaticdesign.net");
@@ -15,7 +15,7 @@ public class QrCodeTests
         png[1].Should().Be(0x50);
     }
 
-    [NativeRequiredFact]
+    [Fact]
     public void GeneratePng_CustomSize_ProducesImage()
     {
         var png = QrCode.GeneratePng("Hello", moduleSize: 5, margin: 1);
@@ -28,7 +28,7 @@ public class QrCodeTests
         info.Format.Should().Be(ImageFormat.Png);
     }
 
-    [NativeRequiredFact]
+    [Fact]
     public void GeneratePng_ToStream_Works()
     {
         using var ms = new MemoryStream();
@@ -45,7 +45,7 @@ public class QrCodeTests
         act.Should().Throw<ArgumentException>();
     }
 
-    [NativeRequiredFact]
+    [Fact]
     public void GeneratePng_LongText_ProducesLargerImage()
     {
         var shortPng = QrCode.GeneratePng("A");
@@ -58,14 +58,14 @@ public class QrCodeTests
         longInfo.Width.Should().BeGreaterThan(shortInfo.Width);
     }
 
-    [NativeRequiredFact]
-    public void GeneratePng_ModuleSizeThatWouldExceedOutputCap_ThrowsImagingException()
+    [Fact]
+    public void GeneratePng_ModuleSizeThatWouldExceedOutputCap_ThrowsArgumentOutOfRange()
     {
-        // Managed validation permits moduleSize up to 1000; the native side then bounds the
-        // final image dimension to guard against an OOM allocation (a QR bomb).
-        // "A" → 21 modules; 21 × 500 = 10 500 px > the 8192 px cap → rejected native-side.
+        // Each argument is within its own range, but together they ask for too large an image (a QR bomb):
+        // "A" is 21 modules, and 21 × 500 = 10 500 px is past the 8192 px cap. A caller's mistake, so an
+        // ArgumentException as the other argument checks are, not an imaging failure.
         var act = () => QrCode.GeneratePng("A", moduleSize: 500);
 
-        act.Should().Throw<ImagingException>().WithMessage("*exceeds limit*");
+        act.Should().Throw<ArgumentOutOfRangeException>().WithMessage("*exceeds limit*");
     }
 }

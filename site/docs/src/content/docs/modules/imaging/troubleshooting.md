@@ -9,30 +9,14 @@ Runtime errors and their fixes.
 
 ---
 
-## Deployment
-
-### "Unable to load DLL 'Pragmatic.Imaging.Native'" or `DllNotFoundException`
-
-The native binary isn't findable. Only a file the managed engine does not recognise needs it: PNG, JPEG (of every kind, CMYK, 12-bit and arithmetic-coded included), WebP, AVIF, BMP, GIF, TIFF, ICO, TGA, PNM, QOI, SVG, the operations and QR codes are managed, so an app that fails here is loading a file of some other format. In order of likelihood:
-
-1. **Wrong RID / unsupported platform.** The NuGet ships `win-x64`, `linux-x64` (glibc) and `osx-arm64`; any other RID needs a locally-built binary. See [native-deployment.md](/modules/imaging/native-deployment/).
-2. **Alpine Linux (musl libc).** The native library requires glibc. Use a Debian/Ubuntu image, or build for musl.
-3. **Self-contained publish missing the runtime folder.** Run `dotnet publish -r <rid> --self-contained` and check the native binary landed next to your app.
-4. **A custom build step excluded `runtimes/`.** Verify with `ls bin/Release/net10.0/runtimes/`.
-
-### `DllNotFoundException` on first request but not in unit tests
-
-Tests run in the project's output folder where the native binary is present. The published artifact may differ: check the publish output contains `Pragmatic.Imaging.Native.dll` (or `libPragmatic.Imaging.Native.so`).
-
----
-
 ## Runtime: `ImagingException.Reason`
 
 Imaging-pipeline failures throw `ImagingException`; branch on `Reason` (`ImagingError`).
 
 ### `Reason == DecodeFailed`
 
-The input isn't a valid image in a supported format, or decoded to zero dimensions. Check:
+The input isn't a valid image in a supported format, or decoded to zero dimensions. A file whose signature is none of
+the formats the module reads lands here too: until #991 a native library tried those, and now nothing does. Check:
 - `ImageInfo.FromBytes(input)` to see what the header identifies
 - the input is complete (truncated downloads decode-fail)
 
@@ -116,7 +100,7 @@ The first call JIT-compiles the codecs. Pre-warm at startup if latency matters, 
 _ = ImageInfo.FromBytes(QrCode.GeneratePng("warmup", moduleSize: 1, margin: 0));
 ```
 
-Under Native AOT there is nothing to compile; the native library still loads on first use.
+Under Native AOT there is nothing to compile.
 
 ### `Lanczos3` resize is slow for thumbnails
 

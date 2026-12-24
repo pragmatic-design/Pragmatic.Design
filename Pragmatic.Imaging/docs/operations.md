@@ -422,4 +422,4 @@ For any of the above, use ImageSharp or a dedicated tool.
 ## Related
 
 - [concepts.md](concepts.md): pipeline lifecycle, thread safety, error model
-- [native-deployment.md](native-deployment.md): deploying the native binary
+- [deployment.md](deployment.md): publishing, AOT and containers

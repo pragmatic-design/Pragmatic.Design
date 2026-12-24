@@ -154,17 +154,12 @@ export const ROW_TOLERANCES = {
  * 47395738181); locally 113,655 to 115,325 B over six launches of the same 512 operations, a spread of
  * 1.47% (#1016). The Pragmatic code it runs is the same as the adapter's row, which stays judged.
  *
- * `EncodeAvif_Native` allocates ravif's file, and ravif cuts the 2 MP image into as many tiles as the host
- * has threads: 11,472 B on the four-thread runner, 15,224 on a 32-thread machine (#1039). The managed row
- * beside it, whose file is the same on every host, stays judged.
- *
  * The `DecodeAvif*_Magick` rows run only Magick.NET, the independent decoder the managed one is timed against
  * (#1042). On the calling thread the 2 MP decode allocated 7,684,424 B in one local run and 7,684,376 and
  * 7,683,672 in two others, with nothing changed. The managed rows beside them stay judged.
  */
 export const ALLOCATIONS_NOT_JUDGED = new Set([
   'Pragmatic.Persistence.Benchmarks.GridFilterBenchmarks.Search_ValueAsConstant',
-  'Pragmatic.Imaging.Benchmarks.AvifBenchmarks.EncodeAvif_Native',
   'Pragmatic.Imaging.Benchmarks.AvifBenchmarks.DecodeAvif_Magick',
   'Pragmatic.Imaging.Benchmarks.AvifBenchmarks.DecodeAvifPhoto_Magick',
 ]);
@@ -188,7 +183,8 @@ export const ALLOCATIONS_NOT_JUDGED = new Set([
  * 0.15.8 reads `GC.GetTotalAllocatedBytes(precise: true)`, which counts every thread of the process, and
  * these rows measure few operations, one to fifteen on the slowest, so what another thread allocates while
  * a measurement is open is divided by almost nothing. Ten samples on the runner, five runs at one commit
- * (#1011): every imaging row identical to the byte in all ten, except the native pipeline, 20,096 B in nine
+ * (#1011): every imaging row identical to the byte in all ten, except the native pipeline (a row of the
+ * native library this module shipped until #991), 20,096 B in nine
  * and 22,563 in one, 12,335 B more in one measurement of 5 operations (and 1 B on two native rows, once
  * each). Before that, on 0.14.0, 18,876 B over 13 operations on the native contrast and about 13 KB on the
  * managed blur, on rows that allocate 0 and 104. The bound is the largest of those. The thread is not known;
@@ -211,26 +207,20 @@ export const ONE_OFF_BYTES = {
   'Pragmatic.Imaging.Benchmarks.OperationBenchmarks.BlurHashDecode_Managed': 18_876,
   'Pragmatic.Imaging.Benchmarks.OperationBenchmarks.BlurHash_Managed': 18_876,
   'Pragmatic.Imaging.Benchmarks.OperationBenchmarks.Blur_Managed': 18_876,
-  'Pragmatic.Imaging.Benchmarks.OperationBenchmarks.Blur_Native': 18_876,
   'Pragmatic.Imaging.Benchmarks.OperationBenchmarks.Brightness_Managed': 18_876,
-  'Pragmatic.Imaging.Benchmarks.OperationBenchmarks.Brightness_Native': 18_876,
   'Pragmatic.Imaging.Benchmarks.OperationBenchmarks.Composite_Managed': 18_876,
   'Pragmatic.Imaging.Benchmarks.OperationBenchmarks.Contrast_Managed': 18_876,
-  'Pragmatic.Imaging.Benchmarks.OperationBenchmarks.Contrast_Native': 18_876,
   'Pragmatic.Imaging.Benchmarks.OperationBenchmarks.Convolve_Managed': 18_876,
   'Pragmatic.Imaging.Benchmarks.OperationBenchmarks.Crop_Managed': 18_876,
-  'Pragmatic.Imaging.Benchmarks.OperationBenchmarks.Crop_Native': 18_876,
   'Pragmatic.Imaging.Benchmarks.OperationBenchmarks.Curves_Managed': 18_876,
   'Pragmatic.Imaging.Benchmarks.OperationBenchmarks.DifferenceHash_Managed': 18_876,
   'Pragmatic.Imaging.Benchmarks.OperationBenchmarks.DominantColours_Managed': 18_876,
   'Pragmatic.Imaging.Benchmarks.OperationBenchmarks.FlipHorizontal_Managed': 18_876,
-  'Pragmatic.Imaging.Benchmarks.OperationBenchmarks.FlipHorizontal_Native': 18_876,
   'Pragmatic.Imaging.Benchmarks.OperationBenchmarks.Gamma_Managed': 18_876,
   'Pragmatic.Imaging.Benchmarks.OperationBenchmarks.Grayscale_Managed': 18_876,
   // 338,944 B over 64 operations on the base side, 351,280 on the head side, 12,336 B more with the histogram's
   // code the same on both (Benchmarks run 47055118445).
   'Pragmatic.Imaging.Benchmarks.OperationBenchmarks.Histogram_Managed': 18_876,
-  'Pragmatic.Imaging.Benchmarks.OperationBenchmarks.Grayscale_Native': 18_876,
   'Pragmatic.Imaging.Benchmarks.OperationBenchmarks.HueRotate_Managed': 18_876,
   'Pragmatic.Imaging.Benchmarks.OperationBenchmarks.Invert_Managed': 18_876,
   'Pragmatic.Imaging.Benchmarks.OperationBenchmarks.Levels_Managed': 18_876,
@@ -240,12 +230,10 @@ export const ONE_OFF_BYTES = {
   'Pragmatic.Imaging.Benchmarks.OperationBenchmarks.PerceptualHash_Managed': 18_876,
   'Pragmatic.Imaging.Benchmarks.OperationBenchmarks.Perspective_Managed': 18_876,
   'Pragmatic.Imaging.Benchmarks.OperationBenchmarks.Rotate90_Managed': 18_876,
-  'Pragmatic.Imaging.Benchmarks.OperationBenchmarks.Rotate90_Native': 18_876,
   'Pragmatic.Imaging.Benchmarks.OperationBenchmarks.RotateAny_Managed': 18_876,
   'Pragmatic.Imaging.Benchmarks.OperationBenchmarks.Saturate_Managed': 18_876,
   'Pragmatic.Imaging.Benchmarks.OperationBenchmarks.Sepia_Managed': 18_876,
   'Pragmatic.Imaging.Benchmarks.OperationBenchmarks.Sharpen_Managed': 18_876,
-  'Pragmatic.Imaging.Benchmarks.OperationBenchmarks.Sharpen_Native': 18_876,
   // Added after the list was written and missed by it: 0 B on the base side, 96 B on the head side, the
   // 12,336 B over about 128 operations, with the code the same on both (Benchmarks run 48342249402, attempt 2).
   'Pragmatic.Imaging.Benchmarks.OperationBenchmarks.SmartCropAttention_Managed': 18_876,
@@ -261,22 +249,14 @@ export const ONE_OFF_BYTES = {
   'Pragmatic.Imaging.Benchmarks.OperationBenchmarks.UnsharpMask_Managed': 18_876,
   'Pragmatic.Imaging.Benchmarks.OperationBenchmarks.Watermark_Managed': 18_876,
   'Pragmatic.Imaging.Benchmarks.UploadPathBenchmarks.Decode_Managed': 18_876,
-  'Pragmatic.Imaging.Benchmarks.UploadPathBenchmarks.Decode_Native': 18_876,
-  'Pragmatic.Imaging.Benchmarks.UploadPathBenchmarks.Encode_Native': 18_876,
   'Pragmatic.Imaging.Benchmarks.UploadPathBenchmarks.Pipeline_Managed': 18_876,
-  'Pragmatic.Imaging.Benchmarks.UploadPathBenchmarks.Pipeline_Native': 18_876,
   'Pragmatic.Imaging.Benchmarks.UploadPathBenchmarks.Resize_Managed': 18_876,
-  'Pragmatic.Imaging.Benchmarks.UploadPathBenchmarks.Resize_Native': 18_876,
   'Pragmatic.Imaging.Benchmarks.UploadPathBenchmarks.Thumbnail_Managed': 18_876,
-  'Pragmatic.Imaging.Benchmarks.UploadPathBenchmarks.Thumbnail_Native': 18_876,
-  // The WebP rows (#853) are as slow, and the native lossless decode, 40 B in every other measurement,
-  // read 1,411 B in one runner run (Benchmarks run 45725729703) with its code unchanged.
+  // The WebP rows (#853) are as slow, and the native lossless decode they were timed against until #991, 40 B in
+  // every other measurement, read 1,411 B in one runner run (Benchmarks run 45725729703) with its code unchanged.
   'Pragmatic.Imaging.Benchmarks.WebPBenchmarks.DecodeWebPLossless_Managed': 18_876,
-  'Pragmatic.Imaging.Benchmarks.WebPBenchmarks.DecodeWebPLossless_Native': 18_876,
   'Pragmatic.Imaging.Benchmarks.WebPBenchmarks.DecodeWebPLossy_Managed': 18_876,
-  'Pragmatic.Imaging.Benchmarks.WebPBenchmarks.DecodeWebPLossy_Native': 18_876,
   'Pragmatic.Imaging.Benchmarks.WebPBenchmarks.EncodeWebPLossless_Managed': 18_876,
-  'Pragmatic.Imaging.Benchmarks.WebPBenchmarks.EncodeWebPLossless_Native': 18_876,
   'Pragmatic.Imaging.Benchmarks.WebPBenchmarks.EncodeWebPLosslessSmallest_LibWebP': 18_876,
   'Pragmatic.Imaging.Benchmarks.WebPBenchmarks.EncodeWebPLosslessSmallest_Managed': 18_876,
   'Pragmatic.Imaging.Benchmarks.WebPBenchmarks.EncodeWebPLossy_LibWebP': 18_876,
@@ -288,9 +268,7 @@ export const ONE_OFF_BYTES = {
   // The AVIF encodes (#1039) take 130 to 800 ms, a handful of operations a measurement.
   'Pragmatic.Imaging.Benchmarks.AvifBenchmarks.EncodeAvif_Managed': 18_876,
   'Pragmatic.Imaging.Benchmarks.AvifBenchmarks.EncodeAvifPhoto_Managed': 18_876,
-  'Pragmatic.Imaging.Benchmarks.AvifBenchmarks.EncodeAvifPhoto_Native': 18_876,
   'Pragmatic.Imaging.Benchmarks.AvifBenchmarks.EncodeAvifSmall_Managed': 18_876,
-  'Pragmatic.Imaging.Benchmarks.AvifBenchmarks.EncodeAvifSmall_Native': 18_876,
   // The AVIF decodes (#1042) take 30 to 135 ms, as few operations a measurement.
   'Pragmatic.Imaging.Benchmarks.AvifBenchmarks.DecodeAvif_Managed': 18_876,
   'Pragmatic.Imaging.Benchmarks.AvifBenchmarks.DecodeAvifPhoto_Managed': 18_876,
@@ -304,9 +282,6 @@ export const ONE_OFF_BYTES = {
   // local launches allocated 201,301,096 B over 4,096 operations in each, to the byte. The bound is that one
   // measurement, 312 B × 4,096; #1153 saw main at 48,433 B on the same row, inside it.
   'Pragmatic.Persistence.Benchmarks.GridFilterBenchmarks.Search_PrimeNGAdapter': 1_277_952,
-  // The native bilevel TIFF decode takes about 300 ms. With the code the same on both sides, both read 128 B
-  // over two operations (Benchmarks run 46884983480), 64 B against a baseline of 40.
-  'Pragmatic.Imaging.Benchmarks.TiffBenchmarks.DecodeTiffBilevel_Native': 18_876,
 };
 
 /**

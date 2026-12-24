@@ -119,8 +119,8 @@ using (var scene = new PixelBuffer(320, 200))
     Check(bounds.Width > 100 && inked > 200, $"drawing: text in {Font.Default.Family} is {bounds.Width:F1} px wide, {inked} pixels inked");
 }
 
-// Pragmatic.Imaging: PNG, JPEG and every operation are managed, so they run without its native library,
-// which the project builds the module without (PragmaticImagingWithoutNative).
+// Pragmatic.Imaging is managed end to end: no native library is published with it, under the name it had until #991
+// or its cargo name.
 string[] nativeNames = ["Pragmatic.Imaging.Native.dll", "libPragmatic.Imaging.Native.so", "libPragmatic.Imaging.Native.dylib", "libpragmatic_imaging_native.so"];
 Check(!nativeNames.Any(name => File.Exists(Path.Combine(AppContext.BaseDirectory, name))), "no native imaging library in the publish output");
 

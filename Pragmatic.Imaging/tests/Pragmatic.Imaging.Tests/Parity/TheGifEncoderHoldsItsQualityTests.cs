@@ -22,7 +22,7 @@ public sealed class TheGifEncoderHoldsItsQualityTests(ITestOutputHelper output)
 
     private static readonly string Photographs = Path.Combine(AppContext.BaseDirectory, "References", "Photographs");
 
-    [NativeRequiredFact]
+    [Fact]
     public void Encode_OfEveryPhotograph_IsNoWorseThanTheNativeEncoder()
     {
         var table = new StringBuilder().AppendLine(
@@ -36,13 +36,12 @@ public sealed class TheGifEncoderHoldsItsQualityTests(ITestOutputHelper output)
             source.Pixels.CopyTo(buffer.Pixels);
             var managed = GifEncoder.Encode(buffer);
             var dithered = GifEncoder.Encode(buffer, dither: true);
-            var native = NativeReference.EncodeGif(new NativeReference.Image(source.Pixels, source.Width, source.Height));
+            var n = NativeReference.MeasureGif(new NativeReference.Image(source.Pixels, source.Width, source.Height));
             var m = Measure(managed, source);
             var d = Measure(dithered, source);
-            var n = Measure(native, source);
             table.AppendLine(CultureInfo.InvariantCulture,
                 $"  {name} | {m.Ssim:0.0000}, {m.Psnr:0.00}, {m.DeltaE:0.00}, {managed.Length} | {d.Ssim:0.0000}, {d.Psnr:0.00}, {d.DeltaE:0.00}, {dithered.Length}" +
-                $" | {n.Ssim:0.0000}, {n.Psnr:0.00}, {n.DeltaE:0.00}, {native.Length}");
+                $" | {n.Ssim:0.0000}, {n.Psnr:0.00}, {n.DeltaE:0.00}, {n.Length}");
             if (m.Ssim < n.Ssim - SsimSlack)
                 failures.Add($"{name}: SSIM {m.Ssim:0.0000} more than {SsimSlack} under the native {n.Ssim:0.0000}");
             if (m.DeltaE > n.DeltaE)

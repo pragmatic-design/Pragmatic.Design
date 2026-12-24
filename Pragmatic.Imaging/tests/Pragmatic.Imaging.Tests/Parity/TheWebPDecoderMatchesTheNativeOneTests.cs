@@ -1,8 +1,5 @@
-using System.Globalization;
-using System.Text;
 using Pragmatic.Imaging.Codecs.WebP;
 using Pragmatic.Testing.Assertions;
-using Pragmatic.Testing.Visual;
 
 namespace Pragmatic.Imaging.Tests.Parity;
 
@@ -14,10 +11,9 @@ public sealed class TheWebPDecoderMatchesTheNativeOneTests
 {
     private static readonly string Files = Path.Combine(AppContext.BaseDirectory, "References", "WebP");
 
-    [NativeRequiredFact]
+    [Fact]
     public void Decode_OfEveryFile_MatchesTheNativeDecoder()
     {
-        var table = new StringBuilder().AppendLine("file | largest difference per channel R, G, B, A | mean absolute R, G, B | PSNR dB");
         var failures = new List<string>();
         foreach (var path in Directory.EnumerateFiles(Files, "*.webp").Order(StringComparer.Ordinal))
         {
@@ -25,16 +21,12 @@ public sealed class TheWebPDecoderMatchesTheNativeOneTests
             var encoded = File.ReadAllBytes(path);
             using var managed = WebPDecoder.Decode(encoded);
             var native = NativeReference.Decode(encoded);
-            var actual = new RgbaImage(managed.Width, managed.Height, managed.Pixels.ToArray());
-            var expected = new RgbaImage(native.Width, native.Height, native.Rgba);
-            var difference = PixelDifference.Measure(actual, expected);
-            var psnr = Psnr.Rgb(actual, expected);
-            table.AppendLine(CultureInfo.InvariantCulture,
-                $"{name} | {string.Join(", ", difference.MaxAbsolute)} | {difference.MeanAbsolute[0]:0.000}, {difference.MeanAbsolute[1]:0.000}, {difference.MeanAbsolute[2]:0.000} | {psnr:0.00}");
-            if (difference.MaxAbsolute.Any(d => d != 0))
-                failures.Add(name);
+            if (managed.Width != native.Width || managed.Height != native.Height)
+                failures.Add($"{name}: {managed.Width} x {managed.Height}, native {native.Width} x {native.Height}");
+            else if (NativeReference.Digest(managed.Pixels) != native.Sha256)
+                failures.Add($"{name}: the pixels differ");
         }
 
-        failures.Should().BeEmpty(table.ToString());
+        failures.Should().BeEmpty(string.Join(Environment.NewLine, failures));
     }
 }

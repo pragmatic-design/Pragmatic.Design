@@ -4,7 +4,7 @@ namespace Pragmatic.Imaging.Tests;
 
 public class FilterTests
 {
-    [NativeRequiredFact]
+    [Fact]
     public void Grayscale_ProducesValidOutput()
     {
         var png = TestHelper.CreateTestPng(16, 16);
@@ -19,7 +19,7 @@ public class FilterTests
         info.Height.Should().Be(16);
     }
 
-    [NativeRequiredFact]
+    [Fact]
     public void Blur_ProducesValidOutput()
     {
         var png = TestHelper.CreateTestPng(16, 16);
@@ -31,7 +31,7 @@ public class FilterTests
         result.Should().NotBeEmpty();
     }
 
-    [NativeRequiredFact]
+    [Fact]
     public void Sharpen_ProducesValidOutput()
     {
         var png = TestHelper.CreateTestPng(16, 16);
@@ -43,7 +43,7 @@ public class FilterTests
         result.Should().NotBeEmpty();
     }
 
-    [NativeRequiredFact]
+    [Fact]
     public void Brightness_ProducesValidOutput()
     {
         var png = TestHelper.CreateTestPng(16, 16);
@@ -55,7 +55,7 @@ public class FilterTests
         result.Should().NotBeEmpty();
     }
 
-    [NativeRequiredFact]
+    [Fact]
     public void Contrast_ProducesValidOutput()
     {
         var png = TestHelper.CreateTestPng(16, 16);

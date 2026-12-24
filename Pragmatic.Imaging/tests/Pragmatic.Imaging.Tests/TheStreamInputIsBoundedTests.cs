@@ -34,7 +34,7 @@ public sealed class TheStreamInputIsBoundedTests
         public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
     }
 
-    [NativeRequiredFact]
+    [Fact]
     public void Load_NonSeekableInputLargerThanTheFirstBuffer_LoadsTheImage()
     {
         using var pipeline = ImagePipeline.Load(new NonSeekableStream(PaddedPng));
@@ -43,7 +43,7 @@ public sealed class TheStreamInputIsBoundedTests
         pipeline.Height.Should().Be(48);
     }
 
-    [NativeRequiredFact]
+    [Fact]
     public async Task LoadAsync_NonSeekableInputLargerThanTheFirstBuffer_LoadsTheImage()
     {
         using var pipeline = await ImagePipeline.LoadAsync(new NonSeekableStream(PaddedPng));
@@ -51,7 +51,7 @@ public sealed class TheStreamInputIsBoundedTests
         pipeline.Width.Should().Be(64);
     }
 
-    [NativeRequiredFact]
+    [Fact]
     public void Load_NonSeekableInputOverTheLimit_IsRefused()
     {
         var options = new ImagingOptions { MaxInputBytes = 100 * 1024 };
@@ -61,7 +61,7 @@ public sealed class TheStreamInputIsBoundedTests
         act.Should().Throw<ImagingException>().Which.Reason.Should().Be(ImagingError.InputTooLarge);
     }
 
-    [NativeRequiredFact]
+    [Fact]
     public async Task LoadAsync_SeekableInputOverTheLimit_IsRefusedBeforeReading()
     {
         var options = new ImagingOptions { MaxInputBytes = 100 * 1024 };
@@ -73,7 +73,7 @@ public sealed class TheStreamInputIsBoundedTests
         input.Position.Should().Be(0);
     }
 
-    [NativeRequiredFact]
+    [Fact]
     public void Load_InputExactlyAtTheLimit_Loads()
     {
         var options = new ImagingOptions { MaxInputBytes = PaddedPng.Length };
@@ -83,7 +83,7 @@ public sealed class TheStreamInputIsBoundedTests
         pipeline.Width.Should().Be(64);
     }
 
-    [NativeRequiredFact]
+    [Fact]
     public void InfoFromStream_NonSeekableWithALargeLimit_ReadsPastTheFirstBufferAndKeepsTheHeader()
     {
         var info = ImageInfo.FromStream(new NonSeekableStream(PaddedPng), maxBytes: 1024 * 1024);

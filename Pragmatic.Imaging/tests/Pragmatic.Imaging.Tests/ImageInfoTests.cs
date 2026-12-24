@@ -4,7 +4,7 @@ namespace Pragmatic.Imaging.Tests;
 
 public class ImageInfoTests
 {
-    [NativeRequiredFact]
+    [Fact]
     public void FromBytes_ValidPng_ReturnsCorrectDimensions()
     {
         var png = TestHelper.CreateTestPng(10, 20);
@@ -16,7 +16,7 @@ public class ImageInfoTests
         info.Format.Should().Be(ImageFormat.Png);
     }
 
-    [NativeRequiredFact]
+    [Fact]
     public void FromBytes_EncodedAsJpeg_DetectsJpegFormat()
     {
         var png = TestHelper.CreateTestPng(8, 8);

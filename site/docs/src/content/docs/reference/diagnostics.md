@@ -640,7 +640,7 @@ Reported by the analyzer where a `[LoggerMessage]` method is written. A method w
 | `PRAG2613` | Warning | A boundary's `[RecycleBin]` lists a `[SoftDelete]` entity it cannot give back: the boundary has no restore for it, so its rows show `restorable: false` and the bin's restore refuses them. Give the entity a restore, `ResourceCapabilities.Restore` on its `[Resource]` or a `[Mutation(Mode = MutationMode.Restore)]`. A join entity of a many-to-many is not listed, and needs none. |
 | `PRAG2614` | Warning | `[RecycleBin]` cannot do what it says: it is not on a `[Boundary]` class, so there is nothing to list; or it asks for a purge (`RetentionDays` above 0) in a project without Pragmatic.Jobs, so nothing would run it. Move it onto the boundary, or reference Pragmatic.Jobs, or set `RetentionDays = 0` to keep rows until someone restores them. |
 | `PRAG2650` | Error | A trait generates a navigation whose name the type already declares. Rename the existing member: the generated navigation cannot be renamed, and without this the build fails with CS0102 inside generated code. |
-| `PRAG2651` | Warning | `[HasAttachments]` asks for a thumbnail and this compilation has no `Pragmatic.Imaging`, so none is generated. Reference the package; it P/Invokes a native library shipped per runtime identifier. |
+| `PRAG2651` | Warning | `[HasAttachments]` asks for a thumbnail and this compilation has no `Pragmatic.Imaging`, so none is generated. Reference the package. |
 
 ### Value objects: `PRAG2700-2701`
 

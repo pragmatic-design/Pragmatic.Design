@@ -17,7 +17,7 @@ public sealed class TheTiffCodecMatchesTheNativeOneTests
     [Fact]
     public void TheFiles_AreEachListedWithTheirProvenance() => ReferenceManifest.AssertComplete(Files);
 
-    [NativeRequiredFact]
+    [Fact]
     public void Decode_OfEveryFile_ReadsWhatTheNativeDecoderRead()
     {
         var failures = new List<string>();
@@ -71,7 +71,7 @@ public sealed class TheTiffCodecMatchesTheNativeOneTests
         written.Pixels.SequenceEqual(expected.Pixels).Should().BeTrue($"{file} lost samples through the pipeline");
     }
 
-    [NativeRequiredFact]
+    [Fact]
     public void Encode_IsTheNativeEncodersFile()
     {
         var images = new (string Name, int Width, int Height)[]
@@ -87,7 +87,7 @@ public sealed class TheTiffCodecMatchesTheNativeOneTests
                 pixels[i] = (byte)(i * 31 + i / 7);
             var native = NativeReference.EncodeTiff(new NativeReference.Image(pixels.ToArray(), width, height));
             var managed = TiffEncoder.Encode(image);
-            managed.AsSpan().SequenceEqual(native).Should().BeTrue($"{name}: the managed file is {managed.Length} B, the native {native.Length} B");
+            (NativeReference.Digest(managed) == native.Sha256).Should().BeTrue($"{name}: the managed file is {managed.Length} B, the native {native.Length} B");
         }
     }
 
@@ -101,10 +101,20 @@ public sealed class TheTiffCodecMatchesTheNativeOneTests
     // Null when the managed decoder reads what the native one read, or refuses as it did.
     private static string? Compare(byte[] encoded, int tolerance = 0)
     {
-        NativeReference.Image? native;
+        // Where a tolerance applies the native pixels were kept; elsewhere their digest is enough.
+        NativeReference.Decoded? native;
+        NativeReference.Image? kept = null;
         try
         {
-            native = NativeReference.Decode(encoded);
+            if (tolerance > 0)
+            {
+                kept = NativeReference.DecodePixels(encoded);
+                native = new NativeReference.Decoded(kept.Value.Width, kept.Value.Height, NativeReference.Digest(kept.Value.Rgba));
+            }
+            else
+            {
+                native = NativeReference.Decode(encoded);
+            }
         }
         catch (ImagingException)
         {
@@ -138,17 +148,19 @@ public sealed class TheTiffCodecMatchesTheNativeOneTests
                 return $"an 8-bit file decoded to {managed.Format}";
             using var narrowed = managed.Format == PixelFormat.Rgba8 ? null : PixelConversion.ToRgba8(managed);
             var pixels = (narrowed ?? managed).Pixels;
-            if (pixels.SequenceEqual(native.Value.Rgba))
+            if (NativeReference.Digest(pixels) == native.Value.Sha256)
                 return null;
+            if (kept is not { } reference)
+                return "the pixels differ";
             var first = 0;
-            while (pixels[first] == native.Value.Rgba[first])
+            while (pixels[first] == reference.Rgba[first])
                 first++;
             var worst = 0;
             for (var i = 0; i < pixels.Length; i++)
-                worst = Math.Max(worst, Math.Abs(pixels[i] - native.Value.Rgba[i]));
+                worst = Math.Max(worst, Math.Abs(pixels[i] - reference.Rgba[i]));
             if (worst <= tolerance)
                 return null;
-            return $"the pixels differ, first at byte {first}: {pixels[first]} against {native.Value.Rgba[first]}, at most by {worst}";
+            return $"the pixels differ, first at byte {first}: {pixels[first]} against {reference.Rgba[first]}, at most by {worst}";
         }
     }
 }

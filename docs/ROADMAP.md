@@ -31,8 +31,8 @@ criteria; the beta ships when they are closed.
     async validation. Each adoption becomes an issue.
   - .NET 10 stays supported: it is LTS, and both are supported until 2028-11-14.
 - **PDF and imaging without native libraries** (#821): the two managed spikes replace the Rust libraries
-  behind the same public API, with the modules' tests as the parity suite. Which image formats stay is
-  decided first.
+  behind the same public API, with the modules' tests as the parity suite. Imaging is done: its Rust library
+  is gone (#991), and its outputs stay in the tests as recorded references. The PDF engine's is next.
 - **The engines level with EF Core** (#819): what the Sql and documents engines do not cover is measured,
   then closed. Every Showcase test runs on both engines, or names the issue that says why not.
 - **One composed host under Native AOT** (#818, #980): done on both engines, a smoke that publishes a host
@@ -47,8 +47,6 @@ criteria; the beta ships when they are closed.
   status becomes Stable.
 - **Documents:** parsing works in memory today; streaming for large files.
 - **Agent:** the daemon runs as a regular .NET executable; a Native AOT build.
-- **Imaging:** the macOS native binary is built and stamped in CI; tests that run it on macOS. Moot once
-  #821 removes the native library.
 
 ## Later
 

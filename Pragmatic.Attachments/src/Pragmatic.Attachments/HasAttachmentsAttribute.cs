@@ -121,12 +121,9 @@ public sealed class HasAttachmentsAttribute : Attribute
     ///         itself never serves it.
     ///     </para>
     ///     <para>
-    ///         ⚠️ <b>This turns on a native dependency.</b> The derivation is emitted only when the
-    ///         compilation references <c>Pragmatic.Imaging</c>, which P/Invokes a Rust library shipped
-    ///         under <c>runtimes/{rid}/native/</c> — so the runtime identifier being deployed has to be
-    ///         one that package carries. Declared without that reference, nothing is generated and the
-    ///         generator says so (<c>PRAG2651</c>) rather than leaving an attribute that reads as
-    ///         configured and does nothing.
+    ///         ⚠️ <b>This needs a reference.</b> The derivation is emitted only when the compilation references
+    ///         <c>Pragmatic.Imaging</c>. Declared without that reference, nothing is generated and the generator says so
+    ///         (<c>PRAG2651</c>) rather than leaving an attribute that reads as configured and does nothing.
     ///     </para>
     ///     <para>
     ///         ⚠️ A file whose extension names an image format and whose bytes do not decode is

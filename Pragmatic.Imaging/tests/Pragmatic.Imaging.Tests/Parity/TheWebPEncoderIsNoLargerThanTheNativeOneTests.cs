@@ -13,7 +13,7 @@ namespace Pragmatic.Imaging.Tests.Parity;
 /// </summary>
 public sealed class TheWebPEncoderIsNoLargerThanTheNativeOneTests
 {
-    [NativeRequiredFact]
+    [Fact]
     public void EncodeLossless_OfEveryImage_IsNoLargerThanTheNativeEncoders()
     {
         var table = new StringBuilder().AppendLine("image | native bytes | managed bytes | managed / native");

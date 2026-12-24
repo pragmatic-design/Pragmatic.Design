@@ -31,20 +31,11 @@ public class BmpBenchmarks
     [GlobalCleanup]
     public void Cleanup() => _image.Dispose();
 
-    [Benchmark(Baseline = true), BenchmarkCategory("Decode BMP 24-bit 2MP")]
-    public int DecodeBmp24_Native() => NativePipeline.Decode(_bmp24);
-
     [Benchmark, BenchmarkCategory("Decode BMP 24-bit 2MP")]
     public int DecodeBmp24_Managed() => ManagedPipeline.DecodeBmp(_bmp24);
 
-    [Benchmark(Baseline = true), BenchmarkCategory("Decode BMP 32-bit 2MP")]
-    public int DecodeBmp32_Native() => NativePipeline.Decode(_bmp32);
-
     [Benchmark, BenchmarkCategory("Decode BMP 32-bit 2MP")]
     public int DecodeBmp32_Managed() => ManagedPipeline.DecodeBmp(_bmp32);
-
-    [Benchmark(Baseline = true), BenchmarkCategory("Encode BMP 2MP")]
-    public unsafe byte[] EncodeBmp_Native() => NativePipeline.EncodeBmp(_image.Pointer, (nuint)_image.ByteLength, Fixtures.PngWidth, Fixtures.PngHeight);
 
     [Benchmark, BenchmarkCategory("Encode BMP 2MP")]
     public byte[] EncodeBmp_Managed() => ManagedPipeline.EncodeBmp(_image);

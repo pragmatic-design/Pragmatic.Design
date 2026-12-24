@@ -267,9 +267,9 @@
     <File Path="Pragmatic.Imaging/CHANGELOG.md" />
     <File Path="Pragmatic.Imaging/docs/common-mistakes.md" />
     <File Path="Pragmatic.Imaging/docs/concepts.md" />
+    <File Path="Pragmatic.Imaging/docs/deployment.md" />
     <File Path="Pragmatic.Imaging/docs/feature-matrix.md" />
     <File Path="Pragmatic.Imaging/docs/getting-started.md" />
-    <File Path="Pragmatic.Imaging/docs/native-deployment.md" />
     <File Path="Pragmatic.Imaging/docs/operations.md" />
     <File Path="Pragmatic.Imaging/docs/troubleshooting.md" />
   </Folder>

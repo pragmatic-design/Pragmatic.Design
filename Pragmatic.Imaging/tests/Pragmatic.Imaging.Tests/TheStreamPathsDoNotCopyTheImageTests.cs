@@ -20,7 +20,7 @@ public sealed class TheStreamPathsDoNotCopyTheImageTests
 
     private static readonly byte[] Png = TestHelper.CreateTestPng(1024, 768);
 
-    [NativeRequiredFact]
+    [Fact]
     public void LoadFromStream_AllocatesNoCopyOfTheInput()
     {
         var allocated = Measure(() =>
@@ -33,7 +33,7 @@ public sealed class TheStreamPathsDoNotCopyTheImageTests
             $"the input is {Png.Length} bytes and should not be copied into managed memory (samples: {allocated.Samples})");
     }
 
-    [NativeRequiredFact]
+    [Fact]
     public void InfoFromStream_AllocatesNoCopyOfTheHeader()
     {
         var allocated = Measure(() =>
@@ -45,7 +45,7 @@ public sealed class TheStreamPathsDoNotCopyTheImageTests
         allocated.Fewest.Should().BeLessThan(Bound, $"the header should not be copied into managed memory (samples: {allocated.Samples})");
     }
 
-    [NativeRequiredFact]
+    [Fact]
     public void EncodeToStream_AllocatesNoCopyOfTheOutput()
     {
         using var pipeline = ImagePipeline.Load(Png);
