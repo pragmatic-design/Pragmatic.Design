@@ -1,6 +1,7 @@
 using Pragmatic.Testing.Assertions;
 using Pragmatic.Documents.Model;
 using Pragmatic.Documents.Pdf;
+using Pragmatic.Pdf.Reading;
 
 namespace Pragmatic.Documents.Pdf.Tests;
 
@@ -14,7 +15,7 @@ public class PdfBatchTests
         return builder.Build();
     }
 
-    [NativeRequiredFact]
+    [Fact]
     public async Task RenderAsync_MultipleModels_ProducesAllPdfs()
     {
         var models = new[]
@@ -32,12 +33,12 @@ public class PdfBatchTests
             System.Text.Encoding.ASCII.GetString(pdf[..4]).Should().Be("%PDF");
         }
 
-        PdfOperations.GetPageCount(pdfs[0]).Should().Be(2);
-        PdfOperations.GetPageCount(pdfs[1]).Should().Be(1);
-        PdfOperations.GetPageCount(pdfs[2]).Should().Be(3);
+        PdfDocumentReader.Open(pdfs[0]).PageCount.Should().Be(2);
+        PdfDocumentReader.Open(pdfs[1]).PageCount.Should().Be(1);
+        PdfDocumentReader.Open(pdfs[2]).PageCount.Should().Be(3);
     }
 
-    [NativeRequiredFact]
+    [NativeOperationsFact]
     public async Task RenderAndMergeAsync_CombinesAll()
     {
         var models = new[]
@@ -52,7 +53,7 @@ public class PdfBatchTests
         PdfOperations.GetPageCount(merged).Should().Be(5);
     }
 
-    [NativeRequiredFact]
+    [Fact]
     public async Task RenderAsync_Empty_ReturnsEmpty()
     {
         var pdfs = await PdfBatch.RenderAsync(Array.Empty<DocumentModel>());
@@ -60,7 +61,7 @@ public class PdfBatchTests
         pdfs.Should().BeEmpty();
     }
 
-    [NativeRequiredFact]
+    [Fact]
     public async Task RenderAsync_MaxConcurrency1_StillProcessesAll()
     {
         var models = new[]
@@ -75,7 +76,7 @@ public class PdfBatchTests
         pdfs.Should().HaveCount(3);
     }
 
-    [NativeRequiredFact]
+    [NativeOperationsFact]
     public async Task RenderAndMergeAsync_SingleModel_WorksCorrectly()
     {
         var models = new[] { CreateModel("Single", 2) };

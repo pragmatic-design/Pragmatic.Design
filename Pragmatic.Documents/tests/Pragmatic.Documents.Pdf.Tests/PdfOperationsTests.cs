@@ -14,7 +14,7 @@ public class PdfOperationsTests
         return PdfRenderer.Render(builder.Build());
     }
 
-    [NativeRequiredFact]
+    [NativeOperationsFact]
     public void GetPageCount_SinglePage_Returns1()
     {
         var pdf = CreateSimplePdf("Single");
@@ -24,7 +24,7 @@ public class PdfOperationsTests
         count.Should().Be(1);
     }
 
-    [NativeRequiredFact]
+    [NativeOperationsFact]
     public void GetPageCount_MultiPage_ReturnsCorrectCount()
     {
         var pdf = CreateSimplePdf("Multi", 5);
@@ -34,7 +34,7 @@ public class PdfOperationsTests
         count.Should().Be(5);
     }
 
-    [NativeRequiredFact]
+    [NativeOperationsFact]
     public void Merge_TwoPdfs_ProducesValidPdf()
     {
         var pdf1 = CreateSimplePdf("Doc1", 2);
@@ -49,7 +49,7 @@ public class PdfOperationsTests
         pageCount.Should().Be(5); // 2 + 3
     }
 
-    [NativeRequiredFact]
+    [NativeOperationsFact]
     public void Merge_SinglePdf_ReturnsSamePdf()
     {
         var pdf = CreateSimplePdf("Solo");
@@ -59,7 +59,7 @@ public class PdfOperationsTests
         merged.Should().BeEquivalentTo(pdf);
     }
 
-    [NativeRequiredFact]
+    [NativeOperationsFact]
     public void Merge_ThreePdfs_CombinesAll()
     {
         var pdf1 = CreateSimplePdf("A", 1);
@@ -71,7 +71,7 @@ public class PdfOperationsTests
         PdfOperations.GetPageCount(merged).Should().Be(6); // 1 + 2 + 3
     }
 
-    [NativeRequiredFact]
+    [NativeOperationsFact]
     public void Split_ExtractsPageRange()
     {
         var pdf = CreateSimplePdf("Split", 5);
@@ -82,7 +82,7 @@ public class PdfOperationsTests
         PdfOperations.GetPageCount(extracted).Should().Be(3);
     }
 
-    [NativeRequiredFact]
+    [NativeOperationsFact]
     public void Split_SinglePage_ExtractsOnePage()
     {
         var pdf = CreateSimplePdf("SplitOne", 5);
@@ -92,7 +92,7 @@ public class PdfOperationsTests
         PdfOperations.GetPageCount(extracted).Should().Be(1);
     }
 
-    [NativeRequiredFact]
+    [NativeOperationsFact]
     public void Split_AllPages_ReturnsCopy()
     {
         var pdf = CreateSimplePdf("SplitAll", 3);
@@ -102,7 +102,7 @@ public class PdfOperationsTests
         PdfOperations.GetPageCount(extracted).Should().Be(3);
     }
 
-    [NativeRequiredFact]
+    [NativeOperationsFact]
     public void Split_InvalidRange_Throws()
     {
         var pdf = CreateSimplePdf("SplitBad", 3);
@@ -112,7 +112,7 @@ public class PdfOperationsTests
         act.Should().Throw<PdfRenderException>();
     }
 
-    [NativeRequiredFact]
+    [NativeOperationsFact]
     public void Split_RangeExceedsPages_Throws()
     {
         var pdf = CreateSimplePdf("SplitOver", 3);
@@ -122,7 +122,7 @@ public class PdfOperationsTests
         act.Should().Throw<PdfRenderException>();
     }
 
-    [NativeRequiredFact]
+    [NativeOperationsFact]
     public void Merge_Empty_Throws()
     {
         var act = () => PdfOperations.Merge(ReadOnlySpan<byte[]>.Empty);

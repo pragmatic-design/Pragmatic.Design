@@ -16,7 +16,7 @@ or from markup/templates) and render it to whichever format you need: the model 
 | `Pragmatic.Email.Model` | HTML email model |
 | `Pragmatic.Documents.Spreadsheet` | Spreadsheet model for XLSX/CSV |
 | **Renderers and I/O** | |
-| `Pragmatic.Documents.Pdf` | `DocumentModel` → PDF, through a native Typst compiler shipped in the package |
+| `Pragmatic.Documents.Pdf` | `DocumentModel` → PDF, laid out and written in managed code |
 | `Pragmatic.Documents.Docx` | `DocumentModel` → DOCX |
 | `Pragmatic.Documents.Email` | `EmailModel` → table-based HTML email with inline CSS (`EmailHtmlRenderer`), and its plain-text part (`EmailTextRenderer`) |
 | `Pragmatic.Documents.Csv` / `.Xlsx` | Read/write CSV / XLSX |
@@ -81,16 +81,11 @@ the markup cannot express (styling, page-number fields, hyperlinks); see
 [Templating](docs/templating.md), [Markup](docs/markup-parser.md) and
 [Getting Started](docs/getting-started.md).
 
-**PDF platforms and fonts.** `Pragmatic.Documents.Pdf` ships its native engine for win-x64, linux-x64
-and osx-arm64 (`PdfRenderer.IsSupported` answers whether it loads). The engine uses the fonts installed
-on the machine that renders. On Linux it sees them only through fontconfig, so a container image needs
-both packages, or every render fails with "No fonts found on this machine":
-
-```dockerfile
-RUN apt-get update && apt-get install -y --no-install-recommends fontconfig fonts-dejavu-core
-```
-
-See [Platform support](docs/pdf-rendering.md#platform-support) and
+**PDF platforms and fonts.** `Pragmatic.Documents.Pdf` renders in managed code on every platform .NET
+runs on. It takes fonts from `PdfRenderOptions.CustomFonts`, then from the machine that renders (read
+from its font directories, without fontconfig), then from the Noto Sans it packages, so a container
+with no fonts still renders. Merge, split and page count still use a native library, shipped for
+win-x64, linux-x64 and osx-arm64. See [Platform support](docs/pdf-rendering.md#platform-support) and
 [Styles and fonts](docs/pdf-rendering.md#styles-and-fonts).
 
 ## Status

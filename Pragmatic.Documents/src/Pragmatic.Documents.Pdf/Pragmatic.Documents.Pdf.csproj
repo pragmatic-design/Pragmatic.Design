@@ -2,19 +2,22 @@
 
   <PropertyGroup>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    <Description>PDF renderer for DocumentModel, via the Rust Typst compiler.</Description>
-    <PackageTags>pdf;document;typst;renderer</PackageTags>
+    <Description>PDF renderer for DocumentModel, in managed code.</Description>
+    <PackageTags>pdf;document;renderer</PackageTags>
   </PropertyGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\Pragmatic.Documents.Model\Pragmatic.Documents.Model.csproj" />
+    <ProjectReference Include="..\Pragmatic.Pdf\Pragmatic.Pdf.csproj" />
+    <ProjectReference Include="..\..\..\Pragmatic.Imaging\src\Pragmatic.Imaging.Codecs\Pragmatic.Imaging.Codecs.csproj" />
   </ItemGroup>
 
   <ItemGroup>
     <InternalsVisibleTo Include="Pragmatic.Documents.Pdf.Tests" />
   </ItemGroup>
 
-  <!-- Native library. Each file is packed under the name the P/Invoke asks for, 'Pragmatic.Pdf.Native':
+  <!-- Native library, until merge, split and page count move onto the managed reader and writer (#851): the
+       renderer no longer calls it. Each file is packed under the name the P/Invoke asks for, 'Pragmatic.Pdf.Native':
        the loader tries Pragmatic.Pdf.Native.dll on Windows and libPragmatic.Pdf.Native.so / .dylib
        elsewhere, case-sensitively. The files in runtimes/ keep cargo's names (libpragmatic_pdf_native.so),
        so the Linux one is renamed here, as Pragmatic.Imaging does. Packed as runtimes/**, it kept its

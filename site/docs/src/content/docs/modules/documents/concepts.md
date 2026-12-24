@@ -132,7 +132,7 @@ Models are pure records. They serialise to JSON out of the box, which makes them
 
 | Package | Input | Output | Implementation |
 |---------|-------|--------|----------------|
-| `Pragmatic.Documents.Pdf` | `DocumentModel` | PDF byte stream | native-backed |
+| `Pragmatic.Documents.Pdf` | `DocumentModel` | PDF byte stream | managed |
 | `Pragmatic.Documents.Docx` | `DocumentModel` | DOCX byte stream | managed OOXML |
 | `Pragmatic.Documents.Xlsx` | `SpreadsheetModel` | XLSX byte stream | managed OOXML |
 | `Pragmatic.Documents.Csv` | `SpreadsheetModel` or raw rows | CSV byte stream | managed |

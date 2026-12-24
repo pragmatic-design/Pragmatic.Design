@@ -4,34 +4,9 @@ using Pragmatic.Documents.Pdf;
 
 namespace Pragmatic.Documents.Pdf.Tests;
 
-/// <summary>Skip test if the native library is not available.</summary>
-public sealed class NativeRequiredFact : FactAttribute
-{
-    public NativeRequiredFact()
-    {
-        try
-        {
-            var model = new DocumentModel
-            {
-                Title = "Test",
-                Pages = [new DocumentPage { Content = [new TextNode { Content = "X" }] }]
-            };
-            PdfRenderer.Render(model);
-        }
-        catch (DllNotFoundException)
-        {
-            Skip = "Native library (pragmatic_native) not available on this platform.";
-        }
-        catch
-        {
-            // DLL loaded, other error = native is available
-        }
-    }
-}
-
 public class PdfRendererTests
 {
-    [NativeRequiredFact]
+    [Fact]
     public void Render_SimpleDocument_ProducesPdf()
     {
         var model = new DocumentModel
@@ -56,7 +31,7 @@ public class PdfRendererTests
         pdf[3].Should().Be((byte)'F');
     }
 
-    [NativeRequiredFact]
+    [Fact]
     public void Render_InvoiceDocument_ProducesPdf()
     {
         var model = new DocumentBuilder()
@@ -86,7 +61,7 @@ public class PdfRendererTests
         System.Text.Encoding.ASCII.GetString(pdf[..4]).Should().Be("%PDF");
     }
 
-    [NativeRequiredFact]
+    [Fact]
     public void Render_MultiPageDocument()
     {
         var model = new DocumentBuilder()
@@ -102,7 +77,7 @@ public class PdfRendererTests
         System.Text.Encoding.ASCII.GetString(pdf[..4]).Should().Be("%PDF");
     }
 
-    [NativeRequiredFact]
+    [Fact]
     public void Render_DocumentWithTable()
     {
         var model = new DocumentModel
@@ -136,7 +111,7 @@ public class PdfRendererTests
         System.Text.Encoding.ASCII.GetString(pdf[..4]).Should().Be("%PDF");
     }
 
-    [NativeRequiredFact]
+    [Fact]
     public void RenderTo_Stream()
     {
         var model = new DocumentModel
@@ -149,7 +124,7 @@ public class PdfRendererTests
         ms.Length.Should().BeGreaterThan(0);
     }
 
-    [NativeRequiredFact]
+    [Fact]
     public void Render_WithList()
     {
         var model = new DocumentModel

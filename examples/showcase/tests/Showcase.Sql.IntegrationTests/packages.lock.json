@@ -778,7 +778,9 @@
       "pragmatic.documents.pdf": {
         "type": "Project",
         "dependencies": {
-          "Pragmatic.Documents.Model": "[1.0.0, )"
+          "Pragmatic.Documents.Model": "[1.0.0, )",
+          "Pragmatic.Imaging.Codecs": "[1.0.0, )",
+          "Pragmatic.Pdf": "[1.0.0, )"
         }
       },
       "pragmatic.documents.spreadsheet": {
@@ -1139,6 +1141,12 @@
       },
       "pragmatic.patch": {
         "type": "Project"
+      },
+      "pragmatic.pdf": {
+        "type": "Project",
+        "dependencies": {
+          "Pragmatic.Imaging.Codecs": "[1.0.0, )"
+        }
       },
       "pragmatic.persistence": {
         "type": "Project",

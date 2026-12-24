@@ -6,7 +6,7 @@ namespace Pragmatic.Documents.Pdf.Tests;
 
 public class PdfNewNodesTests
 {
-    [NativeRequiredFact]
+    [Fact]
     public void Render_WithToc_ProducesPdf()
     {
         var model = new DocumentBuilder()
@@ -28,7 +28,7 @@ public class PdfNewNodesTests
         System.Text.Encoding.ASCII.GetString(pdf[..4]).Should().Be("%PDF");
     }
 
-    [NativeRequiredFact]
+    [Fact]
     public void Render_WithFootnote_ProducesPdf()
     {
         var model = new DocumentModel
@@ -50,7 +50,7 @@ public class PdfNewNodesTests
         System.Text.Encoding.ASCII.GetString(pdf[..4]).Should().Be("%PDF");
     }
 
-    [NativeRequiredFact]
+    [Fact]
     public void Render_WithHyperlink_ProducesPdf()
     {
         var model = new DocumentBuilder()
@@ -66,7 +66,7 @@ public class PdfNewNodesTests
         System.Text.Encoding.ASCII.GetString(pdf[..4]).Should().Be("%PDF");
     }
 
-    [NativeRequiredFact]
+    [Fact]
     public void Render_WithPageNumberField_ProducesPdf()
     {
         var model = new DocumentBuilder()
@@ -106,7 +106,7 @@ public class PdfNewNodesTests
         System.Text.Encoding.ASCII.GetString(pdf[..4]).Should().Be("%PDF");
     }
 
-    [NativeRequiredFact]
+    [Fact]
     public void Render_ComplexDocument_WithAllNewNodes()
     {
         var model = new DocumentBuilder()

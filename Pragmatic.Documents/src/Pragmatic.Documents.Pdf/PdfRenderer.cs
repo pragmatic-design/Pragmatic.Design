@@ -1,168 +1,76 @@
-using System.Runtime.InteropServices;
-using System.Text.Json;
-using System.Text.Json.Serialization;
 using Pragmatic.Documents.Model;
+using Pragmatic.Documents.Pdf.Layout;
+using Pragmatic.Imaging.Codecs.Fonts;
 
 namespace Pragmatic.Documents.Pdf;
 
 /// <summary>
-/// Renders a <see cref="DocumentModel"/> to PDF via the Rust Typst engine.
+/// Renders a <see cref="DocumentModel"/> to PDF, in managed code: no native library, no font configuration
+/// on the machine.
 /// </summary>
 public static class PdfRenderer
 {
-    private static bool? _isSupported;
-
     /// <summary>
-    /// Whether native PDF rendering is available on the current platform (the native library can be
-    /// loaded). The package ships the library for win-x64, linux-x64 and osx-arm64. Probe this to degrade
-    /// gracefully instead of catching exceptions from a render call. The result is cached after the first
-    /// check.
+    /// Whether PDF rendering is available on the current platform. Always <see langword="true" />: the renderer
+    /// is managed code and carries a font of its own (Noto Sans) for a machine that has none.
     /// </summary>
-    /// <remarks>
-    /// <see langword="true" /> says the library loads, not that a render will find a font. The engine takes
-    /// its fonts from the machine, and on Linux only from the folders fontconfig's configuration lists: an
-    /// image without the <c>fontconfig</c> package and a font package (for example <c>fonts-dejavu-core</c>)
-    /// fails every render with a <see cref="PdfRenderException" /> that starts "No fonts found on this
-    /// machine".
-    /// </remarks>
-    public static bool IsSupported =>
-        _isSupported ??= NativeLibrary.TryLoad(NativePdfImports.LibName, typeof(PdfRenderer).Assembly, null, out _);
+    public static bool IsSupported => true;
 
     /// <summary>Render a DocumentModel to PDF bytes.</summary>
+    /// <exception cref="PdfRenderException">The document cannot be rendered as asked: an image the resources do not hold, a colour that is not one, a barcode its type cannot encode.</exception>
     public static byte[] Render(DocumentModel model, PdfResources? resources = null, PdfRenderOptions? options = null)
     {
         ArgumentNullException.ThrowIfNull(model);
-        EnsureSupported(options ?? PdfRenderOptions.Default);
-
-        var payload = BuildPayload(model, resources);
-        return RenderFromPayload(payload);
+        return ManagedPdfRenderer.Render(model, Layout(options ?? PdfRenderOptions.Default), resources);
     }
 
-    /// <summary>Render and write to a stream.</summary>
+    /// <summary>Render and write to a stream, page by page as each is laid out; the stream need not be seekable.</summary>
+    /// <exception cref="PdfRenderException">The document cannot be rendered as asked.</exception>
     public static void RenderTo(Stream output, DocumentModel model, PdfResources? resources = null, PdfRenderOptions? options = null)
     {
-        var pdf = Render(model, resources, options);
-        output.Write(pdf, 0, pdf.Length);
+        ArgumentNullException.ThrowIfNull(output);
+        ArgumentNullException.ThrowIfNull(model);
+        ManagedPdfRenderer.RenderTo(output, model, Layout(options ?? PdfRenderOptions.Default), resources);
     }
 
-    /// <summary>
-    /// Guards options whose effect lives in the native Typst engine, which does not yet consume them.
-    /// We fail loudly rather than accept the option and silently ignore it.
-    /// </summary>
-    private static void EnsureSupported(PdfRenderOptions options)
+    private static ManagedPdfRenderOptions Layout(PdfRenderOptions options) => new()
     {
-        if (options.CustomFonts is { Count: > 0 })
-            throw new NotSupportedException(
-                "PdfRenderOptions.CustomFonts is not yet wired into the native Typst engine. " +
-                "Only system fonts are available in this build.");
+        Now = options.Now,
+        Culture = options.Culture,
+        Compression = options.Compression,
+        Fonts = options.CustomFonts is { Count: > 0 } custom ? MachineFonts.WithPackaged.With(Describe(custom)) : null,
+        PreferPackagedFonts = options.PreferPackagedFonts,
+        MaxImageDimension = options.MaxImageDimension,
+        ImageQuality = options.ImageQuality,
+    };
 
-        if (options.MaxImageDimension > 0)
-            throw new NotSupportedException(
-                "PdfRenderOptions.MaxImageDimension (and the related ImageQuality) is not yet wired " +
-                "into the native Typst engine. Pre-resize images before embedding them.");
-    }
-
-    private static string BuildPayload(DocumentModel model, PdfResources? resources)
+    /// <summary>The caller's font files as faces, each parsed in full once: a file that is not a font fails here, before anything is laid out.</summary>
+    private static FontFace[] Describe(IReadOnlyList<byte[]> fonts)
     {
-        var modelJson = DocumentSerializer.Serialize(model);
-
-        if (resources is null || resources.Count == 0)
-            return modelJson;
-
-        // Inject resources into the JSON as a "resources" property
-        using var doc = JsonDocument.Parse(modelJson);
-        using var ms = new MemoryStream();
-        using var writer = new Utf8JsonWriter(ms);
-
-        writer.WriteStartObject();
-
-        // Copy all existing properties
-        foreach (var prop in doc.RootElement.EnumerateObject())
+        var faces = new FontFace[fonts.Count];
+        for (var i = 0; i < fonts.Count; i++)
         {
-            prop.WriteTo(writer);
-        }
-
-        // Add resources as base64 strings
-        writer.WriteStartObject("resources");
-        foreach (var (name, bytes) in resources)
-        {
-            writer.WriteString(name, Convert.ToBase64String(bytes));
-        }
-        writer.WriteEndObject();
-
-        writer.WriteEndObject();
-        writer.Flush();
-
-        return System.Text.Encoding.UTF8.GetString(ms.ToArray());
-    }
-
-    private static byte[] RenderFromPayload(string json)
-    {
-        var jsonBytes = System.Text.Encoding.UTF8.GetBytes(json);
-
-        try
-        {
-            unsafe
+            var bytes = fonts[i] ?? throw new PdfRenderException($"PdfRenderOptions.CustomFonts[{i}] is null.");
+            TrueTypeFont font;
+            try
             {
-                nint outPdf;
-                nuint outLen;
-
-                fixed (byte* ptr = jsonBytes)
-                {
-                    var rc = NativePdfImports.pragmatic_doc_to_pdf(
-                        ptr, (nuint)jsonBytes.Length,
-                        &outPdf, &outLen);
-
-                    if (rc < 0)
-                    {
-                        var error = GetNativeError() ?? $"PDF generation failed with code {rc}";
-                        throw new PdfRenderException(error);
-                    }
-                }
-
-                // Ensure native buffer is always freed even if Marshal.Copy throws (e.g. OOM).
-                try
-                {
-                    var len = CheckedLength(outLen);
-                    var result = new byte[len];
-                    Marshal.Copy(outPdf, result, 0, len);
-                    return result;
-                }
-                finally
-                {
-                    NativePdfImports.pragmatic_free_buffer(outPdf, outLen);
-                }
+                font = TrueTypeFont.Parse(bytes);
             }
-        }
-        catch (DllNotFoundException ex) { throw NativePdfImports.NativeUnavailable(ex); }
-        catch (BadImageFormatException ex) { throw NativePdfImports.NativeUnavailable(ex); }
-    }
+            catch (FontFormatException error)
+            {
+                throw new PdfRenderException($"PdfRenderOptions.CustomFonts[{i}] is not a font the renderer can read: {error.Message}", error);
+            }
+            catch (ArgumentOutOfRangeException error)
+            {
+                // A table shorter than its format promises.
+                throw new PdfRenderException($"PdfRenderOptions.CustomFonts[{i}] is not a font the renderer can read: it is truncated.", error);
+            }
 
-    /// <summary>
-    /// Validates a native byte length fits in an <see cref="int"/> before it is used to size a
-    /// managed array / drive <see cref="Marshal.Copy(nint, byte[], int, int)"/>. PDFs larger than
-    /// 2 GB would silently wrap on a raw (int) cast, so we fail loudly instead.
-    /// </summary>
-    private static int CheckedLength(nuint length)
-    {
-        if (length > (nuint)int.MaxValue)
-            throw new PdfRenderException(
-                $"PDF output is {length} bytes, which exceeds the {int.MaxValue}-byte limit for a managed buffer.");
-        return (int)length;
-    }
+            if (!font.HasGlyphOutlines)
+                throw new PdfRenderException($"PdfRenderOptions.CustomFonts[{i}] ({font.FamilyName}) has no glyph outlines the renderer can draw.");
+            faces[i] = new FontFace($"custom:{i}", font.FamilyName, font.SubfamilyName, font.WeightClass, font.IsItalic, true, () => bytes);
+        }
 
-    private static string? GetNativeError()
-    {
-        var buf = Marshal.AllocHGlobal(4096);
-        try
-        {
-            var written = NativePdfImports.pragmatic_last_error(buf, 4096);
-            if (written <= 0) return null;
-            return Marshal.PtrToStringUTF8(buf);
-        }
-        finally
-        {
-            Marshal.FreeHGlobal(buf);
-        }
+        return faces;
     }
 }

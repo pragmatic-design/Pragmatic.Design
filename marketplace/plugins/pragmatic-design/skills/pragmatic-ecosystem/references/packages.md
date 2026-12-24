@@ -158,7 +158,7 @@ from a release tag lists that release.
 | Pragmatic.Documents.Markup | PolyForm Small Business 1.0.0 | Pragmatic.Documents.Email, Pragmatic.Documents.Templates, Pragmatic.Documents.Templating.I18N, Pragmatic.Email.Templates | — |
 | Pragmatic.Documents.Model | PolyForm Small Business 1.0.0 | — | — |
 | Pragmatic.Documents.Ooxml | PolyForm Small Business 1.0.0 | — | — |
-| Pragmatic.Documents.Pdf | PolyForm Small Business 1.0.0 | Pragmatic.Documents.Model | — |
+| Pragmatic.Documents.Pdf | PolyForm Small Business 1.0.0 | Pragmatic.Documents.Model, Pragmatic.Imaging.Codecs, Pragmatic.Pdf | — |
 | Pragmatic.Documents.Spreadsheet | PolyForm Small Business 1.0.0 | — | — |
 | Pragmatic.Documents.Templates | PolyForm Small Business 1.0.0 | Pragmatic.Documents.Model, Pragmatic.Documents.Templating | — |
 | Pragmatic.Documents.Templating | PolyForm Small Business 1.0.0 | — | — |
@@ -232,6 +232,7 @@ from a release tag lists that release.
 | Pragmatic.Notifications.Testing | PolyForm Small Business 1.0.0 | Pragmatic.Notifications | Microsoft.Extensions.DependencyInjection.Abstractions 10.0.10 |
 | Pragmatic.Notifications.Webhook | PolyForm Small Business 1.0.0 | Pragmatic.Notifications, Pragmatic.Resilience | Microsoft.Extensions.Http 10.0.10, Microsoft.Extensions.Logging.Abstractions 10.0.10, Microsoft.Extensions.Options 10.0.10 |
 | Pragmatic.Patch | MIT | — | — |
+| Pragmatic.Pdf | PolyForm Small Business 1.0.0 | Pragmatic.Imaging.Codecs | — |
 | Pragmatic.Persistence | PolyForm Small Business 1.0.0 | Pragmatic.Abstractions, Pragmatic.Ensure, Pragmatic.Internationalization, Pragmatic.Mapping, Pragmatic.Persistence.Expressions, Pragmatic.Result, Pragmatic.Specification, Pragmatic.Validation | — |
 | Pragmatic.Persistence.Caching | PolyForm Small Business 1.0.0 | Pragmatic.Caching, Pragmatic.Persistence | Microsoft.Extensions.Hosting.Abstractions 10.0.10 |
 | Pragmatic.Persistence.CodeFixers | PolyForm Small Business 1.0.0 | — | — |

@@ -15,8 +15,8 @@ namespace Pragmatic.Documents.Pdf.Tests;
 /// <remarks>
 ///     The fonts are the machine's. The families here are outside the engine's default list, so the
 ///     default font cannot satisfy an assertion on its own: Times New Roman and Courier New on Windows,
-///     the DejaVu faces elsewhere. On Linux the engine finds them through fontconfig, so the machine
-///     needs the <c>fontconfig</c> and <c>fonts-dejavu-core</c> packages.
+///     the DejaVu faces elsewhere. On Linux the renderer reads them from the font directories, without
+///     fontconfig, so the machine needs the <c>fonts-dejavu-core</c> package.
 /// </remarks>
 public class APdfAppliesNodeStyleTests
 {
@@ -36,7 +36,7 @@ public class APdfAppliesNodeStyleTests
             .Page(p => p.Paragraph(new TextNode { Content = "Invoice total", Style = style }))
             .Build());
 
-    [NativeRequiredFact]
+    [Fact]
     public void Render_TextWithFontFamilyAndBold_EmbedsThatFamilyInBold()
     {
         var fonts = EmbeddedFonts(Render(new NodeStyle { FontFamily = Serif, FontWeight = FontWeight.Bold }));
@@ -44,7 +44,7 @@ public class APdfAppliesNodeStyleTests
         fonts.Should().Contain(f => f.Contains(BaseFontOf(Serif)) && f.Contains("Bold"));
     }
 
-    [NativeRequiredFact]
+    [Fact]
     public void Render_TextWithFontFamily_EmbedsThatFamily()
     {
         var fonts = EmbeddedFonts(Render(new NodeStyle { FontFamily = Serif }));
@@ -52,7 +52,7 @@ public class APdfAppliesNodeStyleTests
         fonts.Should().Contain(f => f.Contains(BaseFontOf(Serif)) && !f.Contains("Bold"));
     }
 
-    [NativeRequiredFact]
+    [Fact]
     public void Render_TextWithNoStyle_UsesATextFaceNotAnEmojiOne()
     {
         var fonts = EmbeddedFonts(Render(null));
@@ -61,7 +61,7 @@ public class APdfAppliesNodeStyleTests
         fonts.Should().NotContain(f => f.Contains("Emoji"));
     }
 
-    [NativeRequiredFact]
+    [Fact]
     public void Render_TextWithAColourThatIsNotHex_Throws()
     {
         var render = () => Render(new NodeStyle { Color = "not-a-colour" });
@@ -73,7 +73,7 @@ public class APdfAppliesNodeStyleTests
     ///     A paragraph's run formatting reaches the text inside it: the family is set on the
     ///     paragraph alone, and the run carries no style of its own.
     /// </summary>
-    [NativeRequiredFact]
+    [Fact]
     public void Render_FontFamilyOnTheParagraphOnly_EmbedsThatFamily()
     {
         var pdf = PdfRenderer.Render(new DocumentBuilder()
@@ -88,7 +88,7 @@ public class APdfAppliesNodeStyleTests
     }
 
     /// <summary>And a heading's: its text has no other place a style could go.</summary>
-    [NativeRequiredFact]
+    [Fact]
     public void Render_FontFamilyOnAHeading_EmbedsThatFamily()
     {
         var pdf = PdfRenderer.Render(new DocumentBuilder()
@@ -103,7 +103,7 @@ public class APdfAppliesNodeStyleTests
     ///     on the child alone, so the family is embedded only if the engine's model keeps
     ///     <c>children</c> on a heading.
     /// </summary>
-    [NativeRequiredFact]
+    [Fact]
     public void Render_AHeadingsChildWithAFontFamily_EmbedsThatFamily()
     {
         var pdf = PdfRenderer.Render(new DocumentBuilder()
@@ -117,7 +117,7 @@ public class APdfAppliesNodeStyleTests
         EmbeddedFonts(pdf).Should().Contain(f => f.Contains(BaseFontOf(Mono)));
     }
 
-    [NativeRequiredFact]
+    [Fact]
     public void Render_TwoRunsWithDifferentFamilies_EmbedsBoth()
     {
         var pdf = PdfRenderer.Render(new DocumentBuilder()

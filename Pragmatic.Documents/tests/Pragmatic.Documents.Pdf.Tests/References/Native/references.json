@@ -1,0 +1,81 @@
+{
+  "references": {
+    "text.pdf": {
+      "origin": "Pragmatic.Documents.Pdf\u0027s native renderer, rendering the reference document of the same name in tests/Pragmatic.Documents.Pdf.Tests/Parity/ReferenceDocuments.cs",
+      "licence": "MIT (this repository); the embedded Noto Sans subsets are under the SIL Open Font License 1.1",
+      "producedBy": "Pragmatic.Documents/native/pragmatic-pdf (Typst 0.13, typst-pdf 0.13, lopdf 0.42), win-x64 build of commit 9f559105, recorded through tests/Pragmatic.Documents.Pdf.Tests/Parity/NativeEngine.cs with PRAGMATIC_RECORD_NATIVE_PDF set, with the packaged Noto Sans 2.015 Regular and Bold installed for the user so the engine finds its first default family",
+      "date": "2026-12-24",
+      "documentSha256": "1d39a82423cedfc58291e0d8236b7648c19afc1102f0d7ecdbc49304ec365317"
+    },
+    "spacing.pdf": {
+      "origin": "Pragmatic.Documents.Pdf\u0027s native renderer, rendering the reference document of the same name in tests/Pragmatic.Documents.Pdf.Tests/Parity/ReferenceDocuments.cs",
+      "licence": "MIT (this repository); the embedded Noto Sans subsets are under the SIL Open Font License 1.1",
+      "producedBy": "Pragmatic.Documents/native/pragmatic-pdf (Typst 0.13, typst-pdf 0.13, lopdf 0.42), win-x64 build of commit 9f559105, recorded through tests/Pragmatic.Documents.Pdf.Tests/Parity/NativeEngine.cs with PRAGMATIC_RECORD_NATIVE_PDF set, with the packaged Noto Sans 2.015 Regular and Bold installed for the user so the engine finds its first default family",
+      "date": "2026-12-24",
+      "documentSha256": "b78c9254066ea7c1a868ebfac4d0b23ed9e8d9602e8ee834bb7d34afa6f51b13"
+    },
+    "headings.pdf": {
+      "origin": "Pragmatic.Documents.Pdf\u0027s native renderer, rendering the reference document of the same name in tests/Pragmatic.Documents.Pdf.Tests/Parity/ReferenceDocuments.cs",
+      "licence": "MIT (this repository); the embedded Noto Sans subsets are under the SIL Open Font License 1.1",
+      "producedBy": "Pragmatic.Documents/native/pragmatic-pdf (Typst 0.13, typst-pdf 0.13, lopdf 0.42), win-x64 build of commit 9f559105, recorded through tests/Pragmatic.Documents.Pdf.Tests/Parity/NativeEngine.cs with PRAGMATIC_RECORD_NATIVE_PDF set, with the packaged Noto Sans 2.015 Regular and Bold installed for the user so the engine finds its first default family",
+      "date": "2026-12-24",
+      "documentSha256": "e70994c8a42cafc183537339d184244edf4d957bead4e55509e38b44faaebe32"
+    },
+    "lists.pdf": {
+      "origin": "Pragmatic.Documents.Pdf\u0027s native renderer, rendering the reference document of the same name in tests/Pragmatic.Documents.Pdf.Tests/Parity/ReferenceDocuments.cs",
+      "licence": "MIT (this repository); the embedded Noto Sans subsets are under the SIL Open Font License 1.1",
+      "producedBy": "Pragmatic.Documents/native/pragmatic-pdf (Typst 0.13, typst-pdf 0.13, lopdf 0.42), win-x64 build of commit 9f559105, recorded through tests/Pragmatic.Documents.Pdf.Tests/Parity/NativeEngine.cs with PRAGMATIC_RECORD_NATIVE_PDF set, with the packaged Noto Sans 2.015 Regular and Bold installed for the user so the engine finds its first default family",
+      "date": "2026-12-24",
+      "documentSha256": "6325b0362d867d21cd885de90cc07b134867e2b9bfa8999b0580c38789d4905f"
+    },
+    "table.pdf": {
+      "origin": "Pragmatic.Documents.Pdf\u0027s native renderer, rendering the reference document of the same name in tests/Pragmatic.Documents.Pdf.Tests/Parity/ReferenceDocuments.cs",
+      "licence": "MIT (this repository); the embedded Noto Sans subsets are under the SIL Open Font License 1.1",
+      "producedBy": "Pragmatic.Documents/native/pragmatic-pdf (Typst 0.13, typst-pdf 0.13, lopdf 0.42), win-x64 build of commit 9f559105, recorded through tests/Pragmatic.Documents.Pdf.Tests/Parity/NativeEngine.cs with PRAGMATIC_RECORD_NATIVE_PDF set, with the packaged Noto Sans 2.015 Regular and Bold installed for the user so the engine finds its first default family",
+      "date": "2026-12-24",
+      "documentSha256": "103c9fdcd71f2e5fed39a83a99105c6f3c26eab08790ece991ec5504835dd52b"
+    },
+    "table-styles.pdf": {
+      "origin": "Pragmatic.Documents.Pdf\u0027s native renderer, rendering the reference document of the same name in tests/Pragmatic.Documents.Pdf.Tests/Parity/ReferenceDocuments.cs",
+      "licence": "MIT (this repository); the embedded Noto Sans subsets are under the SIL Open Font License 1.1",
+      "producedBy": "Pragmatic.Documents/native/pragmatic-pdf (Typst 0.13, typst-pdf 0.13, lopdf 0.42), win-x64 build of commit 9f559105, recorded through tests/Pragmatic.Documents.Pdf.Tests/Parity/NativeEngine.cs with PRAGMATIC_RECORD_NATIVE_PDF set, with the packaged Noto Sans 2.015 Regular and Bold installed for the user so the engine finds its first default family",
+      "date": "2026-12-24",
+      "documentSha256": "b182d7babd381c43bd40d2697799d172e9df8c302b4388ca594239c52062f321"
+    },
+    "blocks.pdf": {
+      "origin": "Pragmatic.Documents.Pdf\u0027s native renderer, rendering the reference document of the same name in tests/Pragmatic.Documents.Pdf.Tests/Parity/ReferenceDocuments.cs",
+      "licence": "MIT (this repository); the embedded Noto Sans subsets are under the SIL Open Font License 1.1",
+      "producedBy": "Pragmatic.Documents/native/pragmatic-pdf (Typst 0.13, typst-pdf 0.13, lopdf 0.42), win-x64 build of commit 9f559105, recorded through tests/Pragmatic.Documents.Pdf.Tests/Parity/NativeEngine.cs with PRAGMATIC_RECORD_NATIVE_PDF set, with the packaged Noto Sans 2.015 Regular and Bold installed for the user so the engine finds its first default family",
+      "date": "2026-12-24",
+      "documentSha256": "03dcd81f69f5f97636592866a51e9b1810438d0d810a00e1131f65910e125197"
+    },
+    "navigation.pdf": {
+      "origin": "Pragmatic.Documents.Pdf\u0027s native renderer, rendering the reference document of the same name in tests/Pragmatic.Documents.Pdf.Tests/Parity/ReferenceDocuments.cs",
+      "licence": "MIT (this repository); the embedded Noto Sans subsets are under the SIL Open Font License 1.1",
+      "producedBy": "Pragmatic.Documents/native/pragmatic-pdf (Typst 0.13, typst-pdf 0.13, lopdf 0.42), win-x64 build of commit 9f559105, recorded through tests/Pragmatic.Documents.Pdf.Tests/Parity/NativeEngine.cs with PRAGMATIC_RECORD_NATIVE_PDF set, with the packaged Noto Sans 2.015 Regular and Bold installed for the user so the engine finds its first default family",
+      "date": "2026-12-24",
+      "documentSha256": "e3a043c84c0f5d6918867f2e0574211cc2443e664ffddf6dca101311475e5d04"
+    },
+    "fields.pdf": {
+      "origin": "Pragmatic.Documents.Pdf\u0027s native renderer, rendering the reference document of the same name in tests/Pragmatic.Documents.Pdf.Tests/Parity/ReferenceDocuments.cs",
+      "licence": "MIT (this repository); the embedded Noto Sans subsets are under the SIL Open Font License 1.1",
+      "producedBy": "Pragmatic.Documents/native/pragmatic-pdf (Typst 0.13, typst-pdf 0.13, lopdf 0.42), win-x64 build of commit 9f559105, recorded through tests/Pragmatic.Documents.Pdf.Tests/Parity/NativeEngine.cs with PRAGMATIC_RECORD_NATIVE_PDF set, with the packaged Noto Sans 2.015 Regular and Bold installed for the user so the engine finds its first default family",
+      "date": "2026-12-24",
+      "documentSha256": "90ad6cdd9cff86f2d0382a8ade0484d18d3def83aacd94778afd6d21504e8452"
+    },
+    "images.pdf": {
+      "origin": "Pragmatic.Documents.Pdf\u0027s native renderer, rendering the reference document of the same name in tests/Pragmatic.Documents.Pdf.Tests/Parity/ReferenceDocuments.cs",
+      "licence": "MIT (this repository); the embedded Noto Sans subsets are under the SIL Open Font License 1.1",
+      "producedBy": "Pragmatic.Documents/native/pragmatic-pdf (Typst 0.13, typst-pdf 0.13, lopdf 0.42), win-x64 build of commit 9f559105, recorded through tests/Pragmatic.Documents.Pdf.Tests/Parity/NativeEngine.cs with PRAGMATIC_RECORD_NATIVE_PDF set, with the packaged Noto Sans 2.015 Regular and Bold installed for the user so the engine finds its first default family",
+      "date": "2026-12-24",
+      "documentSha256": "a81d67d8a85fcdd3ac1f8257ff825e2178ebdb3ca042d440425645b777c2eedb"
+    },
+    "long-table.pdf": {
+      "origin": "Pragmatic.Documents.Pdf\u0027s native renderer, rendering the reference document of the same name in tests/Pragmatic.Documents.Pdf.Tests/Parity/ReferenceDocuments.cs",
+      "licence": "MIT (this repository); the embedded Noto Sans subsets are under the SIL Open Font License 1.1",
+      "producedBy": "Pragmatic.Documents/native/pragmatic-pdf (Typst 0.13, typst-pdf 0.13, lopdf 0.42), win-x64 build of commit 9f559105, recorded through tests/Pragmatic.Documents.Pdf.Tests/Parity/NativeEngine.cs with PRAGMATIC_RECORD_NATIVE_PDF set, with the packaged Noto Sans 2.015 Regular and Bold installed for the user so the engine finds its first default family",
+      "date": "2026-12-24",
+      "documentSha256": "1e8974fe0072ec2f74b920f1ae1d0a699b12956f6aa598e4e37010d2855bc6d9"
+    }
+  }
+}

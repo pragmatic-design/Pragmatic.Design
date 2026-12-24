@@ -1,40 +1,54 @@
+using System.Globalization;
+using Pragmatic.Pdf.Writing;
+
 namespace Pragmatic.Documents.Pdf;
 
 /// <summary>
-/// Options for PDF rendering: fonts, image policy.
+/// Options for PDF rendering: fonts, images, the clock and culture fields use, how streams are compressed.
 /// </summary>
 /// <remarks>
-/// There is no memory option: the native engine lays a long document out in chunks on its own, so its
-/// peak follows the chunk and not the document (see <c>pdf-rendering.md</c>, <i>Memory</i>).
+/// There is no memory option: the renderer writes each page to the output as it closes, so what it holds grows
+/// with the current page and the fonts' glyph sets, not with the document.
 /// </remarks>
 public sealed record PdfRenderOptions
 {
     /// <summary>
-    /// Custom font files (TTF/OTF bytes) to register in the Typst engine.
-    /// These fonts are available in addition to system fonts.
+    /// Font files (TrueType or OpenType bytes) a document can name by family, in addition to the machine's fonts
+    /// and the packaged Noto Sans. A family given here is found before a machine font of the same name.
     /// </summary>
-    /// <remarks>
-    /// Not yet wired into the native engine: setting this throws <see cref="NotSupportedException"/>
-    /// at render time rather than being silently ignored.
-    /// </remarks>
+    /// <remarks>A file that is not a font the renderer can read fails the render with a <see cref="PdfRenderException" />.</remarks>
     public IReadOnlyList<byte[]>? CustomFonts { get; init; }
 
     /// <summary>
     /// Maximum image dimension (width or height) in pixels before auto-downscale.
-    /// 0 = no limit. Images larger than this are resized before embedding.
-    /// Reduces PDF size significantly for documents with large photos.
+    /// 0 = no limit. A larger image is decoded, resampled to fit and re-encoded before embedding: a JPEG at
+    /// <see cref="ImageQuality" />, a PNG losslessly.
     /// </summary>
-    /// <remarks>
-    /// Not yet wired into the native engine: setting a non-zero value throws
-    /// <see cref="NotSupportedException"/> at render time rather than being silently ignored.
-    /// </remarks>
     public int MaxImageDimension { get; init; }
 
     /// <summary>
-    /// JPEG quality for image pre-compression (1-100). Only applied when MaxImageDimension triggers a resize.
-    /// Default: 85. Has no effect unless <see cref="MaxImageDimension"/> is set (which is itself not yet supported).
+    /// JPEG quality (1-100) of an image re-encoded because of <see cref="MaxImageDimension"/>. Default: 85.
     /// </summary>
     public byte ImageQuality { get; init; } = 85;
+
+    /// <summary>
+    /// The moment <c>Date</c> and <c>Time</c> fields show; the current time when null. Fix it for a file whose
+    /// bytes do not change from one render to the next.
+    /// </summary>
+    public DateTimeOffset? Now { get; init; }
+
+    /// <summary>The culture <c>Date</c>, <c>Time</c> and page fields are formatted in; invariant when null.</summary>
+    public CultureInfo? Culture { get; init; }
+
+    /// <summary>How content, font and image streams are compressed. Default: <see cref="PdfCompression.Flate" />.</summary>
+    public PdfCompression Compression { get; init; } = PdfCompression.Flate;
+
+    /// <summary>
+    /// True to resolve every family through the packaged Noto Sans before the machine's fonts, so every machine
+    /// renders the same bytes. False, the default, renders with the machine's fonts and falls back to the
+    /// packaged ones only where the machine has none of the families asked for.
+    /// </summary>
+    public bool PreferPackagedFonts { get; init; }
 
     /// <summary>Default options (no custom fonts, no image limits).</summary>
     public static PdfRenderOptions Default { get; } = new();

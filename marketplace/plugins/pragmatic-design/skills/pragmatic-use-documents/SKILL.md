@@ -26,7 +26,7 @@ cannot express* below), not because C# feels more familiar.
 | Path | Packages |
 |---|---|
 | Templates → documents and mail | `Pragmatic.Documents.Markup`: `IPdxTemplates`, the template sources, the two parsers; it brings the resolvers, the pipes, the mail renderers |
-| … → PDF / DOCX | `Pragmatic.Documents.Pdf` (native) / `Pragmatic.Documents.Docx` |
+| … → PDF / DOCX | `Pragmatic.Documents.Pdf` / `Pragmatic.Documents.Docx` |
 | Spreadsheet/CSV as template data | `Pragmatic.Documents.Templating.Spreadsheet` |
 | Builder → PDF/DOCX | `Pragmatic.Documents.Model`, `.Pdf` / `.Docx` |
 | Exports | `Pragmatic.Documents.Spreadsheet` + `.Xlsx` / `.Csv`; `Pragmatic.Documents.Csv.Generator` for typed rows |
@@ -284,8 +284,11 @@ standard part and add to the model in code only when there is a real reason.
 
 ## Rendering
 
-- `PdfRenderer.Render(model)` / `RenderTo(stream, model)`: static; a native Typst compiler ships in the
-  package (win-x64, linux-x64, osx-arm64). Fonts come from the machine that renders.
+- `PdfRenderer.Render(model)` / `RenderTo(stream, model)`: static, managed on every platform. Fonts come
+  from `PdfRenderOptions.CustomFonts`, then the machine that renders, then a packaged Noto Sans; set
+  `PreferPackagedFonts` and `Now` for the same bytes on every machine. (Not in 1.0.0-alpha.7, where a
+  native Typst compiler renders on win-x64, linux-x64 and osx-arm64, with the machine's fonts only and
+  `CustomFonts` throwing `NotSupportedException`.)
 - `DocxRenderer.Render(model)`: static; fonts are named, not embedded.
 - Stream (`RenderTo`) anything large instead of allocating a `byte[]`.
 - Persist bytes with `pragmatic-use-storage`; attach them to mail with `pragmatic-use-email`. Do not

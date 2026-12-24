@@ -35,7 +35,7 @@ public class PdfOutputTests
 
     // --- Test 1: Invoice from C# builder with QR code ---
 
-    [NativeRequiredFact]
+    [Fact]
     public void Output_Invoice_WithQrCode()
     {
         var paymentUrl = "https://pay.pragmatic.design/invoice/2026-042";
@@ -96,7 +96,7 @@ public class PdfOutputTests
 
     // --- Test 2: PDX-Doc markup → resolve → PDF (full E2E) ---
 
-    [NativeRequiredFact]
+    [Fact]
     public async Task Output_Invoice_FromPdxMarkup_E2E()
     {
         var paymentUrl = "https://pay.pragmatic.design/invoice/2026-042";
@@ -206,7 +206,7 @@ public class PdfOutputTests
 
     // --- Test 3: Batch payslips ---
 
-    [NativeRequiredFact]
+    [Fact]
     public async Task Output_BatchPayslips()
     {
         var markup = """

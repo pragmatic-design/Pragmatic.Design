@@ -11,8 +11,8 @@ namespace Pragmatic.Imaging.Codecs.Fonts;
 /// <remarks>
 ///     Collections (<c>.ttc</c>) are skipped. A font with CFF outlines is listed with <see cref="FontFace.HasTrueTypeOutlines" />
 ///     true when its <c>CFF </c> table is there: the name stayed from before the PDF spike embedded CFF fonts, and means "has
-///     outlines the engine draws". The fonts the library itself is to carry
-///     (the spike's packaged Noto Sans) are not here yet: shipping them is part of the text API of #987.
+///     outlines the engine draws". The fonts the library itself carries are
+///     <see cref="PackagedFonts" />: a caller who wants them adds them through <see cref="Scan" /> or <see cref="With" />.
 /// </remarks>
 internal sealed class SystemFontCollection
 {
@@ -94,6 +94,9 @@ internal sealed class SystemFontCollection
             faces.AddRange(packaged);
         return new SystemFontCollection(faces);
     }
+
+    /// <summary>This collection's faces with <paramref name="faces" /> before them, without scanning the folders again.</summary>
+    public SystemFontCollection With(IReadOnlyList<FontFace> faces) => new([.. faces, .. _faces]);
 
     /// <summary>
     ///     The face of a family closest to a weight and slant, or null when the collection lacks the
