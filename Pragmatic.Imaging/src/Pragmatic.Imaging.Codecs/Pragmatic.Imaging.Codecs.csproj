@@ -38,6 +38,11 @@
     <InternalsVisibleTo Include="Pragmatic.Imaging.Benchmarks" />
     <!-- The thumbnail tests resize a reduced decode where it sits on the stored image (AxisGeometry, #1086), as the thumbnail does. -->
     <InternalsVisibleTo Include="Pragmatic.Imaging.Tests" />
+    <!-- The PDF engine embeds and subsets fonts with the core's parsers (#987) rather than a copy of them, and the parsers
+         are not a public surface of the core. -->
+    <InternalsVisibleTo Include="Pragmatic.Pdf" />
+    <!-- Its tests embed the packaged fonts through the same parser, to compare what a reader extracts with the font. -->
+    <InternalsVisibleTo Include="Pragmatic.Pdf.Tests" />
   </ItemGroup>
 
 </Project>

@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <Description>Managed PDF object layer: the writer, the reader with its filters and decryption, incremental updates, and the drawing primitives (content streams, embedded fonts, images). The low-level layer under Pragmatic.Documents.Pdf. No native library.</Description>
+    <PackageTags>pdf;reader;writer;managed;aot</PackageTags>
+    <!-- Not a package until something ships on it: with no public surface, a release in between would publish an
+         empty one. Pragmatic.Documents.Pdf moving onto it (#851) makes it one. -->
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\Pragmatic.Imaging\src\Pragmatic.Imaging.Codecs\Pragmatic.Imaging.Codecs.csproj" />
+  </ItemGroup>
+
+  <!-- The object layer has no public surface yet: it arrives part by part (#851), and what callers may reach is #992. -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="Pragmatic.Pdf.Tests" />
+  </ItemGroup>
+
+</Project>
