@@ -25,6 +25,7 @@
     <Project Path="src/Pragmatic.Documents.Templating.I18N/Pragmatic.Documents.Templating.I18N.csproj" />
     <Project Path="src/Pragmatic.Documents.Markup/Pragmatic.Documents.Markup.csproj" />
     <Project Path="src/Pragmatic.Documents.Pdf/Pragmatic.Documents.Pdf.csproj" />
+    <Project Path="src/Pragmatic.Pdf/Pragmatic.Pdf.csproj" />
     <Project Path="src/Pragmatic.Documents.Docx/Pragmatic.Documents.Docx.csproj" />
     <Project Path="src/Pragmatic.Documents.Spreadsheet/Pragmatic.Documents.Spreadsheet.csproj" />
     <Project Path="src/Pragmatic.Documents.Ooxml/Pragmatic.Documents.Ooxml.csproj" />
@@ -44,6 +45,7 @@
     <Project Path="tests/Pragmatic.Documents.E2E.Tests/Pragmatic.Documents.E2E.Tests.csproj" />
     <Project Path="tests/Pragmatic.Documents.Markup.Tests/Pragmatic.Documents.Markup.Tests.csproj" />
     <Project Path="tests/Pragmatic.Documents.Pdf.Tests/Pragmatic.Documents.Pdf.Tests.csproj" />
+    <Project Path="tests/Pragmatic.Pdf.Tests/Pragmatic.Pdf.Tests.csproj" />
     <Project Path="tests/Pragmatic.Documents.Docx.Tests/Pragmatic.Documents.Docx.Tests.csproj" />
     <Project Path="tests/Pragmatic.Documents.Spreadsheet.Tests/Pragmatic.Documents.Spreadsheet.Tests.csproj" />
     <Project Path="tests/Pragmatic.Documents.Xlsx.Tests/Pragmatic.Documents.Xlsx.Tests.csproj" />

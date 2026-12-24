@@ -27,7 +27,8 @@ export const COMPARISON_LIBRARIES = [
   'itext',
   'itext7',
   'PuppeteerSharp',
-  'UglyToad.PdfPig',
+  // Published as `PdfPig`; UglyToad.PdfPig is only its namespace.
+  'PdfPig',
 ];
 
 /** Whether a package id belongs to a comparison library. */

@@ -610,6 +610,7 @@
     <Project Path="Pragmatic.Documents/src/Pragmatic.Documents.Xlsx/Pragmatic.Documents.Xlsx.csproj" />
     <Project Path="Pragmatic.Documents/src/Pragmatic.Email.Model/Pragmatic.Email.Model.csproj" />
     <Project Path="Pragmatic.Documents/src/Pragmatic.Email.Templates/Pragmatic.Email.Templates.csproj" />
+    <Project Path="Pragmatic.Documents/src/Pragmatic.Pdf/Pragmatic.Pdf.csproj" />
   </Folder>
   <Folder Name="/Pragmatic.Email/">
     <Project Path="Pragmatic.Email/src/Pragmatic.Email.Testing/Pragmatic.Email.Testing.csproj" />
@@ -927,6 +928,7 @@
     <Project Path="Pragmatic.Documents/tests/Pragmatic.Documents.Xlsx.Tests/Pragmatic.Documents.Xlsx.Tests.csproj" />
     <Project Path="Pragmatic.Documents/tests/Pragmatic.Email.Model.Tests/Pragmatic.Email.Model.Tests.csproj" />
     <Project Path="Pragmatic.Documents/tests/Pragmatic.Email.Templates.Tests/Pragmatic.Email.Templates.Tests.csproj" />
+    <Project Path="Pragmatic.Documents/tests/Pragmatic.Pdf.Tests/Pragmatic.Pdf.Tests.csproj" />
     <Project Path="Pragmatic.Email/tests/Pragmatic.Email.Tests/Pragmatic.Email.Tests.csproj" />
     <Project Path="Pragmatic.Endpoints/tests/Pragmatic.Endpoints.Tests/Pragmatic.Endpoints.Tests.csproj" />
     <Project Path="Pragmatic.Ensure/tests/Pragmatic.Ensure.Result.Tests/Pragmatic.Ensure.Result.Tests.csproj" />

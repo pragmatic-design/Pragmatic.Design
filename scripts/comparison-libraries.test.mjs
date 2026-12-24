@@ -42,6 +42,11 @@ test('a name that only starts like a comparison library is not one', () => {
   assert.deepEqual(comparisonDependencies(packages), []);
 });
 
+test('PdfPig is matched by the id it ships under, not by its namespace', () => {
+  const packages = new Map([['Pragmatic.X.1.0.0.nupkg', nuspec('PdfPig')]]);
+  assert.deepEqual(comparisonDependencies(packages), ['Pragmatic.X.1.0.0.nupkg depends on PdfPig']);
+});
+
 test('every package is judged, not only the first', () => {
   const packages = new Map([
     ['Pragmatic.A.1.0.0.nupkg', nuspec('Pragmatic.Result')],
