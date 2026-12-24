@@ -22,6 +22,11 @@ internal struct Av1RateCounter : IAv1SymbolSink
 
     public void Golomb(uint value) => Cost += ((2 * (32 - BitOperations.LeadingZeroCount(value + 1))) - 1) * OneBit;
 
+    // The CDEF index is chosen after the tile, and costs the same few bits whichever way a block is coded.
+    public readonly void CdefPoint()
+    {
+    }
+
     /// <summary>The cost of <paramref name="symbol" /> in <paramref name="cdf" />, held as the range encoder holds it.</summary>
     public static int Of(int symbol, ReadOnlySpan<ushort> cdf)
     {

@@ -20,7 +20,7 @@ public static class AvifEncoder
 
     /// <summary>
     ///     The file; when <paramref name="reconstructedLuma" /> is given, as long as the image's pixels, the luma a decoder
-    ///     reconstructs from it, row after row.
+    ///     shows from it, every loop filter applied, row after row.
     /// </summary>
     internal static byte[] Encode(PixelBuffer image, int quality, byte[]? reconstructedLuma)
     {
@@ -49,8 +49,6 @@ public static class AvifEncoder
         workspace.Reconstruction.Rent(image.Width, image.Height);
         workspace.Source.FromRgba(image.Pixels);
         var payload = Code(workspace, sequence, qIndex, alpha: false);
-        if (reconstructedLuma is not null || reconstructedChroma is not null)
-            workspace.Encoder.Deblock();
         if (reconstructedLuma is not null)
             CopyLuma(workspace.Reconstruction, reconstructedLuma);
         if (reconstructedChroma is not null)
@@ -86,8 +84,8 @@ public static class AvifEncoder
         var encoder = workspace.Encoder;
         encoder.Encode(workspace.Source, workspace.Reconstruction, qIndex);
         var prefixLength = Av1Headers.WriteFramePrefix(
-            encoder.Layout, encoder.Segmentation, encoder.FilterLevel, encoder.TileSizeBytes, encoder.TilesLength, prefix,
-            monochrome: alpha);
+            encoder.Layout, encoder.Segmentation, encoder.FilterLevel, encoder.Cdef, encoder.Restoration, encoder.TileSizeBytes,
+            encoder.TilesLength, prefix, monochrome: alpha);
         var payload = workspace.Payload(sequence.Length + prefixLength + encoder.TilesLength, alpha);
         sequence.CopyTo(payload);
         prefix[..prefixLength].CopyTo(payload[sequence.Length..]);

@@ -15,12 +15,23 @@ internal sealed class Av1FrameEncoder
     private readonly Av1Frame _frame = new();
     private readonly List<Av1TileEncoder> _tiles = [];
     private readonly CountdownEvent _done = new(0);
+    private readonly Av1Planes _deblocked = new();
+    private readonly Av1DeblockJob _deblock = new();
 
     /// <summary>The layout of the frame <see cref="Encode" /> coded.</summary>
     public Av1TileLayout Layout { get; private set; }
 
+    /// <summary>The λ of the frame <see cref="Encode" /> coded: the squared error one bit is worth.</summary>
+    public double Lambda => _frame.Lambda;
+
     /// <summary>The loop filter level of the frame <see cref="Encode" /> coded, for the frame header.</summary>
     public int FilterLevel { get; private set; }
+
+    /// <summary>The CDEF of the frame <see cref="Encode" /> coded, for the frame header.</summary>
+    public Av1CdefSearch Cdef { get; } = new();
+
+    /// <summary>The loop restoration of the frame <see cref="Encode" /> coded, for the frame header.</summary>
+    public Av1RestorationSearch Restoration { get; } = new();
 
     /// <summary>The bytes each tile's size takes before it in the tile group: enough for the longest.</summary>
     public int TileSizeBytes { get; private set; }
@@ -33,8 +44,14 @@ internal sealed class Av1FrameEncoder
 
     /// <summary>
     ///     Codes <paramref name="source" /> at <paramref name="qIndex" />, writing into <paramref name="recon" /> what a
-    ///     decoder reconstructs; the tiles are then given by <see cref="WriteTiles" />.
+    ///     decoder shows, every loop filter run; the tiles are then given by <see cref="WriteTiles" />.
     /// </summary>
+    /// <remarks>
+    ///     The tiles are coded first, their symbols kept, since intra prediction reads the samples before any loop filter.
+    ///     Then the loop filter runs over the whole frame, across the tiles as the decoder runs it, and CDEF is chosen on what
+    ///     it left and applied, then loop restoration on what CDEF left; only then are the tiles written, with the CDEF index
+    ///     and the restoration units each superblock takes.
+    /// </remarks>
     public void Encode(Av1Planes source, Av1Planes recon, int qIndex)
     {
         _frame.Rent(source, recon, qIndex, Av1TileEncoder.LambdaScale);
@@ -72,6 +89,14 @@ internal sealed class Av1FrameEncoder
                 _tiles[tile].ThrowIfFailed();
         }
 
+        _deblock.Filter(recon, _frame.Sizes, _frame.TxSizes, FilterLevel);
+        _deblocked.Rent(source.Width, source.Height, source.Monochrome);
+        _deblocked.CopyFrom(recon);
+        Cdef.Run(_frame, _deblocked);
+        Restoration.Run(_frame, _deblocked);
+        for (var tile = 0; tile < Layout.Count; tile++)
+            _tiles[tile].Write(Cdef, Restoration);
+
         var longest = 0;
         TilesLength = 0;
         for (var tile = 0; tile < Layout.Count; tile++)
@@ -106,18 +131,15 @@ internal sealed class Av1FrameEncoder
         }
     }
 
-    /// <summary>
-    ///     Runs the loop filter over the reconstruction, across the tiles, as the decoder will: what the decoder shows.
-    ///     Coding does not need it, since intra prediction reads the samples before the filter.
-    /// </summary>
-    public void Deblock() => Av1Deblocker.Filter(_frame.Recon, _frame.Sizes, _frame.TxSizes, FilterLevel);
-
     /// <summary>Gives back to the pool what the last frame took.</summary>
     public void Release()
     {
         foreach (var tile in _tiles)
             tile.Release();
         _frame.Release();
+        _deblocked.Release();
+        Cdef.Release();
+        Restoration.Release();
     }
 
     // The tile's first 4×4 row and column, and one past its last, in raster order.

@@ -1,4 +1,6 @@
 using System.Numerics;
+using System.Runtime.CompilerServices;
+using System.Runtime.Intrinsics;
 
 namespace Pragmatic.Imaging.Codecs.Av1;
 
@@ -66,6 +68,8 @@ internal sealed partial class Av1TileEncoder
         Span<byte> predictionU = stackalloc byte[half * half];
         Span<byte> predictionV = stackalloc byte[half * half];
 
+        var smoothY = SmoothNeighbour(_modes, r, c);
+        var smoothUv = SmoothNeighbour(_uvModes, r, c);
         var anyY = false;
         for (var ty = 0; ty < perSide; ty++)
         {
@@ -75,7 +79,7 @@ internal sealed partial class Av1TileEncoder
                 var py = y + (ty * txN);
                 Av1IntraPredictor.Predict(
                     prediction, _recon.Y, _source.LumaWidth, px, py, txN, HasAbove(r) || ty > 0, HasLeft(c) || tx > 0,
-                    predictionY);
+                    smoothY, predictionY);
                 anyY |= Residual(
                     _source.Y, _recon.Y, _source.LumaWidth, px, py, txN, txType, predictionY,
                     _levelsY.AsSpan(((ty * perSide) + tx) * txArea, txArea));
@@ -93,8 +97,8 @@ internal sealed partial class Av1TileEncoder
                 (alphaU, alphaV) = PredictCfl(x, y, half, HasAbove(r), HasLeft(c), predictionU, predictionV);
             else
             {
-                Av1IntraPredictor.Predict(uvPrediction, _recon.U, chromaStride, x >> 1, y >> 1, half, HasAbove(r), HasLeft(c), predictionU);
-                Av1IntraPredictor.Predict(uvPrediction, _recon.V, chromaStride, x >> 1, y >> 1, half, HasAbove(r), HasLeft(c), predictionV);
+                Av1IntraPredictor.Predict(uvPrediction, _recon.U, chromaStride, x >> 1, y >> 1, half, HasAbove(r), HasLeft(c), smoothUv, predictionU);
+                Av1IntraPredictor.Predict(uvPrediction, _recon.V, chromaStride, x >> 1, y >> 1, half, HasAbove(r), HasLeft(c), smoothUv, predictionV);
             }
 
             anyU = Residual(_source.U, _recon.U, chromaStride, x >> 1, y >> 1, half, uvType, predictionU, _levelsU);
@@ -106,6 +110,8 @@ internal sealed partial class Av1TileEncoder
         var skipContext = (above >= 0 && _skips[above] ? 1 : 0) + (left >= 0 && _skips[left] ? 1 : 0);
         sink.Symbol(skip ? 1 : 0, _cdfs.Skip(skipContext));
         var coded = WriteSegment(ref sink, r, c, skip, segment);
+        if (!skip)
+            sink.CdefPoint();
         var aboveMode = above >= 0 ? Av1IntraPredictor.ModeOf(_modes[above]) : Av1IntraPredictor.Dc;
         var leftMode = left >= 0 ? Av1IntraPredictor.ModeOf(_modes[left]) : Av1IntraPredictor.Dc;
         sink.Symbol(mode, _cdfs.KfYMode(ModeContext[aboveMode], ModeContext[leftMode]));
@@ -187,24 +193,37 @@ internal sealed partial class Av1TileEncoder
         return context;
     }
 
+    // get_intra_edge_filter_type for the block at 4×4 row r and column c, from the luma or the chroma modes: whether the
+    // block above or the one to the left, inside the tile, predicts with a smooth mode.
+    private bool SmoothNeighbour(byte[] modes, int r, int c)
+    {
+        var unit = Unit(r, c);
+        return (HasAbove(r) && Av1IntraPredictor.IsSmooth(Av1IntraPredictor.ModeOf(modes[unit - _blockCols])))
+            || (HasLeft(c) && Av1IntraPredictor.IsSmooth(Av1IntraPredictor.ModeOf(modes[unit - 1])));
+    }
+
     // The chroma prediction nearest the source in both planes by the sum of absolute differences.
-    private int ChooseUvMode(int x, int y, int n, bool haveAbove, bool haveLeft)
+    private int ChooseUvMode(int r, int c, int n)
     {
         Span<byte> ranked = stackalloc byte[1];
-        Rank(_source.U, _recon.U, _source.V, _recon.V, _source.ChromaWidth, x, y, n, haveAbove, haveLeft, ranked);
+        Rank(
+            _source.U, _recon.U, _source.V, _recon.V, _source.ChromaWidth, c << 1, r << 1, n, HasAbove(r), HasLeft(c),
+            SmoothNeighbour(_uvModes, r, c), ranked);
         return ranked[0];
     }
 
     // The luma predictions nearest the source by the sum of absolute differences, nearest first, as many as ranked holds.
-    private void RankModes(int x, int y, int n, bool haveAbove, bool haveLeft, Span<byte> ranked) =>
-        Rank(_source.Y, _recon.Y, null, null, _source.LumaWidth, x, y, n, haveAbove, haveLeft, ranked);
+    private void RankModes(int r, int c, int n, Span<byte> ranked) =>
+        Rank(
+            _source.Y, _recon.Y, null, null, _source.LumaWidth, c << 2, r << 2, n, HasAbove(r), HasLeft(c),
+            SmoothNeighbour(_modes, r, c), ranked);
 
     // The predictions nearest the source by the sum of absolute differences over one plane, or two read with the same
     // prediction, nearest first, as many as ranked holds: the candidates, then the angle deltas of the nearest
     // directional one among them.
     private static void Rank(
         byte[] source, byte[] recon, byte[]? source2, byte[]? recon2, int stride, int x, int y, int n, bool haveAbove,
-        bool haveLeft, Span<byte> ranked)
+        bool haveLeft, bool smooth, Span<byte> ranked)
     {
         Span<byte> candidate = stackalloc byte[n * n];
         Span<int> costs = stackalloc int[ranked.Length];
@@ -215,9 +234,9 @@ internal sealed partial class Av1TileEncoder
         {
             var isDirectional = Av1IntraPredictor.IsDirectional(mode);
             var bound = isDirectional ? Math.Max(costs[^1], directionalCost) : costs[^1];
-            var cost = Sad(source, recon, stride, x, y, n, haveAbove, haveLeft, mode, candidate, bound);
+            var cost = Sad(source, recon, stride, x, y, n, haveAbove, haveLeft, smooth, mode, candidate, bound);
             if (source2 is not null && cost < bound)
-                cost += Sad(source2, recon2!, stride, x, y, n, haveAbove, haveLeft, mode, candidate, bound - cost);
+                cost += Sad(source2, recon2!, stride, x, y, n, haveAbove, haveLeft, smooth, mode, candidate, bound - cost);
             if (isDirectional && cost < directionalCost)
             {
                 directional = mode;
@@ -233,26 +252,42 @@ internal sealed partial class Av1TileEncoder
         {
             var prediction = Av1IntraPredictor.With(directional, delta);
             var bound = costs[^1];
-            var cost = Sad(source, recon, stride, x, y, n, haveAbove, haveLeft, prediction, candidate, bound);
+            var cost = Sad(source, recon, stride, x, y, n, haveAbove, haveLeft, smooth, prediction, candidate, bound);
             if (source2 is not null && cost < bound)
-                cost += Sad(source2, recon2!, stride, x, y, n, haveAbove, haveLeft, prediction, candidate, bound - cost);
+                cost += Sad(source2, recon2!, stride, x, y, n, haveAbove, haveLeft, smooth, prediction, candidate, bound - cost);
             Insert(ranked, costs, prediction, cost);
         }
     }
 
     // The sum of absolute differences between the source and a prediction, stopped once it reaches bound.
     private static int Sad(
-        byte[] source, byte[] recon, int stride, int x, int y, int n, bool haveAbove, bool haveLeft, int prediction,
-        Span<byte> candidate, int bound)
+        byte[] source, byte[] recon, int stride, int x, int y, int n, bool haveAbove, bool haveLeft, bool smooth,
+        int prediction, Span<byte> candidate, int bound)
     {
-        Av1IntraPredictor.Predict(prediction, recon, stride, x, y, n, haveAbove, haveLeft, candidate);
+        Av1IntraPredictor.Predict(prediction, recon, stride, x, y, n, haveAbove, haveLeft, smooth, candidate);
         var cost = 0;
         for (var row = 0; row < n && cost < bound; row++)
         {
             var from = source.AsSpan(((y + row) * stride) + x, n);
             var predicted = candidate.Slice(row * n, n);
-            for (var col = 0; col < n; col++)
-                cost += Math.Abs(from[col] - predicted[col]);
+            if (n < 16)
+            {
+                for (var col = 0; col < n; col++)
+                    cost += Math.Abs(from[col] - predicted[col]);
+                continue;
+            }
+
+            // Sixteen samples at a time: each lane of the widened sum holds at most 2 * 255 per 16 columns, 64 at most.
+            var sum = Vector128<ushort>.Zero;
+            for (var col = 0; col < n; col += 16)
+            {
+                var a = Vector128.Create(from.Slice(col, 16));
+                var b = Vector128.Create(predicted.Slice(col, 16));
+                var difference = Vector128.Max(a, b) - Vector128.Min(a, b);
+                sum += Vector128.WidenLower(difference) + Vector128.WidenUpper(difference);
+            }
+
+            cost += Vector128.Sum(sum);
         }
 
         return cost;
@@ -276,6 +311,8 @@ internal sealed partial class Av1TileEncoder
 
     // The levels of the block's residual against prediction, and its reconstruction written where the decoder will
     // write it: the prediction plus the inverse transform of the dequantized levels. Returns whether any level is not zero.
+    // The buffers are written whole before they are read (Quantize clears what it does not set), so they are not zeroed.
+    [SkipLocalsInit]
     private bool Residual(
         byte[] source, byte[] recon, int stride, int x, int y, int n, int txType, ReadOnlySpan<byte> prediction, Span<int> levels)
     {

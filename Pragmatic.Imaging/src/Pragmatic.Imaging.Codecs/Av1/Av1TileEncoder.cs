@@ -23,6 +23,7 @@ internal sealed partial class Av1TileEncoder : IThreadPoolWorkItem
     private const int MostTileMi = 4096 >> 2;
 
     private readonly Av1CdfContext _cdfs = new();
+    private readonly Av1SymbolRecord _record = new();
     private readonly Av1RangeEncoder _writer = new();
     private readonly ushort[] _gathered = new ushort[2];
 
@@ -70,13 +71,14 @@ internal sealed partial class Av1TileEncoder : IThreadPoolWorkItem
         }
     }
 
-    /// <summary>The length of the tile <see cref="Encode" /> last coded.</summary>
+    /// <summary>The length of the tile <see cref="Write" /> last wrote.</summary>
     public int Length { get; private set; }
 
     /// <summary>
     ///     Codes the tile from 4×4 row <paramref name="rowStart" /> and column <paramref name="colStart" /> up to (not
     ///     including) <paramref name="rowEnd" /> and <paramref name="colEnd" />, writing its reconstruction and block maps into
-    ///     <paramref name="frame" />; its bytes are then given by <see cref="WriteTile" />.
+    ///     <paramref name="frame" /> and keeping its symbols; once the frame's loop filters are chosen, <see cref="Write" />
+    ///     writes them, and <see cref="WriteTile" /> gives the bytes.
     /// </summary>
     public void Encode(Av1Frame frame, int rowStart, int colStart, int rowEnd, int colEnd)
     {
@@ -102,7 +104,7 @@ internal sealed partial class Av1TileEncoder : IThreadPoolWorkItem
         _rowEnd = rowEnd;
         _colEnd = colEnd;
         _cdfs.Reset(frame.BaseQIndex);
-        _writer.Reset();
+        _record.Reset();
 
         // clear_above_context() at the start of the tile.
         foreach (var above in _aboveContext)
@@ -118,7 +120,39 @@ internal sealed partial class Av1TileEncoder : IThreadPoolWorkItem
                 SaveContexts(_superblock, r, c, 64);
                 Search(r, c, 4);
                 RestoreContexts(_superblock, r, c, 64);
+                _record.BeginSuperblock();
                 WritePartition(r, c, 4);
+            }
+        }
+    }
+
+    /// <summary>
+    ///     Writes the symbols <see cref="Encode" /> kept: before each superblock the restoration units whose top-left
+    ///     corner it holds, as <paramref name="restoration" /> chose them; inside it, its CDEF index, its preset in
+    ///     <paramref name="cdef" />, after the first of its blocks that codes coefficients (<c>read_cdef</c>).
+    /// </summary>
+    public void Write(Av1CdefSearch cdef, Av1RestorationSearch restoration)
+    {
+        _writer.Reset();
+        _cdfs.ResetRestoration();
+        for (var plane = 0; plane < 3; plane++)
+        {
+            Av1RestorationCoder.Reset(
+                _wienerReference.AsSpan(plane * Av1RestorationCoder.WienerValues, Av1RestorationCoder.WienerValues),
+                _sgrReference.AsSpan(plane * Av1RestorationCoder.SelfGuidedValues, Av1RestorationCoder.SelfGuidedValues));
+        }
+        var superblock = 0;
+        for (var r = _rowStart; r < _rowEnd; r += 16)
+        {
+            for (var c = _colStart; c < _colEnd; c += 16, superblock++)
+            {
+                if (restoration.Restores)
+                    WriteRestoration(restoration, r, c);
+                _writer.Replay(_record.BeforeCdef(superblock));
+                if (!_record.HasCdef(superblock))
+                    continue;
+                _writer.Literal(cdef.Bits, (uint)cdef.PresetOf(r >> 4, c >> 4));
+                _writer.Replay(_record.AfterCdef(superblock));
             }
         }
 
@@ -165,6 +199,7 @@ internal sealed partial class Av1TileEncoder : IThreadPoolWorkItem
     public void Release()
     {
         _writer.Release();
+        _record.Release();
         _modes = [];
         _skips = [];
         _sizes = [];
@@ -196,18 +231,18 @@ internal sealed partial class Av1TileEncoder : IThreadPoolWorkItem
         if (log2 == 1)
         {
             // An 8×8 block starts on an even 4×4 row and column, and MiRows and MiCols are even: it always has both halves.
-            _writer.Symbol(PartitionNone, _cdfs.PartitionW8(PartitionContext(r, c, log2)));
+            _record.Symbol(PartitionNone, _cdfs.PartitionW8(PartitionContext(r, c, log2)));
             WriteBlock(r, c, 8);
             return;
         }
 
         var whole = hasRows && hasCols && _sizes[Unit(r, c)] == log2 - 1;
         if (hasRows && hasCols)
-            _writer.Symbol(whole ? PartitionNone : PartitionSplit, _cdfs.Partition(log2 - 2, PartitionContext(r, c, log2)));
+            _record.Symbol(whole ? PartitionNone : PartitionSplit, _cdfs.Partition(log2 - 2, PartitionContext(r, c, log2)));
         else if (hasCols)
-            _writer.Symbol(1, Gathered(_cdfs.Partition(log2 - 2, PartitionContext(r, c, log2)), VerticalAlike));
+            _record.Symbol(1, Gathered(_cdfs.Partition(log2 - 2, PartitionContext(r, c, log2)), VerticalAlike));
         else if (hasRows)
-            _writer.Symbol(1, Gathered(_cdfs.Partition(log2 - 2, PartitionContext(r, c, log2)), HorizontalAlike));
+            _record.Symbol(1, Gathered(_cdfs.Partition(log2 - 2, PartitionContext(r, c, log2)), HorizontalAlike));
 
         if (whole)
         {
@@ -224,7 +259,7 @@ internal sealed partial class Av1TileEncoder : IThreadPoolWorkItem
     // The block the search chose, coded again in its mode: the same reconstruction, now written.
     private void WriteBlock(int r, int c, int n)
     {
-        var writer = _writer;
+        var writer = _record;
         var unit = Unit(r, c);
         Block(ref writer, r, c, n, _modes[unit], _txTypes[unit], _uvModes[unit], 4 << _txSizes[unit]);
     }

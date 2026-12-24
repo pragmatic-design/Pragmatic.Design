@@ -198,17 +198,20 @@ public sealed class TheBenchmarkedOperationsAllocateWhatTheyDidTests : IDisposab
     // (BenchmarkDotNet counts 11.58, 27.98 and 1.98 KB); in this Debug build the reads of its ReadOnlySpan tables
     // allocate, as the WebP encoder's do, 32 to 60 KB more an encode. ravif's file on the 2 MP image changes with the
     // host's threads, so that row is not here (ALLOCATIONS_NOT_JUDGED in scripts/benchmarks.mjs).
+    // The loop filters' searches take their buffers from the pool too; what they add here is the Debug copies of the
+    // restoration CDFs each tile resets. The mode search predicts with the decoder's directional predictor, so a table
+    // it reads on every candidate must not be one of those copies (Av1IntraPredictor.Derivative): 14 MB an encode was.
     [Fact]
-    public void EncodeAvifManaged_OneCall_AllocatesWhatItDid() => Expect(72264, () => _avif.EncodeAvif_Managed());
+    public void EncodeAvifManaged_OneCall_AllocatesWhatItDid() => Expect(73800, () => _avif.EncodeAvif_Managed());
 
     [Fact]
-    public void EncodeAvifPhotoManaged_OneCall_AllocatesWhatItDid() => Expect(61120, () => _avif.EncodeAvifPhoto_Managed());
+    public void EncodeAvifPhotoManaged_OneCall_AllocatesWhatItDid() => Expect(61688, () => _avif.EncodeAvifPhoto_Managed());
 
     [Fact]
     public void EncodeAvifPhotoNative_OneCall_AllocatesTheEncodedImage() => Expect(29288, () => _avif.EncodeAvifPhoto_Native());
 
     [Fact]
-    public void EncodeAvifSmallManaged_OneCall_AllocatesWhatItDid() => Expect(40264, () => _avif.EncodeAvifSmall_Managed());
+    public void EncodeAvifSmallManaged_OneCall_AllocatesWhatItDid() => Expect(40704, () => _avif.EncodeAvifSmall_Managed());
 
     [Fact]
     public void EncodeAvifSmallNative_OneCall_AllocatesTheEncodedImage() => Expect(2032, () => _avif.EncodeAvifSmall_Native());
@@ -221,11 +224,11 @@ public sealed class TheBenchmarkedOperationsAllocateWhatTheyDidTests : IDisposab
     // Magick.NET's, and it moved by up to 752 B between runs (ALLOCATIONS_NOT_JUDGED in scripts/benchmarks.mjs).
     [Fact]
     public void DecodeAvifManaged_OneCall_AllocatesWhatItDid() =>
-        Expect(OnNet11 ? 6956112 : 6956120, () => _avif.DecodeAvif_Managed());
+        Expect(OnNet11 ? 6840840 : 6840848, () => _avif.DecodeAvif_Managed());
 
     [Fact]
     public void DecodeAvifPhotoManaged_OneCall_AllocatesWhatItDid() =>
-        Expect(OnNet11 ? 2363752 : 2363760, () => _avif.DecodeAvifPhoto_Managed());
+        Expect(OnNet11 ? 1911448 : 1911456, () => _avif.DecodeAvifPhoto_Managed());
 
     private static void Expect(long bytes, Action call)
     {

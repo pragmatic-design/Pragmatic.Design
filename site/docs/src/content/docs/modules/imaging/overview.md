@@ -173,7 +173,10 @@ An AVIF is read and written by the managed AV1 codec. A decoded file is the RGB 
 to the sample, on the reference files (4:2:0 and 4:4:4, with and without an alpha item), with the container's
 crop, rotation and mirror applied. `Encode(ImageFormat.Avif, quality)` writes 8-bit 4:2:0 at the quality,
 0 to 100; an image with a pixel less than opaque gets an alpha item, a monochrome AV1 picture coded at the
-colour's quantizer, which ImageMagick (libheif) reads back to the sample.
+colour's quantizer, which ImageMagick (libheif) reads back to the sample. The encoder runs every AV1 loop
+filter a still picture has: the intra edge filter, deblocking, CDEF with its strengths chosen per 64×64
+superblock, and loop restoration with a Wiener or self-guided filter chosen per unit, each choice made on
+its error against the source plus the bits it costs.
 
 Not read, each refused on load with an `ImagingException` whose message names it:
 

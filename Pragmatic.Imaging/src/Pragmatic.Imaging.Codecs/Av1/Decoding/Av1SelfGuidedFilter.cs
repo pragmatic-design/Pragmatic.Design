@@ -62,34 +62,60 @@ internal static class Av1SelfGuidedFilter
         ReadOnlySpan<int> coefficients, Span<byte> destination, int destinationStride, Span<int> scratch)
     {
         var set = coefficients[0];
+        var (xq0, xq1) = Weights(set, coefficients[1], coefficients[2]);
+        Passes(window, windowStride, width, height, set, scratch);
+        Project(window, windowStride, width, height, set, xq0, xq1, First(scratch, width, height),
+            Second(scratch, width, height), destination, destinationStride);
+    }
+
+    /// <summary>Whether parameter set <paramref name="set" /> runs its radius-2 pass, and its radius-1 pass.</summary>
+    public static (bool First, bool Second) PassesOf(int set) => (Radius0[set] > 0, Radius1[set] > 0);
+
+    /// <summary>
+    ///     The weights the two passes are projected with, from the coded <paramref name="xqd0" /> and
+    ///     <paramref name="xqd1" />: a pass that does not run weighs nothing, and the sample itself weighs what they leave.
+    /// </summary>
+    public static (int Xq0, int Xq1) Weights(int set, int xqd0, int xqd1)
+    {
+        if (Radius0[set] == 0)
+            return (0, (1 << ProjectionBits) - xqd1);
+        if (Radius1[set] == 0)
+            return (xqd0, 0);
+        return (xqd0, (1 << ProjectionBits) - xqd0 - xqd1);
+    }
+
+    /// <summary>
+    ///     The passes of parameter set <paramref name="set" /> over the stripe in <paramref name="window" />, their results
+    ///     left in <paramref name="scratch" /> where <see cref="First" /> and <see cref="Second" /> find them, each sample
+    ///     scaled by <c>1 &lt;&lt; SGRPROJ_RST_BITS</c>.
+    /// </summary>
+    public static void Passes(ReadOnlySpan<byte> window, int windowStride, int width, int height, int set, Span<int> scratch)
+    {
+        // The two passes share the box statistics, one after the other, and keep their results apart.
+        var statistics = scratch[..(2 * (height + 2) * (width + 2))];
+        if (Radius0[set] > 0)
+            Pass(window, windowStride, width, height, Radius0[set], Scale0[set], fast: true, statistics, First(scratch, width, height));
+        if (Radius1[set] > 0)
+            Pass(window, windowStride, width, height, Radius1[set], Scale1[set], fast: false, statistics, Second(scratch, width, height));
+    }
+
+    /// <summary>The radius-2 pass's result in the scratch <see cref="Passes" /> filled.</summary>
+    public static Span<int> First(Span<int> scratch, int width, int height) =>
+        scratch.Slice(2 * (height + 2) * (width + 2), width * height);
+
+    /// <summary>The radius-1 pass's result in the scratch <see cref="Passes" /> filled.</summary>
+    public static Span<int> Second(Span<int> scratch, int width, int height) =>
+        scratch.Slice((2 * (height + 2) * (width + 2)) + (width * height), width * height);
+
+    /// <summary>
+    ///     Each sample of the stripe in <paramref name="window" /> moved towards the passes' results by the weights
+    ///     <paramref name="xq0" /> and <paramref name="xq1" />, into <paramref name="destination" />.
+    /// </summary>
+    public static void Project(ReadOnlySpan<byte> window, int windowStride, int width, int height, int set, int xq0, int xq1,
+        ReadOnlySpan<int> first, ReadOnlySpan<int> second, Span<byte> destination, int destinationStride)
+    {
         var r0 = Radius0[set];
         var r1 = Radius1[set];
-        int xq0, xq1;
-        if (r0 == 0)
-        {
-            xq0 = 0;
-            xq1 = (1 << ProjectionBits) - coefficients[2];
-        }
-        else if (r1 == 0)
-        {
-            xq0 = coefficients[1];
-            xq1 = 0;
-        }
-        else
-        {
-            xq0 = coefficients[1];
-            xq1 = (1 << ProjectionBits) - xq0 - coefficients[2];
-        }
-
-        // The two passes share the box statistics, one after the other, and keep their results apart.
-        var box = (height + 2) * (width + 2);
-        var statistics = scratch[..(2 * box)];
-        var first = scratch.Slice(2 * box, width * height);
-        var second = scratch.Slice(2 * box + width * height, width * height);
-        if (r0 > 0)
-            Pass(window, windowStride, width, height, r0, Scale0[set], fast: true, statistics, first);
-        if (r1 > 0)
-            Pass(window, windowStride, width, height, r1, Scale1[set], fast: false, statistics, second);
         for (var y = 0; y < height; y++)
         for (var x = 0; x < width; x++)
         {
