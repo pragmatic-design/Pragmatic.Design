@@ -17,6 +17,7 @@
     <None Include="..\Pragmatic.Pdf.Tests\Fixtures\interlaced.png" Link="References\Images\interlaced.png" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\Pragmatic.Pdf.Tests\Fixtures\interlaced.png" Link="Fixtures\interlaced.png" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\Pragmatic.Pdf.Tests\Fixtures\big.jpg" Link="Fixtures\big.jpg" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\Pragmatic.Pdf.Tests\Fixtures\*.pdf" Link="Fixtures\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

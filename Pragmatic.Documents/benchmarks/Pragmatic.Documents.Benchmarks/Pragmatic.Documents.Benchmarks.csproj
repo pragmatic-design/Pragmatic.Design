@@ -3,7 +3,15 @@
   <PropertyGroup>
     <!-- Suppress CA1822 for BenchmarkDotNet (requires instance methods) -->
     <NoWarn>$(NoWarn);CA1822</NoWarn>
+    <!-- The native page operations the managed ones are measured against are called through pointers (#851). -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The files of other producers the page operations run on: the reader's fixtures, not copied. -->
+    <None Include="..\..\tests\Pragmatic.Pdf.Tests\Fixtures\typst-1000.pdf" Link="Fixtures\typst-1000.pdf" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\tests\Pragmatic.Pdf.Tests\Fixtures\migradoc-1000.pdf" Link="Fixtures\migradoc-1000.pdf" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Pragmatic.Documents.Markup\Pragmatic.Documents.Markup.csproj" />

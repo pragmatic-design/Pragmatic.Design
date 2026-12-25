@@ -5,31 +5,45 @@ using System.Text;
 
 namespace Pragmatic.Pdf.Objects;
 
+/// <summary>An array, its items in an array of their own and not in a list: one object fewer for each of the thousands a file holds.</summary>
 internal sealed class PdfArray : PdfObject
 {
-    private readonly List<PdfObject> _items;
+    private PdfObject[] _items;
+    private int _count;
 
     public PdfArray() => _items = [];
 
-    public PdfArray(int capacity) => _items = new List<PdfObject>(capacity);
+    public PdfArray(int capacity) => _items = capacity == 0 ? [] : new PdfObject[capacity];
 
-    public PdfArray(params PdfObject[] items) => _items = [.. items];
+    public PdfArray(params PdfObject[] items)
+    {
+        _items = [.. items];
+        _count = items.Length;
+    }
 
-    public int Count => _items.Count;
+    public int Count => _count;
 
     public PdfObject this[int index]
     {
-        get => _items[index];
-        set => _items[index] = value;
+        get => (uint)index < (uint)_count ? _items[index] : throw new ArgumentOutOfRangeException(nameof(index));
+        set => _items[(uint)index < (uint)_count ? index : throw new ArgumentOutOfRangeException(nameof(index))] = value;
     }
 
     public PdfArray Add(PdfObject item)
     {
-        _items.Add(item);
+        if (_count == _items.Length)
+            Array.Resize(ref _items, Math.Max(4, _items.Length * 2));
+        _items[_count++] = item;
         return this;
     }
 
-    public void RemoveAt(int index) => _items.RemoveAt(index);
+    public void RemoveAt(int index)
+    {
+        if ((uint)index >= (uint)_count)
+            throw new ArgumentOutOfRangeException(nameof(index));
+        Array.Copy(_items, index + 1, _items, index, _count - index - 1);
+        _items[--_count] = null!;
+    }
 
     public PdfArray Add(double number) => Add(PdfNumber.Of(number));
 
@@ -50,7 +64,7 @@ internal sealed class PdfArray : PdfObject
     public override void WriteTo(IBufferWriter<byte> output, Func<byte[], byte[]>? encryptString)
     {
         output.Write("["u8);
-        for (var i = 0; i < _items.Count; i++)
+        for (var i = 0; i < _count; i++)
         {
             if (i > 0)
                 output.Write(" "u8);

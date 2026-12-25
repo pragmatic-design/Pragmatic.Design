@@ -24,13 +24,13 @@ internal sealed class PdfPage
     /// <summary>The page dictionary with the inherited attributes written into it, as a page copied out of its tree needs.</summary>
     public PdfDictionary Flattened()
     {
-        var copy = new PdfDictionary();
+        var copy = new PdfDictionary(Dictionary.Count + _inherited.Count);
         foreach (var (key, value) in Dictionary.Entries)
-            copy.Set(key.Value, value);
+            copy.Append(key, value); // a parsed dictionary's keys are distinct
         foreach (var (key, value) in _inherited.Entries)
         {
             if (copy[key.Value] is null)
-                copy.Set(key.Value, value);
+                copy.Append(key, value);
         }
 
         return copy;

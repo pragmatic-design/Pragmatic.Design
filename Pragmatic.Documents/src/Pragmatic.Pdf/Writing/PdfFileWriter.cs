@@ -81,8 +81,13 @@ internal sealed class PdfFileWriter : IPdfObjectWriter, IDisposable
         EndObject();
     }
 
+    // The closure is made only when the file is encrypted: one capturing the parameter here would be allocated on
+    // every call, encrypted or not, since the compiler builds it at the method's entry.
     private Func<byte[], byte[]>? StringEncryptor(PdfReference reference)
-        => _security is { } security ? bytes => security.EncryptString(bytes, reference) : null;
+        => _security is { } security ? Encryptor(security, reference) : null;
+
+    private static Func<byte[], byte[]> Encryptor(StandardSecurityHandler security, PdfReference reference)
+        => bytes => security.EncryptString(bytes, reference);
 
     /// <summary>Allocates and writes an object in one step.</summary>
     public PdfReference Write(PdfObject value)
@@ -119,7 +124,9 @@ internal sealed class PdfFileWriter : IPdfObjectWriter, IDisposable
         dictionary.Set("Length", body.Length);
         dictionary.WriteTo(_buffer, StringEncryptor(reference));
         _buffer.Write("\nstream\n"u8);
-        _buffer.Write(body);
+        // The body goes straight to the output: through the buffer, the buffer would grow to the largest stream.
+        Flush();
+        Emit(body);
         _buffer.Write("\nendstream"u8);
         EndObject();
     }

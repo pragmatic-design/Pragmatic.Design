@@ -38,7 +38,7 @@ public class PdfBatchTests
         PdfDocumentReader.Open(pdfs[2]).PageCount.Should().Be(3);
     }
 
-    [NativeOperationsFact]
+    [Fact]
     public async Task RenderAndMergeAsync_CombinesAll()
     {
         var models = new[]
@@ -76,7 +76,7 @@ public class PdfBatchTests
         pdfs.Should().HaveCount(3);
     }
 
-    [NativeOperationsFact]
+    [Fact]
     public async Task RenderAndMergeAsync_SingleModel_WorksCorrectly()
     {
         var models = new[] { CreateModel("Single", 2) };

@@ -139,6 +139,8 @@ internal sealed class CrossReference
             if (count < 0)
                 throw new PdfReadException("Negative subsection count.");
 
+            // Sized once, not doubled as it fills; an entry is 20 bytes, so a count the data cannot hold reserves no more than the data.
+            _entries.EnsureCapacity(_entries.Count + Math.Min(count, (parser.Data.Length - lexer.Position) / 20 + 1));
             for (var i = 0; i < count; i++)
             {
                 var offsetToken = lexer.Next();
@@ -179,6 +181,8 @@ internal sealed class CrossReference
 
         var data = stream.Decode().Span;
         var rowLength = w[0] + w[1] + w[2];
+        if (rowLength > 0)
+            _entries.EnsureCapacity(_entries.Count + data.Length / rowLength); // one row per entry: sized once, not doubled
         var position = 0;
         foreach (var (first, count) in ranges)
         {

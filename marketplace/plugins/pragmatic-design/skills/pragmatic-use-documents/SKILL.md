@@ -289,6 +289,10 @@ standard part and add to the model in code only when there is a real reason.
   `PreferPackagedFonts` and `Now` for the same bytes on every machine. (Not in 1.0.0-alpha.7, where a
   native Typst compiler renders on win-x64, linux-x64 and osx-arm64, with the machine's fonts only and
   `CustomFonts` throwing `NotSupportedException`.)
+- `PdfOperations.Merge` / `Split` / `GetPageCount`: managed, on files of any producer, encrypted ones
+  with an empty user password and damaged ones included; a merge keeps the first file's information and
+  joins the outlines. (Not in 1.0.0-alpha.7, where they call the native library, which finds no pages in
+  encrypted files, refuses damaged ones and drops the first file's information from a merge.)
 - `DocxRenderer.Render(model)`: static; fonts are named, not embedded.
 - Stream (`RenderTo`) anything large instead of allocating a `byte[]`.
 - Persist bytes with `pragmatic-use-storage`; attach them to mail with `pragmatic-use-email`. Do not
