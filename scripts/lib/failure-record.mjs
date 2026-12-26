@@ -180,12 +180,30 @@ export const UNNAMED_TAIL_LINES = 80;
  * 2026-10-07 that left a record with `"tests": []` beside `failed: 1`, and the rerun was green — the
  * same "printed, not kept" this file exists for, one layer down. A named failure keeps no tail: its
  * detail already says why, and a tail beside it would be noise.
+ *
+ * ⚠️ **The tail is the red run's, not the output's.** A suite on two targets runs them one after the
+ * other, and when the red one runs first the end of the output is the green one: on 2026-12-26, twice
+ * (#1235, #1237), the record kept 80 lines of passing tests and `Test Run Successful.` beside
+ * `failed: 1`. So the window ends at the first summary that counts a failure, or at the abort, and the
+ * end of the output is kept only when no such line is found.
  */
 export function unnamedFailureTail(out, failed, { maxLines = UNNAMED_TAIL_LINES } = {}) {
   if (failed <= 0 || failedTestNames(out).length > 0) return null;
 
-  const tail = out.replace(/\s+$/, '').split(/\r?\n/).slice(-maxLines).join('\n');
+  const lines = out.replace(/\s+$/, '').split(/\r?\n/);
+  const red = lines.findIndex(isRedSummary);
+  const end = red < 0 ? lines.length : red + 1;
+  const tail = lines.slice(Math.max(0, end - maxLines), end).join('\n');
   return tail.length > 0 ? tail : null;
+}
+
+/**
+ * A line that says a run counted a failure or was aborted: the detailed block's `Failed: 1`, the one-line
+ * shape's `- Failed: 1.`, or the abort, in English (the CI runner) and Italian (this machine).
+ */
+function isRedSummary(line) {
+  return /(?:^|-)\s*(?:Non superati|Failed):\s+[1-9]/.test(line)
+    || /^\s*(?:Test Run Aborted\.|Esecuzione dei test interrotta\.)\s*$/.test(line);
 }
 
 /**

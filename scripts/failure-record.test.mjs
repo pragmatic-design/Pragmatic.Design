@@ -262,6 +262,52 @@ test('a failure counted with no test named keeps the tail of the output', () => 
   assert.match(tail, /Test Class Cleanup Failure/, 'and it is the part that says what failed');
 });
 
+/**
+ * ⚠️ What happened on 2026-12-26, twice (#1235, #1237): `Pragmatic.Imaging.Codecs.Tests — 1 failed, 4555
+ * passed` in the merge queue, on a suite with two targets. The red target ran first; the green one ran
+ * after it and printed 2,278 lines, so the last 80 lines of the output were all the green target's, and
+ * the record kept them — `Test Run Successful.` beside `failed: 1`. Written, not captured, in the shape
+ * of that output: a red target with no `[FAIL]` line, then a green one longer than the tail.
+ */
+const COUNTED_NOT_NAMED_THEN_GREEN = [
+  'Test run for /w/Pragmatic.Imaging.Codecs.Tests/bin/Debug/net10.0/Pragmatic.Imaging.Codecs.Tests.dll (.NETCoreApp,Version=v10.0)',
+  '[xUnit.net 00:00:00.05]   Starting:    Pragmatic.Imaging.Codecs.Tests',
+  '[xUnit.net 00:04:40.00]     [Test Collection Cleanup Failure (Some.Collection)]: System.InvalidOperationException : the pool was disposed twice',
+  '[xUnit.net 00:04:41.00]   Finished:    Pragmatic.Imaging.Codecs.Tests',
+  'Test Run Failed.',
+  'Total tests: 2278',
+  '     Passed: 2277',
+  '     Failed: 1',
+  ' Total time: 4.7 Minutes',
+  'Test run for /w/Pragmatic.Imaging.Codecs.Tests/bin/Debug/net11.0/Pragmatic.Imaging.Codecs.Tests.dll (.NETCoreApp,Version=v11.0)',
+  ...Array.from({ length: UNNAMED_TAIL_LINES * 2 }, (_, i) => `  Passed Pragmatic.Imaging.Codecs.Tests.Some.Test_${i} [1 ms]`),
+  'Test Run Successful.',
+  'Total tests: 2278',
+  '     Passed: 2278',
+  ' Total time: 4.8 Minutes',
+].join('\n');
+
+test('a failure counted with no test named keeps the run that counted it, not the run printed last', () => {
+  const tail = unnamedFailureTail(COUNTED_NOT_NAMED_THEN_GREEN, 1);
+
+  assert.match(tail, /Test Collection Cleanup Failure/, 'the red target is the part that says what failed');
+  assert.match(tail, /Failed: 1/, 'and its own count is in it');
+  assert.ok(tail.split('\n').length <= UNNAMED_TAIL_LINES, 'still capped');
+});
+
+test('a failure counted with no test named, in a run the platform aborted, keeps the abort', () => {
+  const out = [
+    'Test run for /w/A.Tests.dll (.NETCoreApp,Version=v10.0)',
+    'The active test run was aborted. Reason: Test host process crashed : Fatal error.',
+    'Test Run Aborted.',
+    'Test run for /w/A.Tests.dll (.NETCoreApp,Version=v11.0)',
+    ...Array.from({ length: UNNAMED_TAIL_LINES * 2 }, (_, i) => `  Passed A.Tests.T_${i} [1 ms]`),
+    'Test Run Successful.',
+  ].join('\n');
+
+  assert.match(unnamedFailureTail(out, 1), /Test host process crashed/);
+});
+
 test('a named failure keeps no tail: its detail already says why', () => {
   assert.equal(unnamedFailureTail(RED, 2), null);
 });
