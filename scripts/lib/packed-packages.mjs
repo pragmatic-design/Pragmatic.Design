@@ -36,34 +36,12 @@ export function packedSince(root, since) {
   return packagesWrittenSince(root, since).map((file) => packageId(file.split(/[\\/]/).pop()));
 }
 
-/** `Pragmatic.Pdf.Native.dll`, `libPragmatic.Pdf.Native.so`, `libPragmatic.Pdf.Native.dylib` → `Pragmatic.Pdf.Native`. */
-function loadName(fileName) {
-  return fileName.replace(/\.(dll|so|dylib)$/, '').replace(/^lib/, '');
-}
-
 /**
- * Whether the native assets of a package can all be found by one P/Invoke name. The loader asks for
- * the same name on every platform — `X.dll` on Windows, `libX.so` / `libX.dylib` elsewhere — so a
- * package whose platforms disagree on the name has at least one platform where the library is never
- * found. The PDF package shipped its Linux asset under cargo's `libpragmatic_pdf_native.so` next to
- * `Pragmatic.Pdf.Native.dll`, and a Linux consumer got IsSupported=false. The tests never
- * saw it: a project reference copies the file under the right name.
- *
- * Returns null when the names agree (or there is nothing to compare), else a description.
+ * The native assets a package carries, sorted. Every engine in the repository is managed: the imaging
+ * library went with #991 and the PDF one with #851, and the build, the stamps and the attestations that
+ * kept a native binary tied to its source went with them. A native file in a package would be one nothing
+ * here builds, tests or attests.
  */
-export function nativeNameMismatch(entryNames) {
-  const byRid = new Map();
-  for (const entry of entryNames) {
-    const match = /^runtimes\/([^/]+)\/native\/([^/]+)$/.exec(entry);
-    if (!match) continue;
-    const names = byRid.get(match[1]) ?? [];
-    names.push(loadName(match[2]));
-    byRid.set(match[1], names);
-  }
-  if (byRid.size < 2) return null;
-
-  const signatures = [...byRid].map(([rid, names]) => [rid, [...names].sort().join(', ')]);
-  const first = signatures[0][1];
-  if (signatures.every(([, s]) => s === first)) return null;
-  return signatures.map(([rid, s]) => `${rid}: ${s}`).join(' · ');
+export function nativeAssets(entryNames) {
+  return entryNames.filter((entry) => /^runtimes\/[^/]+\/native\/[^/]+$/.test(entry)).sort();
 }

@@ -76,7 +76,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, wri
 import { join, basename, dirname } from 'node:path';
 import { cpus } from 'node:os';
 import { supplyChain } from './supply-chain.mjs';
-import { nativeNameMismatch, packageId, packagesWrittenSince, packedSince } from './lib/packed-packages.mjs';
+import { nativeAssets, packageId, packagesWrittenSince, packedSince } from './lib/packed-packages.mjs';
 import { zipEntries } from './package-markdown-links.mjs';
 import { REQUIRED_TARGETS, targetProblems } from './package-targets.mjs';
 import { comparisonDependencies, nuspecOf } from './comparison-libraries.mjs';
@@ -617,7 +617,7 @@ let lastBuildStartedAt = 0;
  * rather than passes, because then this measures nothing.
  */
 function onlyPragmaticPackagesArePacked() {
-  process.stdout.write('  the build packs only Pragmatic packages, natives loadable by name, no comparison library … ');
+  process.stdout.write('  the build packs only Pragmatic packages, no native library, no comparison library … ');
   const test = 'scripts/packed-packages.test.mjs';
   if (existsSync(test)) {
     const self = spawnSync(process.execPath, ['--test', test], { encoding: 'utf8' });
@@ -641,14 +641,14 @@ function onlyPragmaticPackagesArePacked() {
     return false;
   }
 
-  // Every platform's native asset under the one name the P/Invoke asks for.
-  const misnamed = packagesWrittenSince('artifacts/build/package', lastBuildStartedAt)
-    .map((file) => [packageId(basename(file)), nativeNameMismatch([...zipEntries(readFileSync(file)).keys()])])
-    .filter(([, mismatch]) => mismatch !== null);
-  if (misnamed.length > 0) {
-    console.log(bad(`FAIL — native assets a platform cannot load by the P/Invoke name`));
-    for (const [id, mismatch] of misnamed) console.log(`    ${id}: ${mismatch}`);
-    console.log('    Pack each native file as X.dll / libX.so / libX.dylib, X being the [LibraryImport] name.');
+  // No package ships a native library: every engine is managed (#991, #851).
+  const native = packagesWrittenSince('artifacts/build/package', lastBuildStartedAt)
+    .map((file) => [packageId(basename(file)), nativeAssets([...zipEntries(readFileSync(file)).keys()])])
+    .filter(([, assets]) => assets.length > 0);
+  if (native.length > 0) {
+    console.log(bad(`FAIL — ${native.length} package(s) ship a native library`));
+    for (const [id, assets] of native) console.log(`    ${id}: ${assets.join(', ')}`);
+    console.log('    Every engine is managed; a native asset is one nothing here builds, tests or attests.');
     return false;
   }
 
@@ -1306,6 +1306,8 @@ async function aotSmokes() {
     'examples/aot-smoke/publish-and-smoke-messaging.ps1',
     // The managed image codecs on an upload path, with their AVX2 paths compiled in (#983).
     'examples/aot-smoke/publish-and-smoke-codecs.ps1',
+    // The managed PDF engine: a render and the page operations, no native library published (#851).
+    'examples/aot-smoke/publish-and-smoke-pdf.ps1',
   ];
 
   // Every smoke on every target a package ships (#931): the net11.0 pass publishes the net11.0 build of each package,
@@ -1930,38 +1932,6 @@ function packageLinksAreChecked() {
   console.log(bad('FAIL'));
   for (const line of `${r.stdout || ''}${r.stderr || ''}`.split('\n'))
     if (/^not ok|Error|expected|actual/.test(line.trim())) console.log(`  ${line.trim()}`);
-  return false;
-}
-
-/**
- * The native binaries in Pragmatic.Documents/runtimes/ (the PDF engine) against the Rust source they come
- * from. Each carries the hash of its crate's source (scripts/native-stamp.mjs); a stale or unstamped
- * one fails here. ⚠️ The PDF win-x64 DLL once shipped for five months without the engine's last change,
- * and every test stayed green: no test reads a table out of a PDF. The self-test runs
- * first, so a broken hash cannot pass for a current binary.
- */
-function nativeBinariesAreCurrent() {
-  const test = 'scripts/native-stamp.test.mjs';
-  if (!existsSync(test)) return true;
-
-  process.stdout.write('  native binaries built from the current source … ');
-  const self = spawnSync(process.execPath, ['--test', test], { encoding: 'utf8' });
-  if (self.status !== 0) {
-    console.log(bad('FAIL'));
-    for (const line of `${self.stdout || ''}${self.stderr || ''}`.split('\n'))
-      if (/^not ok|Error|expected|actual/.test(line.trim())) console.log(`  ${line.trim()}`);
-    return false;
-  }
-
-  const r = spawnSync(process.execPath, ['scripts/native-stamp.mjs', 'check'], { encoding: 'utf8' });
-  if (r.status === 0) {
-    console.log(`${ok('ok')} ${dim(`(${(r.stdout || '').trim()})`)}`);
-    return true;
-  }
-
-  console.log(bad('STALE'));
-  for (const line of (r.stderr || '').split('\n'))
-    if (line.trim()) console.log(`  ${line.trimEnd()}`);
   return false;
 }
 
@@ -3005,7 +2975,6 @@ function sourceChecks() {
     && generatedCodeNamesNoWallClock()
     && docsNameNoGenericEntity()
     && packageLinksAreChecked()
-    && nativeBinariesAreCurrent()
     && failureRecordWorks()
     && vulnerabilityVerdictExpires()
     && oneRunAtATime()

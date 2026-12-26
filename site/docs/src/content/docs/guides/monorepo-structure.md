@@ -46,8 +46,7 @@ Pragmatic.Design/
 │   ├── SourceGen/                 # CSharpTemplate, helpers (linked into SG projects)
 │   ├── SourceGen.Tests/           # Shared SG test project
 │   ├── Testing/                   # Shared test utilities (linked into test projects)
-│   ├── Contracts/                 # Contracts shared across modules
-│   └── native/                    # Shared Rust code of the native libraries
+│   └── Contracts/                 # Contracts shared across modules
 │
 ├── examples/
 │   ├── showcase/                  # Full E2E demo app (Booking, Billing, Catalog)

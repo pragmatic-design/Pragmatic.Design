@@ -259,7 +259,7 @@ You still read what the agent wrote. There is just much less of it, and none of 
 | **Security** | Identity (local, JWT, Keycloak, OIDC); roles, groups, permission wildcards and resource policies; row ownership and access scopes; multi-tenancy, shared-schema or database-per-tenant; encryption at rest with key rotation |
 | **Compliance** | GDPR erasure, retention, consent, access and portability; an append-only audit trail that can be verified; NIS2 incident reporting clocks; personal-data redaction in logs and audit |
 | **Async** | Domain events with a transactional outbox; messaging over Channels, RabbitMQ, Kafka or Azure Service Bus, with sagas; background jobs with retry, timeout and distributed locking; a cache with tag invalidation that crosses hosts over Redis |
-| **Documents & media** | PDF, DOCX, XLSX, CSV and email templating; native (Rust) image resizing, conversion and QR codes; notifications by email, SMS and push; file storage on disk, S3, Azure, Google Cloud, FTP and SFTP |
+| **Documents & media** | PDF, DOCX, XLSX, CSV and email templating, with a managed PDF engine; managed image resizing, conversion and QR codes; notifications by email, SMS and push; file storage on disk, S3, Azure, Google Cloud, FTP and SFTP |
 | **Foundations** | `Result` and railway-style errors, guard clauses, source-generated validation and mapping, DST-aware time and business calendars, money and translations, resilience policies, configuration, feature flags, all usable on their own |
 | **Testing** | Contract tests generated per endpoint (authorization, CRUD, state transitions), a typed test client, HTTP assertions and generated mocks |
 

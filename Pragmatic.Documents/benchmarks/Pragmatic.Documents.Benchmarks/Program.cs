@@ -1,5 +1,3 @@
-using BenchmarkDotNet.Configs;
-using BenchmarkDotNet.Order;
 using BenchmarkDotNet.Running;
 using Pragmatic.Documents.Benchmarks;
 
@@ -10,12 +8,12 @@ if (args is ["verify"])
     new TemplateRenderBenchmarks().Setup();
     new SpreadsheetRenderBenchmarks().Setup();
     new PageOperationBenchmarks().Setup();
-    Console.WriteLine("Both data paths resolve the same document, both writers the same sheet, and both PDF engines the same pages.");
+    Console.WriteLine("Both data paths resolve the same document, both writers the same sheet, and the page operations the pages expected.");
     return;
 }
 
-// `pages-memory` measures the peak memory of one page operation, managed and native, each in a process of its own
-// (`pages-memory-one <engine> <operation>` is that child): the native side allocates where BenchmarkDotNet cannot see.
+// `pages-memory` measures the peak memory of one page operation, each in a process of its own
+// (`pages-memory-one <engine> <operation>` is that child): BenchmarkDotNet counts bytes allocated, not bytes alive at once.
 if (args is ["pages-memory"])
 {
     PageOperationMemory.RunAll();
@@ -25,15 +23,6 @@ if (args is ["pages-memory"])
 if (args is ["pages-memory-one", var engine, var operation])
 {
     PageOperationMemory.RunOne(engine, operation);
-    return;
-}
-
-// `pages-alphabetical` runs the page operations managed first: the default order runs the native rows first, as they
-// are declared, and the two runs together show whether going second helps either side.
-if (args is ["pages-alphabetical", .. var rest])
-{
-    var config = DefaultConfig.Instance.WithOrderer(new DefaultOrderer(SummaryOrderPolicy.Declared, MethodOrderPolicy.Alphabetical));
-    BenchmarkRunner.Run<PageOperationBenchmarks>(config, rest);
     return;
 }
 

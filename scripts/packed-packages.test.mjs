@@ -12,7 +12,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { nativeNameMismatch, packageId, packedSince } from './lib/packed-packages.mjs';
+import { nativeAssets, packageId, packedSince } from './lib/packed-packages.mjs';
 
 function folder(files) {
   const root = mkdtempSync(join(tmpdir(), 'packed-'));
@@ -52,27 +52,19 @@ test('a build that wrote no package yields none, so the caller can refuse to cal
   assert.deepEqual(packedSince(root, buildStart), []);
 });
 
-// The loader looks for one name on every platform: X.dll on Windows, libX.so / libX.dylib elsewhere.
-test('native assets that share one name across platforms pass', () => {
-  assert.equal(nativeNameMismatch([
+// Every engine is managed (#991, #851): a native asset in a package is one nothing in the repository builds or tests.
+test('every native asset of a package is named, whatever the platform', () => {
+  assert.deepEqual(nativeAssets([
     'lib/net10.0/Pragmatic.Documents.Pdf.dll',
     'runtimes/win-x64/native/Pragmatic.Pdf.Native.dll',
-    'runtimes/linux-x64/native/libPragmatic.Pdf.Native.so',
-    'runtimes/osx-arm64/native/libPragmatic.Pdf.Native.dylib',
-  ]), null);
-});
-
-test('a Linux asset under its cargo name is named, next to the Windows one', () => {
-  // A Linux asset under its cargo name: a Linux consumer gets IsSupported=false.
-  const mismatch = nativeNameMismatch([
     'runtimes/linux-x64/native/libpragmatic_pdf_native.so',
-    'runtimes/win-x64/native/Pragmatic.Pdf.Native.dll',
-  ]);
-
-  assert.ok(mismatch?.includes('pragmatic_pdf_native') && mismatch.includes('Pragmatic.Pdf.Native'), mismatch);
+  ]), ['runtimes/linux-x64/native/libpragmatic_pdf_native.so', 'runtimes/win-x64/native/Pragmatic.Pdf.Native.dll']);
 });
 
-test('a package with no native asset, or with one platform only, has nothing to compare', () => {
-  assert.equal(nativeNameMismatch(['lib/net10.0/Pragmatic.Result.dll', 'README.md']), null);
-  assert.equal(nativeNameMismatch(['runtimes/win-x64/native/Pragmatic.Pdf.Native.dll']), null);
+test('a managed assembly under runtimes/ is not a native asset', () => {
+  assert.deepEqual(nativeAssets([
+    'lib/net10.0/Pragmatic.Result.dll',
+    'README.md',
+    'runtimes/win/lib/net10.0/Pragmatic.Something.dll',
+  ]), []);
 });
