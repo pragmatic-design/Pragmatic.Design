@@ -1,7 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <Description>PDF renderer for DocumentModel, in managed code.</Description>
     <PackageTags>pdf;document;renderer</PackageTags>
   </PropertyGroup>
@@ -14,20 +13,6 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="Pragmatic.Documents.Pdf.Tests" />
-  </ItemGroup>
-
-  <!-- The native library is no longer packed: rendering and the page operations are managed (#851). It is
-       still copied to the output, under the name the P/Invoke asks for, for the tests and the benchmark that
-       compare against it, until it goes. -->
-
-  <ItemGroup Condition="'$(RuntimeIdentifier)' == '' AND $([MSBuild]::IsOSPlatform('Windows'))">
-    <None Include="..\..\runtimes\win-x64\native\Pragmatic.Pdf.Native.dll" CopyToOutputDirectory="PreserveNewest" Link="Pragmatic.Pdf.Native.dll" Visible="false" />
-  </ItemGroup>
-  <ItemGroup Condition="'$(RuntimeIdentifier)' == '' AND $([MSBuild]::IsOSPlatform('Linux'))">
-    <None Include="..\..\runtimes\linux-x64\native\libpragmatic_pdf_native.so" CopyToOutputDirectory="PreserveNewest" Link="libPragmatic.Pdf.Native.so" Visible="false" />
-  </ItemGroup>
-  <ItemGroup Condition="'$(RuntimeIdentifier)' == '' AND $([MSBuild]::IsOSPlatform('OSX'))">
-    <None Include="..\..\runtimes\osx-arm64\native\libpragmatic_pdf_native.dylib" CopyToOutputDirectory="PreserveNewest" Link="libPragmatic.Pdf.Native.dylib" Visible="false" />
   </ItemGroup>
 
 </Project>
