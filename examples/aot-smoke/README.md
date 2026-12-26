@@ -234,6 +234,18 @@ file that sets x86-64-v3; a project reference does not carry it, so the smoke im
 Without the import ILC is run with no `--instruction-set` and the check fails; with it, `--instruction-set:x86-64-v3` and the check
 passes (#983).
 
+## 12. The managed PDF engine (`Pragmatic.Aot.Pdf`)
+
+```pwsh
+pwsh examples/aot-smoke/publish-and-smoke-pdf.ps1
+```
+
+`Pragmatic.Documents.Pdf` published Native AOT with IL2026/IL3050 as errors and no trim or AOT warning: a document with a
+table that runs over several pages and a QR code, rendered in the packaged Noto Sans with a fixed clock, twice to the same
+bytes; then its pages counted, the first split off and merged back in front. The script fails when a native library with
+`pdf` in its name is published next to the binary, and the binary checks the names the native engine had until #851.
+The last line is `AOT-PDF-OK` only when every check passes.
+
 ## Requirements
 
 The native toolchain for the target RID:

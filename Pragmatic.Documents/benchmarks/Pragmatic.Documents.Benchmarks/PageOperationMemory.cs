@@ -1,13 +1,13 @@
 using System.Diagnostics;
 using System.Globalization;
-using Pragmatic.Documents.Benchmarks.Competitors;
 using Pragmatic.Documents.Pdf;
 
 namespace Pragmatic.Documents.Benchmarks;
 
 /// <summary>
-///     How much memory one page operation holds at its peak, managed and native: the native library allocates
-///     outside the GC, where BenchmarkDotNet's <c>Allocated</c> sees only the array it returns (#851).
+///     How much memory one page operation holds at its peak: BenchmarkDotNet's <c>Allocated</c> counts every byte
+///     allocated, not what is alive at once. It was set against the native library the operations replaced until
+///     that was removed (#851).
 /// </summary>
 /// <remarks>
 ///     <c>pages-memory</c> runs each engine and operation in a process of its own (<c>pages-memory-one</c>). The
@@ -20,11 +20,11 @@ namespace Pragmatic.Documents.Benchmarks;
 public static class PageOperationMemory
 {
     // "none" runs nothing: its peak is what the measure itself costs (the sampling thread, the process queries).
-    private static readonly string[] Engines = ["none", "native", "managed"];
+    private static readonly string[] Engines = ["none", "managed"];
     private static readonly string[] Operations = ["count", "split", "merge"];
     private const int Repetitions = 100;
 
-    // A single process's working set peak moved by a factor of two between runs for the native engine: one is not a measure.
+    // A single process's working set peak moved by a factor of two between runs: one is not a measure.
     private const int Processes = 5;
 
     public static void RunAll()
@@ -79,9 +79,6 @@ public static class PageOperationMemory
         Func<long> run = (engine, operation) switch
         {
             ("none", _) => () => 0,
-            ("native", "count") => () => NativePageOperations.PageCount(typst),
-            ("native", "split") => () => NativePageOperations.Split(typst, 10, 40).LongLength,
-            ("native", "merge") => () => NativePageOperations.Merge([typst, migraDoc]).LongLength,
             ("managed", "count") => () => PdfOperations.GetPageCount(typst),
             ("managed", "split") => () => PdfOperations.Split(typst, 10, 40).LongLength,
             ("managed", "merge") => () => PdfOperations.Merge(typst, migraDoc).LongLength,
@@ -120,7 +117,7 @@ public static class PageOperationMemory
         Interlocked.Exchange(ref peakHeap, startHeap);
 
         // Every byte the run allocates on the managed heap, dead or alive, plus the most it held rented from the pool:
-        // an upper bound of what it holds at once, set against the native allocator's exact count.
+        // an upper bound of what it holds at once.
         rentals.Reset();
         var allocatedBefore = GC.GetTotalAllocatedBytes(precise: true);
         var output = run();
@@ -132,7 +129,7 @@ public static class PageOperationMemory
 
         // Then a run of operations with no collection forced, as a process doing this work all day: a forced
         // compacting collection gives the managed heap's free pages back, and the first run after it pays to touch
-        // them again, which a native allocator keeping its free memory never does.
+        // them again.
         var loopStart = Environment.WorkingSet;
         Interlocked.Exchange(ref peakSet, loopStart);
         for (var i = 0; i < Repetitions; i++)

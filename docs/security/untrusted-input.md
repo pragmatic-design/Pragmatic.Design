@@ -6,7 +6,7 @@ without bound on a malformed input is a denial of service.
 
 Only code the framework owns is listed. ASP.NET Core's own parsing (headers, route templates, form bodies) and
 `System.Text.Json`'s reader are out of scope: they are fuzzed upstream. What is in scope is ours on top of them —
-the converters `System.Text.Json` calls, the binders the generator emits, and the native libraries.
+the converters `System.Text.Json` calls, the binders the generator emits, and the image and PDF readers.
 
 ## Reached from an HTTP request
 
@@ -20,7 +20,7 @@ the converters `System.Text.Json` calls, the binders the generator emits, and th
 | CSV | `Pragmatic.Documents.Csv/CsvReader.cs` | An application that imports an uploaded file |
 | XLSX | `Pragmatic.Documents.Xlsx/XlsxReader.cs` (a ZIP of XML parts) | An application that imports an uploaded file |
 | Images | The decoders and metadata readers in `Pragmatic.Imaging/src/Pragmatic.Imaging.Codecs/` (one folder per format, `Metadata/`), chosen by `Pragmatic.Imaging/src/Pragmatic.Imaging/Engine/ImageDecoding.cs`; .NET side `ImagePipeline.Load`, `ImageInfo.FromBytes`, `ImageMetadata` | An application that processes an uploaded image |
-| PDF (native, Rust) | `pragmatic_pdf_merge`, `pragmatic_pdf_split`, `pragmatic_pdf_page_count` in `Pragmatic.Documents/native/pragmatic-pdf/`; .NET side `PdfOperations` | An application that merges, splits or counts the pages of an uploaded PDF |
+| PDF | The reader in `Pragmatic.Documents/src/Pragmatic.Pdf/Reading/` (cross-reference, objects, decryption in `Security/`) and the page assembly in `Pages/PdfPageAssembly.cs`; .NET side `PdfOperations` | An application that merges, splits or counts the pages of an uploaded PDF |
 
 ## Reached from another process
 
@@ -45,6 +45,6 @@ emits; an application that takes them from a route reaches them from a request.
 ## How this list was made
 
 By searching the runtime sources (`src/`, generators excluded) for public parse, read, decode and load methods,
-`JsonConverter<T>` implementations and the native libraries' exported functions, then following each to where a
+`JsonConverter<T>` implementations, then following each to where a
 request or a peer reaches it. A parser added later is not here until someone adds it; the fuzz harnesses
 (#158) are written against this list.

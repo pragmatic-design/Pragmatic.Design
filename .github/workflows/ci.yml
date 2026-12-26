@@ -29,66 +29,18 @@ permissions:
   contents: read
 
 jobs:
-  # The native PDF library is not committed (#159). It is uploaded under its source hash
-  # by its own workflow, so this asks whether any run has built the source this commit has; when none has
-  # (a change to the crate, or an artifact past its 90 days), the job below builds it in this run,
-  # before the gate and the shards download it. Downloading rather than building in every job keeps the
-  # gate's time, which is why the jobs that test do not install a Rust toolchain.
-  native:
-    name: Native libraries
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: read
-      actions: read     # the artifacts of other runs
-    outputs:
-      pdf: ${{ steps.probe.outputs.pdf }}
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Setup Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: '22'
-
-      # linux-x64 only: the gate and the shards run on Linux. The packages' other RIDs are pack-validate's.
-      - name: Is there a build of this source?
-        id: probe
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: node scripts/fetch-native.mjs --probe --rid linux-x64
-
-  pdf-native:
-    needs: native
-    if: needs.native.outputs.pdf == 'missing'
-    uses: ./.github/workflows/pdf-native.yml
-
   # Clean build with --warnaserror, every ratchet, the supply chain and the samples: the full tier without its
   # hermetic suites, which run beside it in the hermetic-suites jobs; the gate job below requires both.
   # Clean is not optional: an incremental build does not re-evaluate up-to-date projects, so
   # --warnaserror over one reports 0 errors on sources that clean-build with 14.
   build:
     name: Clean build, ratchets and samples
-    needs: [native, pdf-native]
-    # A build that was not needed is skipped, and a job after a skipped one is skipped too unless it says
-    # otherwise. Skipped would also read as passed to the branch rules, so the gate runs whatever the
-    # native jobs did, and its first step fails when one of them did not succeed.
-    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     permissions:
       contents: read
-      actions: read     # the native libraries, from the run that built them
 
     steps:
-      - name: The native libraries were built where they had to be
-        if: needs.native.result != 'success' || needs.pdf-native.result == 'failure' || needs.pdf-native.result == 'cancelled'
-        run: |
-          echo "::error::native: ${{ needs.native.result }}, pdf: ${{ needs.pdf-native.result }}"
-          exit 1
-
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -96,23 +48,6 @@ jobs:
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '22'
-
-      # The libraries of this native source, from the cache: every job downloading them as artifacts ran the
-      # account into "503 Egress is over the account limit" (#424). The key only has to change with the
-      # source; what decides is fetch-native.mjs, which keeps a library whose stamp is this source's and
-      # downloads one that is missing or stale. On a miss the cache saves what it downloaded.
-      - name: Restore the native libraries
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            Pragmatic.Documents/runtimes/linux-x64/native/libpragmatic_pdf_native.so
-          key: native-linux-x64-${{ hashFiles('Pragmatic.Documents/native/pragmatic-pdf/**', 'shared/native/**') }}
-
-      # Before anything reads runtimes/: the gate's source checks refuse a run without this machine's.
-      - name: Native libraries
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: node scripts/fetch-native.mjs --rid linux-x64
 
       # A pull request or merge group whose scope is not `full` runs the gate's source-only checks
       # (`--tier docs`) and nothing that compiles (#199, scripts/ci-paths.mjs): Markdown nothing builds and
@@ -195,13 +130,10 @@ jobs:
   # is computed from the suites on disk, so a new suite runs in one of them without being placed.
   hermetic-suites:
     name: Hermetic suites (${{ matrix.shard }}/3)
-    needs: [native, pdf-native]
-    if: ${{ !cancelled() }}   # as the build: run whatever the native jobs did, and fail if one failed
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
       contents: read
-      actions: read     # the native libraries, from the run that built them
     strategy:
       # Each shard is its own verdict: one red shard cancelling the others would hide whether they pass.
       fail-fast: false
@@ -209,12 +141,6 @@ jobs:
         shard: [1, 2, 3]
 
     steps:
-      - name: The native libraries were built where they had to be
-        if: needs.native.result != 'success' || needs.pdf-native.result == 'failure' || needs.pdf-native.result == 'cancelled'
-        run: |
-          echo "::error::native: ${{ needs.native.result }}, pdf: ${{ needs.pdf-native.result }}"
-          exit 1
-
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -222,19 +148,6 @@ jobs:
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '22'
-
-      # As in the build job (#424): the same key, so the jobs share one entry.
-      - name: Restore the native libraries
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            Pragmatic.Documents/runtimes/linux-x64/native/libpragmatic_pdf_native.so
-          key: native-linux-x64-${{ hashFiles('Pragmatic.Documents/native/pragmatic-pdf/**', 'shared/native/**') }}
-
-      - name: Native libraries
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: node scripts/fetch-native.mjs --rid linux-x64
 
       # As in the build job: a change whose scope is not `full` runs no suite, and the shard reports green under its
       # own name having done nothing else.
@@ -314,8 +227,6 @@ jobs:
   # take the longest shard from about 6m 47s of suites to 6m 11s, a runner for 36 seconds.
   container-suites:
     name: Container suites (${{ matrix.shard }}/3)
-    needs: [native, pdf-native]
-    if: ${{ !cancelled() }}   # as the gate: run whatever the native jobs did, and fail if one failed
     # latest is ubuntu-26.04: Linux 7 and Docker Engine 29 with the containerd image store. MongoDB 8
     # refuses kernels from 6.19, so the suites run mongo:9; Testcontainers 4.2 lost images there ("No such
     # image" at create) and 4.16, which supports Engine 29, does not (#406).
@@ -323,7 +234,6 @@ jobs:
     timeout-minutes: 45
     permissions:
       contents: read
-      actions: read     # the native libraries, from the run that built them
     strategy:
       # Each shard is its own verdict: one red shard cancelling the others would hide whether they pass.
       fail-fast: false
@@ -331,12 +241,6 @@ jobs:
         shard: [1, 2, 3]
 
     steps:
-      - name: The native libraries were built where they had to be
-        if: needs.native.result != 'success' || needs.pdf-native.result == 'failure' || needs.pdf-native.result == 'cancelled'
-        run: |
-          echo "::error::native: ${{ needs.native.result }}, pdf: ${{ needs.pdf-native.result }}"
-          exit 1
-
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -344,19 +248,6 @@ jobs:
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '22'
-
-      # As in the gate job (#424): the same key, so the four jobs share one entry.
-      - name: Restore the native libraries
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            Pragmatic.Documents/runtimes/linux-x64/native/libpragmatic_pdf_native.so
-          key: native-linux-x64-${{ hashFiles('Pragmatic.Documents/native/pragmatic-pdf/**', 'shared/native/**') }}
-
-      - name: Native libraries
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: node scripts/fetch-native.mjs --rid linux-x64
 
       # As in the gate job: a change whose scope is not `full` runs no container suite, and the shard
       # reports green under its own name having done nothing else.
