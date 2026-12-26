@@ -1,5 +1,6 @@
 using System.Numerics;
 using Pragmatic.Imaging.Codecs.Drawing;
+using Pragmatic.Imaging.Codecs.Tests.Fonts;
 using Pragmatic.Testing.Assertions;
 
 namespace Pragmatic.Imaging.Codecs.Tests.Drawing;
@@ -17,7 +18,8 @@ public class WhatADrawKeepsForTheNextTests
     private static readonly VectorPath Ellipse = new VectorPath().AddEllipse(100, 100, 80, 60);
     private static readonly VectorPath Wave = new VectorPath().MoveTo(10, 150).CubicTo(60, 40, 140, 260, 190, 120);
     private static readonly Paint Ink = new Rgba(30, 40, 60);
-    private static readonly TextStyle Body = new(Font.Default, 18) { Kerning = false };
+    // A font of this class's own: the default one is shared by every test, and any of them can drop its masks (below).
+    private static readonly TextStyle Body = new(Font.FromBytes(File.ReadAllBytes(FontFiles.Regular)), 18) { Kerning = false };
     private static readonly StrokeStyle Thick = new(9) { Join = LineJoin.Round, Cap = LineCap.Round };
     private static readonly StrokeStyle Dashed = new(5) { Cap = LineCap.Round, Dashes = [14, 7] };
 
@@ -46,6 +48,28 @@ public class WhatADrawKeepsForTheNextTests
         for (var i = 0; i < 3; i++)
             operation(image);
 
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        operation(image);
+        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+
+        allocated.Should().Be(0L);
+    }
+
+    // The packaged default font is one instance for the whole process, and its masks are dropped when any thread's text
+    // takes it past its budget. Another test doing that between the warm-up and the measurement made the text draw draw
+    // its glyphs again, and allocate: once on 2026-12-20 in a local gate, three times in the merge queue on 2026-12-26.
+    [Fact]
+    public void A_text_draw_allocates_nothing_when_another_thread_takes_the_default_font_past_its_budget()
+    {
+        using var image = new PixelBuffer(Size, Size);
+        var operation = Operations["text"];
+        for (var i = 0; i < 3; i++)
+            operation(image);
+
+        // A thread of its own and not an awaited task: the draw measured below must run on the thread that warmed it up.
+        var other = new Thread(FillTheDefaultFontPastItsBudget);
+        other.Start();
+        other.Join();
         var before = GC.GetAllocatedBytesForCurrentThread();
         operation(image);
         var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
@@ -151,6 +175,14 @@ public class WhatADrawKeepsForTheNextTests
         shallow.Add(new Vector2(10, 5), new Vector2(20, 40));
 
         shallow.Bottom.Should().Be(40f);
+    }
+
+    private static void FillTheDefaultFontPastItsBudget()
+    {
+        using var scratch = new PixelBuffer(Size * 2, Size);
+        for (var size = 120; size <= 256; size += 4)
+            for (var quarter = 0; quarter < 4; quarter++)
+                ImageDrawing.DrawText(scratch, "Sphinx of black quartz", 5 + quarter / 4f, 150, new TextStyle(Font.Default, size), Ink);
     }
 
     private static void Draw(PixelBuffer image)

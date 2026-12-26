@@ -22,6 +22,15 @@ export const KEEP = 20;
 export const DETAIL_LINES = 40;
 
 /**
+ * The runner's `[FAIL]` marker, with the test's display name.
+ *
+ * ⚠️ The name runs to the marker, spaces included: a theory's display name carries its arguments
+ * (`Encode(quality: 50, name: "a b.svg")`). Taken as one run of non-space characters, every failing theory
+ * with arguments matched nothing and was recorded as a failure with no name (2026-12-26, three times).
+ */
+const FAIL_MARKER = /^\[xUnit\.net[^\]]*\]\s+(.+?)\s+\[FAIL\]\s*$/;
+
+/**
  * The names of the tests that failed.
  *
  * The xUnit runner prints them regardless of MSBuild verbosity:
@@ -37,7 +46,7 @@ export const DETAIL_LINES = 40;
 export function failedTestNames(out) {
   const names = [];
   for (const line of out.split(/\r?\n/)) {
-    const m = line.match(/^\[xUnit\.net[^\]]*\]\s+(\S+)\s+\[FAIL\]/);
+    const m = line.match(FAIL_MARKER);
     if (m) names.push(m[1]);
   }
   return names;
@@ -123,7 +132,7 @@ export function failureDetails(out, { maxLines = DETAIL_LINES } = {}) {
   // name AFTER its `[FAIL]` marker, which the runner prints in every locale.
   const failures = [];
   lines.forEach((line, i) => {
-    const m = line.match(/^\[xUnit\.net[^\]]*\]\s+(\S+)\s+\[FAIL\]/);
+    const m = line.match(FAIL_MARKER);
     if (m) failures.push({ test: m[1], failAt: i });
   });
 
