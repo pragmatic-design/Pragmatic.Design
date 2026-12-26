@@ -248,6 +248,10 @@ its alpha channel becomes a soft mask. The same image used twice is written once
 
 Available types include `QrCode`, `Code128`, `Code39`, `Ean13`. The barcode renders at a default size; set it explicitly via `BarcodeNode { Width = 120, Height = 120 }`.
 
+The renderer draws the code itself, as vector shapes, from the node's value: no image of it goes in
+`PdfResources`, and it stays sharp at any zoom. Each type is read back by an independent decoder in the
+module's tests.
+
 ---
 
 ## Performance

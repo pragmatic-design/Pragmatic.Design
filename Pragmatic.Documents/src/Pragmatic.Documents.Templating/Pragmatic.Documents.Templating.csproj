@@ -8,6 +8,8 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="Pragmatic.Documents.Markup.Tests" />
+    <!-- The resolver's lazy rows fetch the async sources a row names before the model is returned (PrimeAsync). -->
+    <InternalsVisibleTo Include="Pragmatic.Documents.Templates" />
   </ItemGroup>
 
 </Project>

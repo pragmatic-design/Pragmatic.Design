@@ -12,12 +12,14 @@ namespace Pragmatic.Documents.Templates;
 /// Resolves a <see cref="DocumentTemplate"/> + <see cref="TemplateDataContext"/>
 /// into a literal <see cref="DocumentModel"/> ready for rendering.
 /// </summary>
-public sealed class DocumentTemplateResolver(PipeRegistry? pipes = null)
+public sealed partial class DocumentTemplateResolver(PipeRegistry? pipes = null)
 {
+    private readonly PipeRegistry? _pipes = pipes;
     private readonly ExpressionEvaluator _evaluator = new(pipes);
     private readonly Dictionary<string, DocumentPartialTemplate> _partials = [];
     private IDocumentPartialProvider? _partialProvider;
     private readonly int _maxPartialDepth = 10;
+    private bool _lazyRows;
 
     public DocumentTemplateResolver WithPartial(string name, DocumentPartialTemplate partial)
     {
@@ -28,6 +30,23 @@ public sealed class DocumentTemplateResolver(PipeRegistry? pipes = null)
     public DocumentTemplateResolver WithPartialProvider(IDocumentPartialProvider provider)
     {
         _partialProvider = provider;
+        return this;
+    }
+
+    /// <summary>
+    ///     Makes the rows of a table bound to data (<see cref="TableTemplate.DataSource" />) when the renderer reads them,
+    ///     instead of all of them while the template is resolved: a long report then holds one row of its model at a
+    ///     time. The collection, and every async source and partial a row names, are still fetched before
+    ///     <see cref="ResolveAsync" /> returns, so reading a row never waits.
+    /// </summary>
+    /// <remarks>
+    ///     What a row reports moves with it: its warnings reach <see cref="TemplateDataContext.Warnings" />, and its
+    ///     errors are thrown, when the row is read, during rendering. A renderer that reads the rows more than once (the
+    ///     DOCX renderer does) makes them more than once.
+    /// </remarks>
+    public DocumentTemplateResolver WithLazyRows()
+    {
+        _lazyRows = true;
         return this;
     }
 
@@ -199,69 +218,6 @@ public sealed class DocumentTemplateResolver(PipeRegistry? pipes = null)
                 $"Unrecognized document node template type '{template.GetType().FullName}'. " +
                 "It has no resolver mapping and cannot be rendered.")
         };
-    }
-
-    private async ValueTask<TableNode> ResolveTableAsync(
-        TableTemplate tbl, TemplateDataContext data, CancellationToken ct, int partialDepth)
-    {
-        TableRow? header = tbl.Header is not null
-            ? await ResolveTableRowAsync(tbl.Header, data, ct, partialDepth)
-            : null;
-
-        var rows = new List<TableRow>();
-
-        // A DataSource without a RowTemplate (or vice versa) is a misconfiguration: the
-        // author asked for dynamic rows but gave no way to render them (or the reverse).
-        // Silently falling back to static rows would render nothing — surface it instead.
-        if ((tbl.DataSource is not null) != (tbl.RowTemplate is not null))
-            throw new TemplateParseException(
-                "Table template misconfiguration: DataSource and RowTemplate must be set together. " +
-                $"DataSource={(tbl.DataSource is null ? "null" : $"'{tbl.DataSource}'")}, " +
-                $"RowTemplate={(tbl.RowTemplate is null ? "null" : "set")}.");
-
-        if (tbl.DataSource is not null && tbl.RowTemplate is not null)
-        {
-            // Data-bound rows
-            var collection = await data.ResolveCollectionAsync(tbl.DataSource, ct);
-            if (collection is not null)
-            {
-                foreach (var item in collection)
-                {
-                    var childCtx = data.CreateChildScope("item", item);
-                    rows.Add(await ResolveTableRowAsync(tbl.RowTemplate, childCtx, ct, partialDepth));
-                }
-            }
-        }
-        else
-        {
-            // Static rows
-            foreach (var row in tbl.Rows)
-                rows.Add(await ResolveTableRowAsync(row, data, ct, partialDepth));
-        }
-
-        return new TableNode
-        {
-            Columns = tbl.Columns,
-            Header = header,
-            Rows = rows,
-            RepeatHeader = tbl.RepeatHeader
-        };
-    }
-
-    private async ValueTask<TableRow> ResolveTableRowAsync(
-        TableRowTemplate rowTemplate, TemplateDataContext data, CancellationToken ct, int partialDepth)
-    {
-        var cells = new List<TableCell>();
-        foreach (var cellTemplate in rowTemplate.Cells)
-        {
-            cells.Add(new TableCell
-            {
-                Content = await ResolveNodesAsync(cellTemplate.Content, data, ct, partialDepth),
-                ColSpan = cellTemplate.ColSpan,
-                RowSpan = cellTemplate.RowSpan
-            });
-        }
-        return new TableRow { Cells = cells };
     }
 
     private async ValueTask<ListNode> ResolveListAsync(

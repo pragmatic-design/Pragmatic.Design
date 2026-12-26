@@ -247,6 +247,29 @@ PdfRenderer.RenderTo(fs, model);
 
 For email templates use `EmailTemplateResolver` + `PdxEmailParser` with the same pattern.
 
+### Long tables: rows made on demand
+
+By default `ResolveAsync` makes every row of a table bound to data (`data-source` with a
+`<row-template>`) before it returns, so a long report holds its whole model at once: about 2 MB for
+1,000 rows of ten cells. `WithLazyRows()` makes those rows when the renderer reads them instead, and
+the model then holds the table and a reference to the items, no row:
+
+```csharp
+var resolver = new DocumentTemplateResolver(PipeRegistry.Default.WithI18N()).WithLazyRows();
+var model = await resolver.ResolveAsync(template, data);
+PdfRenderer.RenderTo(fs, model);   // each row is made as the table is laid out, then dropped
+```
+
+The collection, and every async source and partial a row names, are still fetched before
+`ResolveAsync` returns, so reading a row never waits. Two things move with the rows:
+
+- a row's warnings reach `TemplateDataContext.Warnings`, and its errors are thrown, when the row is
+  read during rendering, not when the template is resolved;
+- a renderer that reads the rows more than once makes them more than once. The PDF renderer reads them
+  once; the DOCX renderer reads them three times.
+
+Only tables are lazy: lists, `<for-each>` and `$for` produce their nodes as before.
+
 ---
 
 ## Custom pipes
@@ -331,6 +354,7 @@ var data = new TemplateDataContext()
 - Property access is cached per accessor per type.
 - Pipe lookup is a hashtable lookup.
 - Resolving an invoice template with ~20 expressions + a 10-row data-bound table: ~0.5ms on modern hardware.
+- A long data-bound table need not be held whole: see `WithLazyRows()` under "Resolving templates".
 
 For templates evaluated thousands of times, prefer loading the template once at startup and reusing it: the resolver is stateless across calls.
 

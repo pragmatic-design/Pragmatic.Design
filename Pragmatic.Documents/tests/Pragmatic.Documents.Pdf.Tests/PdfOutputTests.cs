@@ -6,7 +6,6 @@ using Pragmatic.Documents.Templating.Data;
 using Pragmatic.Documents.Templating.I18N;
 using Pragmatic.Documents.Templating.Pipes;
 using Pragmatic.Documents.Templates;
-using Pragmatic.Imaging;
 using Pragmatic.Internationalization.Providers;
 using Pragmatic.Internationalization.Types;
 
@@ -29,19 +28,12 @@ public class PdfOutputTests
         Console.WriteLine($"PDF saved: {Path.GetFullPath(path)} ({pdf.Length:N0} bytes)");
     }
 
-    /// <summary>Helper: generate barcode resource name matching Rust sanitize_resource_name</summary>
-    private static string SanitizeResourceName(string value)
-        => new(value.Select(c => char.IsLetterOrDigit(c) || c == '-' || c == '_' ? c : '-').ToArray());
-
     // --- Test 1: Invoice from C# builder with QR code ---
 
     [Fact]
     public void Output_Invoice_WithQrCode()
     {
         var paymentUrl = "https://pay.pragmatic.design/invoice/2026-042";
-
-        // Generate QR code PNG via Pragmatic.Imaging
-        var qrPng = QrCode.GeneratePng(paymentUrl, moduleSize: 8, margin: 1);
 
         // Build document with barcode node referencing the payment URL
         var model = new DocumentBuilder()
@@ -83,11 +75,8 @@ public class PdfOutputTests
             )
             .Build();
 
-        // Pass QR code as resource
-        var resourceKey = SanitizeResourceName(paymentUrl);
-        var resources = new PdfResources { [resourceKey] = qrPng };
-
-        var pdf = PdfRenderer.Render(model, resources);
+        // The renderer draws the QR code from the node's value: no picture of it is passed.
+        var pdf = PdfRenderer.Render(model);
 
         pdf.Should().NotBeEmpty();
         pdf.Length.Should().BeGreaterThan(5000);
@@ -100,7 +89,6 @@ public class PdfOutputTests
     public async Task Output_Invoice_FromPdxMarkup_E2E()
     {
         var paymentUrl = "https://pay.pragmatic.design/invoice/2026-042";
-        var qrPng = QrCode.GeneratePng(paymentUrl, moduleSize: 8, margin: 1);
 
         var markup = """
             <document title="Fattura #{{invoice.number}}" author="{{company.name}}" lang="it-IT"
@@ -189,16 +177,7 @@ public class PdfOutputTests
 
         var model = await resolver.ResolveAsync(template, ctx);
 
-        // Generate QR resource using the resolved barcode value
-        var barcodeNode = model.Pages[0].Content.OfType<BarcodeNode>().FirstOrDefault();
-        var pdfResources = new PdfResources();
-        if (barcodeNode is not null)
-        {
-            var qr = QrCode.GeneratePng(barcodeNode.Value, moduleSize: 8, margin: 1);
-            pdfResources[SanitizeResourceName(barcodeNode.Value)] = qr;
-        }
-
-        var pdf = PdfRenderer.Render(model, pdfResources);
+        var pdf = PdfRenderer.Render(model);
 
         pdf.Should().NotBeEmpty();
         SavePdf(pdf, "invoice-pdx-e2e.pdf");
