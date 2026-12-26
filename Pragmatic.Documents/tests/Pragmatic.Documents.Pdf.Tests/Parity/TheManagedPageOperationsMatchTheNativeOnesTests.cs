@@ -1,22 +1,16 @@
 using System.Text.Json;
-using System.Text.Json.Nodes;
 using Pragmatic.Testing.Assertions;
 
 namespace Pragmatic.Documents.Pdf.Tests.Parity;
 
 /// <summary>
 ///     Count, split and merge on the corpus, managed and native side by side. The managed operations give, on
-///     every case, the pages PdfPig reads from the inputs; the native results, recorded while the native library
-///     still shipped, give them too except on the cases listed in <see cref="NativeDivergences" />, each with the
+///     every case, the pages PdfPig reads from the inputs; the native results, recorded before the native library
+///     was removed, give them too except on the cases listed in <see cref="NativeDivergences" />, each with the
 ///     reason, so a case the native engine got right cannot be one the managed engine gets wrong unnoticed.
 /// </summary>
-/// <remarks>
-///     With <c>PRAGMATIC_RECORD_NATIVE_OPERATIONS</c> naming the source <c>References/NativeOperations</c>
-///     directory, the test runs every case through the native library and writes the results there first.
-/// </remarks>
 public sealed class TheManagedPageOperationsMatchTheNativeOnesTests
 {
-    private const string RecordVariable = "PRAGMATIC_RECORD_NATIVE_OPERATIONS";
     private const string FileName = "operations.json";
 
     /// <summary>The cases where the native engine did not give the inputs' pages, and why.</summary>
@@ -63,18 +57,12 @@ public sealed class TheManagedPageOperationsMatchTheNativeOnesTests
     public void NativeResults_GaveThePagesOfTheInputs_ExceptWhereListed()
     {
         var directory = Path.Combine(AppContext.BaseDirectory, "References", "NativeOperations");
-        if (Environment.GetEnvironmentVariable(RecordVariable) is { Length: > 0 } target)
-        {
-            Record(target);
-            directory = target;
-        }
-
         using var recorded = JsonDocument.Parse(File.ReadAllText(Path.Combine(directory, FileName)));
         var results = recorded.RootElement.GetProperty("cases");
         var differing = new List<string>();
         foreach (var operation in OperationCorpus.All)
         {
-            results.TryGetProperty(operation.Name, out var entry).Should().BeTrue($"'{operation.Name}' was recorded; a new case needs the native library to record it, and it is going");
+            results.TryGetProperty(operation.Name, out var entry).Should().BeTrue($"'{operation.Name}' was recorded; a new case has no native result, since the native library is gone");
             if (!Parse(entry).SameAs(OperationCorpus.Expected(operation)))
                 differing.Add(operation.Name);
         }
@@ -86,26 +74,4 @@ public sealed class TheManagedPageOperationsMatchTheNativeOnesTests
         entry.TryGetProperty("failure", out var failure)
             ? OperationOutcome.Failed(failure.GetString() ?? "")
             : new(entry.GetProperty("pageCount").GetInt32(), [.. entry.GetProperty("texts").EnumerateArray().Select(t => t.GetString() ?? "")]);
-
-    private static void Record(string target)
-    {
-        var cases = new JsonObject();
-        foreach (var operation in OperationCorpus.All)
-        {
-            var outcome = OperationCorpus.Run(operation, NativeEngine.PageCount, NativeEngine.Split, NativeEngine.Merge);
-            cases[operation.Name] = outcome.Failure is { } failure
-                ? new JsonObject { ["failure"] = failure }
-                : new JsonObject { ["pageCount"] = outcome.PageCount, ["texts"] = new JsonArray([.. outcome.Texts.Select(t => (JsonNode)t)]) };
-        }
-
-        var document = new JsonObject
-        {
-            ["origin"] = "Pragmatic.Documents.Pdf's native page operations (pragmatic_pdf_page_count, _split, _merge), run on the cases of tests/Pragmatic.Documents.Pdf.Tests/Parity/OperationCorpus.cs; each page is the first 8 bytes of the SHA-256 of its text as PdfPig 0.1.16 reads it",
-            ["licence"] = "MIT (this repository)",
-            ["producedBy"] = Environment.GetEnvironmentVariable("PRAGMATIC_RECORD_NATIVE_PDF_BY") ?? "pragmatic-pdf (lopdf 0.42)",
-            ["date"] = DateTime.UtcNow.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
-            ["cases"] = cases,
-        };
-        File.WriteAllText(Path.Combine(target, FileName), document.ToJsonString(new JsonSerializerOptions { WriteIndented = true }) + "\n");
-    }
 }

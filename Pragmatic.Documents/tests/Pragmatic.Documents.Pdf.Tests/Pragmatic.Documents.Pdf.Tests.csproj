@@ -5,8 +5,6 @@
     <NoWarn>$(NoWarn);CA2007</NoWarn>
     <!-- Pages compared as images, rasterised by PDFium (shared/VisualTesting). -->
     <IncludeVisualTestingPdf>true</IncludeVisualTestingPdf>
-    <!-- Parity/NativeEngine.cs calls the native engine to record the references, as the renderer called it. -->
-    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
 
   <ItemGroup>
@@ -33,11 +31,6 @@
     <ProjectReference Include="..\..\src\Pragmatic.Documents.Templates\Pragmatic.Documents.Templates.csproj" />
     <ProjectReference Include="..\..\src\Pragmatic.Documents.Templating.I18N\Pragmatic.Documents.Templating.I18N.csproj" />
     <ProjectReference Include="..\..\..\Pragmatic.Imaging\src\Pragmatic.Imaging\Pragmatic.Imaging.csproj" />
-  </ItemGroup>
-
-  <!-- Copy the PDF native DLL for testing; Pragmatic.Imaging, used for QR generation, has none. -->
-  <ItemGroup Condition="$([MSBuild]::IsOSPlatform('Windows'))">
-    <None Include="..\..\runtimes\win-x64\native\Pragmatic.Pdf.Native.dll" CopyToOutputDirectory="PreserveNewest" Link="Pragmatic.Pdf.Native.dll" Visible="false" />
   </ItemGroup>
 
 </Project>
