@@ -160,6 +160,12 @@ public sealed class TemplateDataContext
         return result as IEnumerable;
     }
 
+    /// <summary>
+    ///     Fetches the async source called <paramref name="name" />, if there is one, so that every later read of it
+    ///     completes synchronously from the cache. Any other name is left alone, and records no warning.
+    /// </summary>
+    internal async ValueTask PrimeAsync(string name, CancellationToken ct) => await GetSourceAsync(name, ct);
+
     private async ValueTask<object?> GetSourceAsync(string name, CancellationToken ct)
     {
         // Check local sources first

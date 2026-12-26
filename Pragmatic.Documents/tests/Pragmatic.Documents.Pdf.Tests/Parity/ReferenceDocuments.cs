@@ -28,7 +28,7 @@ internal static class ReferenceDocuments
         new("fields", Fields()),
         new("images", Images(), Images: true),
         // No barcodes: the native engine drew a BarcodeNode from a PNG resource the caller generated beforehand, so
-        // its output is that PNG's; the managed engine draws the code as vectors, checked by decoding it (BarcodeTests).
+        // its output is that PNG's; the managed engine draws the code as vectors, checked by decoding it (ABarcodeIsDrawnWithoutAResourceTests).
         new("long-table", LongTable()),
         // No page sizes: the native engine gave every page the document's size and orientation, so a page's own
         // size has no native reference; PageTests checks it.

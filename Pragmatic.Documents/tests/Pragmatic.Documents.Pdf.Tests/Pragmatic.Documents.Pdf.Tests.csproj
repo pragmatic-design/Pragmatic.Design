@@ -23,6 +23,8 @@
   <ItemGroup>
     <!-- The independent reader the layout tests read the renderer's output back through (Directory.Packages.props). -->
     <PackageReference Include="PdfPig" />
+    <!-- The independent decoder a drawn barcode is read back through, on PDFium's raster of the page. -->
+    <PackageReference Include="ZXing.Net" />
   </ItemGroup>
 
   <ItemGroup>
