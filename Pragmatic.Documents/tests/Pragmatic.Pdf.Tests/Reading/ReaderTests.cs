@@ -159,7 +159,7 @@ public class ReaderTests
             zlib.Write(text);
         Assert.Equal(text, PdfFilters.Flate(compressed.ToArray()));
         // Truncated: what decodes is kept, nothing is thrown.
-        var truncated = PdfFilters.Flate(compressed.ToArray().AsSpan(0, (int)compressed.Length / 2));
+        var truncated = PdfFilters.Flate(compressed.ToArray().AsMemory(0, (int)compressed.Length / 2));
         Assert.True(truncated.Length > 0 && truncated.Length < text.Length);
 
         // PNG "up" predictor on two rows of three bytes: the second row adds to the first.

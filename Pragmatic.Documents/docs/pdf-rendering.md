@@ -2,8 +2,7 @@
 
 The `Pragmatic.Documents.Pdf` package renders a `DocumentModel` to a PDF byte stream. The renderer is
 managed .NET: it lays the document out, embeds subsets of the fonts it uses and writes the file through
-`Pragmatic.Pdf`, with no native library. Merge, split and page count (`PdfOperations`) still call the native
-library for now; see *Platform support*.
+`Pragmatic.Pdf`, with no native library. Merge, split and page count (`PdfOperations`) are managed too.
 
 ---
 
@@ -20,15 +19,21 @@ public static class PdfRenderer
 public static class PdfOperations
 {
     public static byte[] Merge(params ReadOnlySpan<byte[]> pdfs);
-    public static byte[] Split(ReadOnlySpan<byte> pdf, uint fromPage, uint toPage);
-    public static uint GetPageCount(ReadOnlySpan<byte> pdf);
+    public static byte[] Split(ReadOnlyMemory<byte> pdf, uint fromPage, uint toPage);
+    public static uint GetPageCount(ReadOnlyMemory<byte> pdf);
 }
 ```
 
 - `Render` returns the whole PDF as one `byte[]`.
 - `RenderTo(Stream, ...)` renders the same `byte[]` and writes it to the stream. It saves a line, not
   memory: the whole PDF is built before it returns. See *Memory* under *Performance*.
-- `GetPageCount` is a lightweight PDF-aware scan, with no full parsing.
+- `GetPageCount` reads the cross-reference and the page tree, not the pages' content.
+- `Merge` and `Split` read files of any producer: cross-reference streams and object streams, files
+  encrypted with an empty user password, and damaged ones whose cross-reference the reader rebuilds by
+  scanning. The result keeps the first document's information, joins the outlines (a merge), and keeps
+  the named destinations whose pages it keeps; each page carries only the objects it reaches. A file with
+  a user password is not opened. An unreadable file, or a split range outside the document, throws a
+  `PdfRenderException`.
 - There is no `RenderAsync`. Rendering is CPU work: on a server, call `Render` on the request's own
   thread. Wrapping it in `Task.Run` frees no thread, it only adds a hop. `PdfBatch` is asynchronous
   because it renders several documents at once.
@@ -250,8 +255,23 @@ Available types include `QrCode`, `Code128`, `Code39`, `Ean13`. The barcode rend
 - The renderer is deterministic: with `Now` fixed and `PreferPackagedFonts` set, the same model gives
   byte-identical output on any machine, which makes PDFs snapshot-testable. Without them a date field
   and the machine's fonts can differ.
-- Time and memory figures for the managed renderer, against the native engine it replaces, come with the
-  Documents benchmarks in a later part of #851; the figures this page carried were the native engine's.
+- `PdfOperations` against the native engine it replaced (#851), on a 72-page and a 28-page file (Ryzen 9
+  9950X, .NET 10, `PageOperationBenchmarks` and `pages-memory` in the Documents benchmarks):
+
+  | | Time, native → managed | Bytes held at once, native → managed |
+  |---|---:|---:|
+  | Page count | 603 µs → 87 µs | 686 KB → 68 KB |
+  | Split, 31 pages | 1,708 µs → 263 µs | 1.43 MB → 466 KB |
+  | Merge, 100 pages | 2,027 µs → 791 µs | 3.44 MB → 2.49 MB |
+
+  The native figure is exact (a counting allocator around the same Rust code). The managed one is an
+  upper bound: every byte the operation allocates, dead or alive, plus the most it held rented from the
+  shared array pool. What BenchmarkDotNet reports as *Allocated* is higher for the managed engine (merge
+  916 KB against 572 KB, split 268 KB against 194 KB), because the native engine's own memory is outside
+  the managed heap and only its returned array is counted.
+- A process merging in a loop holds more working set than the native engine did (about 13 MB against 7 MB
+  over 100 merges): that is the garbage collector's first-generation budget, which the host sets, not
+  memory the operation keeps.
 - A render gives its memory back when it returns, so a process that renders many documents holds one
   render's peak, not their sum: a test renders seven documents in a row and bounds the median growth.
 
@@ -262,10 +282,8 @@ Available types include `QrCode`, `Code128`, `Code39`, `Ean13`. The barcode rend
 Rendering runs wherever .NET runs: `PdfRenderer.IsSupported` is `true` on every platform, and stays for
 code that probed it.
 
-`PdfOperations` (merge, split, page count) and `PdfBatch.RenderAndMergeAsync`, which merges, still call
-the native library `Pragmatic.Pdf.Native`, shipped for **`win-x64`**, **`linux-x64`** and **`osx-arm64`**,
-until they move onto the managed reader and writer in a later part of #851. On any other platform they
-throw a `PdfRenderException` that names the platform, rather than a raw `DllNotFoundException`.
+So do `PdfOperations` (merge, split, page count) and `PdfBatch.RenderAndMergeAsync`, which merges: the
+package ships no native library.
 
 ---
 

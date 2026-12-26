@@ -27,25 +27,32 @@ internal sealed class PdfName : PdfObject, IEquatable<PdfName>
 
     public override void WriteTo(IBufferWriter<byte> output)
     {
-        output.Write("/"u8);
-        var utf8 = Encoding.UTF8.GetBytes(Value);
+        // The UTF-8 bytes on the stack, or rented for a name too long for it: a file writes thousands of names.
+        var length = Encoding.UTF8.GetByteCount(Value);
+        byte[]? rented = length > 256 ? ArrayPool<byte>.Shared.Rent(length) : null;
+        Span<byte> utf8 = rented ?? stackalloc byte[256];
+        utf8 = utf8[..Encoding.UTF8.GetBytes(Value, utf8)];
+
+        var span = output.GetSpan(1 + 3 * utf8.Length);
+        span[0] = (byte)'/';
+        var n = 1;
         foreach (var b in utf8)
         {
             if (b is > 0x20 and < 0x7F && b is not ((byte)'#' or (byte)'/' or (byte)'(' or (byte)')' or (byte)'<' or (byte)'>' or (byte)'[' or (byte)']' or (byte)'{' or (byte)'}' or (byte)'%'))
             {
-                var span = output.GetSpan(1);
-                span[0] = b;
-                output.Advance(1);
+                span[n++] = b;
             }
             else
             {
-                var span = output.GetSpan(3);
-                span[0] = (byte)'#';
-                span[1] = Hex(b >> 4);
-                span[2] = Hex(b & 15);
-                output.Advance(3);
+                span[n++] = (byte)'#';
+                span[n++] = Hex(b >> 4);
+                span[n++] = Hex(b & 15);
             }
         }
+
+        output.Advance(n);
+        if (rented is not null)
+            ArrayPool<byte>.Shared.Return(rented);
     }
 
     internal static byte Hex(int nibble) => (byte)(nibble < 10 ? '0' + nibble : 'A' + nibble - 10);

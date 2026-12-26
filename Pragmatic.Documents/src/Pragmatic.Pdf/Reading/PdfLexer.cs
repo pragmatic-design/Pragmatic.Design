@@ -1,6 +1,7 @@
 using System.Buffers.Text;
 using System.Globalization;
 using System.Text;
+using Pragmatic.Pdf.Objects;
 
 namespace Pragmatic.Pdf.Reading;
 
@@ -201,6 +202,15 @@ internal ref struct PdfLexer
     {
         var text = _data.Slice(token.Start, token.Length);
         return Utf8Parser.TryParse(text, out long _, out var consumed) && consumed == text.Length;
+    }
+
+    /// <summary>A name token as a name object: the shared instance when it is a name every file repeats (<see cref="PdfNames" />).</summary>
+    public PdfName Name(PdfToken token)
+    {
+        var raw = _data.Slice(token.Start + 1, token.Length - 1);
+        if (raw.IndexOf((byte)'#') < 0 && PdfNames.Find(raw) is { } known)
+            return known;
+        return PdfNames.Of(NameValue(token));
     }
 
     /// <summary>The name without its solidus, <c>#xx</c> escapes decoded, as UTF-8.</summary>

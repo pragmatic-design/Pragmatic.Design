@@ -16,10 +16,20 @@ internal sealed class PdfStream : PdfDictionary
     internal PdfStream(PdfDictionary dictionary, ReadOnlyMemory<byte> raw, PdfDocumentReader? document)
     {
         foreach (var (key, value) in dictionary.Entries)
-            Set(key.Value, value);
+            Set(key, value);
         Raw = raw;
         _document = document;
     }
+
+    private PdfStream(PdfDictionary adopted, ReadOnlyMemory<byte> raw, PdfDocumentReader? document, bool _)
+        : base(adopted)
+    {
+        Raw = raw;
+        _document = document;
+    }
+
+    /// <summary>A stream over a dictionary its caller drops: the entries are taken over, not copied.</summary>
+    internal static PdfStream Adopting(PdfDictionary dictionary, ReadOnlyMemory<byte> raw, PdfDocumentReader? document) => new(dictionary, raw, document, true);
 
     /// <summary>The data as it is in the file: encoded by the filters, and decrypted when the file is.</summary>
     public ReadOnlyMemory<byte> Raw { get; internal set; }

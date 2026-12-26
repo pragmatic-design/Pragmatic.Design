@@ -143,6 +143,18 @@ internal sealed class PdfDocumentReader
 
     private PdfObject LoadFromObjectStream(int streamNumber, int number)
     {
+        if (!TryObjectStreamPosition(streamNumber, number, out var decoded, out var offset))
+            return PdfNull.Instance;
+        // Objects in a stream are never encrypted on their own: parsed without an owner.
+        var parser = new PdfObjectParser(decoded, this);
+        var position = offset;
+        return parser.Parse(ref position);
+    }
+
+    /// <summary>Where an object of an object stream starts in the stream's decoded data.</summary>
+    private bool TryObjectStreamPosition(int streamNumber, int number, out ReadOnlyMemory<byte> decoded, out int offset)
+    {
+        decoded = default;
         if (!_objectStreamOffsets.TryGetValue(streamNumber, out var offsets))
         {
             offsets = [];
@@ -164,15 +176,41 @@ internal sealed class PdfDocumentReader
             }
         }
 
-        if (!offsets.TryGetValue(number, out var offset) || GetObject(new PdfReference(streamNumber)) is not PdfStream objectStream)
-            return PdfNull.Instance;
-        var decoded = objectStream.Decode();
-        if (offset < 0 || offset >= decoded.Length)
-            return PdfNull.Instance;
-        // Objects in a stream are never encrypted on their own: parsed without an owner.
-        var parser = new PdfObjectParser(decoded, this);
-        var position = offset;
-        return parser.Parse(ref position);
+        if (!offsets.TryGetValue(number, out offset) || GetObject(new PdfReference(streamNumber)) is not PdfStream objectStream)
+            return false;
+        decoded = objectStream.Decode();
+        return offset >= 0 && offset < decoded.Length;
+    }
+
+    /// <summary>
+    ///     The bytes an object's value starts in, and where, for a copier that writes it as it is instead of parsing
+    ///     it: the file after <c>n g obj</c>, or an object stream's decoded data. False when the bytes are not the
+    ///     value as written out (an encrypted file, whose strings must be decrypted) or the entry does not lead to the
+    ///     object; the caller then goes through <see cref="GetObject" />, which repairs what it can.
+    /// </summary>
+    internal bool TryLocate(int number, out ReadOnlyMemory<byte> data, out int position)
+    {
+        data = default;
+        position = 0;
+        if (Security is not null || !_xref.TryGet(number, out var entry))
+            return false;
+        switch (entry.Kind)
+        {
+            case XrefEntryKind.Offset when entry.Offset >= 0 && entry.Offset < _data.Length:
+                var lexer = new PdfLexer(_data.Span, (int)entry.Offset);
+                var n = lexer.Next();
+                var generation = lexer.Next();
+                var keyword = lexer.Next();
+                if (n.Kind != PdfTokenKind.Number || generation.Kind != PdfTokenKind.Number || !lexer.KeywordIs(keyword, "obj"u8) || (int)lexer.NumberValue(n) != number)
+                    return false;
+                data = _data;
+                position = lexer.Position;
+                return true;
+            case XrefEntryKind.InStream:
+                return TryObjectStreamPosition(entry.StreamNumber, number, out data, out position);
+            default:
+                return false;
+        }
     }
 
     // Pages
@@ -202,7 +240,7 @@ internal sealed class PdfDocumentReader
             return;
         if (GetObject(reference) is not PdfDictionary node)
             return;
-        var attributes = new PdfDictionary();
+        var attributes = new PdfDictionary(Inheritable.Length);
         foreach (var key in Inheritable)
         {
             if (node[key] is { } own)

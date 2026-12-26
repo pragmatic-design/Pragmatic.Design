@@ -1,5 +1,7 @@
 using System.Buffers;
 using System.IO.Compression;
+using System.Runtime.InteropServices;
+using Pragmatic.Imaging.Codecs;
 using Pragmatic.Pdf.Objects;
 
 namespace Pragmatic.Pdf.Reading;
@@ -22,7 +24,7 @@ internal static class PdfFilters
             switch (filters[i])
             {
                 case "FlateDecode" or "Fl":
-                    current = Predictor(Flate(current.Span), parms);
+                    current = Predictor(Flate(current), parms);
                     break;
                 case "LZWDecode" or "LZW":
                     current = Predictor(Lzw(current.Span, IntegerOf(parms, "EarlyChange", 1)), parms);
@@ -52,19 +54,25 @@ internal static class PdfFilters
     private static int IntegerOf(PdfDictionary? parms, string key, int fallback) => parms?[key] is PdfNumber number ? (int)number.Value : fallback;
 
     /// <summary>zlib data, or raw deflate when the header is missing; a corrupt tail keeps what decoded before it.</summary>
-    public static byte[] Flate(ReadOnlySpan<byte> data)
+    public static byte[] Flate(ReadOnlyMemory<byte> memory)
     {
         // Leading whitespace or garbage before the zlib header happens in the wild.
+        var span = memory.Span;
         var start = 0;
-        while (start < data.Length && PdfLexer.IsWhitespace(data[start]))
+        while (start < span.Length && PdfLexer.IsWhitespace(span[start]))
             start++;
-        data = data[start..];
+        memory = memory[start..];
+        var data = memory.Span;
         if (data.Length == 0)
             return [];
 
         var hasZlibHeader = data.Length >= 2 && (data[0] & 0x0F) == 8 && ((data[0] << 8) | data[1]) % 31 == 0;
-        using var input = new MemoryStream(data.ToArray(), writable: false);
-        using var output = new MemoryStream(Math.Max(64, data.Length * 4));
+        // Read in place when the data is an array (the file, or a decrypted copy), and inflated into pooled memory:
+        // the one array left is the result, at its size.
+        using var input = MemoryMarshal.TryGetArray(memory, out var segment)
+            ? new MemoryStream(segment.Array!, segment.Offset, segment.Count, writable: false)
+            : new MemoryStream(memory.ToArray(), writable: false);
+        using var output = new PooledOutputStream();
         try
         {
             using Stream inflater = hasZlibHeader ? new ZLibStream(input, CompressionMode.Decompress) : new DeflateStream(input, CompressionMode.Decompress);

@@ -1,0 +1,571 @@
+{
+  "origin": "Pragmatic.Documents.Pdf\u0027s native page operations (pragmatic_pdf_page_count, _split, _merge), run on the cases of tests/Pragmatic.Documents.Pdf.Tests/Parity/OperationCorpus.cs; each page is the first 8 bytes of the SHA-256 of its text as PdfPig 0.1.16 reads it",
+  "licence": "MIT (this repository)",
+  "producedBy": "pragmatic-pdf (lopdf 0.42)",
+  "date": "2026-12-24",
+  "cases": {
+    "count sample-managed.pdf": {
+      "pageCount": 4,
+      "texts": []
+    },
+    "split sample-managed.pdf 1-1": {
+      "pageCount": 1,
+      "texts": [
+        "F251CCFDD5D967A7"
+      ]
+    },
+    "split sample-managed.pdf 4-4": {
+      "pageCount": 1,
+      "texts": [
+        "A306427F02B93276"
+      ]
+    },
+    "split sample-managed.pdf 1-4": {
+      "pageCount": 4,
+      "texts": [
+        "F251CCFDD5D967A7",
+        "647E912AA7C4252D",
+        "3459FB1B86C4BF22",
+        "A306427F02B93276"
+      ]
+    },
+    "count typst-1000.pdf": {
+      "pageCount": 72,
+      "texts": []
+    },
+    "split typst-1000.pdf 1-1": {
+      "pageCount": 1,
+      "texts": [
+        "B1BCF63CB461ADA9"
+      ]
+    },
+    "split typst-1000.pdf 72-72": {
+      "pageCount": 1,
+      "texts": [
+        "9AF80128C68F95E5"
+      ]
+    },
+    "split typst-1000.pdf 1-72": {
+      "pageCount": 72,
+      "texts": [
+        "B1BCF63CB461ADA9",
+        "7E2B001566938A9E",
+        "DB9D4A185E09CC82",
+        "6075668840F88878",
+        "FBB79B496929FD42",
+        "3505F7693EE3C063",
+        "F2ACCFB87F892CBB",
+        "A32DB487C4F555AD",
+        "965EB637AB28600F",
+        "237C2F27A7D83ED8",
+        "7B90D32DFA2C814B",
+        "C548E1481015BF2B",
+        "036B9A3ADE93E936",
+        "751D6A72DCE438A3",
+        "745440B8652D2183",
+        "1886621453F97437",
+        "E9B519E8221A472E",
+        "A9053E68F9387665",
+        "E4939741C8CC1065",
+        "8DF436F39CF8D226",
+        "7F2655CF0668DD46",
+        "4179323A18FD4F66",
+        "1A286C88BA822BF6",
+        "85D752365C78F829",
+        "17DFCBE1532FD8C4",
+        "D03E908BC4666768",
+        "3A56F2FFF9BF67FF",
+        "60DB49BD6C641CFF",
+        "E54C8D40971207D1",
+        "D32007D692C7AF85",
+        "19EE42028FF53C2C",
+        "0A15BEDFF8F34D4C",
+        "26419C24ED080A51",
+        "3974E1CC03F3E4CA",
+        "D84093A5E2454A28",
+        "303225399C42D7FE",
+        "0DE28A75850C4536",
+        "C989C893593872FE",
+        "2A0A6AC1BBBCFEC2",
+        "21D0F49A4937F8A7",
+        "72769129DADE1A1F",
+        "852B13E6E5CDF57A",
+        "B8EA506714E678F1",
+        "382030A812EB0D97",
+        "1E5E3670926FE4BE",
+        "018E026BF3D477EF",
+        "AD27C46094A66CEC",
+        "D7C2D94F44247CA8",
+        "59996074204D2152",
+        "AF4B4F78235181F1",
+        "1F562B6B0FC56079",
+        "1ACD771F3F2B41A6",
+        "F8AEB82F94B7A55E",
+        "56F0BC8775A248F0",
+        "6BF66AB592126D70",
+        "45E3160C7C3B908B",
+        "CE60CA60F891EBF8",
+        "4C7862BDD9A434EA",
+        "379943384D524776",
+        "2CECF4FEFD612F3D",
+        "01A5FD2C0B24EC5F",
+        "62A2C1866C87E1BF",
+        "B4E6F214BDFBCEEF",
+        "E9B638EA3A426C38",
+        "F0048D751C19E866",
+        "35BEDCBE822CD18F",
+        "C8991B501991FC5E",
+        "FD624B5A751ECBFF",
+        "2AFE9B375F544074",
+        "B72A39F4B7D1F5CF",
+        "FD39F83B269B44A6",
+        "9AF80128C68F95E5"
+      ]
+    },
+    "count migradoc-1000.pdf": {
+      "pageCount": 28,
+      "texts": []
+    },
+    "split migradoc-1000.pdf 1-1": {
+      "pageCount": 1,
+      "texts": [
+        "434BAAD9F5744C26"
+      ]
+    },
+    "split migradoc-1000.pdf 28-28": {
+      "pageCount": 1,
+      "texts": [
+        "A65ED792C423B215"
+      ]
+    },
+    "split migradoc-1000.pdf 1-28": {
+      "pageCount": 28,
+      "texts": [
+        "434BAAD9F5744C26",
+        "8D9A7925B30BF4D5",
+        "AEB47599EC53AECD",
+        "6E83484077E22977",
+        "E4CF2BA737E5C855",
+        "C3BB1AF8D9A6A6DC",
+        "B1D23C263F28607B",
+        "E7A31886E5E38C7D",
+        "132C5EF25839B447",
+        "B80967F9AB9AB2C6",
+        "B53BC50767007517",
+        "08A809AB10A6362F",
+        "671C38D0EF6641D3",
+        "B7194DB776EC05C7",
+        "687208D5878EE732",
+        "56D4634E70FE6D56",
+        "F6B69D8FA5C50081",
+        "1582CF15CC0288B0",
+        "87B6E9234004B093",
+        "F294AF8E4A287410",
+        "BA6C9FCDBB54B4C9",
+        "03D0875456C74766",
+        "DEBC3A52B49E0D03",
+        "6688DEC1C24C975C",
+        "A3A68F10C0CBD7E2",
+        "BC59FCC737441823",
+        "06F454638DD76E39",
+        "A65ED792C423B215"
+      ]
+    },
+    "count invoice-builder.pdf": {
+      "pageCount": 2,
+      "texts": []
+    },
+    "split invoice-builder.pdf 1-1": {
+      "pageCount": 1,
+      "texts": [
+        "58A012D4507C36AB"
+      ]
+    },
+    "split invoice-builder.pdf 2-2": {
+      "pageCount": 1,
+      "texts": [
+        "F16F0A529DA4D4B2"
+      ]
+    },
+    "split invoice-builder.pdf 1-2": {
+      "pageCount": 2,
+      "texts": [
+        "58A012D4507C36AB",
+        "F16F0A529DA4D4B2"
+      ]
+    },
+    "count invoice-pdx-e2e.pdf": {
+      "pageCount": 1,
+      "texts": []
+    },
+    "split invoice-pdx-e2e.pdf 1-1": {
+      "pageCount": 1,
+      "texts": [
+        "08F810AAE5535476"
+      ]
+    },
+    "count invoice-pdx-markup.pdf": {
+      "pageCount": 2,
+      "texts": []
+    },
+    "split invoice-pdx-markup.pdf 1-1": {
+      "pageCount": 1,
+      "texts": [
+        "3F5F8A92F852E7C9"
+      ]
+    },
+    "split invoice-pdx-markup.pdf 2-2": {
+      "pageCount": 1,
+      "texts": [
+        "F16F0A529DA4D4B2"
+      ]
+    },
+    "split invoice-pdx-markup.pdf 1-2": {
+      "pageCount": 2,
+      "texts": [
+        "3F5F8A92F852E7C9",
+        "F16F0A529DA4D4B2"
+      ]
+    },
+    "count invoice-qr.pdf": {
+      "pageCount": 1,
+      "texts": []
+    },
+    "split invoice-qr.pdf 1-1": {
+      "pageCount": 1,
+      "texts": [
+        "F74D318E512B1021"
+      ]
+    },
+    "count payslips-batch.pdf": {
+      "pageCount": 2,
+      "texts": []
+    },
+    "split payslips-batch.pdf 1-1": {
+      "pageCount": 1,
+      "texts": [
+        "A41D26363DA7B263"
+      ]
+    },
+    "split payslips-batch.pdf 2-2": {
+      "pageCount": 1,
+      "texts": [
+        "7A60B5430BFB849F"
+      ]
+    },
+    "split payslips-batch.pdf 1-2": {
+      "pageCount": 2,
+      "texts": [
+        "A41D26363DA7B263",
+        "7A60B5430BFB849F"
+      ]
+    },
+    "count sample-objstm.pdf": {
+      "pageCount": 4,
+      "texts": []
+    },
+    "split sample-objstm.pdf 1-1": {
+      "pageCount": 1,
+      "texts": [
+        "F251CCFDD5D967A7"
+      ]
+    },
+    "split sample-objstm.pdf 4-4": {
+      "pageCount": 1,
+      "texts": [
+        "A306427F02B93276"
+      ]
+    },
+    "split sample-objstm.pdf 1-4": {
+      "pageCount": 4,
+      "texts": [
+        "F251CCFDD5D967A7",
+        "647E912AA7C4252D",
+        "3459FB1B86C4BF22",
+        "A306427F02B93276"
+      ]
+    },
+    "count sample-ascii.pdf": {
+      "pageCount": 4,
+      "texts": []
+    },
+    "split sample-ascii.pdf 1-1": {
+      "pageCount": 1,
+      "texts": [
+        "F251CCFDD5D967A7"
+      ]
+    },
+    "split sample-ascii.pdf 4-4": {
+      "pageCount": 1,
+      "texts": [
+        "A306427F02B93276"
+      ]
+    },
+    "split sample-ascii.pdf 1-4": {
+      "pageCount": 4,
+      "texts": [
+        "F251CCFDD5D967A7",
+        "647E912AA7C4252D",
+        "3459FB1B86C4BF22",
+        "A306427F02B93276"
+      ]
+    },
+    "count sample-rc4-40.pdf": {
+      "pageCount": 0,
+      "texts": []
+    },
+    "split sample-rc4-40.pdf 1-1": {
+      "failure": "The native engine could not split the file: from_page 1 out of range (1..0)"
+    },
+    "split sample-rc4-40.pdf 4-4": {
+      "failure": "The native engine could not split the file: from_page 4 out of range (1..0)"
+    },
+    "split sample-rc4-40.pdf 1-4": {
+      "failure": "The native engine could not split the file: from_page 1 out of range (1..0)"
+    },
+    "count sample-rc4-128.pdf": {
+      "pageCount": 0,
+      "texts": []
+    },
+    "split sample-rc4-128.pdf 1-1": {
+      "failure": "The native engine could not split the file: from_page 1 out of range (1..0)"
+    },
+    "split sample-rc4-128.pdf 4-4": {
+      "failure": "The native engine could not split the file: from_page 4 out of range (1..0)"
+    },
+    "split sample-rc4-128.pdf 1-4": {
+      "failure": "The native engine could not split the file: from_page 1 out of range (1..0)"
+    },
+    "count sample-aes-128.pdf": {
+      "pageCount": 0,
+      "texts": []
+    },
+    "split sample-aes-128.pdf 1-1": {
+      "failure": "The native engine could not split the file: from_page 1 out of range (1..0)"
+    },
+    "split sample-aes-128.pdf 4-4": {
+      "failure": "The native engine could not split the file: from_page 4 out of range (1..0)"
+    },
+    "split sample-aes-128.pdf 1-4": {
+      "failure": "The native engine could not split the file: from_page 1 out of range (1..0)"
+    },
+    "count sample-aes-256.pdf": {
+      "pageCount": 0,
+      "texts": []
+    },
+    "split sample-aes-256.pdf 1-1": {
+      "failure": "The native engine could not split the file: from_page 1 out of range (1..0)"
+    },
+    "split sample-aes-256.pdf 4-4": {
+      "failure": "The native engine could not split the file: from_page 4 out of range (1..0)"
+    },
+    "split sample-aes-256.pdf 1-4": {
+      "failure": "The native engine could not split the file: from_page 1 out of range (1..0)"
+    },
+    "count sample-incremental.pdf": {
+      "pageCount": 4,
+      "texts": []
+    },
+    "split sample-incremental.pdf 1-1": {
+      "pageCount": 1,
+      "texts": [
+        "F251CCFDD5D967A7"
+      ]
+    },
+    "split sample-incremental.pdf 4-4": {
+      "pageCount": 1,
+      "texts": [
+        "A306427F02B93276"
+      ]
+    },
+    "split sample-incremental.pdf 1-4": {
+      "pageCount": 4,
+      "texts": [
+        "F251CCFDD5D967A7",
+        "647E912AA7C4252D",
+        "3459FB1B86C4BF22",
+        "A306427F02B93276"
+      ]
+    },
+    "count sample-shifted.pdf": {
+      "failure": "The native engine could not count the pages: Failed to load PDF: couldn\u0027t parse input: invalid file trailer"
+    },
+    "split sample-shifted.pdf 1-1": {
+      "failure": "The native engine could not split the file: Failed to load PDF: couldn\u0027t parse input: invalid file trailer"
+    },
+    "split sample-shifted.pdf 4-4": {
+      "failure": "The native engine could not split the file: Failed to load PDF: couldn\u0027t parse input: invalid file trailer"
+    },
+    "split sample-shifted.pdf 1-4": {
+      "failure": "The native engine could not split the file: Failed to load PDF: couldn\u0027t parse input: invalid file trailer"
+    },
+    "count sample-no-xref.pdf": {
+      "failure": "The native engine could not count the pages: Failed to load PDF: failed parsing cross reference table: invalid start value"
+    },
+    "split sample-no-xref.pdf 1-1": {
+      "failure": "The native engine could not split the file: Failed to load PDF: failed parsing cross reference table: invalid start value"
+    },
+    "split sample-no-xref.pdf 4-4": {
+      "failure": "The native engine could not split the file: Failed to load PDF: failed parsing cross reference table: invalid start value"
+    },
+    "split sample-no-xref.pdf 1-4": {
+      "failure": "The native engine could not split the file: Failed to load PDF: failed parsing cross reference table: invalid start value"
+    },
+    "count form-pymupdf.pdf": {
+      "pageCount": 1,
+      "texts": []
+    },
+    "split form-pymupdf.pdf 1-1": {
+      "pageCount": 1,
+      "texts": [
+        "9A67EBDBD08EBCE8"
+      ]
+    },
+    "merge typst-1000.pdf \u002B migradoc-1000.pdf": {
+      "pageCount": 100,
+      "texts": [
+        "B1BCF63CB461ADA9",
+        "7E2B001566938A9E",
+        "DB9D4A185E09CC82",
+        "6075668840F88878",
+        "FBB79B496929FD42",
+        "3505F7693EE3C063",
+        "F2ACCFB87F892CBB",
+        "A32DB487C4F555AD",
+        "965EB637AB28600F",
+        "237C2F27A7D83ED8",
+        "7B90D32DFA2C814B",
+        "C548E1481015BF2B",
+        "036B9A3ADE93E936",
+        "751D6A72DCE438A3",
+        "745440B8652D2183",
+        "1886621453F97437",
+        "E9B519E8221A472E",
+        "A9053E68F9387665",
+        "E4939741C8CC1065",
+        "8DF436F39CF8D226",
+        "7F2655CF0668DD46",
+        "4179323A18FD4F66",
+        "1A286C88BA822BF6",
+        "85D752365C78F829",
+        "17DFCBE1532FD8C4",
+        "D03E908BC4666768",
+        "3A56F2FFF9BF67FF",
+        "60DB49BD6C641CFF",
+        "E54C8D40971207D1",
+        "D32007D692C7AF85",
+        "19EE42028FF53C2C",
+        "0A15BEDFF8F34D4C",
+        "26419C24ED080A51",
+        "3974E1CC03F3E4CA",
+        "D84093A5E2454A28",
+        "303225399C42D7FE",
+        "0DE28A75850C4536",
+        "C989C893593872FE",
+        "2A0A6AC1BBBCFEC2",
+        "21D0F49A4937F8A7",
+        "72769129DADE1A1F",
+        "852B13E6E5CDF57A",
+        "B8EA506714E678F1",
+        "382030A812EB0D97",
+        "1E5E3670926FE4BE",
+        "018E026BF3D477EF",
+        "AD27C46094A66CEC",
+        "D7C2D94F44247CA8",
+        "59996074204D2152",
+        "AF4B4F78235181F1",
+        "1F562B6B0FC56079",
+        "1ACD771F3F2B41A6",
+        "F8AEB82F94B7A55E",
+        "56F0BC8775A248F0",
+        "6BF66AB592126D70",
+        "45E3160C7C3B908B",
+        "CE60CA60F891EBF8",
+        "4C7862BDD9A434EA",
+        "379943384D524776",
+        "2CECF4FEFD612F3D",
+        "01A5FD2C0B24EC5F",
+        "62A2C1866C87E1BF",
+        "B4E6F214BDFBCEEF",
+        "E9B638EA3A426C38",
+        "F0048D751C19E866",
+        "35BEDCBE822CD18F",
+        "C8991B501991FC5E",
+        "FD624B5A751ECBFF",
+        "2AFE9B375F544074",
+        "B72A39F4B7D1F5CF",
+        "FD39F83B269B44A6",
+        "9AF80128C68F95E5",
+        "434BAAD9F5744C26",
+        "8D9A7925B30BF4D5",
+        "AEB47599EC53AECD",
+        "6E83484077E22977",
+        "E4CF2BA737E5C855",
+        "C3BB1AF8D9A6A6DC",
+        "B1D23C263F28607B",
+        "E7A31886E5E38C7D",
+        "132C5EF25839B447",
+        "B80967F9AB9AB2C6",
+        "B53BC50767007517",
+        "08A809AB10A6362F",
+        "671C38D0EF6641D3",
+        "B7194DB776EC05C7",
+        "687208D5878EE732",
+        "56D4634E70FE6D56",
+        "F6B69D8FA5C50081",
+        "1582CF15CC0288B0",
+        "87B6E9234004B093",
+        "F294AF8E4A287410",
+        "BA6C9FCDBB54B4C9",
+        "03D0875456C74766",
+        "DEBC3A52B49E0D03",
+        "6688DEC1C24C975C",
+        "A3A68F10C0CBD7E2",
+        "BC59FCC737441823",
+        "06F454638DD76E39",
+        "A65ED792C423B215"
+      ]
+    },
+    "merge invoice-builder.pdf \u002B invoice-qr.pdf \u002B payslips-batch.pdf": {
+      "pageCount": 5,
+      "texts": [
+        "58A012D4507C36AB",
+        "F16F0A529DA4D4B2",
+        "F74D318E512B1021",
+        "A41D26363DA7B263",
+        "7A60B5430BFB849F"
+      ]
+    },
+    "merge sample-aes-256.pdf \u002B sample-objstm.pdf": {
+      "pageCount": 4,
+      "texts": [
+        "F251CCFDD5D967A7",
+        "647E912AA7C4252D",
+        "3459FB1B86C4BF22",
+        "A306427F02B93276"
+      ]
+    },
+    "merge sample-rc4-40.pdf \u002B sample-incremental.pdf": {
+      "pageCount": 4,
+      "texts": [
+        "F251CCFDD5D967A7",
+        "647E912AA7C4252D",
+        "3459FB1B86C4BF22",
+        "A306427F02B93276"
+      ]
+    },
+    "merge form-pymupdf.pdf \u002B sample-managed.pdf": {
+      "pageCount": 5,
+      "texts": [
+        "9A67EBDBD08EBCE8",
+        "F251CCFDD5D967A7",
+        "647E912AA7C4252D",
+        "3459FB1B86C4BF22",
+        "A306427F02B93276"
+      ]
+    },
+    "merge sample-shifted.pdf \u002B sample-ascii.pdf": {
+      "failure": "The native engine could not merge the files: Failed to load PDF #1: couldn\u0027t parse input: invalid file trailer"
+    }
+  }
+}

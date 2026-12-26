@@ -6,21 +6,30 @@ namespace Pragmatic.Pdf.Writing;
 /// <summary>
 ///     Copies object graphs out of read documents into a file being written, renumbering every
 ///     reference once and following them breadth-first, so a chain of thousands of outline items does
-///     not recurse. The clones stay in memory and mutable until <see cref="Flush" /> writes them: a
-///     merge rewires outline items and page parents before they go out. Streams are copied as they
-///     are in the source (filters kept, decrypted when the source was encrypted).
+///     not recurse. An object is written as the source has it, its references renumbered on the way out;
+///     one a caller asks <see cref="Clone" /> for is copied and stays mutable until <see cref="Flush" />
+///     writes it: a merge rewires outline items before they go out. Most objects are not even parsed:
+///     their bytes are written with the references renumbered (<see cref="PdfVerbatimObject" />). Streams
+///     are copied as they are in the source (filters kept, decrypted when the source was encrypted).
 /// </summary>
-internal sealed class PdfObjectCopier
+internal sealed partial class PdfObjectCopier
 {
     private readonly PdfFileWriter _target;
     private readonly Dictionary<(PdfDocumentReader Source, int Number), PdfReference> _map = [];
-    private readonly Dictionary<PdfReference, (PdfDocumentReader Source, PdfObject Clone)> _clones = [];
+    private readonly Dictionary<PdfReference, (PdfDocumentReader Source, PdfObject Value, bool IsClone)> _clones = [];
     private readonly Queue<(PdfDocumentReader Source, PdfReference Original, PdfReference Target)> _queue = [];
     private readonly HashSet<PdfReference> _external = [];
     private readonly Dictionary<string, PdfReference> _streamsSeen = [];
     private readonly HashSet<(PdfDocumentReader Source, int Number)> _judging = [];
 
     public PdfObjectCopier(PdfFileWriter target) => _target = target;
+
+    /// <summary>Sizes the tables for about <paramref name="objects" /> objects, so they are allocated once and not doubled as they fill.</summary>
+    public void Reserve(int objects)
+    {
+        _map.EnsureCapacity(objects);
+        _clones.EnsureCapacity(objects);
+    }
 
     /// <summary>True to deflate streams the source left uncompressed (anything without a filter and longer than a line).</summary>
     public bool RecompressStreams { get; init; }
@@ -68,7 +77,7 @@ internal sealed class PdfObjectCopier
         {
             target = _target.Allocate();
             _streamsSeen[key] = target;
-            _clones[target] = (source, clone);
+            _clones[target] = (source, clone, true);
         }
 
         _map[(source, original.Number)] = target;
@@ -88,33 +97,79 @@ internal sealed class PdfObjectCopier
                     items.Add(Copy(source, array[i]));
                 return items;
             case PdfStream stream:
-                var streamDictionary = new PdfDictionary();
+                var streamDictionary = new PdfDictionary(stream.Count);
                 foreach (var (key, entry) in stream.Entries)
                 {
                     if (key.Value != "Length")
-                        streamDictionary.Set(key.Value, Copy(source, entry));
+                        streamDictionary.Append(key, Copy(source, entry));
                 }
 
-                return new PdfStream(streamDictionary, stream.Raw, null);
+                return PdfStream.Adopting(streamDictionary, stream.Raw, null);
             case PdfDictionary dictionary:
-                var copy = new PdfDictionary();
-                foreach (var (key, entry) in dictionary.Entries)
-                    copy.Set(key.Value, Copy(source, entry));
+                // The source's keys are distinct already: the entries go in sized and unchecked.
+                var entries = dictionary.Entries;
+                var copy = new PdfDictionary(entries.Length);
+                for (var i = 0; i < entries.Length; i++)
+                    copy.Append(entries[i].Key, Copy(source, entries[i].Value));
                 return copy;
             default:
                 return value; // numbers, names, strings, booleans, null: immutable
         }
     }
 
-    /// <summary>Copies everything queued, and what that reaches, into clones held for writing.</summary>
+    /// <summary>
+    ///     Maps everything queued, and what that reaches. An object is held as its source's bytes when a scan finds them
+    ///     safe to copy, otherwise as the source has it parsed, written remapped: only a stream is cloned, since writing
+    ///     it sets its length, and anything a caller asks <see cref="Clone" /> for, to change.
+    /// </summary>
     public void Drain()
     {
         while (_queue.TryDequeue(out var item))
         {
             var (source, original, target) = item;
-            _clones[target] = (source, Copy(source, source.GetObject(original)));
+            if (HoldVerbatim(source, original.Number) is { } verbatim)
+            {
+                _clones[target] = (source, verbatim, false);
+                continue;
+            }
+
+            var value = source.GetObject(original);
+            if (value is PdfStream)
+            {
+                _clones[target] = (source, Copy(source, value), true);
+            }
+            else
+            {
+                Discover(source, value);
+                _clones[target] = (source, value, false);
+            }
         }
     }
+
+    /// <summary>Maps (and queues) every reference in a direct object, copying nothing.</summary>
+    private void Discover(PdfDocumentReader source, PdfObject value)
+    {
+        switch (value)
+        {
+            case PdfIndirect indirect:
+                Reference(source, indirect.Reference);
+                break;
+            case PdfArray array:
+                for (var i = 0; i < array.Count; i++)
+                    Discover(source, array[i]);
+                break;
+            case PdfDictionary dictionary:
+                foreach (var (_, entry) in dictionary.Entries)
+                    Discover(source, entry);
+                break;
+        }
+    }
+
+    /// <summary>The target of a reference already mapped, for writing an object remapped.</summary>
+    public PdfReference Mapped(PdfDocumentReader source, PdfReference original)
+        => _map.TryGetValue((source, original.Number), out var target)
+            ? target
+            : throw new InvalidOperationException($"Object {original.Number} is written before it was mapped.");
 
     private static string StreamKey(PdfStream stream)
     {
@@ -126,22 +181,31 @@ internal sealed class PdfObjectCopier
 
     /// <summary>The clone an object of the source got, after <see cref="Drain" />, to change before it is written.</summary>
     public PdfObject? Clone(PdfDocumentReader source, PdfReference original)
-        => _map.TryGetValue((source, original.Number), out var target) && _clones.TryGetValue(target, out var clone) ? clone.Clone : null;
+    {
+        if (!_map.TryGetValue((source, original.Number), out var target) || !_clones.TryGetValue(target, out var held))
+            return null;
+        if (held.IsClone)
+            return held.Value;
+        // Every reference in it is mapped already: nothing new is queued. One held as bytes is parsed now.
+        var clone = Copy(source, held.Value is PdfVerbatimObject ? source.GetObject(original) : held.Value);
+        _clones[target] = (source, clone, true);
+        return clone;
+    }
 
-    /// <summary>Writes every clone. Drains first, so nothing queued is left behind.</summary>
+    /// <summary>Writes every object held. Drains first, so nothing queued is left behind.</summary>
     public void Flush()
     {
         Drain();
-        foreach (var (reference, (_, clone)) in _clones)
+        foreach (var (reference, (source, value, isClone)) in _clones)
         {
-            if (clone is PdfStream stream)
+            if (value is PdfStream stream)
             {
                 var recompress = RecompressStreams && stream["Filter"] is null && stream.Raw.Length > 64;
                 _target.WriteStream(reference, stream, stream.Raw.Span, recompress ? PdfCompression.Flate : PdfCompression.None);
             }
             else
             {
-                _target.Write(reference, clone);
+                _target.Write(reference, isClone || value is PdfVerbatimObject ? value : new PdfRemappedObject(this, source, value));
             }
         }
 

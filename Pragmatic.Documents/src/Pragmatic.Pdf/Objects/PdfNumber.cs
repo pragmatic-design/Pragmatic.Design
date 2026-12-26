@@ -8,7 +8,7 @@ namespace Pragmatic.Pdf.Objects;
 /// <summary>An integer or a real. Reals are written with at most three decimals and no trailing zeros, as PDF producers do.</summary>
 internal sealed class PdfNumber : PdfObject
 {
-    private static readonly PdfNumber[] Small = CreateSmall();
+    private static readonly PdfNumber?[] Small = CreateSmall();
 
     private PdfNumber(double value) => Value = value;
 
@@ -16,7 +16,8 @@ internal sealed class PdfNumber : PdfObject
 
     public bool IsInteger => Value == Math.Floor(Value) && Math.Abs(Value) < 1e15;
 
-    public static PdfNumber Of(int value) => value >= 0 && value < Small.Length ? Small[value] : new PdfNumber(value);
+    // Filled as values turn up: a number is immutable, so two threads racing on a slot only make one spare instance.
+    public static PdfNumber Of(int value) => (uint)value < (uint)Small.Length ? Small[value] ??= new PdfNumber(value) : new PdfNumber(value);
 
     public static PdfNumber Of(double value) => new(value);
 
@@ -82,11 +83,6 @@ internal sealed class PdfNumber : PdfObject
         return written;
     }
 
-    private static PdfNumber[] CreateSmall()
-    {
-        var small = new PdfNumber[256];
-        for (var i = 0; i < small.Length; i++)
-            small[i] = new PdfNumber(i);
-        return small;
-    }
+    // Up to 2047: glyph widths, in thousandths of an em, are most of the integers a font carries, and nearly all are below 2000.
+    private static PdfNumber?[] CreateSmall() => new PdfNumber?[2048];
 }

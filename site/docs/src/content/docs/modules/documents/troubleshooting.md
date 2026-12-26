@@ -11,15 +11,12 @@ Runtime errors and their fixes. Organised by symptom.
 
 ## PDF
 
-### `PdfRenderException`: "The native PDF library … could not be loaded"
+### `PdfRenderException`: "The PDF could not be read"
 
-Rendering is managed and never needs the native library. Merge, split and page count (`PdfOperations`,
-and `PdfBatch.RenderAndMergeAsync`) still do, until a later part of #851 moves them to managed code. The
-native binary ships in the NuGet under `runtimes/{rid}/native/`. If it isn't resolved:
-
-1. **Verify the RID is supported.** The package ships `win-x64`, `linux-x64` and `osx-arm64`. For other platforms, open an issue.
-2. **Check your publish output.** For self-contained deployments the native binary must be next to the app (`dotnet publish -r win-x64 --self-contained`).
-3. **Check Docker images.** The native library needs a base image with glibc on Linux; `alpine` (musl) is not supported today.
+`PdfOperations` (merge, split, page count) could not read one of the files it was given. Check that the
+bytes are a whole PDF (a truncated upload or a file read as text gives this) and that it has no user
+password: the operations take none, and a file that asks for one to open is refused. A file encrypted
+with only an owner password, or with a damaged cross-reference, is read.
 
 ### PDF opens but renders blank pages
 

@@ -8,7 +8,7 @@ namespace Pragmatic.Pdf.Reading;
 ///     references by lookahead, indirect objects at an offset, and streams, whose length is taken from
 ///     the dictionary when it is right and found by searching for <c>endstream</c> when it is not.
 /// </summary>
-internal sealed class PdfObjectParser
+internal sealed partial class PdfObjectParser
 {
     private readonly ReadOnlyMemory<byte> _data;
     private readonly PdfDocumentReader? _document;
@@ -71,74 +71,16 @@ internal sealed class PdfObjectParser
             case PdfTokenKind.Number:
                 return NumberOrReference(ref lexer, token);
             case PdfTokenKind.Name:
-                return new PdfName(lexer.NameValue(token));
+                return lexer.Name(token);
             case PdfTokenKind.LiteralString or PdfTokenKind.HexString:
                 var bytes = lexer.StringValue(token);
                 if (SecurityFor(owner) is { } security)
                     bytes = security.DecryptString(bytes, owner!.Value);
                 return new PdfString(bytes);
             case PdfTokenKind.ArrayOpen:
-                var array = new PdfArray();
-                while (true)
-                {
-                    var peek = lexer;
-                    var item = peek.Next();
-                    if (item.Kind is PdfTokenKind.ArrayClose)
-                    {
-                        lexer = peek;
-                        break;
-                    }
-
-                    if (item.Kind is PdfTokenKind.EndOfInput or PdfTokenKind.DictionaryClose)
-                    {
-                        lexer = peek;
-                        break; // unterminated: what was read stands
-                    }
-
-                    if (item.Kind == PdfTokenKind.Keyword && (lexer.KeywordIs(item, "endobj"u8) || lexer.KeywordIs(item, "stream"u8) || lexer.KeywordIs(item, "endstream"u8)))
-                        break;
-                    array.Add(ParseValue(ref lexer, owner, depth + 1));
-                }
-
-                return array;
+                return ParseArray(ref lexer, owner, depth);
             case PdfTokenKind.DictionaryOpen:
-                var dictionary = new PdfDictionary();
-                PdfString? plainContents = null; // a signature's /Contents is the one string an encrypted file leaves plain (§7.6.2)
-                while (true)
-                {
-                    var key = lexer.Next();
-                    if (key.Kind is PdfTokenKind.DictionaryClose or PdfTokenKind.EndOfInput)
-                        break;
-                    if (key.Kind != PdfTokenKind.Name)
-                    {
-                        // Not a key: a stray value, or a keyword ending the object early.
-                        if (key.Kind == PdfTokenKind.Keyword && (lexer.KeywordIs(key, "endobj"u8) || lexer.KeywordIs(key, "stream"u8)))
-                        {
-                            lexer.Position = key.Start;
-                            break;
-                        }
-
-                        continue;
-                    }
-
-                    var name = lexer.NameValue(key);
-                    var peek = lexer;
-                    var valueToken = peek.Next();
-                    if (valueToken.Kind is PdfTokenKind.DictionaryClose)
-                    {
-                        dictionary.Set(name, PdfNull.Instance); // a key with no value
-                        lexer = peek;
-                        break;
-                    }
-
-                    if (name == "Contents" && valueToken.Kind is PdfTokenKind.LiteralString or PdfTokenKind.HexString && SecurityFor(owner) is not null)
-                        plainContents = new PdfString(peek.StringValue(valueToken));
-                    dictionary.Set(name, ParseValue(ref lexer, owner, depth + 1));
-                }
-
-                if (plainContents is not null && dictionary["Type"] is PdfName { Value: "Sig" or "DocTimeStamp" })
-                    dictionary.Set("Contents", plainContents);
-                return dictionary;
+                return ParseDictionary(ref lexer, owner, depth);
             case PdfTokenKind.Keyword:
                 if (lexer.KeywordIs(token, "true"u8))
                     return PdfBoolean.True;
@@ -218,7 +160,7 @@ internal sealed class PdfObjectParser
         // Past "endstream".
         var tail = data[end..].IndexOf("endstream"u8);
         lexer.Position = tail < 0 ? data.Length : end + tail + "endstream".Length;
-        return new PdfStream(dictionary, raw, _document);
+        return PdfStream.Adopting(dictionary, raw, _document);
     }
 
     private static bool IsExemptFromEncryption(PdfDictionary dictionary) => dictionary["Type"] is PdfName { Value: "XRef" };
