@@ -8,8 +8,8 @@ namespace Pragmatic.Pdf.Tests.Reading;
 
 /// <summary>
 ///     The reader against files of every structure in the fixtures: the page count PdfPig finds, the
-///     objects it resolves, encrypted files with and without a password, damaged files repaired, and
-///     mutated files that must fail cleanly or open, never crash or hang.
+///     objects it resolves, encrypted files with and without a password, damaged files repaired. Mutated
+///     files go through the public API, in <c>HostileFileTests</c>.
 /// </summary>
 public class ReaderTests
 {
@@ -43,7 +43,7 @@ public class ReaderTests
 
     private static int PdfPigPageCount(byte[] bytes, string? password)
     {
-        using var document = PdfDocument.Open(bytes, new ParsingOptions { Password = password ?? "" });
+        using var document = UglyToad.PdfPig.PdfDocument.Open(bytes, new ParsingOptions { Password = password ?? "" });
         return document.NumberOfPages;
     }
 
@@ -196,67 +196,5 @@ public class ReaderTests
         // Key "Key", plaintext "Plaintext" (Wikipedia's test vector): BBF316E8D940AF0AD3.
         var cipher = StandardSecurityHandler.Rc4(Encoding.ASCII.GetBytes("Key"), Encoding.ASCII.GetBytes("Plaintext"));
         Assert.Equal("BBF316E8D940AF0AD3", Convert.ToHexString(cipher));
-    }
-
-    [Fact]
-    public async Task Mutated_files_open_or_fail_cleanly_and_never_hang()
-    {
-        var original = Bytes("sample-managed.pdf");
-        var random = new Random(20261018);
-        var opened = 0;
-        var refused = 0;
-        for (var round = 0; round < 400; round++)
-        {
-            var mutated = (byte[])original.Clone();
-            var kind = round % 4;
-            switch (kind)
-            {
-                case 0: // flip bytes
-                    for (var k = 0; k < 1 + round % 20; k++)
-                        mutated[random.Next(mutated.Length)] = (byte)random.Next(256);
-                    break;
-                case 1: // truncate
-                    mutated = mutated[..random.Next(16, mutated.Length)];
-                    break;
-                case 2: // cut a chunk out
-                    var at = random.Next(mutated.Length);
-                    var length = random.Next(1, Math.Min(2000, mutated.Length - at));
-                    mutated = [.. mutated[..at], .. mutated[(at + length)..]];
-                    break;
-                default: // overwrite a run with junk
-                    var start = random.Next(mutated.Length);
-                    for (var k = start; k < Math.Min(mutated.Length, start + 64); k++)
-                        mutated[k] = (byte)'x';
-                    break;
-            }
-
-            var task = Task.Run(() =>
-            {
-                try
-                {
-                    var reader = PdfDocumentReader.Open(mutated);
-                    foreach (var page in reader.Pages)
-                    {
-                        if (reader.Resolve(page.Dictionary["Contents"]) is PdfStream stream)
-                            stream.Decode();
-                    }
-
-                    return true;
-                }
-                catch (PdfReadException)
-                {
-                    return false;
-                }
-            });
-            var finished = await Task.WhenAny(task, Task.Delay(TimeSpan.FromSeconds(5)));
-            Assert.True(ReferenceEquals(finished, task), $"round {round} ({kind}) hung");
-            if (await task)
-                opened++;
-            else
-                refused++;
-        }
-
-        Assert.True(opened > 0, "no mutated file opened at all");
-        Assert.True(refused < 400, "every mutated file was refused");
     }
 }

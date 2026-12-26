@@ -17,7 +17,7 @@ public class EncryptionWritingTests
     [Fact]
     public void An_aes_256_file_opens_with_the_user_password_in_an_independent_reader()
     {
-        using var document = PdfDocument.Open(WriteEncrypted(), new ParsingOptions { Password = "user" });
+        using var document = UglyToad.PdfPig.PdfDocument.Open(WriteEncrypted(), new ParsingOptions { Password = "user" });
 
         Assert.Equal(1, document.NumberOfPages);
         Assert.Equal("Sealed", document.Information.Title);

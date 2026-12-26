@@ -63,7 +63,9 @@ internal sealed partial class PdfObjectParser
 
     private PdfObject ParseValue(ref PdfLexer lexer, PdfReference? owner, int depth)
     {
-        if (depth > 256)
+        if (_document is not null)
+            _document.Budget.CheckDepth(depth);
+        else if (depth > 256)
             throw new PdfReadException("Objects nested deeper than 256 levels.");
         var token = lexer.Next();
         switch (token.Kind)
@@ -153,6 +155,7 @@ internal sealed partial class PdfObjectParser
                 end--;
         }
 
+        _document?.Budget.CheckStreamLength(end - start);
         var raw = _data.Slice(start, end - start);
         if (SecurityFor(owner) is { } security && !IsExemptFromEncryption(dictionary))
             raw = security.DecryptStream(raw.Span, owner!.Value);

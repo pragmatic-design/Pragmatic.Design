@@ -58,5 +58,9 @@ public static class PdfOperations
         {
             throw new PdfRenderException($"The PDF could not be read: {ex.Message}", ex);
         }
+        catch (PdfLimitException ex)
+        {
+            throw new PdfRenderException($"The PDF could not be read: {ex.Message}", ex);
+        }
     }
 }

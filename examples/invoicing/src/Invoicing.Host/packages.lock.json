@@ -419,7 +419,8 @@
       "pragmatic.pdf": {
         "type": "Project",
         "dependencies": {
-          "Pragmatic.Imaging.Codecs": "[1.0.0, )"
+          "Pragmatic.Imaging.Codecs": "[1.0.0, )",
+          "Pragmatic.Result": "[1.0.0, )"
         }
       },
       "pragmatic.persistence": {
@@ -1076,7 +1077,8 @@
       "pragmatic.pdf": {
         "type": "Project",
         "dependencies": {
-          "Pragmatic.Imaging.Codecs": "[1.0.0, )"
+          "Pragmatic.Imaging.Codecs": "[1.0.0, )",
+          "Pragmatic.Result": "[1.0.0, )"
         }
       },
       "pragmatic.persistence": {

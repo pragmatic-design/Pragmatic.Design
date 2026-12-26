@@ -49,7 +49,7 @@ internal sealed class PdfStream : PdfDictionary
     {
         if (_decoded is { } decoded)
             return decoded;
-        var result = PdfFilters.Decode(Raw, FilterNames(), DecodeParameters(), out _imageFilter);
+        var result = PdfFilters.Decode(Raw, FilterNames(), DecodeParameters(), out _imageFilter, _document?.Budget);
         _decoded = result;
         return result;
     }

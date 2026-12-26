@@ -3,7 +3,7 @@ title: "Common Mistakes"
 description: "Patterns that look reasonable but don't fit the module's design. Read before you fight the API."
 editUrl: https://github.com/pragmatic-design/Pragmatic.Design/edit/main/Pragmatic.Documents/docs/common-mistakes.md
 sidebar:
-  order: 10
+  order: 11
 ---
 Patterns that look reasonable but don't fit the module's design. Read before you fight the API.
 

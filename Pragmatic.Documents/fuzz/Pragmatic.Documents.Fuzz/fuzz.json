@@ -5,6 +5,9 @@
     },
     "xlsx-reader": {
       "instrument": ["Pragmatic.Documents.Xlsx.dll"]
+    },
+    "pdf-open": {
+      "instrument": ["Pragmatic.Pdf.dll"]
     }
   }
 }

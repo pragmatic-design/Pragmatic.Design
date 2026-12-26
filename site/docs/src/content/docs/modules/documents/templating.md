@@ -3,7 +3,7 @@ title: "Templating: Expressions, Pipes, Data Context"
 description: "The `Pragmatic.Documents.Templating` package is the expression engine shared between PDX-Doc and PDX-Email templates. It evaluates `{{ ... }}` expressions again"
 editUrl: https://github.com/pragmatic-design/Pragmatic.Design/edit/main/Pragmatic.Documents/docs/templating.md
 sidebar:
-  order: 8
+  order: 9
 ---
 The `Pragmatic.Documents.Templating` package is the expression engine shared between PDX-Doc and PDX-Email templates. It evaluates `{{ ... }}` expressions against a `TemplateDataContext`, applies pipes, and emits the resolved values back into the template.
 

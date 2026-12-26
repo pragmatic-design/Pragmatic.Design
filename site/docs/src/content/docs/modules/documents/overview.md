@@ -23,6 +23,7 @@ or from markup/templates) and render it to whichever format you need: the model 
 | `Pragmatic.Documents.Spreadsheet` | Spreadsheet model for XLSX/CSV |
 | **Renderers and I/O** | |
 | `Pragmatic.Documents.Pdf` | `DocumentModel` → PDF, laid out and written in managed code |
+| `Pragmatic.Pdf` | Existing PDF files: `PdfDocument` opens one from bytes or a stream, with a password, repairing damage, within limits that bound what a hostile file costs; its pages and metadata |
 | `Pragmatic.Documents.Docx` | `DocumentModel` → DOCX |
 | `Pragmatic.Documents.Email` | `EmailModel` → table-based HTML email with inline CSS (`EmailHtmlRenderer`), and its plain-text part (`EmailTextRenderer`) |
 | `Pragmatic.Documents.Csv` / `.Xlsx` | Read/write CSV / XLSX |
@@ -104,6 +105,7 @@ in-memory; see the [roadmap](https://github.com/pragmatic-design/Pragmatic.Desig
 | [Templating](/modules/documents/templating/) | Template resolvers and data binding |
 | [Markup Parser](/modules/documents/markup-parser/) | Building a model from markup |
 | [PDF](/modules/documents/pdf-rendering/) · [DOCX](/modules/documents/docx-rendering/) · [Email](/modules/documents/email-rendering/) · [CSV](/modules/documents/csv-io/) · [XLSX](/modules/documents/xlsx-rendering/) | Per-format rendering and options |
+| [Existing PDF files](/modules/documents/pdf-files/) | Opening a PDF someone else wrote: passwords, repair, errors, limits against hostile files |
 | [Common Mistakes](/modules/documents/common-mistakes/) · [Troubleshooting](/modules/documents/troubleshooting/) | Pitfalls and fixes |
 
 ## Requirements
