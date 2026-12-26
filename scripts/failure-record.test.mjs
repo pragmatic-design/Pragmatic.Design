@@ -225,6 +225,21 @@ test('every duration unit the runner prints is an outcome line', () => {
   }
 });
 
+/**
+ * ⚠️ A theory's display name carries its arguments, spaces and quotes included. Matching the name as one
+ * run of non-space characters left every failing theory with arguments unnamed: `Pragmatic.Imaging.Codecs.Tests
+ * — 1 failed` was recorded three times on 2026-12-26 with `"tests": []`, and the tail beside it was passing tests.
+ */
+test('a failing theory is named with its arguments', () => {
+  const name = 'A.B.Encode_OfAPhoto_StaysClose(quality: 50, name: "a b.svg")';
+  const out = `[xUnit.net 00:00:01.00]     ${name} [FAIL]\n  Failed ${name} [12 ms]\n  Error Message:\n   System.InvalidOperationException : Boom\n  Passed A.B.D [1 ms]`;
+
+  assert.deepEqual(failedTestNames(out), [name]);
+  assert.equal(failureLines(out)[0], `${name} — System.InvalidOperationException : Boom`);
+  assert.match(failureDetails(out)[0].detail ?? '', /Boom/);
+  assert.equal(unnamedFailureTail(out, 1), null, 'a named failure keeps no tail');
+});
+
 test('the detail is capped, so one runaway stack cannot be the whole record', () => {
   const [{ detail }] = failureDetails(RED, { maxLines: 2 });
 

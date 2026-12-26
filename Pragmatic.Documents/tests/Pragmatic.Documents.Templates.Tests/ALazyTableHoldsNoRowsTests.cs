@@ -20,6 +20,7 @@ namespace Pragmatic.Documents.Templates.Tests;
 public sealed class ALazyTableHoldsNoRowsTests(ITestOutputHelper output)
 {
     private const int Rows = 1_000;
+    private const int Readings = 5;
 
     [Fact]
     public async Task Resolve_AThousandRows_TheLazyModelHoldsAFractionOfTheMaterialisedOne()
@@ -35,10 +36,26 @@ public sealed class ALazyTableHoldsNoRowsTests(ITestOutputHelper output)
         lazy.Should().BeLessThan(eager / 20, "the lazy model holds the table and a reference to the items, no row");
     }
 
+    /// <summary>
+    ///     The least of <see cref="Readings" /> readings. The heap counts every thread's objects, and on a CI runner
+    ///     something else allocated about 105 KB between two readings once (a lazy model read as 106,208 bytes, where
+    ///     it holds about 700): another allocation can only add to a reading, so the least one is the model's.
+    /// </summary>
     private static async Task<long> Held(Func<ValueTask<DocumentModel>> resolve)
     {
         // Once first, so what the first resolve builds and keeps (parsed expressions, caches) is not counted.
         await resolve();
+        var least = long.MaxValue;
+        for (var reading = 0; reading < Readings; reading++)
+            least = Math.Min(least, await OneReading(resolve));
+
+        return least;
+    }
+
+    // A method of its own: a local of an async method lives in its state machine, so a model read in the loop above
+    // would still be alive when the next reading takes its "before", and the difference would come out as nothing.
+    private static async Task<long> OneReading(Func<ValueTask<DocumentModel>> resolve)
+    {
         var before = GC.GetTotalMemory(forceFullCollection: true);
         var model = await resolve();
         var after = GC.GetTotalMemory(forceFullCollection: true);
