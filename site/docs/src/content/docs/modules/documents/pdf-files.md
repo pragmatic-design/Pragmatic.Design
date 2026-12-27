@@ -6,8 +6,9 @@ sidebar:
   order: 7
 ---
 The `Pragmatic.Pdf` package works on PDF files that already exist: a contract a customer uploads, an invoice another
-system wrote. `PdfDocument` opens one and tells you what it holds. It is managed .NET, with no native library, and it
-assumes the file may be hostile: every bound on what a file may cost is part of the API.
+system wrote. `PdfDocument` opens one, tells you what it holds, and edits it: pages arranged, turned and cropped, stamps,
+annotations, saved after the original bytes or as a new file. It is managed .NET, with no native library, and it assumes
+the file may be hostile: every bound on what a file may cost is part of the API.
 
 Rendering a `DocumentModel` to a new PDF is the other package, `Pragmatic.Documents.Pdf`
 ([PDF rendering](/modules/documents/pdf-rendering/)).
@@ -48,6 +49,8 @@ public sealed class PdfDocument
     public PdfMetadata Metadata { get; }              // Title, Author, Subject, Keywords, Creator, Producer, Created, Modified, Xmp
     public bool IsEncrypted { get; }
     public bool WasRepaired { get; }
+
+    // Edits, below: pages, stamps, annotations, and the two ways to save.
 }
 ```
 
@@ -122,3 +125,97 @@ The clock runs only while an operation does: a document held open between operat
 The suite holds this as a contract: a test per limit, and four hundred mutations of a real file (bytes flipped, the file
 cut short, a chunk removed, a run overwritten) that each open or are refused, within five seconds. The fuzz harness in
 `fuzz/Pragmatic.Documents.Fuzz` runs the same open under coverage guidance (`pdf-open`).
+
+## Edit pages
+
+```csharp
+document.ArrangePages([3, 1, 2]);       // a page left out is removed, one named twice appears twice
+document.DeletePages([4]);
+document.DuplicatePage(1);              // the copy goes right after the page
+document.RotatePages(90, [2]);          // clockwise, on top of the page's own turn; null pages = every page
+document.CropPages(new PdfRectangle(36, 36, 559, 806));
+var inserted = document.InsertPages(2, appendix);           // another PdfDocument's pages, before page 2
+var stamped = document.Stamp([new PdfStamp { Text = "Page {page} of {pages}" }]);
+```
+
+Page numbers are always the document's numbers as they are now, from 1. Every edit changes the document in memory;
+`Pages` and `PageCount` show the result straight away, and nothing reaches a file until it is saved. A page out of
+range, an angle that is not a multiple of 90 or a box with no area throws: those are programmer errors.
+
+A page copied by `ArrangePages` or `DuplicatePage` shows the same content without the annotations, which stay with the
+original: an annotation belongs to one page, and a form field shown on two would be one field in two places. A page
+moved out of a nested page tree keeps what it inherited from its nodes (resources, boxes, rotation).
+
+`InsertPages` writes the document again as one new file holding both, so a document with inserted pages can be saved
+only by rewriting (`CanSaveIncrementally` turns false). Edits made to either document before the insert are part of it.
+
+## Stamps
+
+A stamp is text, an image or both, painted on the pages it names (every page when `Pages` is null):
+
+```csharp
+document.Stamp([
+    new PdfStamp { Text = "Page {page} of {pages}", FontSize = 9 },                       // bottom centre, 36 pt up
+    new PdfStamp { Text = "DRAFT", FontSize = 72, Color = PdfColor.Parse("#FF0000"),
+                   Opacity = 0.15, Rotation = 45, Anchor = PdfStampAnchor.Center, Underneath = true },
+    new PdfStamp { Image = logo, ImageWidth = 80, Anchor = PdfStampAnchor.TopRight, Margin = 24 },
+]);
+```
+
+- `{page}` and `{pages}` are filled in per page; a line break starts a new line, and a line is never wrapped.
+- The anchor and the margin are read in the orientation the page is shown in, so a footer on a page turned 90° sits along
+  the edge the reader sees at the bottom.
+- `Underneath` draws the stamp before the page's content, as a watermark behind the text; otherwise it goes on top.
+- The text is set in the family `FontFamily` names when the machine has it, otherwise in the packaged Noto Sans, which
+  draws the same everywhere; a character the font lacks is drawn from Noto Sans. The glyphs used are embedded as a subset.
+- A JPEG is embedded as it is; a PNG keeps its transparency.
+
+The page's own content stream is not changed: it is drawn between the stamps that go under it and those that go over it,
+wrapped so that no state it leaves behind reaches them. A page stamped before, by this library or another, keeps its
+stamps.
+
+## Annotations
+
+```csharp
+document.AddAnnotations([
+    new PdfAnnotation { Page = 1, Bounds = new PdfRectangle(72, 700, 92, 720), Contents = "Check this figure", Author = "Reviewer" },
+    new PdfAnnotation { Page = 1, Bounds = new PdfRectangle(72, 640, 300, 655), Kind = PdfAnnotationKind.Highlight },
+    new PdfAnnotation { Page = 2, Bounds = new PdfRectangle(72, 50, 200, 65), Kind = PdfAnnotationKind.Link, Uri = new Uri("https://example.com") },
+    new PdfAnnotation { Page = 3, Bounds = new PdfRectangle(72, 50, 200, 65), Kind = PdfAnnotationKind.Link, TargetPage = 1 },
+]);
+
+var all = document.ReadAnnotations();                                   // every kind, form widgets included
+var removed = document.RemoveAnnotations(a => a.Subtype == "Highlight"); // how many went
+```
+
+The kinds added are notes, highlights, rectangles and links, written without appearance streams: viewers draw them from
+their dictionaries, as the standard allows. `ReadAnnotations` lists every annotation the pages hold, whoever wrote it,
+with its subtype as the file names it, and a link's address or target page; a link to a page keeps pointing at that page
+when pages move.
+
+## Save
+
+```csharp
+byte[] signedStillValid = document.SaveIncremental().Value;   // the original bytes, then the edits
+byte[] compact = document.Save().Value;                       // a new file of what the document reaches
+document.Save(stream, new PdfSaveOptions { StripMetadata = true });
+```
+
+- **`SaveIncremental`** appends one update after the original bytes, which stay as they were: a signature over them
+  stays valid, and an encrypted file stays encrypted under its key. It is refused (`InvalidOperationException`) for a
+  repaired file, whose damaged cross-reference data an update cannot follow, and once pages of another document were
+  inserted.
+- **`Save`** writes a new file: earlier updates collapsed, objects nothing points at left out (replaced pages, removed
+  annotations), uncompressed streams compressed (`RecompressStreams`), identical streams written once
+  (`DeduplicateStreams`), metadata left out on request (`StripMetadata`). A signature does not survive, since what it
+  signed were the old bytes. A rewrite cannot encrypt yet, so saving an encrypted document needs `RemoveEncryption`
+  set, to say a plain copy is what is wanted.
+
+## When a part of the file does not read
+
+Opening reads the cross-reference data and the page tree; the rest of the file (content, resources, annotations) is read
+when an operation reaches it. A part damaged past repair, or one that goes past a limit, surfaces then: the operations
+that read the file (`Stamp`, `InsertPages`, the annotation methods, the saves) return a `PdfReadError` instead of
+throwing, with `Code` `PDF_DAMAGED` or `PDF_LIMIT_EXCEEDED` and the limit in `Limit`. An operation that fails leaves the
+document as it was. The page edits (`ArrangePages`, `DeletePages`, `DuplicatePage`, `RotatePages`, `CropPages`) read only
+what opening read, so they cannot fail this way.

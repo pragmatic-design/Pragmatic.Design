@@ -1,17 +1,25 @@
+using Pragmatic.Pdf.Editing;
 using Pragmatic.Pdf.Reading;
 using Pragmatic.Result;
 
 namespace Pragmatic.Pdf;
 
 /// <summary>
-///     An existing PDF, opened: its pages and what it says about itself. Opening reads the cross-reference data, repairs it
-///     by scanning the file when it is damaged, decrypts a file encrypted with the standard security handler (RC4, AES-128,
-///     AES-256), and walks the page tree; objects are parsed on demand and kept. The whole file stays in memory.
+///     An existing PDF, opened: its pages and what it says about itself, and the edits made to it until it is saved. Opening
+///     reads the cross-reference data, repairs it by scanning the file when it is damaged, decrypts a file encrypted with the
+///     standard security handler (RC4, AES-128, AES-256), and walks the page tree; objects are parsed on demand and kept. The
+///     whole file stays in memory.
 /// </summary>
 /// <remarks>
 ///     <para>
 ///         A file is read within <see cref="PdfReadLimits" />, so a hostile one costs bounded memory and time: going past a
-///         limit fails the open with <see cref="PdfOpenFailure.LimitExceeded" />, never with a hang.
+///         limit fails the open with <see cref="PdfOpenFailure.LimitExceeded" />, and an operation that reads further with a
+///         <see cref="PdfReadError" />, never with a hang.
+///     </para>
+///     <para>
+///         Edits (pages arranged, rotated, cropped, stamps, annotations) change the document in memory. <see cref="SaveIncremental()" />
+///         writes them after the original bytes, which stay as they were, as a signature over them needs;
+///         <see cref="Save(PdfSaveOptions?)" /> writes a new file of what the document reaches.
 ///     </para>
 ///     <para>An instance is not safe for use by several threads at once: open the file once per thread instead.</para>
 /// </remarks>
@@ -20,38 +28,48 @@ namespace Pragmatic.Pdf;
 /// var opened = PdfDocument.Open(File.ReadAllBytes("contract.pdf"));
 /// if (!opened.TryGetValue(out var document))
 ///     return opened.Error.Reason;
-/// return $"{document.PageCount} pages, '{document.Metadata.Title}'";
+/// document.RotatePages(90, [2]);
+/// document.Stamp([new PdfStamp { Text = "Page {page} of {pages}" }]);
+/// return document.SaveIncremental();
 ///     </code>
 /// </example>
-public sealed class PdfDocument
+public sealed partial class PdfDocument
 {
-    private PdfDocument(PdfDocumentReader reader, IReadOnlyList<PdfPageInfo> pages, PdfMetadata metadata)
+    private readonly PdfOpenOptions _options;
+    private IReadOnlyList<PdfPageInfo> _openedPages;
+    private PdfEditSession? _session;
+    private bool _rewritten;
+
+    private PdfDocument(PdfDocumentReader reader, IReadOnlyList<PdfPageInfo> pages, PdfMetadata metadata, PdfOpenOptions options)
     {
         Reader = reader;
-        Pages = pages;
+        _openedPages = pages;
         Metadata = metadata;
+        _options = options;
+        IsEncrypted = reader.IsEncrypted;
+        WasRepaired = reader.WasRepaired;
     }
 
-    /// <summary>The number of pages.</summary>
+    /// <summary>The number of pages, the edits made counted.</summary>
     public int PageCount => Pages.Count;
 
-    /// <summary>The pages in order, with their boxes and rotation.</summary>
-    public IReadOnlyList<PdfPageInfo> Pages { get; }
+    /// <summary>The pages in order, with their boxes and rotation, as the edits made left them.</summary>
+    public IReadOnlyList<PdfPageInfo> Pages => _session is null ? _openedPages : _session.PageInfos();
 
-    /// <summary>The document information and the XMP packet.</summary>
+    /// <summary>The document information and the XMP packet, as the file was opened.</summary>
     public PdfMetadata Metadata { get; }
 
     /// <summary>Whether the file is encrypted. An encrypted file opened is decrypted as it is read.</summary>
-    public bool IsEncrypted => Reader.IsEncrypted;
+    public bool IsEncrypted { get; }
 
     /// <summary>
     ///     Whether the cross-reference data was damaged and rebuilt by scanning the file for its objects. The document is then
     ///     what a reader shows, which may not be all the writer meant.
     /// </summary>
-    public bool WasRepaired => Reader.WasRepaired;
+    public bool WasRepaired { get; }
 
-    /// <summary>The reader beneath, for the operations on the file.</summary>
-    internal PdfDocumentReader Reader { get; }
+    /// <summary>The reader beneath, for the operations on the file: the original's, or the rewritten file's once pages of another document were inserted.</summary>
+    internal PdfDocumentReader Reader { get; private set; }
 
     /// <summary>Opens a file held in memory. The memory is read, never written, and must not change while the document is in use.</summary>
     /// <param name="data">The file.</param>
@@ -65,7 +83,7 @@ public sealed class PdfDocument
         try
         {
             var reader = PdfDocumentReader.Open(data, options.Password, budget);
-            return new PdfDocument(reader, PdfPageInfoReader.Read(reader), PdfMetadataReader.Read(reader));
+            return new PdfDocument(reader, PdfPageInfoReader.Read(reader), PdfMetadataReader.Read(reader), options);
         }
         catch (PdfReadException e)
         {

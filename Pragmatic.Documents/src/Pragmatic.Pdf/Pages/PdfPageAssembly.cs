@@ -45,6 +45,9 @@ internal static partial class PdfPageAssembly
         Build(output, selection, joinOutlines: false);
     }
 
+    /// <summary>The pages chosen, from one source or several, in the order given, as one document, the sources' outlines joined.</summary>
+    public static void AssembleTo(Stream output, List<(PdfDocumentReader Reader, int Page)> pages) => Build(output, pages, joinOutlines: true);
+
     private static void Build(Stream output, List<(PdfDocumentReader Reader, int Page)> pages, bool joinOutlines)
     {
         using var writer = new PdfDocumentWriter(output);
