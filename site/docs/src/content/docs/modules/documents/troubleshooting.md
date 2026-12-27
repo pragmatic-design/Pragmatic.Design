@@ -3,7 +3,7 @@ title: "Troubleshooting"
 description: "Runtime errors and their fixes. Organised by symptom."
 editUrl: https://github.com/pragmatic-design/Pragmatic.Design/edit/main/Pragmatic.Documents/docs/troubleshooting.md
 sidebar:
-  order: 11
+  order: 12
 ---
 Runtime errors and their fixes. Organised by symptom.
 

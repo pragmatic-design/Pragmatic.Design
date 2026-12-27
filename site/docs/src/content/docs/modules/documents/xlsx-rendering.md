@@ -3,7 +3,7 @@ title: "XLSX Rendering"
 description: "The `Pragmatic.Documents.Xlsx` package reads and writes Excel workbooks (`.xlsx`, Office Open XML) using the shared `SpreadsheetModel`. Pure managed implementat"
 editUrl: https://github.com/pragmatic-design/Pragmatic.Design/edit/main/Pragmatic.Documents/docs/xlsx-rendering.md
 sidebar:
-  order: 9
+  order: 10
 ---
 The `Pragmatic.Documents.Xlsx` package reads and writes Excel workbooks (`.xlsx`, Office Open XML) using the shared `SpreadsheetModel`. Pure managed implementation, AOT-compatible.
 

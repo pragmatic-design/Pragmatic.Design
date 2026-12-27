@@ -3,7 +3,7 @@ title: "PDF Rendering"
 description: "The `Pragmatic.Documents.Pdf` package renders a `DocumentModel` to a PDF byte stream. The renderer is"
 editUrl: https://github.com/pragmatic-design/Pragmatic.Design/edit/main/Pragmatic.Documents/docs/pdf-rendering.md
 sidebar:
-  order: 7
+  order: 8
 ---
 The `Pragmatic.Documents.Pdf` package renders a `DocumentModel` to a PDF byte stream. The renderer is
 managed .NET: it lays the document out, embeds subsets of the fonts it uses and writes the file through

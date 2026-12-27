@@ -1,16 +1,17 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <Description>Managed PDF object layer: the writer, the reader with its filters and decryption, incremental updates, and the drawing primitives (content streams, embedded fonts, images). The low-level layer under Pragmatic.Documents.Pdf. No native library.</Description>
+    <Description>Managed PDF library for existing files: PdfDocument opens a file from bytes or a stream, with a password, repairing a damaged one, within limits that bound what a hostile file costs; then its pages and metadata. Also the object layer under Pragmatic.Documents.Pdf: the writer, the reader with its filters and decryption, incremental updates, the drawing primitives. No native library.</Description>
     <PackageTags>pdf;reader;writer;managed;aot</PackageTags>
   </PropertyGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\..\..\Pragmatic.Imaging\src\Pragmatic.Imaging.Codecs\Pragmatic.Imaging.Codecs.csproj" />
+    <ProjectReference Include="..\..\..\Pragmatic.Result\src\Pragmatic.Result\Pragmatic.Result.csproj" />
   </ItemGroup>
 
-  <!-- The object layer is a package because Pragmatic.Documents.Pdf writes through it, not yet a surface of its own:
-       what callers may reach is #992, and until then the renderer and the tests are the only ones who see inside. -->
+  <!-- PdfDocument and the types around it are the public surface; the object layer stays internal, reached by the renderer,
+       which writes through it, and by the tests. -->
   <ItemGroup>
     <InternalsVisibleTo Include="Pragmatic.Pdf.Tests" />
     <InternalsVisibleTo Include="Pragmatic.Documents.Pdf" />

@@ -15,7 +15,12 @@ namespace Pragmatic.Imaging.Tests;
 ///     sees those: it calls the benchmark methods themselves and counts only this thread, the fewest bytes
 ///     over five calls after a warm-up one, as <see cref="TheStreamPathsDoNotCopyTheImageTests" /> does.
 ///     A change to what a row allocates changes its number here and in the baseline together.
+///     Out of the parallel run: the encoders rent from <c>ArrayPool.Shared</c>, which the whole process shares, and
+///     another test renting the same sizes between two calls takes the arrays a call gave back, so the next call
+///     allocates them again. A runner measured the AVIF photo encode at 88 bytes over on all five calls that way.
 /// </remarks>
+[Collection(nameof(TheBenchmarkedOperationsAllocateWhatTheyDidTests))]
+[CollectionDefinition(nameof(TheBenchmarkedOperationsAllocateWhatTheyDidTests), DisableParallelization = true)]
 public sealed class TheBenchmarkedOperationsAllocateWhatTheyDidTests : IDisposable
 {
 #if NET11_0_OR_GREATER

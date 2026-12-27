@@ -14,7 +14,12 @@ namespace Pragmatic.Pdf.Reading;
 /// </summary>
 internal static class PdfFilters
 {
-    public static ReadOnlyMemory<byte> Decode(ReadOnlyMemory<byte> data, IReadOnlyList<string> filters, IReadOnlyList<PdfDictionary?> parameters, out string? imageFilter)
+    /// <summary>
+    ///     The data through <paramref name="filters" />. A <paramref name="budget" /> bounds what each filter may produce and
+    ///     how long it may run: the filters that expand (Flate, LZW, RunLength) check as they write, so a bomb is stopped
+    ///     before its output is allocated, not after.
+    /// </summary>
+    public static ReadOnlyMemory<byte> Decode(ReadOnlyMemory<byte> data, IReadOnlyList<string> filters, IReadOnlyList<PdfDictionary?> parameters, out string? imageFilter, PdfReadBudget? budget = null)
     {
         imageFilter = null;
         var current = data;
@@ -24,19 +29,20 @@ internal static class PdfFilters
             switch (filters[i])
             {
                 case "FlateDecode" or "Fl":
-                    current = Predictor(Flate(current), parms);
+                    current = Predictor(Flate(current, budget), parms);
                     break;
                 case "LZWDecode" or "LZW":
-                    current = Predictor(Lzw(current.Span, IntegerOf(parms, "EarlyChange", 1)), parms);
+                    current = Predictor(Lzw(current.Span, IntegerOf(parms, "EarlyChange", 1), budget), parms);
                     break;
                 case "ASCIIHexDecode" or "AHx":
                     current = AsciiHex(current.Span);
                     break;
                 case "ASCII85Decode" or "A85":
                     current = Ascii85(current.Span);
+                    budget?.CheckDecodedLength(current.Length);
                     break;
                 case "RunLengthDecode" or "RL":
-                    current = RunLength(current.Span);
+                    current = RunLength(current.Span, budget);
                     break;
                 case "Crypt":
                     break; // identity: the security handler has already decrypted the stream
@@ -54,7 +60,7 @@ internal static class PdfFilters
     private static int IntegerOf(PdfDictionary? parms, string key, int fallback) => parms?[key] is PdfNumber number ? (int)number.Value : fallback;
 
     /// <summary>zlib data, or raw deflate when the header is missing; a corrupt tail keeps what decoded before it.</summary>
-    public static byte[] Flate(ReadOnlyMemory<byte> memory)
+    public static byte[] Flate(ReadOnlyMemory<byte> memory, PdfReadBudget? budget = null)
     {
         // Leading whitespace or garbage before the zlib header happens in the wild.
         var span = memory.Span;
@@ -81,7 +87,11 @@ internal static class PdfFilters
             {
                 int read;
                 while ((read = inflater.Read(buffer, 0, buffer.Length)) > 0)
+                {
+                    budget?.CheckDecodedLength(output.Length + read);
+                    budget?.CheckTime();
                     output.Write(buffer, 0, read);
+                }
             }
             finally
             {
@@ -163,7 +173,7 @@ internal static class PdfFilters
     }
 
     /// <summary>LZW as PDF and TIFF use it: 9 to 12 bit codes, most significant bit first, clear 256, end 257.</summary>
-    public static byte[] Lzw(ReadOnlySpan<byte> data, int earlyChange)
+    public static byte[] Lzw(ReadOnlySpan<byte> data, int earlyChange, PdfReadBudget? budget = null)
     {
         var output = new MemoryStream(data.Length * 3);
         var dictionary = new List<byte[]>(4096);
@@ -221,6 +231,13 @@ internal static class PdfFilters
             else
             {
                 break; // corrupt
+            }
+
+            if (budget is not null)
+            {
+                budget.CheckDecodedLength(output.Length + entry.Length);
+                if ((output.Length & 0xFFFF) < entry.Length)
+                    budget.CheckTime(); // about once per 64 KiB written
             }
 
             output.Write(entry, 0, entry.Length);
@@ -324,7 +341,7 @@ internal static class PdfFilters
         }
     }
 
-    public static byte[] RunLength(ReadOnlySpan<byte> data)
+    public static byte[] RunLength(ReadOnlySpan<byte> data, PdfReadBudget? budget = null)
     {
         var output = new List<byte>(data.Length * 2);
         var i = 0;
@@ -333,6 +350,7 @@ internal static class PdfFilters
             var length = data[i++];
             if (length == 128)
                 break;
+            budget?.CheckDecodedLength(output.Count + (length < 128 ? length + 1 : 257 - length));
             if (length < 128)
             {
                 var n = Math.Min(length + 1, data.Length - i);

@@ -304,7 +304,15 @@
       "pragmatic.pdf": {
         "type": "Project",
         "dependencies": {
-          "Pragmatic.Imaging.Codecs": "[1.0.0, )"
+          "Pragmatic.Imaging.Codecs": "[1.0.0, )",
+          "Pragmatic.Result": "[1.0.0, )"
+        }
+      },
+      "pragmatic.result": {
+        "type": "Project",
+        "dependencies": {
+          "Pragmatic.Abstractions": "[1.0.0, )",
+          "Pragmatic.Internationalization": "[1.0.0, )"
         }
       },
       "pragmatic.testing": {
@@ -645,7 +653,15 @@
       "pragmatic.pdf": {
         "type": "Project",
         "dependencies": {
-          "Pragmatic.Imaging.Codecs": "[1.0.0, )"
+          "Pragmatic.Imaging.Codecs": "[1.0.0, )",
+          "Pragmatic.Result": "[1.0.0, )"
+        }
+      },
+      "pragmatic.result": {
+        "type": "Project",
+        "dependencies": {
+          "Pragmatic.Abstractions": "[1.0.0, )",
+          "Pragmatic.Internationalization": "[1.0.0, )"
         }
       },
       "pragmatic.testing": {

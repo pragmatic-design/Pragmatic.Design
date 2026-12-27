@@ -10,6 +10,7 @@
     <File Path="docs/email-rendering.md" />
     <File Path="docs/getting-started.md" />
     <File Path="docs/markup-parser.md" />
+    <File Path="docs/pdf-files.md" />
     <File Path="docs/pdf-rendering.md" />
     <File Path="docs/templating.md" />
     <File Path="docs/troubleshooting.md" />

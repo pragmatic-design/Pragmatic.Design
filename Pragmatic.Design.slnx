@@ -178,6 +178,7 @@
     <File Path="Pragmatic.Documents/docs/email-rendering.md" />
     <File Path="Pragmatic.Documents/docs/getting-started.md" />
     <File Path="Pragmatic.Documents/docs/markup-parser.md" />
+    <File Path="Pragmatic.Documents/docs/pdf-files.md" />
     <File Path="Pragmatic.Documents/docs/pdf-rendering.md" />
     <File Path="Pragmatic.Documents/docs/templating.md" />
     <File Path="Pragmatic.Documents/docs/troubleshooting.md" />

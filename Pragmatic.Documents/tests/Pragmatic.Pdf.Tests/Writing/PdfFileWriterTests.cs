@@ -19,7 +19,7 @@ public class PdfFileWriterTests
     {
         var bytes = WriteTwoEmptyPages();
 
-        using var document = PdfDocument.Open(bytes);
+        using var document = UglyToad.PdfPig.PdfDocument.Open(bytes);
 
         Assert.Equal(2, document.NumberOfPages);
         var first = document.GetPage(1);
@@ -36,7 +36,7 @@ public class PdfFileWriterTests
         var bytes = WriteTwoEmptyPages();
 
         // PdfPig's default parsing rebuilds a broken table without a word: strict parsing does not.
-        using (var strict = PdfDocument.Open(bytes, new ParsingOptions { UseLenientParsing = false }))
+        using (var strict = UglyToad.PdfPig.PdfDocument.Open(bytes, new ParsingOptions { UseLenientParsing = false }))
             Assert.Equal(2, strict.NumberOfPages);
 
         var reader = PdfDocumentReader.Open(bytes);
@@ -60,7 +60,7 @@ public class PdfFileWriterTests
             writer.Finish();
         }
 
-        using var document = PdfDocument.Open(forward.ToArray());
+        using var document = UglyToad.PdfPig.PdfDocument.Open(forward.ToArray());
         Assert.Equal(1, document.NumberOfPages);
     }
 
@@ -78,7 +78,7 @@ public class PdfFileWriterTests
             writer.Finish();
         }
 
-        using var document = PdfDocument.Open(output.ToArray());
+        using var document = UglyToad.PdfPig.PdfDocument.Open(output.ToArray());
         var page = document.GetPage(1);
         var operations = page.Operations.Select(o => o.Operator).ToList();
         Assert.Equal(["re", "S"], operations);

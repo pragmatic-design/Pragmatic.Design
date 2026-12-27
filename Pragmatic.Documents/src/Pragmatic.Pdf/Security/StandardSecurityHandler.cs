@@ -42,7 +42,7 @@ internal sealed partial class StandardSecurityHandler
     {
         var filter = document.Get<PdfName>(encrypt, "Filter")?.Value;
         if (filter != "Standard")
-            throw new PdfReadException($"Encrypted with the /{filter} security handler, which needs a certificate or a plug-in; only /Standard is supported.");
+            throw new PdfReadException(PdfOpenFailure.UnsupportedSecurity, $"Encrypted with the /{filter} security handler, which needs a certificate or a plug-in; only /Standard is supported.");
         var v = document.Get<PdfNumber>(encrypt, "V") is { } vn ? (int)vn.Value : 0;
         var r = document.Get<PdfNumber>(encrypt, "R") is { } rn ? (int)rn.Value : 2;
         var lengthBits = document.Get<PdfNumber>(encrypt, "Length") is { } ln ? (int)ln.Value : 40;
@@ -65,12 +65,12 @@ internal sealed partial class StandardSecurityHandler
         {
             var oe = document.Get<PdfString>(encrypt, "OE")?.Bytes.ToArray() ?? throw new PdfReadException("Revision 5/6 encryption without /OE.");
             var ue = document.Get<PdfString>(encrypt, "UE")?.Bytes.ToArray() ?? throw new PdfReadException("Revision 5/6 encryption without /UE.");
-            key = KeyR6(r, password, o, u, oe, ue) ?? throw new PdfReadException("The password does not open this file.");
+            key = KeyR6(r, password, o, u, oe, ue) ?? throw new PdfReadException(PdfOpenFailure.WrongPassword, "The password does not open this file.");
         }
         else
         {
             var lengthBytes = Math.Clamp(r == 2 ? 5 : lengthBits / 8, 5, 16);
-            key = KeyLegacy(r, lengthBytes, password, o, u, p, firstId, encryptMetadata) ?? throw new PdfReadException("The password does not open this file.");
+            key = KeyLegacy(r, lengthBytes, password, o, u, p, firstId, encryptMetadata) ?? throw new PdfReadException(PdfOpenFailure.WrongPassword, "The password does not open this file.");
         }
 
         return new StandardSecurityHandler(key, streams, strings);
@@ -90,7 +90,7 @@ internal sealed partial class StandardSecurityHandler
             "AESV2" => CryptMethod.AesV2,
             "AESV3" => CryptMethod.AesV3,
             "None" => CryptMethod.None,
-            _ => throw new PdfReadException($"Unknown crypt filter method /{method}."),
+            _ => throw new PdfReadException(PdfOpenFailure.UnsupportedSecurity, $"Unknown crypt filter method /{method}."),
         };
     }
 

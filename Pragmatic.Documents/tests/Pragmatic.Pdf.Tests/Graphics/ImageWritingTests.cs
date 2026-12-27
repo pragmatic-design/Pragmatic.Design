@@ -21,7 +21,7 @@ public class ImageWritingTests
         var jpeg = Fixture("big.jpg");
         var bytes = WriteOnePage(ImageProcessing.Prepare(jpeg, 0, 90));
 
-        using (var document = PdfDocument.Open(bytes))
+        using (var document = UglyToad.PdfPig.PdfDocument.Open(bytes))
         {
             var image = Assert.Single(document.GetPage(1).GetImages());
             Assert.Equal(1600, image.WidthInSamples);
@@ -38,7 +38,7 @@ public class ImageWritingTests
     {
         var bytes = WriteOnePage(ImageProcessing.Prepare(Fixture("big.jpg"), 400, 85));
 
-        using var document = PdfDocument.Open(bytes);
+        using var document = UglyToad.PdfPig.PdfDocument.Open(bytes);
         var image = Assert.Single(document.GetPage(1).GetImages());
         Assert.Equal(400, image.WidthInSamples);
         Assert.Equal(300, image.HeightInSamples);
@@ -49,7 +49,7 @@ public class ImageWritingTests
     {
         var bytes = WriteOnePage(ImageProcessing.Prepare(Fixture("interlaced.png"), 0, 90));
 
-        using (var document = PdfDocument.Open(bytes))
+        using (var document = UglyToad.PdfPig.PdfDocument.Open(bytes))
         {
             var image = Assert.Single(document.GetPage(1).GetImages());
             Assert.Equal(64, image.WidthInSamples);

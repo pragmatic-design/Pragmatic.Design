@@ -19,9 +19,10 @@ internal sealed class PdfDocumentReader
     private readonly HashSet<int> _parsing = [];
     private List<PdfPage>? _pages;
 
-    private PdfDocumentReader(ReadOnlyMemory<byte> data, string? password)
+    private PdfDocumentReader(ReadOnlyMemory<byte> data, string? password, PdfReadBudget budget)
     {
         _data = data;
+        Budget = budget;
         _parser = new PdfObjectParser(data, this);
         _xref = CrossReference.Read(_parser);
         if (_xref.Trailer["Encrypt"] is { } encrypt)
@@ -39,12 +40,19 @@ internal sealed class PdfDocumentReader
             throw new PdfReadException("The catalog has no page tree.");
     }
 
-    public static PdfDocumentReader Open(ReadOnlyMemory<byte> data, string? password = null)
+    /// <summary>Opens a file within <paramref name="budget" />; without one, within <see cref="PdfReadLimits.Default" /> and no clock.</summary>
+    public static PdfDocumentReader Open(ReadOnlyMemory<byte> data, string? password = null, PdfReadBudget? budget = null)
     {
+        budget ??= new PdfReadBudget(PdfReadLimits.Default);
+        if (data.Length > budget.Limits.MaxFileSize)
+            throw new PdfLimitException(PdfReadLimit.FileSize, $"A file of {data.Length} bytes, larger than {budget.Limits.MaxFileSize}.");
         if (data.Length < 8 || data.Span.IndexOf("%PDF"u8) is var header && (header < 0 || header > 1024))
-            throw new PdfReadException("Not a PDF: no %PDF header in the first kilobyte.");
-        return new PdfDocumentReader(data, password);
+            throw new PdfReadException(PdfOpenFailure.NotAPdf, "Not a PDF: no %PDF header in the first kilobyte.");
+        return new PdfDocumentReader(data, password, budget);
     }
+
+    /// <summary>The limits this file is read within, checked by the parser, the filters and the page walk.</summary>
+    internal PdfReadBudget Budget { get; }
 
     public ReadOnlyMemory<byte> Data => _data;
 
@@ -108,6 +116,7 @@ internal sealed class PdfDocumentReader
 
     private PdfObject Load(int number)
     {
+        Budget.CheckTime();
         if (!_xref.TryGet(number, out var entry))
         {
             if (_xref.Rebuilt)
@@ -238,6 +247,7 @@ internal sealed class PdfDocumentReader
     {
         if (depth > 64 || !visited.Add(reference.Number))
             return;
+        Budget.CheckTime();
         if (GetObject(reference) is not PdfDictionary node)
             return;
         var attributes = new PdfDictionary(Inheritable.Length);
@@ -263,6 +273,7 @@ internal sealed class PdfDocumentReader
         }
         else
         {
+            Budget.CheckPageCount(pages.Count + 1);
             pages.Add(new PdfPage(reference, node, attributes));
         }
     }

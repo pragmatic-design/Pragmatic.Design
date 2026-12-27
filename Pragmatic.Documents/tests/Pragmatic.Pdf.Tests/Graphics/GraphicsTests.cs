@@ -24,7 +24,7 @@ public class GraphicsTests
         const string line2 = "AVAVAV";
         var bytes = WriteOnePage(font, [(line1, 72, 700, 12, true), (line2, 72, 650, 24, true)]);
 
-        using var document = PdfDocument.Open(bytes);
+        using var document = UglyToad.PdfPig.PdfDocument.Open(bytes);
         var page = document.GetPage(1);
         Assert.Equal(line1 + line2, page.Text); // PdfPig joins the lines without a separator
 
@@ -49,8 +49,8 @@ public class GraphicsTests
         var kerned = WriteOnePage(font, [("AV", 72, 700, 24, true)]);
         var plain = WriteOnePage(font, [("AV", 72, 700, 24, false)]);
 
-        using var kernedDocument = PdfDocument.Open(kerned);
-        using var plainDocument = PdfDocument.Open(plain);
+        using var kernedDocument = UglyToad.PdfPig.PdfDocument.Open(kerned);
+        using var plainDocument = UglyToad.PdfPig.PdfDocument.Open(plain);
         var kernedV = kernedDocument.GetPage(1).Letters[1].StartBaseLine.X;
         var plainV = plainDocument.GetPage(1).Letters[1].StartBaseLine.X;
 
@@ -85,7 +85,7 @@ public class GraphicsTests
             writer.Finish();
         }
 
-        using var document = PdfDocument.Open(output.ToArray());
+        using var document = UglyToad.PdfPig.PdfDocument.Open(output.ToArray());
         var page = document.GetPage(1);
         Assert.Equal("SansSerif", page.Text);
         var fonts = page.Letters.Select(l => l.FontName ?? "").Distinct().ToList();

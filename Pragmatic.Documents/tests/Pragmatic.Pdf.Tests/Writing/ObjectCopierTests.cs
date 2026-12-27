@@ -23,8 +23,8 @@ public class ObjectCopierTests
         var source = Fixture(name);
         var copy = CopyPages(false, PdfDocumentReader.Open(source));
 
-        using var original = PdfDocument.Open(source);
-        using var copied = PdfDocument.Open(copy, new ParsingOptions { UseLenientParsing = false });
+        using var original = UglyToad.PdfPig.PdfDocument.Open(source);
+        using var copied = UglyToad.PdfPig.PdfDocument.Open(copy, new ParsingOptions { UseLenientParsing = false });
         Assert.Equal(original.NumberOfPages, copied.NumberOfPages);
         for (var page = 1; page <= original.NumberOfPages; page++)
             Assert.Equal(original.GetPage(page).Text, copied.GetPage(page).Text);
@@ -37,9 +37,9 @@ public class ObjectCopierTests
         var second = PdfDocumentReader.Open(Fixture("invoice-qr.pdf"));
         var copy = CopyPages(false, first, second);
 
-        using var document = PdfDocument.Open(copy);
+        using var document = UglyToad.PdfPig.PdfDocument.Open(copy);
         Assert.Equal(first.PageCount + second.PageCount, document.NumberOfPages);
-        using var invoice = PdfDocument.Open(Fixture("invoice-qr.pdf"));
+        using var invoice = UglyToad.PdfPig.PdfDocument.Open(Fixture("invoice-qr.pdf"));
         Assert.Equal(invoice.GetPage(1).Text, document.GetPage(first.PageCount + 1).Text);
     }
 
@@ -52,7 +52,7 @@ public class ObjectCopierTests
 
         // The second copy's fonts and images point at the first copy's: the file is well under twice the source.
         Assert.True(deduplicated.Length < plain.Length * 3 / 4, $"{deduplicated.Length} B deduplicated against {plain.Length} B");
-        using var document = PdfDocument.Open(deduplicated);
+        using var document = UglyToad.PdfPig.PdfDocument.Open(deduplicated);
         Assert.Equal(document.GetPage(1).Text, document.GetPage(5).Text);
     }
 

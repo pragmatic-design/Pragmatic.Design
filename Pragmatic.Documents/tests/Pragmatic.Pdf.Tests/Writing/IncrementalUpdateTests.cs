@@ -70,7 +70,7 @@ public class IncrementalUpdateTests
         Assert.Equal("FlateDecode", ((PdfName)stream["Filter"]!).Value);
         Assert.StartsWith("payload payload", Encoding.ASCII.GetString(stream.Decode().Span), StringComparison.Ordinal);
 
-        using var pig = PdfDocument.Open(updated);
+        using var pig = UglyToad.PdfPig.PdfDocument.Open(updated);
         Assert.Equal(pages, pig.NumberOfPages);
         Assert.Equal("Updated in place", pig.Information.Subject);
         Assert.Contains(pig.GetPage(1).GetAnnotations(), a => a.Type == UglyToad.PdfPig.Annotations.AnnotationType.Square);

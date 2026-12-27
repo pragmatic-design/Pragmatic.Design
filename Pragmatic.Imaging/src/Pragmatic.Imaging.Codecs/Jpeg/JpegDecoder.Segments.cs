@@ -56,7 +56,7 @@ public static partial class JpegDecoder
             at += 16;
             if (segment.Length - at < total)
                 throw new ImageDecodeException("JPEG DHT segment is truncated.");
-            var table = JpegHuffmanTableCache.Get(counts, segment.Slice(at, total));
+            var table = JpegHuffmanTableCache.Shared.Get(counts, segment.Slice(at, total));
             at += total;
             if (kind == 0)
                 dc[id] = table;
