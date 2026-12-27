@@ -47,6 +47,16 @@ internal sealed class PdfReadBudget(PdfReadLimits limits)
             throw new PdfLimitException(PdfReadLimit.DecodedLength, $"A stream decodes to more than {Limits.MaxDecodedLength} bytes.");
     }
 
+    /// <summary>
+    ///     The content one page's operation interprets, its streams and every form they draw, each time drawn: what a form
+    ///     drawn by forms that draw it many times would multiply, bounded like one stream's output.
+    /// </summary>
+    public void CheckContentLength(long length)
+    {
+        if (length > Limits.MaxDecodedLength)
+            throw new PdfLimitException(PdfReadLimit.DecodedLength, $"A page's content, with the forms it draws, comes to more than {Limits.MaxDecodedLength} bytes.");
+    }
+
     public void CheckPageCount(int count)
     {
         if (count > Limits.MaxPageCount)
