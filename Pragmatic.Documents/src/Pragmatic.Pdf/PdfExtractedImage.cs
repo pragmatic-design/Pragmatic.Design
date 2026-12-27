@@ -65,8 +65,9 @@ public sealed class PdfExtractedImage
     public bool HasSoftMask { get; }
 
     /// <summary>
-    ///     The image filter left on <see cref="Data" />: <c>DCTDecode</c> for a JPEG, <c>JPXDecode</c>, <c>JBIG2Decode</c>,
-    ///     <c>CCITTFaxDecode</c>; null for raw samples.
+    ///     The image filter left on <see cref="Data" />: <c>DCTDecode</c> for a JPEG, <c>JPXDecode</c>, <c>JBIG2Decode</c>; null
+    ///     for raw samples. A <c>CCITTFaxDecode</c> image is decoded: its samples are one bit each, 0 for black unless the
+    ///     file says <c>BlackIs1</c>.
     /// </summary>
     public string? Filter { get; }
 

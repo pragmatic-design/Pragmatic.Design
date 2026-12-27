@@ -4,8 +4,8 @@ namespace Pragmatic.Pdf.Reading;
 
 /// <summary>
 ///     A stream object as read from a file: its dictionary, and its data as the file holds it. The
-///     data is decoded on demand through the standard filters; an image filter (DCT, JPX, JBIG2,
-///     CCITT) is left in place and named, for the caller to hand to an image decoder.
+///     data is decoded on demand through the standard filters and CCITT fax; another image filter (DCT,
+///     JPX, JBIG2) is left in place and named, for the caller to hand to an image decoder.
 /// </summary>
 internal sealed class PdfStream : PdfDictionary
 {
