@@ -1,0 +1,56 @@
+using System.Security.Cryptography.X509Certificates;
+
+namespace Pragmatic.Pdf;
+
+/// <summary>
+///     A signature found in a document, and what checking it against the bytes it covers gave. The check is cryptographic:
+///     the bytes are the ones signed, and the signature verifies with the certificate it carries. Whether that certificate is
+///     one to trust, and was valid when it signed, is the caller's to establish.
+/// </summary>
+public sealed record PdfSignature
+{
+    /// <summary>The signature field's full name.</summary>
+    public required string FieldName { get; init; }
+
+    /// <summary>The signature's kind as the file names it: <c>ETSI.CAdES.detached</c>, <c>adbe.pkcs7.detached</c>, or another.</summary>
+    public required string SubFilter { get; init; }
+
+    /// <summary>The signer's name, as the signature dictionary gives it.</summary>
+    public string? SignerName { get; init; }
+
+    /// <summary>Why the document was signed.</summary>
+    public string? Reason { get; init; }
+
+    /// <summary>Where it was signed.</summary>
+    public string? Location { get; init; }
+
+    /// <summary>The signing time the signature dictionary states. The signer's own claim: a time-stamp is what attests it.</summary>
+    public DateTimeOffset? Time { get; init; }
+
+    /// <summary>
+    ///     Whether the signature covers the file to its end. Only the last signature does when another was added after it, and
+    ///     that is how it should be: what came after is an update the earlier signer did not sign.
+    /// </summary>
+    public bool CoversWholeDocument { get; init; }
+
+    /// <summary>Whether the digest of the bytes the signature covers is the one it signed: false when a covered byte changed.</summary>
+    public bool DigestMatches { get; init; }
+
+    /// <summary>Whether the signature verifies with the public key of the certificate it carries.</summary>
+    public bool SignatureValid { get; init; }
+
+    /// <summary>The signer's certificate, as the signature carries it.</summary>
+    public X509Certificate2? Signer { get; init; }
+
+    /// <summary>The signing time among the signed attributes, which a <c>adbe.pkcs7.detached</c> signature carries.</summary>
+    public DateTimeOffset? SigningTime { get; init; }
+
+    /// <summary>The time-stamp token the signature carries; null when it has none.</summary>
+    public PdfSignatureTimestamp? Timestamp { get; init; }
+
+    /// <summary>What is wrong with the signature; null when it is valid.</summary>
+    public string? Problem { get; init; }
+
+    /// <summary>Whether the covered bytes are the ones signed and the signature verifies.</summary>
+    public bool IsValid => DigestMatches && SignatureValid;
+}

@@ -54,7 +54,11 @@ public sealed partial class PdfDocument
     /// </summary>
     /// <param name="options">What else the rewrite does; null for the defaults.</param>
     /// <returns>The file, or the part of the original that could not be read.</returns>
-    /// <exception cref="InvalidOperationException">The document is encrypted and <see cref="PdfSaveOptions.RemoveEncryption" /> is not set.</exception>
+    /// <exception cref="InvalidOperationException">
+    ///     The document is encrypted and the options give neither <see cref="PdfSaveOptions.Encryption" /> nor
+    ///     <see cref="PdfSaveOptions.RemoveEncryption" />.
+    /// </exception>
+    /// <exception cref="ArgumentException"><see cref="PdfSaveOptions.Encryption" /> has an empty owner password.</exception>
     public Result<byte[], PdfReadError> Save(PdfSaveOptions? options = null)
     {
         using var output = new MemoryStream(Reader.Data.Length);
@@ -64,13 +68,18 @@ public sealed partial class PdfDocument
 
     /// <summary>Writes what <see cref="Save(PdfSaveOptions?)" /> returns to a stream. The stream is not closed.</summary>
     /// <returns>Nothing, or the part of the original that could not be read; what was written by then is not a file.</returns>
-    /// <exception cref="InvalidOperationException">The document is encrypted and <see cref="PdfSaveOptions.RemoveEncryption" /> is not set.</exception>
+    /// <exception cref="InvalidOperationException">
+    ///     The document is encrypted and the options give neither <see cref="PdfSaveOptions.Encryption" /> nor
+    ///     <see cref="PdfSaveOptions.RemoveEncryption" />.
+    /// </exception>
+    /// <exception cref="ArgumentException"><see cref="PdfSaveOptions.Encryption" /> has an empty owner password.</exception>
     public VoidResult<PdfReadError> Save(Stream output, PdfSaveOptions? options = null)
     {
         ArgumentNullException.ThrowIfNull(output);
         options ??= new PdfSaveOptions();
-        if (IsEncrypted && !options.RemoveEncryption)
-            throw new InvalidOperationException("The document is encrypted and a rewrite cannot encrypt: set RemoveEncryption to save it without, or save it incrementally to keep the encryption.");
+        options.Encryption?.Check();
+        if (IsEncrypted && options.Encryption is null && !options.RemoveEncryption)
+            throw new InvalidOperationException("The document is encrypted: give the rewrite an Encryption to write it under a new key, set RemoveEncryption to write it plain, or save it incrementally to keep its encryption.");
         return Guarded(() => PdfRewriter.WriteTo(output, Current(), options));
     }
 

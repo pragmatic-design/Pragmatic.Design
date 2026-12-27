@@ -73,8 +73,11 @@ internal sealed partial class StandardSecurityHandler
             key = KeyLegacy(r, lengthBytes, password, o, u, p, firstId, encryptMetadata) ?? throw new PdfReadException(PdfOpenFailure.WrongPassword, "The password does not open this file.");
         }
 
-        return new StandardSecurityHandler(key, streams, strings);
+        return new StandardSecurityHandler(key, streams, strings) { Permissions = p };
     }
+
+    /// <summary>The /P value: what the user password allows, with the bits the standard reserves.</summary>
+    public int Permissions { get; private init; } = -1;
 
     private static CryptMethod MethodOf(PdfDocumentReader document, PdfDictionary? filters, string name, ref int lengthBits)
     {

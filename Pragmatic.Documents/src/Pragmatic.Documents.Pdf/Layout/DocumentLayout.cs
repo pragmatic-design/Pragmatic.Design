@@ -38,6 +38,12 @@ internal sealed partial class DocumentLayout : IDisposable
     {
         _options = options;
         _document = new PdfDocumentWriter(output);
+        if (options.Encryption is { } encryption)
+        {
+            encryption.Check();
+            _document.File.UseStandardEncryption(encryption.UserPassword, encryption.OwnerPassword, encryption.PValue);
+        }
+
         _fonts = new DocumentFonts(options.Fonts ?? MachineFonts.WithPackaged, _document.File, options.PreferPackagedFonts);
         _images = new DocumentImages(_document.File, resources, options);
         _shaper = new TextShaper(_fonts);

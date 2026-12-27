@@ -42,6 +42,7 @@ public static class PdfRenderer
         PreferPackagedFonts = options.PreferPackagedFonts,
         MaxImageDimension = options.MaxImageDimension,
         ImageQuality = options.ImageQuality,
+        Encryption = options.Encryption,
     };
 
     /// <summary>The caller's font files as faces, each parsed in full once: a file that is not a font fails here, before anything is laid out.</summary>

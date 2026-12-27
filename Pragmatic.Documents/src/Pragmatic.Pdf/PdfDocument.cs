@@ -63,6 +63,12 @@ public sealed partial class PdfDocument
     public bool IsEncrypted { get; }
 
     /// <summary>
+    ///     What the file lets a person who opens it with the user password do; <see cref="PdfPermissions.All" /> for a file that
+    ///     is not encrypted. The file states them and a viewer enforces them: this library reads and edits regardless.
+    /// </summary>
+    public PdfPermissions Permissions => Reader.Security is { } security ? (PdfPermissions)security.Permissions & PdfPermissions.All : PdfPermissions.All;
+
+    /// <summary>
     ///     Whether the cross-reference data was damaged and rebuilt by scanning the file for its objects. The document is then
     ///     what a reader shows, which may not be all the writer meant.
     /// </summary>

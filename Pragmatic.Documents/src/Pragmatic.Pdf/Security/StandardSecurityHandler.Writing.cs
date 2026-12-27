@@ -73,7 +73,7 @@ internal sealed partial class StandardSecurityHandler
             .Set("P", permissions)
             .Set("Perms", new PdfString(perms))
             .Set("EncryptMetadata", PdfBoolean.True);
-        return (new StandardSecurityHandler(key, CryptMethod.AesV3, CryptMethod.AesV3), encrypt);
+        return (new StandardSecurityHandler(key, CryptMethod.AesV3, CryptMethod.AesV3) { Permissions = permissions }, encrypt);
     }
 
     private static byte[] AesNoPaddingEncrypt(byte[] key, byte[] data)
