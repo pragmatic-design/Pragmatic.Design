@@ -81,6 +81,12 @@ public sealed class HedgingStrategy : IResilienceStrategy
                 tasks.Remove(completedAttempt);
             }
 
+            // A caller that has cancelled wants no further attempt. Its token is read here, not the
+            // linked one: cancellation reaches the linked token through a callback, which can run after
+            // the delay has elapsed, and an attempt launched in that window would see no cancellation.
+            if (ct.IsCancellationRequested)
+                break;
+
             // Launch next hedged attempt
             ResilienceDiagnostics.HedgingAttempts.Add(1,
                 new KeyValuePair<string, object?>("operation.name", context.OperationName));

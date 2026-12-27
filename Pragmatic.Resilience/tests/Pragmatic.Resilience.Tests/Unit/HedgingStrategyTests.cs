@@ -191,6 +191,31 @@ public class HedgingStrategyTests
     }
 
     [Fact]
+    public async Task CallerCancelled_LaunchesNoFurtherAttempt()
+    {
+        var strategy = new HedgingStrategy(new HedgingOptions
+        {
+            MaxAttempts = 3,
+            Delay = TimeSpan.FromMilliseconds(50)
+        });
+        using var cts = new CancellationTokenSource();
+        var attempts = 0;
+
+        var act = () => strategy.ExecuteAsync<int>(
+            async (ctx, ct) =>
+            {
+                if (Interlocked.Increment(ref attempts) == 1)
+                    await cts.CancelAsync().ConfigureAwait(false);
+                ct.ThrowIfCancellationRequested();
+                return 1;
+            },
+            CreateContext(), cts.Token);
+
+        await act.Should().ThrowAsync<OperationCanceledException>();
+        attempts.Should().Be(1);
+    }
+
+    [Fact]
     public void HedgingExhaustedException_ExposesMaxAttempts()
     {
         var ex = new HedgingExhaustedException(5);
