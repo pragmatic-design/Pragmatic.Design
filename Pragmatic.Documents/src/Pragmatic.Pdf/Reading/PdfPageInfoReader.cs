@@ -15,28 +15,40 @@ internal static class PdfPageInfoReader
         for (var i = 0; i < pages.Count; i++)
         {
             var page = pages[i];
-            var media = Box(reader, page.Attribute("MediaBox")) ?? Letter;
-            var crop = Box(reader, page.Attribute("CropBox")) is { } c ? Intersect(c, media) : media;
-            infos[i] = new PdfPageInfo
-            {
-                Number = i + 1,
-                MediaBox = media,
-                CropBox = crop,
-                Rotation = Rotation(reader, page.Attribute("Rotate")),
-            };
+            infos[i] = Info(i + 1, page.Attribute("MediaBox"), page.Attribute("CropBox"), page.Attribute("Rotate"), reader.Resolve);
         }
 
         return infos;
     }
 
-    private static PdfRectangle? Box(PdfDocumentReader reader, PdfObject? value)
+    /// <summary>
+    ///     The info of a page held as a dictionary with its inherited attributes written in, as an edit holds it; values are
+    ///     resolved through <paramref name="resolve" />, which knows the objects the edits added.
+    /// </summary>
+    public static PdfPageInfo Read(int number, PdfDictionary flattened, Func<PdfObject?, PdfObject?> resolve)
+        => Info(number, flattened["MediaBox"], flattened["CropBox"], flattened["Rotate"], resolve);
+
+    private static PdfPageInfo Info(int number, PdfObject? mediaBox, PdfObject? cropBox, PdfObject? rotate, Func<PdfObject?, PdfObject?> resolve)
     {
-        if (reader.Resolve(value) is not PdfArray { Count: 4 } array)
+        var media = Box(resolve, mediaBox) ?? Letter;
+        var crop = Box(resolve, cropBox) is { } c ? Intersect(c, media) : media;
+        return new PdfPageInfo
+        {
+            Number = number,
+            MediaBox = media,
+            CropBox = crop,
+            Rotation = Rotation(resolve, rotate),
+        };
+    }
+
+    private static PdfRectangle? Box(Func<PdfObject?, PdfObject?> resolve, PdfObject? value)
+    {
+        if (resolve(value) is not PdfArray { Count: 4 } array)
             return null;
         Span<double> corners = stackalloc double[4];
         for (var i = 0; i < 4; i++)
         {
-            if (reader.Resolve(array[i]) is not PdfNumber number || !double.IsFinite(number.Value))
+            if (resolve(array[i]) is not PdfNumber number || !double.IsFinite(number.Value))
                 return null;
             corners[i] = number.Value;
         }
@@ -56,9 +68,9 @@ internal static class PdfPageInfoReader
     }
 
     /// <summary>/Rotate as 0, 90, 180 or 270: a negative angle turned the other way, one not a multiple of 90 ignored.</summary>
-    private static int Rotation(PdfDocumentReader reader, PdfObject? value)
+    public static int Rotation(Func<PdfObject?, PdfObject?> resolve, PdfObject? value)
     {
-        if (reader.Resolve(value) is not PdfNumber number || Math.Abs(number.Value) > int.MaxValue || number.Value != Math.Floor(number.Value))
+        if (resolve(value) is not PdfNumber number || Math.Abs(number.Value) > int.MaxValue || number.Value != Math.Floor(number.Value))
             return 0;
         var degrees = (int)(((long)number.Value % 360 + 360) % 360);
         return degrees % 90 == 0 ? degrees : 0;

@@ -1,5 +1,6 @@
 using System.Buffers;
 using System.Buffers.Text;
+using System.Diagnostics.CodeAnalysis;
 using System.IO.Compression;
 using Pragmatic.Pdf.Objects;
 using Pragmatic.Pdf.Reading;
@@ -20,8 +21,19 @@ internal sealed class PdfIncrementalUpdate : IPdfObjectWriter
     private int _next;
 
     public PdfIncrementalUpdate(PdfDocumentReader source)
+        : this(source, toRewrite: false)
     {
-        if (source.WasRepaired)
+    }
+
+    /// <param name="source">The file the update follows.</param>
+    /// <param name="toRewrite">
+    ///     True for an update that is read back once and rewritten, never handed out: one may then follow a file whose
+    ///     cross-reference data was rebuilt. It names no previous section, so reading it back scans the file again, and the
+    ///     scan takes the last definition of each object, which is the update's.
+    /// </param>
+    public PdfIncrementalUpdate(PdfDocumentReader source, bool toRewrite)
+    {
+        if (source.WasRepaired && !toRewrite)
             throw new PdfReadException("The file's cross-reference data had to be rebuilt; an update cannot chain to it. Rewrite the file instead.");
         _source = source;
         _next = source.HighestObjectNumber + 1;
@@ -36,6 +48,19 @@ internal sealed class PdfIncrementalUpdate : IPdfObjectWriter
     /// <summary>Writes <paramref name="value" /> under <paramref name="reference" />: a replacement for an existing object, or a new one from <see cref="Allocate" />.</summary>
     public void Set(PdfReference reference, PdfObject value, PdfCompression compression = PdfCompression.Flate)
         => _objects[reference.Number] = (value, compression);
+
+    /// <summary>The object the update holds under <paramref name="number" />, so an edit can read what an earlier edit wrote.</summary>
+    public bool TryGet(int number, [NotNullWhen(true)] out PdfObject? value)
+    {
+        if (_objects.TryGetValue(number, out var entry))
+        {
+            value = entry.Value;
+            return true;
+        }
+
+        value = null;
+        return false;
+    }
 
     public PdfReference Add(PdfObject value, PdfCompression compression = PdfCompression.Flate)
     {
@@ -108,7 +133,8 @@ internal sealed class PdfIncrementalUpdate : IPdfObjectWriter
             trailer.Set("ID", id);
         if (trailer["Encrypt"] is null && _source.Trailer["Encrypt"] is { } encrypt)
             trailer.Set("Encrypt", encrypt);
-        trailer.Set("Prev", (double)xref.StartXref);
+        if (!_source.WasRepaired)
+            trailer.Set("Prev", (double)xref.StartXref);
 
         var startXref = position + buffer.WrittenCount;
         if (xref.UsesXrefStream)
