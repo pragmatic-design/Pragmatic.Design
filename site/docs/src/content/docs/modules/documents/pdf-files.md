@@ -6,9 +6,9 @@ sidebar:
   order: 7
 ---
 The `Pragmatic.Pdf` package works on PDF files that already exist: a contract a customer uploads, an invoice another
-system wrote. `PdfDocument` opens one, tells you what it holds, and edits it: pages arranged, turned and cropped, stamps,
-annotations, saved after the original bytes or as a new file. It is managed .NET, with no native library, and it assumes
-the file may be hostile: every bound on what a file may cost is part of the API.
+system wrote. `PdfDocument` opens one, tells you what it holds, gives its text and images, and edits it: pages arranged,
+turned and cropped, stamps, annotations, saved after the original bytes or as a new file. It is managed .NET, with no
+native library, and it assumes the file may be hostile: every bound on what a file may cost is part of the API.
 
 Rendering a `DocumentModel` to a new PDF is the other package, `Pragmatic.Documents.Pdf`
 ([PDF rendering](/modules/documents/pdf-rendering/)).
@@ -50,7 +50,7 @@ public sealed class PdfDocument
     public bool IsEncrypted { get; }
     public bool WasRepaired { get; }
 
-    // Edits, below: pages, stamps, annotations, and the two ways to save.
+    // Below: text and images extracted; pages, stamps, annotations edited; the two ways to save.
 }
 ```
 
@@ -105,7 +105,7 @@ file that goes past a bound is refused with `LimitExceeded`, never with a hang o
 | `MaxFileSize` | 512 MiB | The file. A stream that says it is longer is refused before it is read; one that does not say is refused at the first byte over |
 | `MaxObjectDepth` | 256 | Arrays and dictionaries nested inside one object |
 | `MaxStreamLength` | 256 MiB | One stream's data as the file holds it |
-| `MaxDecodedLength` | 512 MiB | What one stream decodes to: checked while it decodes, so a decompression bomb stops before its output is allocated |
+| `MaxDecodedLength` | 512 MiB | What one stream decodes to: checked while it decodes, so a decompression bomb stops before its output is allocated. Also the content one page's text is read from, every form it draws counted each time it is drawn, and the pixels an image may decode to |
 | `MaxPageCount` | 100,000 | Pages in the page tree |
 | `Timeout` | 30 s | One operation, opening included; `Timeout.InfiniteTimeSpan` for none |
 
@@ -123,8 +123,37 @@ var opened = await PdfDocument.OpenAsync(request.Body, options, cancellationToke
 The clock runs only while an operation does: a document held open between operations does not time out.
 
 The suite holds this as a contract: a test per limit, and four hundred mutations of a real file (bytes flipped, the file
-cut short, a chunk removed, a run overwritten) that each open or are refused, within five seconds. The fuzz harness in
-`fuzz/Pragmatic.Documents.Fuzz` runs the same open under coverage guidance (`pdf-open`).
+cut short, a chunk removed, a run overwritten) that each open or are refused, and give their text and images or a typed
+error, within five seconds. The fuzz harness in `fuzz/Pragmatic.Documents.Fuzz` runs the open under coverage guidance
+(`pdf-open`).
+
+## Extract text and images
+
+```csharp
+var text = document.ExtractText();          // every page, separated by '\f'
+var first = document.ExtractText(1);
+foreach (var image in document.ExtractImages().Value)
+{
+    if (image.Jpeg is { } jpeg)
+        File.WriteAllBytes($"{image.Name}.jpg", jpeg.ToArray());   // the JPEG as embedded, byte for byte
+    else if (image.ToPng().TryGetValue(out var png))
+        File.WriteAllBytes($"{image.Name}.png", png);
+}
+```
+
+**Text** comes in the order the page's content shows it: a space where two pieces of text leave a gap on the same
+baseline, a line break where the baseline moves. It is the text for search, indexing and checks, not a layout analysis:
+columns read in the order the producer wrote them. Characters are found through the font's ToUnicode map when it has one,
+else its encoding (the standard ones, Differences, a Type 1 program's own) or, for a composite font, the embedded
+program's character map. A glyph none of those names takes its room and gives no character.
+
+**Images** are the image XObjects the pages hold, directly or inside forms, each listed once, on the first page that holds
+it. `Data` is what the file stores once the standard filters are undone: raw samples, or the encoded image when the file
+keeps it encoded (`Filter` says which: a JPEG is `DCTDecode`, and `Jpeg` hands it back as a file). `ToPng` converts 8-bit
+gray and RGB, 1-bit gray and stencil masks, and JPEGs, with an 8-bit soft mask as transparency; anything else returns a
+`PdfImageError` that names it, and the samples are still in `Data`.
+
+Both read the document as edited: a stamp's text and image are in what they return.
 
 ## Edit pages
 
@@ -215,7 +244,7 @@ document.Save(stream, new PdfSaveOptions { StripMetadata = true });
 
 Opening reads the cross-reference data and the page tree; the rest of the file (content, resources, annotations) is read
 when an operation reaches it. A part damaged past repair, or one that goes past a limit, surfaces then: the operations
-that read the file (`Stamp`, `InsertPages`, the annotation methods, the saves) return a `PdfReadError` instead of
+that read the file (`Stamp`, `InsertPages`, the annotation methods, extraction, the saves) return a `PdfReadError` instead of
 throwing, with `Code` `PDF_DAMAGED` or `PDF_LIMIT_EXCEEDED` and the limit in `Limit`. An operation that fails leaves the
 document as it was. The page edits (`ArrangePages`, `DeletePages`, `DuplicatePage`, `RotatePages`, `CropPages`) read only
 what opening read, so they cannot fail this way.

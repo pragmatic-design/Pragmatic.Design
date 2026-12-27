@@ -7,7 +7,7 @@ namespace Pragmatic.Pdf.Tests.Opening;
 
 /// <summary>
 ///     The <see cref="PdfReadLimits" /> as a contract: a file past each one is refused with a typed error naming it, a file
-///     within it opens, and four hundred mutations of a real file open or are refused, never throw or hang.
+///     within it opens, and four hundred mutations of a real file open or are refused, and give their text and images or a typed error, never throw or hang.
 /// </summary>
 public class HostileFileTests
 {
@@ -169,7 +169,10 @@ public class HostileFileTests
         }
     }
 
-    /// <summary>Opens through the public API, which must not throw; then decodes every page's content within the same limits.</summary>
+    /// <summary>
+    ///     Opens through the public API, which must not throw; then decodes every page's content within the same limits, and
+    ///     extracts the text and the images, each image converted.
+    /// </summary>
     private static bool OpenAndReadEveryPage(byte[] mutated)
     {
         var opened = PdfDocument.Open(mutated);
@@ -189,6 +192,14 @@ public class HostileFileTests
         finally
         {
             reader.Budget.EndOperation();
+        }
+
+        // The extraction goes through the public API, which returns what it read or a typed error: an exception fails the round.
+        _ = opened.Value.ExtractText();
+        if (opened.Value.ExtractImages().TryGetValue(out var images))
+        {
+            foreach (var image in images)
+                _ = image.ToPng();
         }
 
         return true;
