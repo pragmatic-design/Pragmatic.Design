@@ -17,7 +17,7 @@ or from markup/templates) and render it to whichever format you need: the model 
 | `Pragmatic.Documents.Spreadsheet` | Spreadsheet model for XLSX/CSV |
 | **Renderers and I/O** | |
 | `Pragmatic.Documents.Pdf` | `DocumentModel` → PDF, laid out and written in managed code |
-| `Pragmatic.Pdf` | Existing PDF files: `PdfDocument` opens one from bytes or a stream, with a password, repairing damage, within limits that bound what a hostile file costs; its pages and metadata; text and images extracted; pages arranged, inserted, turned and cropped, stamps and annotations, form fields read, filled, added and flattened, signed (PAdES or PKCS#7, RSA or ECDSA, RFC 3161 time-stamps) and verified, saved incrementally or rewritten, encrypted with AES-256 |
+| `Pragmatic.Pdf` | Existing PDF files: `PdfDocument` opens one from bytes or a stream, with a password, repairing damage, within limits that bound what a hostile file costs; its pages and metadata; text and images extracted; pages arranged, inserted, turned and cropped, stamps and annotations, form fields read, filled, added and flattened, signed (PAdES or PKCS#7, RSA or ECDSA, RFC 3161 time-stamps) and verified, files embedded and read back, saved incrementally or rewritten, encrypted with AES-256; the PDF/A conformance and attachments `Pragmatic.Documents.Pdf` renders with |
 | `Pragmatic.Documents.Docx` | `DocumentModel` → DOCX |
 | `Pragmatic.Documents.Email` | `EmailModel` → table-based HTML email with inline CSS (`EmailHtmlRenderer`), and its plain-text part (`EmailTextRenderer`) |
 | `Pragmatic.Documents.Csv` / `.Xlsx` | Read/write CSV / XLSX |
@@ -89,6 +89,26 @@ with no fonts still renders. Merge, split and page count are managed too: the pa
 library. See [Platform support](docs/pdf-rendering.md#platform-support) and
 [Styles and fonts](docs/pdf-rendering.md#styles-and-fonts).
 
+**A PDF that already exists.** `Pragmatic.Pdf` opens a file, rendered here or written elsewhere, and works on it. Every
+failure a caller can act on is a value:
+
+```csharp
+using Pragmatic.Pdf;
+
+var opened = PdfDocument.Open(uploaded, new PdfOpenOptions { Password = password });
+if (!opened.TryGetValue(out var contract))
+    return opened.Error.Failure;                 // PasswordRequired, WrongPassword, Damaged, LimitExceeded
+
+string text = contract.ExtractText().Value;      // in content order, page by page
+contract.FillFields(new Dictionary<string, string?> { ["name"] = "Ada Lovelace", ["agree"] = "Yes" });
+contract.AddAttachments([new PdfAttachment { FileName = "terms.txt", Content = terms, MimeType = "text/plain" }]);
+contract.Sign(certificate, new PdfSignatureOptions { Bounds = new PdfRectangle(72, 72, 300, 120), Reason = "Accepted" });
+byte[] signed = contract.SaveIncremental().Value;  // the original bytes, then the edits and the signature
+```
+
+Pages, stamps, annotations, extraction, forms, signatures, encryption, attachments and PDF/A each have their section in
+[Existing PDF files](docs/pdf-files.md); the sample `SignedInvoiceSample` runs the whole path on a rendered invoice.
+
 ## Status
 
 **Functional** within 1.0.0-alpha: PDF, DOCX, HTML email, CSV, and XLSX rendering. Parsing is currently
@@ -103,7 +123,7 @@ in-memory; see the [roadmap](../docs/ROADMAP.md) for streaming and large files.
 | [Templating](docs/templating.md) | Template resolvers and data binding |
 | [Markup Parser](docs/markup-parser.md) | Building a model from markup |
 | [PDF](docs/pdf-rendering.md) · [DOCX](docs/docx-rendering.md) · [Email](docs/email-rendering.md) · [CSV](docs/csv-io.md) · [XLSX](docs/xlsx-rendering.md) | Per-format rendering and options |
-| [Existing PDF files](docs/pdf-files.md) | Opening a PDF someone else wrote and editing it: passwords, repair, errors, limits against hostile files, text and images, pages, stamps, annotations, forms, signatures, encryption, saving |
+| [Existing PDF files](docs/pdf-files.md) | Opening a PDF someone else wrote and editing it: passwords, repair, errors, limits against hostile files, text and images, pages, stamps, annotations, forms, signatures, encryption, attachments, PDF/A, saving |
 | [Common Mistakes](docs/common-mistakes.md) · [Troubleshooting](docs/troubleshooting.md) | Pitfalls and fixes |
 
 ## Requirements

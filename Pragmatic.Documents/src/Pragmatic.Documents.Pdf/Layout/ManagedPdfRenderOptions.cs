@@ -31,4 +31,10 @@ internal sealed record ManagedPdfRenderOptions
 
     /// <summary>The encryption of the file written; null for none.</summary>
     public Pragmatic.Pdf.PdfEncryption? Encryption { get; init; }
+
+    /// <summary>The archival profile the file conforms to.</summary>
+    public Pragmatic.Pdf.PdfConformance Conformance { get; init; }
+
+    /// <summary>The files embedded in the document.</summary>
+    public IReadOnlyList<Pragmatic.Pdf.PdfAttachment> Attachments { get; init; } = [];
 }

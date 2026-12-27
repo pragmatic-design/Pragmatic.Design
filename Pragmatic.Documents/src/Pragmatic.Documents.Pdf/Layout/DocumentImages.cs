@@ -43,6 +43,9 @@ internal sealed class DocumentImages
             throw new PdfRenderException($"The image '{Describe(source)}' cannot be used: {error.Message}");
         }
 
+        if (_options.Conformance != Pragmatic.Pdf.PdfConformance.None && image.ColorSpace is PdfName { Value: "DeviceCMYK" })
+            throw new PdfRenderException($"The image '{Describe(source)}' is CMYK: a PDF/A file, whose output intent is sRGB, cannot hold it. Convert it to RGB first.");
+
         var name = "Im" + (_images.Count + 1);
         var reference = image.Write(_file);
         _images[source] = (name, reference, image);
