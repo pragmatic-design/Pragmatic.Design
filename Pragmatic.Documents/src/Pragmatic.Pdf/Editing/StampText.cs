@@ -10,9 +10,9 @@ namespace Pragmatic.Pdf.Editing;
 ///     The text of the stamps of one edit, set in embedded subset fonts: the family a stamp names, when the machine has it,
 ///     else the packaged Noto Sans, with each character the font lacks drawn from Noto Sans, and the pair kerning the font
 ///     gives. A line is never wrapped: a stamp breaks lines where its text does. The fonts are written once, at the end, when
-///     every glyph is known.
+///     every glyph is known. Form fields' appearances set their text the same way, under fonts named with their own prefix.
 /// </summary>
-internal sealed class StampText(IPdfObjectWriter file)
+internal sealed class StampText(IPdfObjectWriter file, string resourcePrefix = "PragmaticStampFont")
 {
     private readonly Dictionary<TrueTypeFont, EmbeddedFont> _embedded = new(ReferenceEqualityComparer.Instance);
     private readonly Dictionary<string, TrueTypeFont> _families = new(StringComparer.OrdinalIgnoreCase);
@@ -68,7 +68,7 @@ internal sealed class StampText(IPdfObjectWriter file)
     {
         if (!_embedded.TryGetValue(font, out var embedded))
         {
-            var name = "PragmaticStampFont" + _embedded.Count.ToString(CultureInfo.InvariantCulture);
+            var name = resourcePrefix + _embedded.Count.ToString(CultureInfo.InvariantCulture);
             embedded = new EmbeddedFont(font, name, file.Allocate());
             _embedded[font] = embedded;
         }

@@ -146,7 +146,7 @@ public class HostileFileTests
         Assert.True(refused > 0, "no mutated file was refused: the mutations did not reach the reader");
     }
 
-    private static byte[] Mutate(byte[] original, int round, Random random)
+    internal static byte[] Mutate(byte[] original, int round, Random random)
     {
         var mutated = (byte[])original.Clone();
         switch (round % 4)

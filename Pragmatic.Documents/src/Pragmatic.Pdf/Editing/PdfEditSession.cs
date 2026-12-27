@@ -48,6 +48,21 @@ internal sealed class PdfEditSession
 
     public T? Get<T>(PdfDictionary? dictionary, string key) where T : PdfObject => dictionary is null ? null : Resolve(dictionary[key]) as T;
 
+    /// <summary>The object a reference names, whether the file holds it or an edit replaced or added it.</summary>
+    public PdfObject? Lookup(PdfReference reference) => Resolve(new PdfIndirect(reference));
+
+    /// <summary>The catalog as the edits left it: the file's, or the copy an edit wrote in its place.</summary>
+    public PdfDictionary Catalog => Resolve(Reader.Trailer["Root"]) as PdfDictionary ?? Reader.Catalog;
+
+    /// <summary>Writes <paramref name="catalog" /> in place of the document's catalog.</summary>
+    /// <exception cref="PdfReadException">The trailer names no catalog object to replace.</exception>
+    public void ReplaceCatalog(PdfDictionary catalog)
+    {
+        if (Reader.Trailer["Root"] is not PdfIndirect root)
+            throw new PdfReadException("The trailer names no catalog object, so the catalog cannot be written again.");
+        Update.Set(root.Reference, catalog);
+    }
+
     /// <summary>The page numbered <paramref name="number" />, from 1.</summary>
     /// <exception cref="ArgumentOutOfRangeException">The document has no such page.</exception>
     public PdfPageEntry Page(int number, string parameter)
@@ -135,16 +150,16 @@ internal sealed class PdfEditSession
     /// </summary>
     private PdfReference PageTree(PdfIncrementalUpdate update)
     {
-        if (Reader.Catalog["Pages"] is PdfIndirect existing)
+        // The catalog as the edits left it, so a form an edit added to it stays.
+        var current = Catalog;
+        if (current["Pages"] is PdfIndirect existing)
             return existing.Reference;
         var tree = update.Allocate();
-        if (Reader.Trailer["Root"] is not PdfIndirect root)
-            throw new PdfReadException("The trailer names no catalog object, so a page tree cannot be written to it.");
-        var catalog = new PdfDictionary(Reader.Catalog.Count);
-        foreach (var (key, value) in Reader.Catalog.Entries)
+        var catalog = new PdfDictionary(current.Count);
+        foreach (var (key, value) in current.Entries)
             catalog.Append(key, value);
         catalog.Set("Pages", tree);
-        update.Set(root.Reference, catalog);
+        ReplaceCatalog(catalog);
         return tree;
     }
 }
