@@ -5,7 +5,7 @@ namespace Pragmatic.Documents.Pdf.Samples.Samples;
 
 /// <summary>
 /// Post-processing on already-rendered PDF bytes with <see cref="PdfOperations"/>:
-/// page count, merge and page-range split — all backed by the native engine.
+/// page count, merge and page-range split, in managed code.
 /// </summary>
 public static class PdfOperationsSample
 {

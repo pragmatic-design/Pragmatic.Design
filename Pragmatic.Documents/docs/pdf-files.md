@@ -3,7 +3,7 @@
 The `Pragmatic.Pdf` package works on PDF files that already exist: a contract a customer uploads, an invoice another
 system wrote. `PdfDocument` opens one, tells you what it holds, gives its text and images, and edits it: pages arranged,
 turned and cropped, stamps, annotations, form fields read, filled, added and flattened, signatures added and verified,
-saved after the original bytes or as a new file, encrypted or plain. It is managed .NET, with no native library, and it
+files embedded and read back, saved after the original bytes or as a new file, encrypted or plain. It is managed .NET, with no native library, and it
 assumes the file may be hostile: every bound on what a file may cost is part of the API.
 
 Rendering a `DocumentModel` to a new PDF is the other package, `Pragmatic.Documents.Pdf`
@@ -316,6 +316,48 @@ PdfPermissions allowed = document.Permissions;   // what an opened file's /P all
 permissions given) or the owner's. The permissions are what a viewer is asked to honour; they are not enforced by the
 cipher. A file encrypted with RC4, AES-128 or AES-256 opens with its password, and `SaveIncremental` keeps it under its
 own key. `Pragmatic.Documents.Pdf` takes the same `PdfEncryption` in `PdfRenderOptions.Encryption`.
+
+## Attachments
+
+```csharp
+document.AddAttachments(
+[
+    new PdfAttachment
+    {
+        FileName = "factur-x.xml",
+        Content = invoiceXml,
+        MimeType = "text/xml",
+        Description = "Invoice data",
+        Relationship = PdfAttachmentRelationship.Data,   // the /AFRelationship PDF/A-3 asks for
+    },
+]);
+IReadOnlyList<PdfAttachment> files = document.ReadAttachments().Value;   // name order, content decoded
+```
+
+An attachment is an embedded file listed in the catalog's name tree under its file name and associated with the document
+(`/AF`), with its MIME type, size, MD5 checksum and modification date (the file's own, or `now`). The files already
+embedded stay; one added under a name already taken replaces it in the list. An encrypted document embeds the files under
+its own key, and `SaveIncremental` keeps the original bytes as they were. Reading follows a name tree of any shape in
+bounded time: a node listed twice, or listing itself, is read once.
+
+## Archival files (PDF/A)
+
+Renders conform to PDF/A through `PdfRenderOptions.Conformance` in `Pragmatic.Documents.Pdf`, with the files to embed in
+`PdfRenderOptions.Attachments`:
+
+```csharp
+var pdf = PdfRenderer.Render(model, options: new PdfRenderOptions
+{
+    Conformance = PdfConformance.PdfA3b,
+    Attachments = [new PdfAttachment { FileName = "invoice.xml", Content = xml, MimeType = "text/xml", Relationship = PdfAttachmentRelationship.Data }],
+});
+```
+
+`PdfA2b` and `PdfA3b` add an output intent with an sRGB ICC profile, the `pdfaid` schema in the XMP packet (which
+already repeats the document information), a CIDSet in every font subset, and printable annotations; every font is
+embedded either way. PDF/A-3b is PDF/A-2b with embedded files. What a profile forbids fails the render with a
+`PdfRenderException` before anything is written: a CMYK image (the output intent is sRGB), an encryption, and attachments
+under PDF/A-2b. A file opened with `PdfDocument` is not converted to PDF/A: its conformance is what its writer made it.
 
 ## Save
 

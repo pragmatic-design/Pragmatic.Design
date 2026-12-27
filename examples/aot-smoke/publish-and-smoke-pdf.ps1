@@ -1,7 +1,8 @@
 #!/usr/bin/env pwsh
 # Native AOT smoke for the managed PDF engine (Pragmatic.Documents.Pdf): publishes the sample with PublishAot=true, runs
-# the native binary, and asserts a document renders, the same bytes twice, and its pages are counted, split and merged,
-# with no trim or AOT warning in the publish and no native PDF library next to the binary (#851).
+# the native binary, and asserts a document renders, the same bytes twice, and its pages are counted, split and merged;
+# that a PDF/A-3b file is opened, filled, signed and read back through Pragmatic.Pdf (#992); with no trim or AOT warning
+# in the publish and no native PDF library next to the binary (#851).
 # Requires the platform native toolchain (on Windows: a VS C++ workload / Developer environment).
 $ErrorActionPreference = 'Stop'
 # The target this run publishes on (#931): the gate sets PragmaticAotSmokeTarget for its net11.0 pass, MSBuild reads it as a property.

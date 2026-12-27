@@ -34,6 +34,9 @@ _None by default._ Samples that require external infrastructure (RabbitMQ, Kafka
 - `BasicPdfSample`
 - `MultiPageSample`
 - `TableAndListSample`
+- `SignedInvoiceSample` — an invoice rendered as PDF/A-3b with its data embedded as XML, then opened with
+  `Pragmatic.Pdf.PdfDocument`: an approval form added and filled, a visible signature, and the file read back
+  (signature verified against the bytes, fields, attachment). The certificate is self-signed on the spot.
 
 ## Related
 

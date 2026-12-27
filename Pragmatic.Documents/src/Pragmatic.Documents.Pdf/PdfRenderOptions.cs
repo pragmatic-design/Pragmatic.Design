@@ -57,6 +57,22 @@ public sealed record PdfRenderOptions
     /// <remarks>An encryption with an empty owner password fails the render with an <see cref="ArgumentException" />.</remarks>
     public Pragmatic.Pdf.PdfEncryption? Encryption { get; init; }
 
+    /// <summary>
+    /// The archival profile the file conforms to. Default: <see cref="Pragmatic.Pdf.PdfConformance.None" />.
+    /// </summary>
+    /// <remarks>
+    /// Under PDF/A a CMYK image fails the render with a <see cref="PdfRenderException" />, since the output intent is sRGB;
+    /// so does an <see cref="Encryption" />, and attachments under PDF/A-2b, which allows none.
+    /// </remarks>
+    public Pragmatic.Pdf.PdfConformance Conformance { get; init; }
+
+    /// <summary>
+    /// Files embedded in the document and associated with it, such as an invoice's XML for Factur-X. A file with no
+    /// <see cref="Pragmatic.Pdf.PdfAttachment.Modified" /> date takes <see cref="Now" />.
+    /// </summary>
+    /// <remarks>An attachment with no name or no MIME type fails the render with a <see cref="PdfRenderException" />.</remarks>
+    public IReadOnlyList<Pragmatic.Pdf.PdfAttachment> Attachments { get; init; } = [];
+
     /// <summary>Default options (no custom fonts, no image limits).</summary>
     public static PdfRenderOptions Default { get; } = new();
 }

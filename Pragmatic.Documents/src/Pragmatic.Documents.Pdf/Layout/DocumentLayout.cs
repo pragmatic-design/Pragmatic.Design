@@ -1,5 +1,6 @@
 using System.Globalization;
 using Pragmatic.Documents.Model;
+using Pragmatic.Pdf;
 using Pragmatic.Pdf.Archive;
 using Pragmatic.Pdf.Objects;
 using Pragmatic.Pdf.Reading;
@@ -101,8 +102,23 @@ internal sealed partial class DocumentLayout : IDisposable
 
         if (model.Language is { } language && language.Length > 0)
             _document.Catalog.SetText("Lang", language);
-        // Conformance level 0: PDF/A, with its output intent, comes with the options of the low-level package.
-        _document.Catalog.Set("Metadata", XmpMetadata.Write(_document.File, model.Title, model.Author, model.Subject, model.Keywords, model.CreatedDate, Producer, 0));
+        var part = _options.Conformance switch { PdfConformance.PdfA2b => 2, PdfConformance.PdfA3b => 3, _ => 0 };
+        _document.Catalog.Set("Metadata", XmpMetadata.Write(_document.File, model.Title, model.Author, model.Subject, model.Keywords, model.CreatedDate, Producer, part));
+        if (_options.Attachments.Count > 0)
+            EmbedAttachments();
+        if (part > 0)
+        {
+            // The output intent every device colour in the file is read against: sRGB, from the profile built in.
+            var profile = _document.File.WriteStream(new PdfDictionary().Set("N", 3), SrgbProfile.Bytes);
+            var intent = _document.File.Write(new PdfDictionary()
+                .Set("Type", "OutputIntent")
+                .Set("S", "GTS_PDFA1")
+                .SetText("OutputConditionIdentifier", SrgbProfile.Description)
+                .SetText("Info", SrgbProfile.Description)
+                .SetText("RegistryName", "http://www.color.org")
+                .Set("DestOutputProfile", profile));
+            _document.Catalog.Set("OutputIntents", new PdfArray().Add(intent));
+        }
 
         return info;
 
@@ -113,6 +129,25 @@ internal sealed partial class DocumentLayout : IDisposable
                 return "Z";
             return string.Create(CultureInfo.InvariantCulture, $"{(offset < TimeSpan.Zero ? '-' : '+')}{Math.Abs(offset.Hours):00}'{Math.Abs(offset.Minutes):00}'");
         }
+    }
+
+    /// <summary>The attachments: in the catalog's embedded files tree, in name order, and associated with the document.</summary>
+    private void EmbedAttachments()
+    {
+        var modified = _options.Now ?? DateTimeOffset.UtcNow;
+        var entries = new Dictionary<string, (byte[] Key, PdfObject Value)>(StringComparer.Ordinal);
+        var associated = new PdfArray(_options.Attachments.Count);
+        foreach (var attachment in _options.Attachments)
+        {
+            var specification = EmbeddedFiles.WriteSpecification(_document.File, attachment, attachment.Modified ?? modified, _options.Compression);
+            var key = EmbeddedFiles.Key(attachment.FileName);
+            // A name given twice is listed once, the later file under it; both stay associated.
+            entries[Convert.ToHexString(key)] =(key, new PdfIndirect(specification));
+            associated.Add(specification);
+        }
+
+        _document.Catalog.Set("Names", new PdfDictionary().Set("EmbeddedFiles", _document.File.Write(EmbeddedFiles.NameTree(entries.Values))));
+        _document.Catalog.Set("AF", associated);
     }
 
     // Pages
