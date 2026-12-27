@@ -89,7 +89,41 @@ jobs:
         with:
           node-version: '22'
 
+      # The Endpoints benchmarks serialize simdjson-data documents, which SimdJsonDocuments.cs downloads
+      # into the temp directory when they are missing. Downloaded there, a single 503 from
+      # raw.githubusercontent.com left two baselined benchmarks unmeasured and failed the ratchet (#1248).
+      # They are cached here instead, keyed on that file, since it pins the commit. On a cache miss they are
+      # fetched once, with retries, before any benchmark starts. A document added to the code and not to
+      # this list is still downloaded by the code itself, as before.
+      - name: Restore the benchmark documents
+        id: documents
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: /tmp/pragmatic-benchmarks/simdjson-data
+          key: simdjson-data-${{ hashFiles('head/Pragmatic.Endpoints/benchmarks/Pragmatic.Endpoints.Benchmarks/Documents/SimdJsonDocuments.cs') }}
+
+      - name: Fetch the benchmark documents
+        if: steps.documents.outputs.cache-hit != 'true'
+        run: |
+          commit=$(grep -oP 'Commit = "\K[0-9a-f]{40}' head/Pragmatic.Endpoints/benchmarks/Pragmatic.Endpoints.Benchmarks/Documents/SimdJsonDocuments.cs)
+          dir="/tmp/pragmatic-benchmarks/simdjson-data/$commit"
+          mkdir -p "$dir"
+          for file in twitter.json citm_catalog.json canada.json; do
+            curl --fail --silent --show-error --retry 5 --retry-all-errors --retry-delay 15 \
+              --output "$dir/$file" "https://raw.githubusercontent.com/simdjson/simdjson-data/$commit/jsonexamples/$file"
+          done
+
+      - name: Save the benchmark documents
+        if: steps.documents.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: /tmp/pragmatic-benchmarks/simdjson-data
+          key: ${{ steps.documents.outputs.cache-primary-key }}
+
       - name: Run the benchmarks
+        # Path.GetTempPath() reads TMPDIR on Linux: set, so the documents are read from the cached directory.
+        env:
+          TMPDIR: /tmp
         run: node head/scripts/benchmarks.mjs ci --head head --base base --out results ${{ github.event_name == 'pull_request' && '--changed-only --head-only' || '' }}
 
       # Uploaded on a red run too: the proposed baseline is how a new or lowered baseline gets committed,
