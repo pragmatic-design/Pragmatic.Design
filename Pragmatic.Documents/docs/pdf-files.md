@@ -2,8 +2,9 @@
 
 The `Pragmatic.Pdf` package works on PDF files that already exist: a contract a customer uploads, an invoice another
 system wrote. `PdfDocument` opens one, tells you what it holds, gives its text and images, and edits it: pages arranged,
-turned and cropped, stamps, annotations, saved after the original bytes or as a new file. It is managed .NET, with no
-native library, and it assumes the file may be hostile: every bound on what a file may cost is part of the API.
+turned and cropped, stamps, annotations, form fields read, filled, added and flattened, saved after the original bytes or
+as a new file. It is managed .NET, with no native library, and it assumes the file may be hostile: every bound on what a
+file may cost is part of the API.
 
 Rendering a `DocumentModel` to a new PDF is the other package, `Pragmatic.Documents.Pdf`
 ([PDF rendering](pdf-rendering.md)).
@@ -45,7 +46,7 @@ public sealed class PdfDocument
     public bool IsEncrypted { get; }
     public bool WasRepaired { get; }
 
-    // Below: text and images extracted; pages, stamps, annotations edited; the two ways to save.
+    // Below: text and images extracted; pages, stamps, annotations edited; forms read, filled, added, flattened; the two ways to save.
 }
 ```
 
@@ -217,6 +218,51 @@ their dictionaries, as the standard allows. `ReadAnnotations` lists every annota
 with its subtype as the file names it, and a link's address or target page; a link to a page keeps pointing at that page
 when pages move.
 
+## Forms
+
+```csharp
+foreach (var field in document.ReadFields().Value)
+    Console.WriteLine($"{field.Name} ({field.Type}) = {field.Value}");   // address.city (Text) = Turin
+
+var filled = document.FillFields(new Dictionary<string, string?>
+{
+    ["name"] = "Grace Hopper",
+    ["country"] = "Spain",   // one of the combo box's choices
+    ["agree"] = "Yes",       // a check box: its on-state, or Yes/true/On/1; Off/No/false/0 to clear
+});
+if (filled.TryGetError1(out var field))   // a name the form lacks, a value the field does not offer
+    return field.Reason;
+
+document.AddFields([
+    new PdfFieldDefinition { Name = "customer", Type = PdfFieldType.Text, Page = 1, Bounds = new PdfRectangle(72, 680, 300, 704) },
+    new PdfFieldDefinition { Name = "tier", Type = PdfFieldType.ComboBox, Page = 1, Bounds = new PdfRectangle(72, 640, 200, 664), Options = ["Basic", "Pro"] },
+    new PdfFieldDefinition { Name = "signature", Type = PdfFieldType.Signature, Page = 1, Bounds = new PdfRectangle(300, 100, 500, 160) },
+]);
+
+document.FlattenFields();   // the values become page content, and the form goes
+```
+
+**Reading** lists the terminal fields of the field tree with their full names (`address.city`), what they inherit from
+their parents, and where their first widget is. A field the tree names more than once, even among its own kids, is read
+once.
+
+**Filling** sets each value and draws every widget of the field again: the text in an embedded font (Noto Sans, or the
+family given when the machine has it), at the size the field's default appearance asks for or sized to the box, aligned as
+the field says, wrapped at the box's width when the field takes several lines; a list box with its choice highlighted. A
+check box or radio group is switched to the state named. Every value is checked first: a name the form lacks
+(`NotFound`), a push button or signature field (`TakesNoValue`), a choice not offered or a state the box lacks
+(`ValueNotAllowed`) returns a `PdfFieldError` and changes no field. A read-only field is filled: the flag is for the
+person in the viewer, not for the document's author.
+
+**Adding** creates the form when the document has none and adds text, check box, combo box, list box, push button and
+signature fields, each with an appearance of its first value; a signature field is left empty for a signer. A name the
+form already holds returns `PdfFieldError` with `AlreadyExists`; definitions a caller got wrong (two fields of one name, a
+page the document lacks, a choice field without options, a radio group, which is not added) throw. The text a person types
+in a viewer is set in Helvetica, which the form names as `/Helv` as viewers expect.
+
+**Flattening** paints each visible widget's appearance into its page where the widget was, drops hidden ones, and removes
+the widgets and the form. The page's own content is wrapped so that no state it leaves behind moves the fields.
+
 ## Save
 
 ```csharp
@@ -239,7 +285,7 @@ document.Save(stream, new PdfSaveOptions { StripMetadata = true });
 
 Opening reads the cross-reference data and the page tree; the rest of the file (content, resources, annotations) is read
 when an operation reaches it. A part damaged past repair, or one that goes past a limit, surfaces then: the operations
-that read the file (`Stamp`, `InsertPages`, the annotation methods, extraction, the saves) return a `PdfReadError` instead of
-throwing, with `Code` `PDF_DAMAGED` or `PDF_LIMIT_EXCEEDED` and the limit in `Limit`. An operation that fails leaves the
-document as it was. The page edits (`ArrangePages`, `DeletePages`, `DuplicatePage`, `RotatePages`, `CropPages`) read only
-what opening read, so they cannot fail this way.
+that read the file (`Stamp`, `InsertPages`, the annotation and form methods, extraction, the saves) return a
+`PdfReadError` instead of throwing, with `Code` `PDF_DAMAGED` or `PDF_LIMIT_EXCEEDED` and the limit in `Limit`. An
+operation that fails leaves the document as it was. The page edits (`ArrangePages`, `DeletePages`, `DuplicatePage`,
+`RotatePages`, `CropPages`) read only what opening read, so they cannot fail this way.

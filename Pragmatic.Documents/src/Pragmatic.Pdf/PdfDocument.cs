@@ -17,7 +17,7 @@ namespace Pragmatic.Pdf;
 ///         <see cref="PdfReadError" />, never with a hang.
 ///     </para>
 ///     <para>
-///         Edits (pages arranged, rotated, cropped, stamps, annotations) change the document in memory. <see cref="SaveIncremental()" />
+///         Edits (pages arranged, rotated, cropped, stamps, annotations, form fields) change the document in memory. <see cref="SaveIncremental()" />
 ///         writes them after the original bytes, which stay as they were, as a signature over them needs;
 ///         <see cref="Save(PdfSaveOptions?)" /> writes a new file of what the document reaches.
 ///     </para>
