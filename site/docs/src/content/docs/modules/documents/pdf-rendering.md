@@ -147,6 +147,7 @@ compare byte for byte.
 | `Culture` | The culture fields are formatted in; invariant when null |
 | `Compression` | How content, font and image streams are compressed (default `Flate`) |
 | `PreferPackagedFonts` | Resolve every family through the packaged Noto Sans first |
+| `Encryption` | Writes the file under AES-256 with the passwords and permissions given (a `PdfEncryption` from `Pragmatic.Pdf`); plain when null |
 
 ---
 
@@ -300,8 +301,9 @@ package ships no native library.
 
 - No full CSS/HTML input: feed the document model directly.
 - No form fields (fillable PDFs are out of scope).
-- No digital signatures: sign with a separate step after rendering.
-- No PDF/A profile tagging, encryption or attachments yet (#992).
+- No digital signatures while rendering: open the rendered file with `PdfDocument` and call `Sign`
+  ([Existing PDF files](/modules/documents/pdf-files/#signatures)).
+- No PDF/A profile tagging or attachments yet (#992).
 - No bidirectional text or Arabic shaping: right-to-left scripts are not laid out correctly yet.
 - `ImageNode.Source` for PDF is a `resource:name` (from `PdfResources`) or a base64 `data:` URI. A file
   path, a remote URL or a name that is not in the resources fails the render with a

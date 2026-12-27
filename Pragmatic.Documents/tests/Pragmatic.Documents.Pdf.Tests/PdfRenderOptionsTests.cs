@@ -88,6 +88,35 @@ public class PdfRenderOptionsTests
         capped.Should().Be(100);
     }
 
+    /// <summary>A document rendered encrypted opens in PdfPig with the user password, with its text, and not without one.</summary>
+    [Fact]
+    public void Render_WithEncryption_WritesAFileOnlyThePasswordOpens()
+    {
+        var encryption = new Pragmatic.Pdf.PdfEncryption { OwnerPassword = "owner", UserPassword = "user", Permissions = Pragmatic.Pdf.PdfPermissions.Print };
+
+        var pdf = PdfRenderer.Render(MultiPage(2), options: new PdfRenderOptions { Encryption = encryption });
+
+        using (var pig = UglyToad.PdfPig.PdfDocument.Open(pdf, new UglyToad.PdfPig.ParsingOptions { Password = "user" }))
+        {
+            pig.IsEncrypted.Should().BeTrue();
+            pig.GetPage(2).Text.Should().Contain("Page 2");
+        }
+
+        var act = () => UglyToad.PdfPig.PdfDocument.Open(pdf).Dispose();
+        act.Should().Throw<Exception>();
+        var opened = Pragmatic.Pdf.PdfDocument.Open(pdf, new Pragmatic.Pdf.PdfOpenOptions { Password = "user" });
+        opened.IsSuccess.Should().BeTrue();
+        opened.Value.Permissions.Should().Be(Pragmatic.Pdf.PdfPermissions.Print);
+    }
+
+    [Fact]
+    public void Render_WithAnEmptyOwnerPassword_Throws()
+    {
+        var act = () => PdfRenderer.Render(MultiPage(1), options: new PdfRenderOptions { Encryption = new Pragmatic.Pdf.PdfEncryption { OwnerPassword = "" } });
+
+        act.Should().Throw<ArgumentException>();
+    }
+
     private static int ImageWidth(byte[] pdf)
     {
         var match = System.Text.RegularExpressions.Regex.Match(System.Text.Encoding.Latin1.GetString(pdf), @"/Subtype\s*/Image[^>]*?/Width\s+(\d+)|/Width\s+(\d+)[^>]*?/Subtype\s*/Image");

@@ -2,9 +2,9 @@
 
 The `Pragmatic.Pdf` package works on PDF files that already exist: a contract a customer uploads, an invoice another
 system wrote. `PdfDocument` opens one, tells you what it holds, gives its text and images, and edits it: pages arranged,
-turned and cropped, stamps, annotations, form fields read, filled, added and flattened, saved after the original bytes or
-as a new file. It is managed .NET, with no native library, and it assumes the file may be hostile: every bound on what a
-file may cost is part of the API.
+turned and cropped, stamps, annotations, form fields read, filled, added and flattened, signatures added and verified,
+saved after the original bytes or as a new file, encrypted or plain. It is managed .NET, with no native library, and it
+assumes the file may be hostile: every bound on what a file may cost is part of the API.
 
 Rendering a `DocumentModel` to a new PDF is the other package, `Pragmatic.Documents.Pdf`
 ([PDF rendering](pdf-rendering.md)).
@@ -263,6 +263,60 @@ in a viewer is set in Helvetica, which the form names as `/Helv` as viewers expe
 **Flattening** paints each visible widget's appearance into its page where the widget was, drops hidden ones, and removes
 the widgets and the form. The page's own content is wrapped so that no state it leaves behind moves the fields.
 
+## Signatures
+
+```csharp
+using var certificate = X509CertificateLoader.LoadPkcs12FromFile("signer.pfx", password);
+var signed = document.Sign(certificate, new PdfSignatureOptions
+{
+    Bounds = new PdfRectangle(320, 72, 540, 120),   // null: an invisible signature
+    Reason = "Approved",
+    Location = "Milan",
+    Timestamp = new HttpTimestampAuthority(new Uri("https://tsa.example.com")),
+});
+if (signed.TryGetError1(out var refused))   // the field is signed already, is not a signature field, the authority failed
+    return refused.Reason;
+byte[] file = document.SaveIncremental().Value;   // the signed file
+
+foreach (var signature in document.ReadSignatures().Value)
+    Console.WriteLine($"{signature.FieldName}: {signature.IsValid} {signature.CoversWholeDocument} {signature.Problem}");
+```
+
+**Signing** appends an update with the signature after the document as it stands, its unsaved edits included, and the
+document then is the signed file: a later edit or a second signature goes after it, and every earlier signature stays
+valid. The signature is a detached CMS over the whole file but its own value (PAdES `ETSI.CAdES.detached` by default,
+`adbe.pkcs7.detached` with `Format = Pkcs7`), SHA-256 with the certificate's RSA or ECDSA key; `Chain` adds the
+intermediate certificates. It fills an empty signature field of that name, or adds one on `Page`: visible with the
+signer, the time and the reason drawn in `Bounds` (`AppearanceText` to say something else), invisible without. A
+`Timestamp` authority puts an RFC 3161 token over the signature value into it; `TimestampRoom` is the space kept for that
+token, and a token larger than it is refused rather than truncated. An encrypted file is signed under its key. A field
+signed already (`AlreadySigned`), a field of another type (`NotASignatureField`), and an authority that does not answer,
+refuses, or answers for other bytes (`TimestampFailed`) return a `PdfSignatureError` and leave the document as it was. A
+certificate without a private key, a page the document lacks, and a repaired file (see `SaveIncremental` below) throw.
+
+**Verifying** reads every signed field of the file as opened or last signed: `DigestMatches` says the covered bytes are
+those signed, `SignatureValid` that the signer's key made the signature, `CoversWholeDocument` that nothing was appended
+after it (false for every signature but the last when a file was signed several times), `Timestamp` what the token says
+and whether it covers this signature. SHA-1, SHA-256, SHA-384 and SHA-512 with RSA or ECDSA are read, with or without
+signed attributes. A byte range that does not fit the file or a value that is not a CMS is a `Problem` on that signature,
+not an error. Whether the signer and the authority are to be trusted is the caller's to decide: `Signer` and
+`Timestamp.Authority` are the certificates, and no chain is built here.
+
+## Encryption
+
+```csharp
+document.Save(stream, new PdfSaveOptions
+{
+    Encryption = new PdfEncryption { OwnerPassword = owner, UserPassword = "", Permissions = PdfPermissions.Print | PdfPermissions.CopyContent },
+});
+PdfPermissions allowed = document.Permissions;   // what an opened file's /P allows; All when it is not encrypted
+```
+
+`Encryption` writes the new file under AES-256 (revision 6), opened by the user password (empty: anyone, with the
+permissions given) or the owner's. The permissions are what a viewer is asked to honour; they are not enforced by the
+cipher. A file encrypted with RC4, AES-128 or AES-256 opens with its password, and `SaveIncremental` keeps it under its
+own key. `Pragmatic.Documents.Pdf` takes the same `PdfEncryption` in `PdfRenderOptions.Encryption`.
+
 ## Save
 
 ```csharp
@@ -278,8 +332,8 @@ document.Save(stream, new PdfSaveOptions { StripMetadata = true });
 - **`Save`** writes a new file: earlier updates collapsed, objects nothing points at left out (replaced pages, removed
   annotations), uncompressed streams compressed (`RecompressStreams`), identical streams written once
   (`DeduplicateStreams`), metadata left out on request (`StripMetadata`). A signature does not survive, since what it
-  signed were the old bytes. A rewrite cannot encrypt yet, so saving an encrypted document needs `RemoveEncryption`
-  set, to say a plain copy is what is wanted.
+  signed were the old bytes. An encrypted document is written again only when told how: under a new key with
+  `Encryption`, or plain with `RemoveEncryption`; without either, `Save` throws.
 
 ## When a part of the file does not read
 

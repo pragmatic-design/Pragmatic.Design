@@ -28,4 +28,7 @@ internal sealed record ManagedPdfRenderOptions
 
     /// <summary>The JPEG quality (1–100) of images re-encoded because of <see cref="MaxImageDimension" />.</summary>
     public byte ImageQuality { get; init; } = 85;
+
+    /// <summary>The encryption of the file written; null for none.</summary>
+    public Pragmatic.Pdf.PdfEncryption? Encryption { get; init; }
 }

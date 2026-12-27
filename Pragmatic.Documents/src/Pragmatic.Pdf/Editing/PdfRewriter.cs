@@ -7,14 +7,16 @@ namespace Pragmatic.Pdf.Editing;
 /// <summary>
 ///     A document written again as a new file holding only what its catalog reaches: updates collapsed, objects nothing
 ///     points at left out (replaced pages, removed annotations, the old page tree's nodes), every object numbered once. The
-///     file comes out without encryption. A signature does not survive a rewrite, by its nature: what it signed were the old
-///     file's bytes.
+///     file comes out plain, or encrypted under a new key when the options say so. A signature does not survive a rewrite, by
+///     its nature: what it signed were the old file's bytes.
 /// </summary>
 internal static class PdfRewriter
 {
     public static void WriteTo(Stream output, PdfDocumentReader reader, PdfSaveOptions options)
     {
         using var writer = new PdfDocumentWriter(output);
+        if (options.Encryption is { } encryption)
+            writer.File.UseStandardEncryption(encryption.UserPassword, encryption.OwnerPassword, encryption.PValue);
         var copier = new PdfObjectCopier(writer.File) { RecompressStreams = options.RecompressStreams, DeduplicateStreams = options.DeduplicateStreams };
         copier.Reserve(reader.HighestObjectNumber);
 

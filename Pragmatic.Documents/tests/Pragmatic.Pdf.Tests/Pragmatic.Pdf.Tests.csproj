@@ -18,4 +18,9 @@
     <PackageReference Include="PdfPig" />
   </ItemGroup>
 
+  <!-- The signature oracle: the framework's CMS and RFC 3161 types read and build what the library writes by hand. Test-only. -->
+  <ItemGroup>
+    <PackageReference Include="System.Security.Cryptography.Pkcs" />
+  </ItemGroup>
+
 </Project>

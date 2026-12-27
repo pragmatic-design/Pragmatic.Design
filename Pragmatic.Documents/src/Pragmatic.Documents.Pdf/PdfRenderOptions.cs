@@ -50,6 +50,13 @@ public sealed record PdfRenderOptions
     /// </summary>
     public bool PreferPackagedFonts { get; init; }
 
+    /// <summary>
+    /// Encrypt the file with AES-256 under the passwords given, with the permissions the user password allows; null, the
+    /// default, for a file anyone opens.
+    /// </summary>
+    /// <remarks>An encryption with an empty owner password fails the render with an <see cref="ArgumentException" />.</remarks>
+    public Pragmatic.Pdf.PdfEncryption? Encryption { get; init; }
+
     /// <summary>Default options (no custom fonts, no image limits).</summary>
     public static PdfRenderOptions Default { get; } = new();
 }
