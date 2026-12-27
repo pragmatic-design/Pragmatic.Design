@@ -1,0 +1,304 @@
+{
+  "about": "Every reference in this directory, with what produced it. Regenerate with scripts/jbig2-references (its Dockerfile); a reference is never produced by the code it checks.",
+  "references": {
+    "combination-operators.jb2": {
+      "origin": "skimage.data.coffee (Pragmatic.Imaging.Tests/References/Photographs/coffee.png), thresholded at 110",
+      "licence": "CC0 by the photographer (Rachel Michetti), as Photographs/references.json records",
+      "producedBy": "scripts/jbig2-references/make-references.py (its own MQ coder): parts of the coffee crop placed with OR, XOR, AND, XNOR and REPLACE, overlapping, one past the right and bottom edges",
+      "embedded": true,
+      "date": "2026-12-27"
+    },
+    "combination-operators.pbm": {
+      "origin": "combination-operators.jb2",
+      "licence": "CC0 by the photographer (Rachel Michetti), as Photographs/references.json records",
+      "producedBy": "jbig2dec 0.20: jbig2dec -t pbm -e, checked by the script to be the image coded; Apache PDFBox jbig2-imageio 3.0.5 (Maven Central, SHA-256 pinned in the Dockerfile) decodes it alike",
+      "date": "2026-12-27"
+    },
+    "file-random-access.jb2": {
+      "origin": "skimage.data.coffee (Pragmatic.Imaging.Tests/References/Photographs/coffee.png), thresholded at 110",
+      "licence": "CC0 by the photographer (Rachel Michetti), as Photographs/references.json records",
+      "producedBy": "scripts/jbig2-references/make-references.py (its own MQ coder): the thresholded coffee crop, template 3, a file in random-access organisation",
+      "embedded": false,
+      "date": "2026-12-27"
+    },
+    "file-random-access.pbm": {
+      "origin": "file-random-access.jb2",
+      "licence": "CC0 by the photographer (Rachel Michetti), as Photographs/references.json records",
+      "producedBy": "jbig2dec 0.20: jbig2dec -t pbm, checked by the script to be the image coded; Apache PDFBox jbig2-imageio 3.0.5 (Maven Central, SHA-256 pinned in the Dockerfile) decodes it alike",
+      "date": "2026-12-27"
+    },
+    "file-sequential.jb2": {
+      "origin": "skimage.data.coffee (Pragmatic.Imaging.Tests/References/Photographs/coffee.png), thresholded at 110",
+      "licence": "CC0 by the photographer (Rachel Michetti), as Photographs/references.json records",
+      "producedBy": "scripts/jbig2-references/make-references.py (its own MQ coder): the thresholded coffee crop, template 3, a file in sequential organisation",
+      "embedded": false,
+      "date": "2026-12-27"
+    },
+    "file-sequential.pbm": {
+      "origin": "file-sequential.jb2",
+      "licence": "CC0 by the photographer (Rachel Michetti), as Photographs/references.json records",
+      "producedBy": "jbig2dec 0.20: jbig2dec -t pbm, checked by the script to be the image coded; Apache PDFBox jbig2-imageio 3.0.5 (Maven Central, SHA-256 pinned in the Dockerfile) decodes it alike",
+      "date": "2026-12-27"
+    },
+    "generic-mmr.jb2": {
+      "origin": "skimage.data.coffee (Pragmatic.Imaging.Tests/References/Photographs/coffee.png), thresholded at 110",
+      "licence": "CC0 by the photographer (Rachel Michetti), as Photographs/references.json records",
+      "producedBy": "scripts/jbig2-references/make-references.py (its own MQ coder): the thresholded coffee crop, MMR: the Group 4 strip of Ccitt/coffee-g4-203x151.fax",
+      "embedded": true,
+      "date": "2026-12-27"
+    },
+    "generic-mmr.pbm": {
+      "origin": "generic-mmr.jb2",
+      "licence": "CC0 by the photographer (Rachel Michetti), as Photographs/references.json records",
+      "producedBy": "jbig2dec 0.20: jbig2dec -t pbm -e, checked by the script to be the image coded; Apache PDFBox jbig2-imageio 3.0.5 (Maven Central, SHA-256 pinned in the Dockerfile) decodes it alike",
+      "date": "2026-12-27"
+    },
+    "generic-noise-template0.jb2": {
+      "origin": "synthetic, drawn by the script",
+      "licence": "no licence needed: generated pixels",
+      "producedBy": "scripts/jbig2-references/make-references.py (its own MQ coder): 160 x 120 pixels of noise, rows repeated and blank, template 0 with typical prediction",
+      "embedded": true,
+      "date": "2026-12-27"
+    },
+    "generic-noise-template0.pbm": {
+      "origin": "generic-noise-template0.jb2",
+      "licence": "no licence needed: generated pixels",
+      "producedBy": "jbig2dec 0.20: jbig2dec -t pbm -e, checked by the script to be the image coded; Apache PDFBox jbig2-imageio 3.0.5 (Maven Central, SHA-256 pinned in the Dockerfile) decodes it alike",
+      "date": "2026-12-27"
+    },
+    "generic-noise-template1.jb2": {
+      "origin": "synthetic, drawn by the script",
+      "licence": "no licence needed: generated pixels",
+      "producedBy": "scripts/jbig2-references/make-references.py (its own MQ coder): 160 x 120 pixels of noise, rows repeated and blank, template 1 with typical prediction",
+      "embedded": true,
+      "date": "2026-12-27"
+    },
+    "generic-noise-template1.pbm": {
+      "origin": "generic-noise-template1.jb2",
+      "licence": "no licence needed: generated pixels",
+      "producedBy": "jbig2dec 0.20: jbig2dec -t pbm -e, checked by the script to be the image coded; Apache PDFBox jbig2-imageio 3.0.5 (Maven Central, SHA-256 pinned in the Dockerfile) decodes it alike",
+      "date": "2026-12-27"
+    },
+    "generic-noise-template2.jb2": {
+      "origin": "synthetic, drawn by the script",
+      "licence": "no licence needed: generated pixels",
+      "producedBy": "scripts/jbig2-references/make-references.py (its own MQ coder): 160 x 120 pixels of noise, rows repeated and blank, template 2 with typical prediction",
+      "embedded": true,
+      "date": "2026-12-27"
+    },
+    "generic-noise-template2.pbm": {
+      "origin": "generic-noise-template2.jb2",
+      "licence": "no licence needed: generated pixels",
+      "producedBy": "jbig2dec 0.20: jbig2dec -t pbm -e, checked by the script to be the image coded; Apache PDFBox jbig2-imageio 3.0.5 (Maven Central, SHA-256 pinned in the Dockerfile) decodes it alike",
+      "date": "2026-12-27"
+    },
+    "generic-noise-template3.jb2": {
+      "origin": "synthetic, drawn by the script",
+      "licence": "no licence needed: generated pixels",
+      "producedBy": "scripts/jbig2-references/make-references.py (its own MQ coder): 160 x 120 pixels of noise, rows repeated and blank, template 3 with typical prediction",
+      "embedded": true,
+      "date": "2026-12-27"
+    },
+    "generic-noise-template3.pbm": {
+      "origin": "generic-noise-template3.jb2",
+      "licence": "no licence needed: generated pixels",
+      "producedBy": "jbig2dec 0.20: jbig2dec -t pbm -e, checked by the script to be the image coded; Apache PDFBox jbig2-imageio 3.0.5 (Maven Central, SHA-256 pinned in the Dockerfile) decodes it alike",
+      "date": "2026-12-27"
+    },
+    "generic-template0.jb2": {
+      "origin": "synthetic, drawn by the script",
+      "licence": "no licence needed: generated pixels",
+      "producedBy": "scripts/jbig2-references/make-references.py (its own MQ coder): a 320 x 200 drawing, template 0 with its four adaptive pixels moved, typical prediction",
+      "embedded": true,
+      "date": "2026-12-27"
+    },
+    "generic-template0.pbm": {
+      "origin": "generic-template0.jb2",
+      "licence": "no licence needed: generated pixels",
+      "producedBy": "jbig2dec 0.20: jbig2dec -t pbm -e, checked by the script to be the image coded; Apache PDFBox jbig2-imageio 3.0.5 (Maven Central, SHA-256 pinned in the Dockerfile) decodes it alike",
+      "date": "2026-12-27"
+    },
+    "generic-template1.jb2": {
+      "origin": "synthetic, drawn by the script",
+      "licence": "no licence needed: generated pixels",
+      "producedBy": "scripts/jbig2-references/make-references.py (its own MQ coder): a 320 x 200 drawing, template 1, the adaptive pixel on the current row, typical prediction",
+      "embedded": true,
+      "date": "2026-12-27"
+    },
+    "generic-template1.pbm": {
+      "origin": "generic-template1.jb2",
+      "licence": "no licence needed: generated pixels",
+      "producedBy": "jbig2dec 0.20: jbig2dec -t pbm -e, checked by the script to be the image coded; Apache PDFBox jbig2-imageio 3.0.5 (Maven Central, SHA-256 pinned in the Dockerfile) decodes it alike",
+      "date": "2026-12-27"
+    },
+    "generic-template2.jb2": {
+      "origin": "synthetic, drawn by the script",
+      "licence": "no licence needed: generated pixels",
+      "producedBy": "scripts/jbig2-references/make-references.py (its own MQ coder): a 320 x 200 drawing, template 2",
+      "embedded": true,
+      "date": "2026-12-27"
+    },
+    "generic-template2.pbm": {
+      "origin": "generic-template2.jb2",
+      "licence": "no licence needed: generated pixels",
+      "producedBy": "jbig2dec 0.20: jbig2dec -t pbm -e, checked by the script to be the image coded; Apache PDFBox jbig2-imageio 3.0.5 (Maven Central, SHA-256 pinned in the Dockerfile) decodes it alike",
+      "date": "2026-12-27"
+    },
+    "generic-template3.jb2": {
+      "origin": "synthetic, drawn by the script",
+      "licence": "no licence needed: generated pixels",
+      "producedBy": "scripts/jbig2-references/make-references.py (its own MQ coder): a 320 x 200 drawing, template 3 with its adaptive pixel moved, typical prediction",
+      "embedded": true,
+      "date": "2026-12-27"
+    },
+    "generic-template3.pbm": {
+      "origin": "generic-template3.jb2",
+      "licence": "no licence needed: generated pixels",
+      "producedBy": "jbig2dec 0.20: jbig2dec -t pbm -e, checked by the script to be the image coded; Apache PDFBox jbig2-imageio 3.0.5 (Maven Central, SHA-256 pinned in the Dockerfile) decodes it alike",
+      "date": "2026-12-27"
+    },
+    "jbig2enc-generic-pdf.jb2": {
+      "origin": "skimage.data.coffee (Pragmatic.Imaging.Tests/References/Photographs/coffee.png), thresholded at 110",
+      "licence": "CC0 by the photographer (Rachel Michetti), as Photographs/references.json records",
+      "producedBy": "jbig2enc (jbig2enc 0.30): the thresholded coffee crop coded by jbig2enc -p: PDF's embedded stream (-p), generic region, template 0",
+      "embedded": true,
+      "date": "2026-12-27"
+    },
+    "jbig2enc-generic-pdf.pbm": {
+      "origin": "jbig2enc-generic-pdf.jb2",
+      "licence": "CC0 by the photographer (Rachel Michetti), as Photographs/references.json records",
+      "producedBy": "jbig2dec 0.20: jbig2dec -t pbm -e, checked by the script to be the image coded; Apache PDFBox jbig2-imageio 3.0.5 (Maven Central, SHA-256 pinned in the Dockerfile) decodes it alike",
+      "date": "2026-12-27"
+    },
+    "jbig2enc-generic-tpgd.jb2": {
+      "origin": "skimage.data.coffee (Pragmatic.Imaging.Tests/References/Photographs/coffee.png), thresholded at 110",
+      "licence": "CC0 by the photographer (Rachel Michetti), as Photographs/references.json records",
+      "producedBy": "jbig2enc (jbig2enc 0.30): the thresholded coffee crop coded by jbig2enc -d: a file, generic region, template 0, typical prediction",
+      "embedded": false,
+      "date": "2026-12-27"
+    },
+    "jbig2enc-generic-tpgd.pbm": {
+      "origin": "jbig2enc-generic-tpgd.jb2",
+      "licence": "CC0 by the photographer (Rachel Michetti), as Photographs/references.json records",
+      "producedBy": "jbig2dec 0.20: jbig2dec -t pbm, checked by the script to be the image coded; Apache PDFBox jbig2-imageio 3.0.5 (Maven Central, SHA-256 pinned in the Dockerfile) decodes it alike",
+      "date": "2026-12-27"
+    },
+    "jbig2enc-generic.jb2": {
+      "origin": "skimage.data.coffee (Pragmatic.Imaging.Tests/References/Photographs/coffee.png), thresholded at 110",
+      "licence": "CC0 by the photographer (Rachel Michetti), as Photographs/references.json records",
+      "producedBy": "jbig2enc (jbig2enc 0.30): the thresholded coffee crop coded by jbig2enc : a file, generic region, template 0",
+      "embedded": false,
+      "date": "2026-12-27"
+    },
+    "jbig2enc-generic.pbm": {
+      "origin": "jbig2enc-generic.jb2",
+      "licence": "CC0 by the photographer (Rachel Michetti), as Photographs/references.json records",
+      "producedBy": "jbig2dec 0.20: jbig2dec -t pbm, checked by the script to be the image coded; Apache PDFBox jbig2-imageio 3.0.5 (Maven Central, SHA-256 pinned in the Dockerfile) decodes it alike",
+      "date": "2026-12-27"
+    },
+    "page-default-black.jb2": {
+      "origin": "skimage.data.coffee (Pragmatic.Imaging.Tests/References/Photographs/coffee.png), thresholded at 110",
+      "licence": "CC0 by the photographer (Rachel Michetti), as Photographs/references.json records",
+      "producedBy": "scripts/jbig2-references/make-references.py (its own MQ coder): a page whose default pixel is black, a part of the coffee crop ANDed on it",
+      "embedded": true,
+      "date": "2026-12-27"
+    },
+    "page-default-black.pbm": {
+      "origin": "page-default-black.jb2",
+      "licence": "CC0 by the photographer (Rachel Michetti), as Photographs/references.json records",
+      "producedBy": "jbig2dec 0.20: jbig2dec -t pbm -e, checked by the script to be the image coded; Apache PDFBox jbig2-imageio 3.0.5 (Maven Central, SHA-256 pinned in the Dockerfile) decodes it alike",
+      "date": "2026-12-27"
+    },
+    "refine-intermediate.jb2": {
+      "origin": "skimage.data.coffee (Pragmatic.Imaging.Tests/References/Photographs/coffee.png), thresholded at 110",
+      "licence": "CC0 by the photographer (Rachel Michetti), as Photographs/references.json records",
+      "producedBy": "scripts/jbig2-references/make-references.py (its own MQ coder): a part of the coffee crop as an intermediate region, refined and placed on the page, adaptive pixels moved",
+      "embedded": true,
+      "date": "2026-12-27"
+    },
+    "refine-intermediate.pbm": {
+      "origin": "refine-intermediate.jb2",
+      "licence": "CC0 by the photographer (Rachel Michetti), as Photographs/references.json records",
+      "producedBy": "the image the script coded, which Apache PDFBox jbig2-imageio 3.0.5 (Maven Central, SHA-256 pinned in the Dockerfile) decodes it to; not jbig2dec's decode: jbig2dec does not implement intermediate generic regions (\"unhandled segment type 'intermediate generic region' (NYI)\")",
+      "date": "2026-12-27"
+    },
+    "refine-page-offset.jb2": {
+      "origin": "synthetic, drawn by the script",
+      "licence": "no licence needed: generated pixels",
+      "producedBy": "scripts/jbig2-references/make-references.py (its own MQ coder): the drawing, then the 200 x 120 area at (40, 30) refined against the page, template 0 without typical prediction",
+      "embedded": true,
+      "date": "2026-12-27"
+    },
+    "refine-page-offset.pbm": {
+      "origin": "refine-page-offset.jb2",
+      "licence": "no licence needed: generated pixels",
+      "producedBy": "the image the script coded, which Apache PDFBox jbig2-imageio 3.0.5 (Maven Central, SHA-256 pinned in the Dockerfile) decodes it to; not jbig2dec's decode: jbig2dec refines against the whole page at the region's own coordinates (jbig2_refinement.c: \"TODO: subset the image if appropriate\"), where 7.4.7.4 takes the page restricted to the region",
+      "date": "2026-12-27"
+    },
+    "refine-page-template0-tpgr.jb2": {
+      "origin": "synthetic, drawn by the script",
+      "licence": "no licence needed: generated pixels",
+      "producedBy": "scripts/jbig2-references/make-references.py (its own MQ coder): the drawing, then the whole page refined against the page, template 0 with typical prediction",
+      "embedded": true,
+      "date": "2026-12-27"
+    },
+    "refine-page-template0-tpgr.pbm": {
+      "origin": "refine-page-template0-tpgr.jb2",
+      "licence": "no licence needed: generated pixels",
+      "producedBy": "jbig2dec 0.20: jbig2dec -t pbm -e, checked by the script to be the image coded; Apache PDFBox jbig2-imageio 3.0.5 (Maven Central, SHA-256 pinned in the Dockerfile) decodes it alike",
+      "date": "2026-12-27"
+    },
+    "refine-page-template0.jb2": {
+      "origin": "synthetic, drawn by the script",
+      "licence": "no licence needed: generated pixels",
+      "producedBy": "scripts/jbig2-references/make-references.py (its own MQ coder): the drawing, then the whole page refined against the page, template 0 without typical prediction",
+      "embedded": true,
+      "date": "2026-12-27"
+    },
+    "refine-page-template0.pbm": {
+      "origin": "refine-page-template0.jb2",
+      "licence": "no licence needed: generated pixels",
+      "producedBy": "jbig2dec 0.20: jbig2dec -t pbm -e, checked by the script to be the image coded; Apache PDFBox jbig2-imageio 3.0.5 (Maven Central, SHA-256 pinned in the Dockerfile) decodes it alike",
+      "date": "2026-12-27"
+    },
+    "refine-page-template1-tpgr.jb2": {
+      "origin": "synthetic, drawn by the script",
+      "licence": "no licence needed: generated pixels",
+      "producedBy": "scripts/jbig2-references/make-references.py (its own MQ coder): the drawing, then the whole page refined against the page, template 1 with typical prediction",
+      "embedded": true,
+      "date": "2026-12-27"
+    },
+    "refine-page-template1-tpgr.pbm": {
+      "origin": "refine-page-template1-tpgr.jb2",
+      "licence": "no licence needed: generated pixels",
+      "producedBy": "the image the script coded, which Apache PDFBox jbig2-imageio 3.0.5 (Maven Central, SHA-256 pinned in the Dockerfile) decodes it to; not jbig2dec's decode: jbig2dec codes template 1's SLTP bit in the context of the reference pixel right of the centre (0x40 in jbig2_refinement.c), where 6.3.5.6 (Figure 15) has the centre pixel, as for template 0, and as PDFBox and PDFium (JBig2_GrrdProc.cpp, its 0x0008) read it",
+      "date": "2026-12-27"
+    },
+    "refine-page-template1.jb2": {
+      "origin": "synthetic, drawn by the script",
+      "licence": "no licence needed: generated pixels",
+      "producedBy": "scripts/jbig2-references/make-references.py (its own MQ coder): the drawing, then the whole page refined against the page, template 1 without typical prediction",
+      "embedded": true,
+      "date": "2026-12-27"
+    },
+    "refine-page-template1.pbm": {
+      "origin": "refine-page-template1.jb2",
+      "licence": "no licence needed: generated pixels",
+      "producedBy": "jbig2dec 0.20: jbig2dec -t pbm -e, checked by the script to be the image coded; Apache PDFBox jbig2-imageio 3.0.5 (Maven Central, SHA-256 pinned in the Dockerfile) decodes it alike",
+      "date": "2026-12-27"
+    },
+    "striped-unknown-height.jb2": {
+      "origin": "skimage.data.coffee (Pragmatic.Imaging.Tests/References/Photographs/coffee.png), thresholded at 110",
+      "licence": "CC0 by the photographer (Rachel Michetti), as Photographs/references.json records",
+      "producedBy": "scripts/jbig2-references/make-references.py (its own MQ coder): the thresholded coffee crop on a striped page of unknown height, three stripes, the second a region of unknown length and height",
+      "embedded": true,
+      "date": "2026-12-27"
+    },
+    "striped-unknown-height.pbm": {
+      "origin": "striped-unknown-height.jb2",
+      "licence": "CC0 by the photographer (Rachel Michetti), as Photographs/references.json records",
+      "producedBy": "jbig2dec 0.20: jbig2dec -t pbm -e, checked by the script to be the image coded; PDFBox does not decode it: Exception in thread \"main\" java.lang.NegativeArraySizeException: -26",
+      "date": "2026-12-27"
+    }
+  }
+}

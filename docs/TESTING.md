@@ -448,7 +448,21 @@ artifacts/visual-venv/Scripts/python -I scripts/visual-references.py analysis   
 artifacts/visual-venv/Scripts/python -I scripts/visual-references.py placeholders  # Pragmatic.Imaging.Tests/References/Placeholders: BlurHash and ThumbHash by their reference implementations (Node on the path; pip install blurhash)
 artifacts/visual-venv/Scripts/python -I scripts/visual-references.py smartcrop     # Pragmatic.Imaging.Tests/References/SmartCrop: libvips's smartcrop (pip install "pyvips[binary]")
 artifacts/visual-venv/Scripts/python -I scripts/visual-references.py jpeg          # Pragmatic.Imaging.Codecs.Tests/References/Jpeg: one JPEG of each kind libjpeg-turbo writes through Pillow
+artifacts/visual-venv/Scripts/python -I scripts/visual-references.py ccitt         # Pragmatic.Imaging.Codecs.Tests/References/Ccitt: CCITT G3 and G4 streams libtiff writes through Pillow
 ```
+
+The JBIG2 references (`Pragmatic.Imaging.Codecs.Tests/References/Jbig2`) need jbig2enc, jbig2dec and a Java runtime,
+so they are made in a container instead, pinned to the packages and the jar its Dockerfile names:
+
+```bash
+docker build -t pragmatic-jbig2-references scripts/jbig2-references
+docker run --rm -v <repository>:/repo pragmatic-jbig2-references
+```
+
+`make-references.py` codes most streams with its own MQ coder, to reach the templates, adaptive pixels and segment
+forms jbig2enc never writes, and keeps one only when jbig2dec decodes it back to the image coded. Where jbig2dec
+departs from T.88 (`JBIG2DEC_DIFFERS`, with the reason), the reference is the image coded, and the script requires
+Apache PDFBox's decoder to agree with it and jbig2dec still to differ.
 
 The script writes the files and their manifest entries together. No test runs it: a regenerated reference is a
 change in the diff of its pull request, read like any other.
