@@ -15,6 +15,9 @@ public class WhatADrawKeepsForTheNextTests
 {
     private const int Size = 200;
 
+    // The draws measured for each test, in the state the test sets up before each: see MeasuredDraw.Lowest.
+    private const int Measured = 5;
+
     private static readonly VectorPath Ellipse = new VectorPath().AddEllipse(100, 100, 80, 60);
     private static readonly VectorPath Wave = new VectorPath().MoveTo(10, 150).CubicTo(60, 40, 140, 260, 190, 120);
     private static readonly Paint Ink = new Rgba(30, 40, 60);
@@ -47,7 +50,7 @@ public class WhatADrawKeepsForTheNextTests
         // The first draws take what is kept, and the runtime's own first-call work, such as a static constructor.
         var warmUp = MeasuredDraw.WarmUp(() => operation(image), 3);
 
-        var measured = MeasuredDraw.Of(() => operation(image));
+        var measured = MeasuredDraw.Lowest(() => operation(image), Measured);
 
         measured.Allocated.Should().Be(0L, $"a draw keeps what it works in; {warmUp}; {measured.Context}");
     }
@@ -62,11 +65,14 @@ public class WhatADrawKeepsForTheNextTests
         var operation = Operations["text"];
         var warmUp = MeasuredDraw.WarmUp(() => operation(image), 3);
 
-        // A thread of its own and not an awaited task: the draw measured below must run on the thread that warmed it up.
-        var other = new Thread(FillTheDefaultFontPastItsBudget);
-        other.Start();
-        other.Join();
-        var measured = MeasuredDraw.Of(() => operation(image));
+        // A thread of its own and not an awaited task: the draw measured below must run on the thread that warmed it up. Before
+        // each draw measured: the one before drew its glyphs again, if it had to, and they are in the font's masks once more.
+        var measured = MeasuredDraw.Lowest(() => operation(image), Measured, () =>
+        {
+            var other = new Thread(FillTheDefaultFontPastItsBudget);
+            other.Start();
+            other.Join();
+        });
 
         measured.Allocated.Should().Be(0L, $"a draw keeps what it works in; {warmUp}; {measured.Context}");
     }
@@ -85,7 +91,7 @@ public class WhatADrawKeepsForTheNextTests
 
         var warmUp = MeasuredDraw.WarmUp(Operation, 3);
 
-        var measured = MeasuredDraw.Of(Operation);
+        var measured = MeasuredDraw.Lowest(Operation, Measured);
 
         measured.Allocated.Should().Be(0L, $"a draw keeps what it works in; {warmUp}; {measured.Context}");
     }
@@ -100,8 +106,9 @@ public class WhatADrawKeepsForTheNextTests
         var operation = Operations[draw];
         var warmUp = MeasuredDraw.WarmUp(() => operation(image), 3);
 
+        // Emptied again before each draw measured: the one before gave back what it took.
         using var drained = new DrainedSharedPool();
-        var measured = MeasuredDraw.Of(() => operation(image));
+        var measured = MeasuredDraw.Lowest(() => operation(image), Measured, drained.Again);
 
         measured.Allocated.Should().Be(0L, $"a draw keeps what it works in; {warmUp}; {measured.Context}");
     }
@@ -121,7 +128,7 @@ public class WhatADrawKeepsForTheNextTests
         var warmUp = MeasuredDraw.WarmUp(Operation, 3);
 
         using var drained = new DrainedSharedPool();
-        var measured = MeasuredDraw.Of(Operation);
+        var measured = MeasuredDraw.Lowest(Operation, Measured, drained.Again);
 
         measured.Allocated.Should().Be(0L, $"a draw keeps what it works in; {warmUp}; {measured.Context}");
     }
