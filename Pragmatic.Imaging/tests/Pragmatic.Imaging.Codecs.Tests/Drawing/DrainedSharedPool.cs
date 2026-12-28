@@ -20,7 +20,10 @@ internal sealed class DrainedSharedPool : IDisposable
     private readonly List<int[]> _ints = [];
     private readonly List<EdgeLine[]> _lines = [];
 
-    public DrainedSharedPool()
+    public DrainedSharedPool() => Again();
+
+    /// <summary>Empties the pool again, of what a draw gave back to it since: held too, until disposed.</summary>
+    public void Again()
     {
         // Several times the arrays the pool can hold for each size: one per thread and eight for each core.
         var each = Environment.ProcessorCount * 8 * 2 + 8;
