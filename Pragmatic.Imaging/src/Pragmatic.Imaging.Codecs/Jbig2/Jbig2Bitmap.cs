@@ -60,10 +60,11 @@ internal sealed class Jbig2Bitmap
     /// <summary>Combines <paramref name="source" /> into this bitmap with its top left at (x, y), clipped to this bitmap (T.88 6.1, 7.4.1.5).</summary>
     public void Compose(Jbig2Bitmap source, long x, long y, Jbig2Combination combination)
     {
-        var top = (int)Math.Max(0, y);
-        var bottom = (int)Math.Min(Height, y + source.Height);
-        var left = (int)Math.Max(0, x);
-        var right = (int)Math.Min(Width, x + source.Width);
+        // Clamped while still long: a region's offset is a uint32 in the stream, past what an int holds.
+        var top = (int)Math.Clamp(y, 0, Height);
+        var bottom = (int)Math.Clamp(y + source.Height, 0, Height);
+        var left = (int)Math.Clamp(x, 0, Width);
+        var right = (int)Math.Clamp(x + source.Width, 0, Width);
         for (var row = top; row < bottom; row++)
         {
             var from = (int)(row - y);

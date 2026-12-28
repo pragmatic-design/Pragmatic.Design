@@ -92,6 +92,9 @@ public sealed class CcittDecoder
         return true;
     }
 
+    /// <summary>The bits read so far: where a JBIG2 halftone's next MMR-coded bitplane starts, after this one's end of block.</summary>
+    internal long BitPosition => _bit;
+
     private long Remaining => (long)_data.Length * 8 - _bit;
 
     // A Group 3 line may follow fill and an end-of-line code; six in a row are the end of the page.

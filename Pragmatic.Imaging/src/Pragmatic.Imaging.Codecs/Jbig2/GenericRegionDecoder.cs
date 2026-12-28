@@ -32,7 +32,22 @@ internal static class GenericRegionDecoder
     ///     <paramref name="adaptive" /> holds the adaptive pixels, x then y, as the segment gives them.
     /// </summary>
     public static Jbig2Bitmap Arithmetic(ReadOnlyMemory<byte> data, int width, int height, int template, bool typicalPrediction,
-        ReadOnlySpan<sbyte> adaptive, Jbig2Budget budget)
+        ReadOnlySpan<sbyte> adaptive, Jbig2Budget budget) =>
+        Arithmetic(new MqDecoder(data), new byte[ContextCount(template)], width, height, template, typicalPrediction, adaptive, budget);
+
+    /// <summary>The contexts a template's coding has: one for each value of its pixels.</summary>
+    public static int ContextCount(int template) => 1 << Templates[template].Length;
+
+    /// <summary>
+    ///     Decodes a region from <paramref name="coder" /> in <paramref name="contexts" />, which a symbol dictionary keeps
+    ///     from one symbol to the next (6.5.8.1): its symbols are coded one after the other in one stream.
+    /// </summary>
+    /// <remarks>
+    ///     A pixel black in <paramref name="skip" /> is not coded and stays white (6.2.5.6, USESKIP): a halftone's
+    ///     grid cells that fall outside the region.
+    /// </remarks>
+    public static Jbig2Bitmap Arithmetic(MqDecoder coder, byte[] contexts, int width, int height, int template, bool typicalPrediction,
+        ReadOnlySpan<sbyte> adaptive, Jbig2Budget budget, Jbig2Bitmap? skip = null)
     {
         var pixels = Templates[template];
         var dx = new int[pixels.Length];
@@ -44,8 +59,6 @@ internal static class GenericRegionDecoder
         }
 
         var bitmap = new Jbig2Bitmap(width, height);
-        var contexts = new byte[1 << pixels.Length];
-        var coder = new MqDecoder(data);
         var typical = false;
         for (var y = 0; y < height; y++)
         {
@@ -64,6 +77,8 @@ internal static class GenericRegionDecoder
 
             for (var x = 0; x < width; x++)
             {
+                if (skip is not null && skip.Get(x, y) != 0)
+                    continue;
                 var context = 0;
                 for (var i = 0; i < dx.Length; i++)
                     context |= bitmap.Get(x + dx[i], y + dy[i]) << i;

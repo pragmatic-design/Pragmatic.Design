@@ -1,9 +1,10 @@
+using System.Buffers.Binary;
+
 namespace Pragmatic.Imaging.Codecs.Jbig2;
 
 /// <summary>
-///     Decodes a JBIG2 page (ITU-T T.88): generic regions, arithmetic or MMR, and refinement regions, combined into the
-///     page. Symbol dictionaries, text regions, pattern dictionaries and halftone regions end in an
-///     <see cref="ImageDecodeException" /> that names them.
+///     Decodes a JBIG2 page (ITU-T T.88): generic regions, arithmetic or MMR, refinement regions, text regions drawn
+///     from symbol dictionaries, and halftone regions drawn from pattern dictionaries, combined into the page.
 /// </summary>
 internal static class Jbig2Decoder
 {
@@ -23,6 +24,29 @@ internal static class Jbig2Decoder
         var segments = Jbig2SegmentReader.Sequential(globals);
         segments.AddRange(Jbig2SegmentReader.Sequential(page));
         return new Jbig2PageDecoder(new Jbig2Budget(maxPixels, checkpoint)).Decode(segments);
+    }
+
+    /// <summary>
+    ///     The size the first page information segment of <paramref name="globals" />, then <paramref name="page" />,
+    ///     declares, before anything is decoded; a height of <see cref="uint.MaxValue" /> is a striped page of a height
+    ///     still unknown (T.88 7.4.8.2). Null when there is none.
+    /// </summary>
+    /// <exception cref="ImageDecodeException">The segment headers cannot be read.</exception>
+    public static (uint Width, uint Height)? PageSize(ReadOnlyMemory<byte> page, ReadOnlyMemory<byte> globals)
+    {
+        foreach (var data in new[] { globals, page })
+        {
+            foreach (var segment in Jbig2SegmentReader.Sequential(data))
+            {
+                if (segment.Type == Jbig2Segment.PageInformation && segment.Data.Length >= 8)
+                {
+                    var span = segment.Data.Span;
+                    return (BinaryPrimitives.ReadUInt32BigEndian(span), BinaryPrimitives.ReadUInt32BigEndian(span[4..]));
+                }
+            }
+        }
+
+        return null;
     }
 
     /// <summary>

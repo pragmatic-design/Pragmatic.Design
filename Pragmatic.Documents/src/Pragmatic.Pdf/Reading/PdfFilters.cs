@@ -8,9 +8,9 @@ namespace Pragmatic.Pdf.Reading;
 
 /// <summary>
 ///     The standard stream filters of ISO 32000-1 §7.4 that decode to bytes: Flate and LZW with the
-///     PNG and TIFF predictors, ASCIIHex, ASCII85, RunLength, and CCITTFax to one-bit samples. The other
-///     image filters (DCT, JPX, JBIG2) are not decoded here: the data stops at the first of them and its
-///     name is reported.
+///     PNG and TIFF predictors, ASCIIHex, ASCII85, RunLength, and CCITTFax and JBIG2 to one-bit samples. The
+///     other image filters (DCT, JPX) are not decoded here: the data stops at the first of them and its name
+///     is reported.
 ///     Damaged data decodes as far as it goes, as readers do, rather than failing the whole stream.
 /// </summary>
 internal static class PdfFilters
@@ -50,7 +50,10 @@ internal static class PdfFilters
                 case "CCITTFaxDecode" or "CCF":
                     current = CcittFilter.Decode(current, parms, budget);
                     break;
-                case "DCTDecode" or "DCT" or "JPXDecode" or "JBIG2Decode":
+                case "JBIG2Decode":
+                    current = Jbig2Filter.Decode(current, parms, budget);
+                    break;
+                case "DCTDecode" or "DCT" or "JPXDecode":
                     imageFilter = filters[i];
                     return current;
                 default:
