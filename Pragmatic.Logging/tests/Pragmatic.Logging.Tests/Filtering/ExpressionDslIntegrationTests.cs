@@ -63,7 +63,7 @@ public class ExpressionDslIntegrationTests
     }
 
     [Fact]
-    public void ExpressionDslCaching_ShouldImprovePerformance()
+    public void ExpressionDslCaching_HitsAfterTheFirstEvaluation()
     {
         // Arrange
         FilterExpression complexFilter = f => f.Group(ctx =>
@@ -92,12 +92,10 @@ public class ExpressionDslIntegrationTests
         // Assert
         Assert.False(firstResult.CacheHit, "First evaluation should be a cache miss");
         Assert.True(cachedResults.All(r => r.CacheHit), "All subsequent evaluations should be cache hits");
+        Assert.True(cachedResults.All(r => r.Passed == firstResult.Passed), "A cache hit should give the result of the miss");
 
-        var averageCachedTime = cachedResults.Average(r => r.EvaluationTime.TotalMicroseconds);
-
-        // Cached evaluations should be significantly faster (at least 2x faster)
-        Assert.True(averageCachedTime < firstResult.EvaluationTime.TotalMicroseconds / 2,
-            $"Cached evaluations ({averageCachedTime:F2}μs) should be much faster than first evaluation ({firstResult.EvaluationTime.TotalMicroseconds:F2}μs)");
+        // How much faster a hit is belongs to ExpressionDslBenchmarks (CachePerformance), not here: a
+        // single Stopwatch reading on a shared runner measured preemption, 306 µs for a hit.
     }
 
     [Fact]
