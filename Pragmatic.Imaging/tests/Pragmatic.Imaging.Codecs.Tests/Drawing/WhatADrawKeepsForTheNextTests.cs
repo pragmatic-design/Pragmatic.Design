@@ -45,14 +45,11 @@ public class WhatADrawKeepsForTheNextTests
         using var image = new PixelBuffer(Size, Size);
         var operation = Operations[draw];
         // The first draws take what is kept, and the runtime's own first-call work, such as a static constructor.
-        for (var i = 0; i < 3; i++)
-            operation(image);
+        var warmUp = MeasuredDraw.WarmUp(() => operation(image), 3);
 
-        var before = GC.GetAllocatedBytesForCurrentThread();
-        operation(image);
-        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        var measured = MeasuredDraw.Of(() => operation(image));
 
-        allocated.Should().Be(0L);
+        measured.Allocated.Should().Be(0L, $"a draw keeps what it works in; {warmUp}; {measured.Context}");
     }
 
     // The packaged default font is one instance for the whole process, and its masks are dropped when any thread's text
@@ -63,18 +60,15 @@ public class WhatADrawKeepsForTheNextTests
     {
         using var image = new PixelBuffer(Size, Size);
         var operation = Operations["text"];
-        for (var i = 0; i < 3; i++)
-            operation(image);
+        var warmUp = MeasuredDraw.WarmUp(() => operation(image), 3);
 
         // A thread of its own and not an awaited task: the draw measured below must run on the thread that warmed it up.
         var other = new Thread(FillTheDefaultFontPastItsBudget);
         other.Start();
         other.Join();
-        var before = GC.GetAllocatedBytesForCurrentThread();
-        operation(image);
-        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        var measured = MeasuredDraw.Of(() => operation(image));
 
-        allocated.Should().Be(0L);
+        measured.Allocated.Should().Be(0L, $"a draw keeps what it works in; {warmUp}; {measured.Context}");
     }
 
     [Fact]
@@ -89,14 +83,11 @@ public class WhatADrawKeepsForTheNextTests
             ImageDrawing.Fill(image, Wave, Ink, clip: clip);
         }
 
-        for (var i = 0; i < 3; i++)
-            Operation();
+        var warmUp = MeasuredDraw.WarmUp(Operation, 3);
 
-        var before = GC.GetAllocatedBytesForCurrentThread();
-        Operation();
-        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        var measured = MeasuredDraw.Of(Operation);
 
-        allocated.Should().Be(0L);
+        measured.Allocated.Should().Be(0L, $"a draw keeps what it works in; {warmUp}; {measured.Context}");
     }
 
     // The shared array pool is not this thread's: another thread drawing at the same time takes from it, and a collection
@@ -107,15 +98,12 @@ public class WhatADrawKeepsForTheNextTests
     {
         using var image = new PixelBuffer(Size, Size);
         var operation = Operations[draw];
-        for (var i = 0; i < 3; i++)
-            operation(image);
+        var warmUp = MeasuredDraw.WarmUp(() => operation(image), 3);
 
         using var drained = new DrainedSharedPool();
-        var before = GC.GetAllocatedBytesForCurrentThread();
-        operation(image);
-        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        var measured = MeasuredDraw.Of(() => operation(image));
 
-        allocated.Should().Be(0L);
+        measured.Allocated.Should().Be(0L, $"a draw keeps what it works in; {warmUp}; {measured.Context}");
     }
 
     [Fact]
@@ -130,15 +118,12 @@ public class WhatADrawKeepsForTheNextTests
             ImageDrawing.Fill(image, Wave, Ink, clip: clip);
         }
 
-        for (var i = 0; i < 3; i++)
-            Operation();
+        var warmUp = MeasuredDraw.WarmUp(Operation, 3);
 
         using var drained = new DrainedSharedPool();
-        var before = GC.GetAllocatedBytesForCurrentThread();
-        Operation();
-        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        var measured = MeasuredDraw.Of(Operation);
 
-        allocated.Should().Be(0L);
+        measured.Allocated.Should().Be(0L, $"a draw keeps what it works in; {warmUp}; {measured.Context}");
     }
 
     [Fact]
