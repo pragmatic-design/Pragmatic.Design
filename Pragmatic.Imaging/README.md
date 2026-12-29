@@ -1,6 +1,6 @@
 # Pragmatic.Imaging
 
-Image processing for .NET: a managed engine for PNG, JPEG, WebP, AVIF, BMP, GIF, TIFF, ICO, TGA, PNM, QOI, SVG (read) and every operation, managed code only: no native library, on any platform.
+Image processing for .NET: a managed engine for PNG, JPEG, WebP, AVIF, BMP, GIF, TIFF, ICO, TGA, PNM, QOI, JPEG 2000 (read), SVG (read) and every operation, managed code only: no native library, on any platform.
 
 `Pragmatic.Imaging` is designed for AOT-friendly server-side image work: decode, encode, resize, crop, rotate, filter, inspect, and generate QR codes without pulling in large managed imaging stacks.
 
@@ -8,6 +8,8 @@ Image processing for .NET: a managed engine for PNG, JPEG, WebP, AVIF, BMP, GIF,
 
 - Decode and encode: PNG, JPEG, WebP, AVIF (8-bit still pictures, alpha included), GIF, BMP, TIFF, ICO (and CUR,
   read), TGA, PBM/PGM/PPM, QOI
+- Decode: JPEG 2000, a J2K codestream or a JP2 file; on the benchmark's 4 MP photograph as fast as OpenJPEG lossless,
+  faster lossy, with a lower peak of memory (`Jpeg2000DecodeBenchmarks`)
 - SVG drawn to pixels at the size it asks for or any other (`ImagePipeline.LoadSvg`): shapes and paths, fills and
   strokes in a colour or a gradient, opacity, clip paths and masks, `use` and `symbol`, nested viewports, CSS, text in
   Noto Sans, Gaussian blur, images from data URIs; nothing outside the file is ever read
@@ -66,6 +68,7 @@ Image processing for .NET: a managed engine for PNG, JPEG, WebP, AVIF, BMP, GIF,
 | TGA: header, decode (colour-mapped, true colour and grey, uncompressed and run-length, any origin; 15, 16, 24 and 32-bit, a 16-bit pixel's top bit as alpha only when the descriptor names an alpha bit), encode (run-length, 24-bit, or 32 with alpha) | yes |
 | PBM, PGM, PPM: header, decode (plain and binary, any maxval; above 255 kept at 16 bits), encode (binary PGM or PPM, 8 or 16-bit, without alpha) | yes |
 | QOI: header, decode, encode (the reference encoder's bytes) | yes |
+| JPEG 2000: header, decode (J2K codestreams and JP2 files: both wavelets, tiles and tile-parts, precincts, quality layers, every progression order and progression changes, packed packet headers, regions of interest, subsampled and signed components, palettes, sYCC, an opacity channel; precision above 8 bits kept at 16), held to OpenJPEG 2.5.4 and, by hand, to ITU-T T.803 class 1; not written | yes |
 | SVG: size, drawing (the static subset: structure, shapes and paths, fill and stroke in a colour or a gradient, opacity, clip paths, masks, CSS, text in Noto Sans, Gaussian blur, images from data URIs; patterns, markers and other filters not yet), held to resvg's test suite; not written | yes |
 | AVIF: header (the ISOBMFF container: the primary image's size, its AV1 configuration, bit depth and colour, its items, EXIF and XMP) | yes |
 | AVIF: decode (8-bit 4:2:0, 4:2:2, 4:4:4 and grey, the AV1 loop filters, the container's crop, rotation and mirror, an alpha item), encode (8-bit 4:2:0 at a quality, an alpha item for a translucent image); [what is not read](#avif) | yes |
@@ -232,7 +235,7 @@ assemblies ([deployment.md](docs/deployment.md)).
 
 ```text
 C# API -> Engine/ (routes by format)
-            ├── PNG, JPEG, WebP, AVIF, BMP, GIF, TIFF, ICO, TGA, PNM, QOI, SVG, operations, QR -> Pragmatic.Imaging.Codecs (managed)
+            ├── PNG, JPEG, WebP, AVIF, BMP, GIF, TIFF, ICO, TGA, PNM, QOI, JPEG 2000, SVG, operations, QR -> Pragmatic.Imaging.Codecs (managed)
             └── a file none of them recognises -> ImagingException (DecodeFailed)
 ```
 
@@ -506,7 +509,7 @@ path at 32.6 ms on v2 and 27.4 ms on v3 (one run each, 2026-10-17). To target ol
 
 ## Status
 
-**Preview** within 1.0.0-alpha: PNG, JPEG, WebP, AVIF, BMP, GIF, TIFF, ICO, TGA, PNM, QOI and SVG, every operation and QR codes run on
+**Preview** within 1.0.0-alpha: PNG, JPEG, WebP, AVIF, BMP, GIF, TIFF, ICO, TGA, PNM, QOI, JPEG 2000 and SVG, every operation and QR codes run on
 the managed engine, and the package ships no native library. See the [roadmap](../docs/ROADMAP.md).
 
 ## Documentation

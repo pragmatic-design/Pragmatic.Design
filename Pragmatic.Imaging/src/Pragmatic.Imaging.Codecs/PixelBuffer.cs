@@ -29,6 +29,19 @@ public sealed unsafe class PixelBuffer : IDisposable
         _pixels = NativeBufferPool.Rent((nuint)length);
     }
 
+    /// <summary>
+    ///     Takes over <paramref name="pixels" />, a block <see cref="NativeBufferPool" /> rented at exactly this image's byte
+    ///     length, already holding its pixels; it goes back to the pool on dispose like any other.
+    /// </summary>
+    internal PixelBuffer(int width, int height, PixelFormat format, byte* pixels)
+    {
+        Width = width;
+        Height = height;
+        Format = format;
+        BytesPerPixel = format.BytesPerPixel();
+        _pixels = pixels;
+    }
+
     public int Width { get; }
 
     public int Height { get; }

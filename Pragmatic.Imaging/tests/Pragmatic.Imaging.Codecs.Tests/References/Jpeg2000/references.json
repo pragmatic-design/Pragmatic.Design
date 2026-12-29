@@ -4,209 +4,500 @@
     "grey-bypass-layers.j2k": {
       "origin": "skimage.data.coffee (Pragmatic.Imaging.Tests/References/Photographs/coffee.png), the crop [120:271, 200:403], as luma",
       "licence": "CC0 by the photographer (Rachel Michetti), as Photographs/references.json records",
-      "producedBy": "openjpeg-tools:: opj_compress -M 1 -r 30,10, the bypass in two lossy quality layers",
+      "producedBy": "openjpeg-tools-2.5.4-r1: opj_compress -M 1 -r 30,10, the bypass in two lossy quality layers",
       "date": "2026-12-29"
     },
     "grey-bypass-layers.pgm": {
       "origin": "grey-bypass-layers.j2k",
       "licence": "CC0 by the photographer (Rachel Michetti), as Photographs/references.json records",
-      "producedBy": "openjpeg-tools:: opj_decompress",
+      "producedBy": "openjpeg-tools-2.5.4-r1: opj_decompress",
       "lossless": false,
       "date": "2026-12-29"
     },
     "grey-bypass.j2k": {
       "origin": "skimage.data.coffee (Pragmatic.Imaging.Tests/References/Photographs/coffee.png), the crop [120:271, 200:403], as luma",
       "licence": "CC0 by the photographer (Rachel Michetti), as Photographs/references.json records",
-      "producedBy": "openjpeg-tools:: opj_compress -M 1, the arithmetic coding bypass",
+      "producedBy": "openjpeg-tools-2.5.4-r1: opj_compress -M 1, the arithmetic coding bypass",
       "date": "2026-12-29"
     },
     "grey-bypass.pgm": {
       "origin": "grey-bypass.j2k",
       "licence": "CC0 by the photographer (Rachel Michetti), as Photographs/references.json records",
-      "producedBy": "openjpeg-tools:: opj_decompress, checked by the script to be the image coded",
+      "producedBy": "openjpeg-tools-2.5.4-r1: opj_decompress, checked by the script to be the image coded",
       "lossless": true,
       "date": "2026-12-29"
     },
     "grey-code-block-16.j2k": {
       "origin": "skimage.data.coffee (Pragmatic.Imaging.Tests/References/Photographs/coffee.png), the crop [120:271, 200:403], as luma",
       "licence": "CC0 by the photographer (Rachel Michetti), as Photographs/references.json records",
-      "producedBy": "openjpeg-tools:: opj_compress -b 16,16, 16 x 16 code-blocks",
+      "producedBy": "openjpeg-tools-2.5.4-r1: opj_compress -b 16,16, 16 x 16 code-blocks",
       "date": "2026-12-29"
     },
     "grey-code-block-16.pgm": {
       "origin": "grey-code-block-16.j2k",
       "licence": "CC0 by the photographer (Rachel Michetti), as Photographs/references.json records",
-      "producedBy": "openjpeg-tools:: opj_decompress, checked by the script to be the image coded",
+      "producedBy": "openjpeg-tools-2.5.4-r1: opj_decompress, checked by the script to be the image coded",
       "lossless": true,
       "date": "2026-12-29"
     },
     "grey-code-block-modes.j2k": {
       "origin": "skimage.data.coffee (Pragmatic.Imaging.Tests/References/Photographs/coffee.png), the crop [120:271, 200:403], as luma",
       "licence": "CC0 by the photographer (Rachel Michetti), as Photographs/references.json records",
-      "producedBy": "openjpeg-tools:: opj_compress -b 32,32 -M 63, every code-block style: bypass, reset, restart, vertically causal, predictable termination, segmentation symbols",
+      "producedBy": "openjpeg-tools-2.5.4-r1: opj_compress -b 32,32 -M 63, every code-block style: bypass, reset, restart, vertically causal, predictable termination, segmentation symbols",
       "date": "2026-12-29"
     },
     "grey-code-block-modes.pgm": {
       "origin": "grey-code-block-modes.j2k",
       "licence": "CC0 by the photographer (Rachel Michetti), as Photographs/references.json records",
-      "producedBy": "openjpeg-tools:: opj_decompress, checked by the script to be the image coded",
+      "producedBy": "openjpeg-tools-2.5.4-r1: opj_decompress, checked by the script to be the image coded",
       "lossless": true,
       "date": "2026-12-29"
     },
     "grey-irreversible.j2k": {
       "origin": "skimage.data.coffee (Pragmatic.Imaging.Tests/References/Photographs/coffee.png), the crop [120:271, 200:403], as luma",
       "licence": "CC0 by the photographer (Rachel Michetti), as Photographs/references.json records",
-      "producedBy": "openjpeg-tools:: opj_compress -I -q 36, the 9/7 wavelet and scalar quantization",
+      "producedBy": "openjpeg-tools-2.5.4-r1: opj_compress -I -q 36, the 9/7 wavelet and scalar quantization",
       "date": "2026-12-29"
     },
     "grey-irreversible.pgm": {
       "origin": "grey-irreversible.j2k",
       "licence": "CC0 by the photographer (Rachel Michetti), as Photographs/references.json records",
-      "producedBy": "openjpeg-tools:: opj_decompress",
+      "producedBy": "openjpeg-tools-2.5.4-r1: opj_decompress",
       "lossless": false,
+      "date": "2026-12-29"
+    },
+    "grey-jp2.jp2": {
+      "origin": "skimage.data.coffee (Pragmatic.Imaging.Tests/References/Photographs/coffee.png), the crop [120:271, 200:403], as luma",
+      "licence": "CC0 by the photographer (Rachel Michetti), as Photographs/references.json records",
+      "producedBy": "openjpeg-tools-2.5.4-r1: opj_compress, the JP2 container around a greyscale codestream",
+      "date": "2026-12-29"
+    },
+    "grey-jp2.pgm": {
+      "origin": "grey-jp2.jp2",
+      "licence": "CC0 by the photographer (Rachel Michetti), as Photographs/references.json records",
+      "producedBy": "openjpeg-tools-2.5.4-r1: opj_decompress, checked by the script to be the image coded",
+      "lossless": true,
       "date": "2026-12-29"
     },
     "grey-layers.j2k": {
       "origin": "skimage.data.coffee (Pragmatic.Imaging.Tests/References/Photographs/coffee.png), the crop [120:271, 200:403], as luma",
       "licence": "CC0 by the photographer (Rachel Michetti), as Photographs/references.json records",
-      "producedBy": "openjpeg-tools:: opj_compress -r 40,10,1, three quality layers, the last lossless",
+      "producedBy": "openjpeg-tools-2.5.4-r1: opj_compress -r 40,10,1, three quality layers, the last lossless",
       "date": "2026-12-29"
     },
     "grey-layers.pgm": {
       "origin": "grey-layers.j2k",
       "licence": "CC0 by the photographer (Rachel Michetti), as Photographs/references.json records",
-      "producedBy": "openjpeg-tools:: opj_decompress, checked by the script to be the image coded",
+      "producedBy": "openjpeg-tools-2.5.4-r1: opj_decompress, checked by the script to be the image coded",
       "lossless": true,
       "date": "2026-12-29"
     },
     "grey-no-wavelet.j2k": {
       "origin": "skimage.data.coffee (Pragmatic.Imaging.Tests/References/Photographs/coffee.png), the crop [120:271, 200:403], as luma",
       "licence": "CC0 by the photographer (Rachel Michetti), as Photographs/references.json records",
-      "producedBy": "openjpeg-tools:: opj_compress -n 1, one resolution, no wavelet",
+      "producedBy": "openjpeg-tools-2.5.4-r1: opj_compress -n 1, one resolution, no wavelet",
       "date": "2026-12-29"
     },
     "grey-no-wavelet.pgm": {
       "origin": "grey-no-wavelet.j2k",
       "licence": "CC0 by the photographer (Rachel Michetti), as Photographs/references.json records",
-      "producedBy": "openjpeg-tools:: opj_decompress, checked by the script to be the image coded",
+      "producedBy": "openjpeg-tools-2.5.4-r1: opj_decompress, checked by the script to be the image coded",
       "lossless": true,
       "date": "2026-12-29"
     },
     "grey-offset.j2k": {
       "origin": "skimage.data.coffee (Pragmatic.Imaging.Tests/References/Photographs/coffee.png), the crop [120:271, 200:403], as luma",
       "licence": "CC0 by the photographer (Rachel Michetti), as Photographs/references.json records",
-      "producedBy": "openjpeg-tools:: opj_compress -d 13,7, an image offset of (13, 7) on the reference grid",
+      "producedBy": "openjpeg-tools-2.5.4-r1: opj_compress -d 13,7, an image offset of (13, 7) on the reference grid",
       "date": "2026-12-29"
     },
     "grey-offset.pgm": {
       "origin": "grey-offset.j2k",
       "licence": "CC0 by the photographer (Rachel Michetti), as Photographs/references.json records",
-      "producedBy": "openjpeg-tools:: opj_decompress, checked by the script to be the image coded",
+      "producedBy": "openjpeg-tools-2.5.4-r1: opj_decompress, checked by the script to be the image coded",
+      "lossless": true,
+      "date": "2026-12-29"
+    },
+    "grey-precincts.j2k": {
+      "origin": "skimage.data.coffee (Pragmatic.Imaging.Tests/References/Photographs/coffee.png), the crop [120:271, 200:403], as luma",
+      "licence": "CC0 by the photographer (Rachel Michetti), as Photographs/references.json records",
+      "producedBy": "openjpeg-tools-2.5.4-r1: opj_compress -c [64,64],[32,32] -b 16,16, precincts of 64 x 64 and smaller, with 16 x 16 code-blocks",
+      "date": "2026-12-29"
+    },
+    "grey-precincts.pgm": {
+      "origin": "grey-precincts.j2k",
+      "licence": "CC0 by the photographer (Rachel Michetti), as Photographs/references.json records",
+      "producedBy": "openjpeg-tools-2.5.4-r1: opj_decompress, checked by the script to be the image coded",
       "lossless": true,
       "date": "2026-12-29"
     },
     "grey-reversible.j2k": {
       "origin": "skimage.data.coffee (Pragmatic.Imaging.Tests/References/Photographs/coffee.png), the crop [120:271, 200:403], as luma",
       "licence": "CC0 by the photographer (Rachel Michetti), as Photographs/references.json records",
-      "producedBy": "openjpeg-tools:: opj_compress -n 5, the 5/3 wavelet, five resolutions",
+      "producedBy": "openjpeg-tools-2.5.4-r1: opj_compress -n 5, the 5/3 wavelet, five resolutions",
       "date": "2026-12-29"
     },
     "grey-reversible.pgm": {
       "origin": "grey-reversible.j2k",
       "licence": "CC0 by the photographer (Rachel Michetti), as Photographs/references.json records",
-      "producedBy": "openjpeg-tools:: opj_decompress, checked by the script to be the image coded",
+      "producedBy": "openjpeg-tools-2.5.4-r1: opj_decompress, checked by the script to be the image coded",
+      "lossless": true,
+      "date": "2026-12-29"
+    },
+    "grey-roi.j2k": {
+      "origin": "skimage.data.coffee (Pragmatic.Imaging.Tests/References/Photographs/coffee.png), the crop [120:271, 200:403], as luma",
+      "licence": "CC0 by the photographer (Rachel Michetti), as Photographs/references.json records",
+      "producedBy": "openjpeg-tools-2.5.4-r1: opj_compress -ROI c=0,U=6, a region of interest shifted by 6 bit-planes (maxshift)",
+      "date": "2026-12-29"
+    },
+    "grey-roi.pgm": {
+      "origin": "grey-roi.j2k",
+      "licence": "CC0 by the photographer (Rachel Michetti), as Photographs/references.json records",
+      "producedBy": "openjpeg-tools-2.5.4-r1: opj_decompress, checked by the script to be the image coded",
       "lossless": true,
       "date": "2026-12-29"
     },
     "grey-sop-eph.j2k": {
       "origin": "skimage.data.coffee (Pragmatic.Imaging.Tests/References/Photographs/coffee.png), the crop [120:271, 200:403], as luma",
       "licence": "CC0 by the photographer (Rachel Michetti), as Photographs/references.json records",
-      "producedBy": "openjpeg-tools:: opj_compress -SOP -EPH, SOP and EPH markers around each packet header",
+      "producedBy": "openjpeg-tools-2.5.4-r1: opj_compress -SOP -EPH, SOP and EPH markers around each packet header",
       "date": "2026-12-29"
     },
     "grey-sop-eph.pgm": {
       "origin": "grey-sop-eph.j2k",
       "licence": "CC0 by the photographer (Rachel Michetti), as Photographs/references.json records",
-      "producedBy": "openjpeg-tools:: opj_decompress, checked by the script to be the image coded",
+      "producedBy": "openjpeg-tools-2.5.4-r1: opj_decompress, checked by the script to be the image coded",
       "lossless": true,
       "date": "2026-12-29"
     },
     "grey-subsampled.j2k": {
       "origin": "skimage.data.coffee (Pragmatic.Imaging.Tests/References/Photographs/coffee.png), the crop [120:271, 200:403], as luma",
       "licence": "CC0 by the photographer (Rachel Michetti), as Photographs/references.json records",
-      "producedBy": "openjpeg-tools:: opj_compress -s 2,3, a component subsampled by 2 across and 3 down",
+      "producedBy": "openjpeg-tools-2.5.4-r1: opj_compress -s 2,3, a component subsampled by 2 across and 3 down",
       "date": "2026-12-29"
     },
     "grey-subsampled.pgm": {
       "origin": "grey-subsampled.j2k",
       "licence": "CC0 by the photographer (Rachel Michetti), as Photographs/references.json records",
-      "producedBy": "openjpeg-tools:: opj_decompress, checked by the script to be the image coded",
+      "producedBy": "openjpeg-tools-2.5.4-r1: opj_decompress, checked by the script to be the image coded",
+      "lossless": true,
+      "date": "2026-12-29"
+    },
+    "grey-tile-parts.j2k": {
+      "origin": "skimage.data.coffee (Pragmatic.Imaging.Tests/References/Photographs/coffee.png), the crop [120:271, 200:403], as luma",
+      "licence": "CC0 by the photographer (Rachel Michetti), as Photographs/references.json records",
+      "producedBy": "openjpeg-tools-2.5.4-r1: opj_compress -t 104,80 -TP R -PLT -TLM, a tile-part per resolution, with packet and tile-part length markers",
+      "date": "2026-12-29"
+    },
+    "grey-tile-parts.pgm": {
+      "origin": "grey-tile-parts.j2k",
+      "licence": "CC0 by the photographer (Rachel Michetti), as Photographs/references.json records",
+      "producedBy": "openjpeg-tools-2.5.4-r1: opj_decompress, checked by the script to be the image coded",
+      "lossless": true,
+      "date": "2026-12-29"
+    },
+    "grey-tiles-offset.j2k": {
+      "origin": "skimage.data.coffee (Pragmatic.Imaging.Tests/References/Photographs/coffee.png), the crop [120:271, 200:403], as luma",
+      "licence": "CC0 by the photographer (Rachel Michetti), as Photographs/references.json records",
+      "producedBy": "openjpeg-tools-2.5.4-r1: opj_compress -t 50,40 -d 13,7 -T 5,3, tiles of 50 x 40 from a tile origin of (5, 3) under an image offset of (13, 7)",
+      "date": "2026-12-29"
+    },
+    "grey-tiles-offset.pgm": {
+      "origin": "grey-tiles-offset.j2k",
+      "licence": "CC0 by the photographer (Rachel Michetti), as Photographs/references.json records",
+      "producedBy": "openjpeg-tools-2.5.4-r1: opj_decompress, checked by the script to be the image coded",
+      "lossless": true,
+      "date": "2026-12-29"
+    },
+    "grey-tiles.j2k": {
+      "origin": "skimage.data.coffee (Pragmatic.Imaging.Tests/References/Photographs/coffee.png), the crop [120:271, 200:403], as luma",
+      "licence": "CC0 by the photographer (Rachel Michetti), as Photographs/references.json records",
+      "producedBy": "openjpeg-tools-2.5.4-r1: opj_compress -t 64,48, tiles of 64 x 48, the last row and column cut by the image",
+      "date": "2026-12-29"
+    },
+    "grey-tiles.pgm": {
+      "origin": "grey-tiles.j2k",
+      "licence": "CC0 by the photographer (Rachel Michetti), as Photographs/references.json records",
+      "producedBy": "openjpeg-tools-2.5.4-r1: opj_decompress, checked by the script to be the image coded",
       "lossless": true,
       "date": "2026-12-29"
     },
     "grey12-irreversible.j2k": {
       "origin": "synthetic, drawn by the script",
       "licence": "none needed: drawn by the script",
-      "producedBy": "openjpeg-tools:: opj_compress -I -r 8, 12-bit samples, the 9/7 wavelet",
+      "producedBy": "openjpeg-tools-2.5.4-r1: opj_compress -I -r 8, 12-bit samples, the 9/7 wavelet",
       "date": "2026-12-29"
     },
     "grey12-irreversible.pgm": {
       "origin": "grey12-irreversible.j2k",
       "licence": "none needed: drawn by the script",
-      "producedBy": "openjpeg-tools:: opj_decompress",
+      "producedBy": "openjpeg-tools-2.5.4-r1: opj_decompress",
       "lossless": false,
       "date": "2026-12-29"
     },
     "grey12-reversible.j2k": {
       "origin": "synthetic, drawn by the script",
       "licence": "none needed: drawn by the script",
-      "producedBy": "openjpeg-tools:: opj_compress, 12-bit samples, the 5/3 wavelet",
+      "producedBy": "openjpeg-tools-2.5.4-r1: opj_compress, 12-bit samples, the 5/3 wavelet",
       "date": "2026-12-29"
     },
     "grey12-reversible.pgm": {
       "origin": "grey12-reversible.j2k",
       "licence": "none needed: drawn by the script",
-      "producedBy": "openjpeg-tools:: opj_decompress, checked by the script to be the image coded",
+      "producedBy": "openjpeg-tools-2.5.4-r1: opj_decompress, checked by the script to be the image coded",
       "lossless": true,
+      "date": "2026-12-29"
+    },
+    "palette-jp2.jp2": {
+      "origin": "skimage.data.coffee (Pragmatic.Imaging.Tests/References/Photographs/coffee.png), the crop [120:271, 200:403], as luma reduced to 16 levels",
+      "licence": "CC0 by the photographer (Rachel Michetti), as Photographs/references.json records",
+      "producedBy": "openjpeg-tools-2.5.4-r1: opj_compress, wrapped by the script with a palette (pclr) and component mapping (cmap), a 4-bit index component mapped through a palette of 16 colours (pclr, cmap)",
+      "date": "2026-12-29"
+    },
+    "palette-jp2.ppm": {
+      "origin": "palette-jp2.jp2",
+      "licence": "CC0 by the photographer (Rachel Michetti), as Photographs/references.json records",
+      "producedBy": "openjpeg-tools-2.5.4-r1: opj_decompress, checked by the script to be the image coded",
+      "lossless": true,
+      "date": "2026-12-29"
+    },
+    "rgb-irreversible-tiles.j2k": {
+      "origin": "skimage.data.coffee (Pragmatic.Imaging.Tests/References/Photographs/coffee.png), the crop [120:271, 200:403]",
+      "licence": "CC0 by the photographer (Rachel Michetti), as Photographs/references.json records",
+      "producedBy": "openjpeg-tools-2.5.4-r1: opj_compress -I -r 10 -t 64,64, the 9/7 wavelet and the colour transform in each of several tiles",
+      "date": "2026-12-29"
+    },
+    "rgb-irreversible-tiles.ppm": {
+      "origin": "rgb-irreversible-tiles.j2k",
+      "licence": "CC0 by the photographer (Rachel Michetti), as Photographs/references.json records",
+      "producedBy": "openjpeg-tools-2.5.4-r1: opj_decompress",
+      "lossless": false,
       "date": "2026-12-29"
     },
     "rgb-irreversible.j2k": {
       "origin": "skimage.data.coffee (Pragmatic.Imaging.Tests/References/Photographs/coffee.png), the crop [120:271, 200:403]",
       "licence": "CC0 by the photographer (Rachel Michetti), as Photographs/references.json records",
-      "producedBy": "openjpeg-tools:: opj_compress -I -r 12, the 9/7 wavelet and the irreversible colour transform",
+      "producedBy": "openjpeg-tools-2.5.4-r1: opj_compress -I -r 12, the 9/7 wavelet and the irreversible colour transform",
       "date": "2026-12-29"
     },
     "rgb-irreversible.ppm": {
       "origin": "rgb-irreversible.j2k",
       "licence": "CC0 by the photographer (Rachel Michetti), as Photographs/references.json records",
-      "producedBy": "openjpeg-tools:: opj_decompress",
+      "producedBy": "openjpeg-tools-2.5.4-r1: opj_decompress",
       "lossless": false,
+      "date": "2026-12-29"
+    },
+    "rgb-jp2.jp2": {
+      "origin": "skimage.data.coffee (Pragmatic.Imaging.Tests/References/Photographs/coffee.png), the crop [120:271, 200:403]",
+      "licence": "CC0 by the photographer (Rachel Michetti), as Photographs/references.json records",
+      "producedBy": "openjpeg-tools-2.5.4-r1: opj_compress, the JP2 container around an sRGB codestream",
+      "date": "2026-12-29"
+    },
+    "rgb-jp2.ppm": {
+      "origin": "rgb-jp2.jp2",
+      "licence": "CC0 by the photographer (Rachel Michetti), as Photographs/references.json records",
+      "producedBy": "openjpeg-tools-2.5.4-r1: opj_decompress, checked by the script to be the image coded",
+      "lossless": true,
       "date": "2026-12-29"
     },
     "rgb-no-transform.j2k": {
       "origin": "skimage.data.coffee (Pragmatic.Imaging.Tests/References/Photographs/coffee.png), the crop [120:271, 200:403]",
       "licence": "CC0 by the photographer (Rachel Michetti), as Photographs/references.json records",
-      "producedBy": "openjpeg-tools:: opj_compress -mct 0, three components with no colour transform",
+      "producedBy": "openjpeg-tools-2.5.4-r1: opj_compress -mct 0, three components with no colour transform",
       "date": "2026-12-29"
     },
     "rgb-no-transform.ppm": {
       "origin": "rgb-no-transform.j2k",
       "licence": "CC0 by the photographer (Rachel Michetti), as Photographs/references.json records",
-      "producedBy": "openjpeg-tools:: opj_decompress, checked by the script to be the image coded",
+      "producedBy": "openjpeg-tools-2.5.4-r1: opj_decompress, checked by the script to be the image coded",
+      "lossless": true,
+      "date": "2026-12-29"
+    },
+    "rgb-poc.j2k": {
+      "origin": "skimage.data.coffee (Pragmatic.Imaging.Tests/References/Photographs/coffee.png), the crop [120:271, 200:403]",
+      "licence": "CC0 by the photographer (Rachel Michetti), as Photographs/references.json records",
+      "producedBy": "openjpeg-tools-2.5.4-r1: opj_compress -n 4 -r 20,5,1 -c [32,32],[16,16] -b 16,16 -POC T1=0,0,3,2,3,CPRL/T1=2,0,3,4,1,RPCL/T1=2,1,3,4,3,LRCP, progression order changes: the two lowest resolutions component-first, the others of the first component resolution-first, then those of the other two layer-first",
+      "date": "2026-12-29"
+    },
+    "rgb-poc.ppm": {
+      "origin": "rgb-poc.j2k",
+      "licence": "CC0 by the photographer (Rachel Michetti), as Photographs/references.json records",
+      "producedBy": "openjpeg-tools-2.5.4-r1: opj_decompress, checked by the script to be the image coded",
       "lossless": true,
       "date": "2026-12-29"
     },
     "rgb-reversible.j2k": {
       "origin": "skimage.data.coffee (Pragmatic.Imaging.Tests/References/Photographs/coffee.png), the crop [120:271, 200:403]",
       "licence": "CC0 by the photographer (Rachel Michetti), as Photographs/references.json records",
-      "producedBy": "openjpeg-tools:: opj_compress, three components and the reversible colour transform",
+      "producedBy": "openjpeg-tools-2.5.4-r1: opj_compress, three components and the reversible colour transform",
       "date": "2026-12-29"
     },
     "rgb-reversible.ppm": {
       "origin": "rgb-reversible.j2k",
       "licence": "CC0 by the photographer (Rachel Michetti), as Photographs/references.json records",
-      "producedBy": "openjpeg-tools:: opj_decompress, checked by the script to be the image coded",
+      "producedBy": "openjpeg-tools-2.5.4-r1: opj_decompress, checked by the script to be the image coded",
       "lossless": true,
+      "date": "2026-12-29"
+    },
+    "rgba-jp2.jp2": {
+      "origin": "skimage.data.coffee (Pragmatic.Imaging.Tests/References/Photographs/coffee.png), the crop [120:271, 200:403], with an alpha ramp drawn by the script",
+      "licence": "CC0 by the photographer (Rachel Michetti), as Photographs/references.json records",
+      "producedBy": "openjpeg-tools-2.5.4-r1: opj_compress, an opacity channel named by a channel definition box",
+      "date": "2026-12-29"
+    },
+    "rgba-jp2.pam": {
+      "origin": "rgba-jp2.jp2",
+      "licence": "CC0 by the photographer (Rachel Michetti), as Photographs/references.json records",
+      "producedBy": "openjpeg-tools-2.5.4-r1: opj_decompress, checked by the script to be the image coded",
+      "lossless": true,
+      "date": "2026-12-29"
+    },
+    "sycc-jp2.jp2": {
+      "origin": "skimage.data.coffee (Pragmatic.Imaging.Tests/References/Photographs/coffee.png), the crop [120:271, 200:403], its first 150 rows and 202 columns as YCbCr with the chroma halved both ways",
+      "licence": "CC0 by the photographer (Rachel Michetti), as Photographs/references.json records",
+      "producedBy": "openjpeg-tools-2.5.4-r1: opj_compress, wrapped by the script with the sYCC colour space, the sYCC colour space over 4:2:0 components, which opj_decompress converts to RGB",
+      "date": "2026-12-29"
+    },
+    "sycc-jp2.ppm": {
+      "origin": "sycc-jp2.jp2",
+      "licence": "CC0 by the photographer (Rachel Michetti), as Photographs/references.json records",
+      "producedBy": "openjpeg-tools-2.5.4-r1: opj_decompress",
+      "lossless": false,
+      "date": "2026-12-29"
+    },
+    "ycc-cprl.c0.pgm": {
+      "origin": "ycc-cprl.j2k",
+      "licence": "CC0 by the photographer (Rachel Michetti), as Photographs/references.json records",
+      "producedBy": "openjpeg-tools-2.5.4-r1: opj_decompress, checked by the script to be the image coded",
+      "lossless": true,
+      "date": "2026-12-29"
+    },
+    "ycc-cprl.c1.pgm": {
+      "origin": "ycc-cprl.j2k",
+      "licence": "CC0 by the photographer (Rachel Michetti), as Photographs/references.json records",
+      "producedBy": "openjpeg-tools-2.5.4-r1: opj_decompress, checked by the script to be the image coded",
+      "lossless": true,
+      "date": "2026-12-29"
+    },
+    "ycc-cprl.c2.pgm": {
+      "origin": "ycc-cprl.j2k",
+      "licence": "CC0 by the photographer (Rachel Michetti), as Photographs/references.json records",
+      "producedBy": "openjpeg-tools-2.5.4-r1: opj_decompress, checked by the script to be the image coded",
+      "lossless": true,
+      "date": "2026-12-29"
+    },
+    "ycc-cprl.j2k": {
+      "origin": "skimage.data.coffee (Pragmatic.Imaging.Tests/References/Photographs/coffee.png), the crop [120:271, 200:403], its first 150 rows and 202 columns as YCbCr with Cb halved down and Cr halved both ways",
+      "licence": "CC0 by the photographer (Rachel Michetti), as Photographs/references.json records",
+      "producedBy": "openjpeg-tools-2.5.4-r1: opj_compress -p CPRL -n 4 -r 20,5,1 -c [32,32],[16,16] -b 16,16, component-position-resolution-layer order over components subsampled 1x1, 1x2 and 2x2 and precincts",
+      "date": "2026-12-29"
+    },
+    "ycc-pcrl.c0.pgm": {
+      "origin": "ycc-pcrl.j2k",
+      "licence": "CC0 by the photographer (Rachel Michetti), as Photographs/references.json records",
+      "producedBy": "openjpeg-tools-2.5.4-r1: opj_decompress, checked by the script to be the image coded",
+      "lossless": true,
+      "date": "2026-12-29"
+    },
+    "ycc-pcrl.c1.pgm": {
+      "origin": "ycc-pcrl.j2k",
+      "licence": "CC0 by the photographer (Rachel Michetti), as Photographs/references.json records",
+      "producedBy": "openjpeg-tools-2.5.4-r1: opj_decompress, checked by the script to be the image coded",
+      "lossless": true,
+      "date": "2026-12-29"
+    },
+    "ycc-pcrl.c2.pgm": {
+      "origin": "ycc-pcrl.j2k",
+      "licence": "CC0 by the photographer (Rachel Michetti), as Photographs/references.json records",
+      "producedBy": "openjpeg-tools-2.5.4-r1: opj_decompress, checked by the script to be the image coded",
+      "lossless": true,
+      "date": "2026-12-29"
+    },
+    "ycc-pcrl.j2k": {
+      "origin": "skimage.data.coffee (Pragmatic.Imaging.Tests/References/Photographs/coffee.png), the crop [120:271, 200:403], its first 150 rows and 202 columns as YCbCr with Cb halved down and Cr halved both ways",
+      "licence": "CC0 by the photographer (Rachel Michetti), as Photographs/references.json records",
+      "producedBy": "openjpeg-tools-2.5.4-r1: opj_compress -p PCRL -n 4 -r 20,5,1 -c [32,32],[16,16] -b 16,16, position-component-resolution-layer order over components subsampled 1x1, 1x2 and 2x2 and precincts",
+      "date": "2026-12-29"
+    },
+    "ycc-rlcp.c0.pgm": {
+      "origin": "ycc-rlcp.j2k",
+      "licence": "CC0 by the photographer (Rachel Michetti), as Photographs/references.json records",
+      "producedBy": "openjpeg-tools-2.5.4-r1: opj_decompress, checked by the script to be the image coded",
+      "lossless": true,
+      "date": "2026-12-29"
+    },
+    "ycc-rlcp.c1.pgm": {
+      "origin": "ycc-rlcp.j2k",
+      "licence": "CC0 by the photographer (Rachel Michetti), as Photographs/references.json records",
+      "producedBy": "openjpeg-tools-2.5.4-r1: opj_decompress, checked by the script to be the image coded",
+      "lossless": true,
+      "date": "2026-12-29"
+    },
+    "ycc-rlcp.c2.pgm": {
+      "origin": "ycc-rlcp.j2k",
+      "licence": "CC0 by the photographer (Rachel Michetti), as Photographs/references.json records",
+      "producedBy": "openjpeg-tools-2.5.4-r1: opj_decompress, checked by the script to be the image coded",
+      "lossless": true,
+      "date": "2026-12-29"
+    },
+    "ycc-rlcp.j2k": {
+      "origin": "skimage.data.coffee (Pragmatic.Imaging.Tests/References/Photographs/coffee.png), the crop [120:271, 200:403], its first 150 rows and 202 columns as YCbCr with Cb halved down and Cr halved both ways",
+      "licence": "CC0 by the photographer (Rachel Michetti), as Photographs/references.json records",
+      "producedBy": "openjpeg-tools-2.5.4-r1: opj_compress -p RLCP -n 4 -r 20,5,1 -c [32,32],[16,16] -b 16,16, resolution-layer-component-position order over components subsampled 1x1, 1x2 and 2x2 and precincts",
+      "date": "2026-12-29"
+    },
+    "ycc-rpcl-tiles.c0.pgm": {
+      "origin": "ycc-rpcl-tiles.j2k",
+      "licence": "CC0 by the photographer (Rachel Michetti), as Photographs/references.json records",
+      "producedBy": "openjpeg-tools-2.5.4-r1: opj_decompress, checked by the script to be the image coded",
+      "lossless": true,
+      "date": "2026-12-29"
+    },
+    "ycc-rpcl-tiles.c1.pgm": {
+      "origin": "ycc-rpcl-tiles.j2k",
+      "licence": "CC0 by the photographer (Rachel Michetti), as Photographs/references.json records",
+      "producedBy": "openjpeg-tools-2.5.4-r1: opj_decompress, checked by the script to be the image coded",
+      "lossless": true,
+      "date": "2026-12-29"
+    },
+    "ycc-rpcl-tiles.c2.pgm": {
+      "origin": "ycc-rpcl-tiles.j2k",
+      "licence": "CC0 by the photographer (Rachel Michetti), as Photographs/references.json records",
+      "producedBy": "openjpeg-tools-2.5.4-r1: opj_decompress, checked by the script to be the image coded",
+      "lossless": true,
+      "date": "2026-12-29"
+    },
+    "ycc-rpcl-tiles.j2k": {
+      "origin": "skimage.data.coffee (Pragmatic.Imaging.Tests/References/Photographs/coffee.png), the crop [120:271, 200:403], its first 150 rows and 202 columns as YCbCr with Cb halved down and Cr halved both ways",
+      "licence": "CC0 by the photographer (Rachel Michetti), as Photographs/references.json records",
+      "producedBy": "openjpeg-tools-2.5.4-r1: opj_compress -p RPCL -n 4 -r 20,5,1 -c [32,32],[16,16] -b 16,16 -t 96,64 -d 3,5, resolution-position-component-layer order in tiles of 96 x 64 under an image offset of (3, 5)",
+      "date": "2026-12-29"
+    },
+    "ycc-rpcl.c0.pgm": {
+      "origin": "ycc-rpcl.j2k",
+      "licence": "CC0 by the photographer (Rachel Michetti), as Photographs/references.json records",
+      "producedBy": "openjpeg-tools-2.5.4-r1: opj_decompress, checked by the script to be the image coded",
+      "lossless": true,
+      "date": "2026-12-29"
+    },
+    "ycc-rpcl.c1.pgm": {
+      "origin": "ycc-rpcl.j2k",
+      "licence": "CC0 by the photographer (Rachel Michetti), as Photographs/references.json records",
+      "producedBy": "openjpeg-tools-2.5.4-r1: opj_decompress, checked by the script to be the image coded",
+      "lossless": true,
+      "date": "2026-12-29"
+    },
+    "ycc-rpcl.c2.pgm": {
+      "origin": "ycc-rpcl.j2k",
+      "licence": "CC0 by the photographer (Rachel Michetti), as Photographs/references.json records",
+      "producedBy": "openjpeg-tools-2.5.4-r1: opj_decompress, checked by the script to be the image coded",
+      "lossless": true,
+      "date": "2026-12-29"
+    },
+    "ycc-rpcl.j2k": {
+      "origin": "skimage.data.coffee (Pragmatic.Imaging.Tests/References/Photographs/coffee.png), the crop [120:271, 200:403], its first 150 rows and 202 columns as YCbCr with Cb halved down and Cr halved both ways",
+      "licence": "CC0 by the photographer (Rachel Michetti), as Photographs/references.json records",
+      "producedBy": "openjpeg-tools-2.5.4-r1: opj_compress -p RPCL -n 4 -r 20,5,1 -c [32,32],[16,16] -b 16,16, resolution-position-component-layer order over components subsampled 1x1, 1x2 and 2x2 and precincts",
       "date": "2026-12-29"
     }
   }

@@ -34,6 +34,48 @@ internal static class Jpeg2000Contexts
         ZeroCoding[group * 45 + horizontal * 15 + vertical * 5 + diagonal];
 
     /// <summary>
+    ///     The zero coding context of each group for each 3 x 3 window of significance around a coefficient, as
+    ///     <see cref="Jpeg2000BlockDecoder" /> reads it from a stripe column: bit 3 * row + column, row and column 0 to 2,
+    ///     the coefficient itself at bit 4 and ignored. 512 a group.
+    /// </summary>
+    public static readonly byte[] ZeroByWindow = BuildZeroByWindow();
+
+    /// <summary>
+    ///     The sign context of each set of neighbours: significance of west, east, north and south in the low four bits, their
+    ///     signs (1 negative) in the high four; the context in the low bits of the entry, the bit to XOR with in bit 7.
+    /// </summary>
+    public static readonly byte[] SignByNeighbours = BuildSignByNeighbours();
+
+    private static byte[] BuildZeroByWindow()
+    {
+        var table = new byte[3 * 512];
+        for (var group = 0; group < 3; group++)
+        {
+            for (var window = 0; window < 512; window++)
+            {
+                int Bit(int position) => (window >> position) & 1;
+                int h = Bit(3) + Bit(5), v = Bit(1) + Bit(7), d = Bit(0) + Bit(2) + Bit(6) + Bit(8);
+                table[group * 512 + window] = (byte)Zero(group, h, v, d);
+            }
+        }
+
+        return table;
+    }
+
+    private static byte[] BuildSignByNeighbours()
+    {
+        var table = new byte[256];
+        for (var bits = 0; bits < 256; bits++)
+        {
+            int Contribution(int side) => ((bits >> side) & 1) == 0 ? 0 : ((bits >> (side + 4)) & 1) != 0 ? -1 : 1;
+            var (context, xor) = Sign(Math.Clamp(Contribution(0) + Contribution(1), -1, 1), Math.Clamp(Contribution(2) + Contribution(3), -1, 1));
+            table[bits] = (byte)(context | (xor << 7));
+        }
+
+        return table;
+    }
+
+    /// <summary>
     ///     The sign context and the bit its decoded symbol is XORed with (Table D.3), from the horizontal and vertical
     ///     contributions, each -1, 0 or 1.
     /// </summary>

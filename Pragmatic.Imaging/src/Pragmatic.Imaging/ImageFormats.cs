@@ -53,6 +53,7 @@ public static class ImageFormats
             _ when Is(ext, "pbm") || Is(ext, "pgm") || Is(ext, "ppm") || Is(ext, "pnm") => ImageFormat.Pnm,
             _ when Is(ext, "qoi") => ImageFormat.Qoi,
             _ when Is(ext, "svg") => ImageFormat.Svg,
+            _ when Is(ext, "jp2") || Is(ext, "j2k") || Is(ext, "j2c") || Is(ext, "jpc") || Is(ext, "jpx") || Is(ext, "jpf") => ImageFormat.Jpeg2000,
             _ => ImageFormat.Unknown
         };
     }
@@ -81,6 +82,7 @@ public static class ImageFormats
         ImageFormat.Pnm => ".pnm",
         ImageFormat.Qoi => ".qoi",
         ImageFormat.Svg => ".svg",
+        ImageFormat.Jpeg2000 => ".jp2",
         _ => throw new ArgumentOutOfRangeException(nameof(format), format,
             "Unknown has no extension: it is what a header that could not be read reports.")
     };

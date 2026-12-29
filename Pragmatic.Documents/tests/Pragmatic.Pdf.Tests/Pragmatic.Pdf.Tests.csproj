@@ -13,6 +13,9 @@
     <!-- The JBIG2 streams and the pages jbig2dec and PDFBox decode them to, with their provenance: the decoder's tests keep them. -->
     <None Include="..\..\..\Pragmatic.Imaging\tests\Pragmatic.Imaging.Codecs.Tests\References\Jbig2\*.jb2;..\..\..\Pragmatic.Imaging\tests\Pragmatic.Imaging.Codecs.Tests\References\Jbig2\*.pbm"
           Link="References\Jbig2\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The JP2 files OpenJPEG wrote and what it decoded them to, with their provenance: the decoder's tests keep them. -->
+    <None Include="..\..\..\Pragmatic.Imaging\tests\Pragmatic.Imaging.Codecs.Tests\References\Jpeg2000\*-jp2.*"
+          Link="References\Jpeg2000\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

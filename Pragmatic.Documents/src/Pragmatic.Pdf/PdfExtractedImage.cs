@@ -15,6 +15,7 @@ public sealed class PdfExtractedImage
 {
     private readonly ReadOnlyMemory<byte>? _softMask;
     private readonly long _maxDecodedLength;
+    private readonly bool _softMaskInData;
 
     internal PdfExtractedImage(int page, string name, PdfStream stream, PdfDocumentReader reader)
     {
@@ -30,7 +31,8 @@ public sealed class PdfExtractedImage
         if (reader.Resolve(stream["SMask"]) is PdfStream mask && mask.ImageFilter is null
             && mask.IntegerOf("Width", 0) == Width && mask.IntegerOf("Height", 0) == Height && mask.IntegerOf("BitsPerComponent", 8) == 8)
             _softMask = mask.Decode(); // a mask of another size, depth or encoding would need resampling: the PNG stays opaque
-        HasSoftMask = stream["SMask"] is not null;
+        _softMaskInData = stream.IntegerOf("SMaskInData", 0) == 1;
+        HasSoftMask = stream["SMask"] is not null || (Filter == "JPXDecode" && _softMaskInData);
         _maxDecodedLength = reader.Budget.Limits.MaxDecodedLength;
     }
 
@@ -79,8 +81,9 @@ public sealed class PdfExtractedImage
 
     /// <summary>
     ///     The image as a PNG: 8-bit gray and RGB samples (device, calibrated or ICC-based), 1-bit gray and stencil masks, and
-    ///     JPEGs through the managed decoder, with an 8-bit soft mask of the same size as alpha. Other colour spaces, depths
-    ///     and filters are an error that says which; <see cref="Data" /> still holds the samples.
+    ///     JPEG and JPEG 2000 images through the managed decoders, with an 8-bit soft mask of the same size as alpha, or for a
+    ///     JPEG 2000 image with <c>SMaskInData</c> its own opacity. Other colour spaces, depths and filters are an error that
+    ///     says which; <see cref="Data" /> still holds the samples.
     /// </summary>
     public Result<byte[], PdfImageError> ToPng()
     {
@@ -113,6 +116,8 @@ public sealed class PdfExtractedImage
             }
         }
 
+        if (Filter == "JPXDecode")
+            return PdfJpxImage.ToPixels(Data, ColorSpace, Components, _softMaskInData, _maxDecodedLength);
         if (Filter is not null)
             return new PdfImageError { Reason = $"Images encoded with {Filter} are not decoded." };
         if (Width <= 0 || Height <= 0)

@@ -27,6 +27,7 @@ public class EnumContractTests
     [InlineData(ImageFormat.Pnm, 10)]
     [InlineData(ImageFormat.Qoi, 11)]
     [InlineData(ImageFormat.Svg, 12)]
+    [InlineData(ImageFormat.Jpeg2000, 13)]
     public void ImageFormat_ManagedOnlyValuesFollowTheNativeOnes(ImageFormat format, int expected)
     {
         ((int)format).Should().Be(expected);

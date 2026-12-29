@@ -9,18 +9,33 @@ namespace Pragmatic.Imaging.Codecs.Jpeg2000;
 ///     it, or scales it by half the step size.
 /// </summary>
 /// <remarks>
-///     Reused from block to block: its buffers grow to the largest code-block, at most 4096 coefficients.
+///     The state is kept as OpenJPEG keeps it, one word per column of a stripe: the significance of the 3 x 6 window
+///     around the column's four coefficients, the signs of its six rows, and which of the four were visited or refined,
+///     kept up to date as each coefficient becomes significant. A coefficient's context is then a shift and one table
+///     lookup, and a column with nothing to do in a pass is passed over on one load. Reused from block to block: its
+///     buffers grow to the largest code-block, at most 4096 coefficients.
 /// </remarks>
-internal sealed class Jpeg2000BlockDecoder
+internal sealed partial class Jpeg2000BlockDecoder
 {
-    private const int Significant = 1, Visited = 2, Refined = 4, Negative = 8;
+    // A column word: bit 3 * (row + 1) + (column + 1) is the significance of row -1 to 4 and column -1 to 1 around the
+    // column; bit SignShift + row + 1 the sign (1 negative) of the column's own row -1 to 4; bit VisitedShift + row and
+    // RefinedShift + row the state of its row 0 to 3. Shifted right by 3 * row, the low nine bits are a row's window.
+    private const uint Window = 0x3FFFF;
+    private const int SignShift = 18, VisitedShift = 24, RefinedShift = 28;
+    private const uint AllVisited = 0xFu << VisitedShift;
+    private const uint Itself = 1 << 4, AroundItself = 0x1FF & ~Itself;
+    private const uint OwnRows = (1u << 4) | (1u << 7) | (1u << 10) | (1u << 13);
+
+    // In vertically causal mode the stripe below is not yet coded and counts as insignificant for the last row (D.7):
+    // the row below a row's window, and the row below a column's whole window.
+    private const uint WindowAbove = 0x3F, WindowBelowStripe = 7u << 15;
 
     private readonly byte[] _contexts = new byte[Jpeg2000Contexts.Count];
-    private int[] _flags = [];
+    private uint[] _words = [];
     private int[] _coefficients = [];
     private byte[] _joined = [];
-    private int _width, _height, _stride, _group;
-    private bool _causal;
+    private int _width, _height, _stride, _zero;
+    private uint _lastRowWindow, _runMask;
 
     /// <summary>
     ///     Decodes <paramref name="block" /> of a <paramref name="kind" /> band, whose magnitudes have
@@ -28,20 +43,24 @@ internal sealed class Jpeg2000BlockDecoder
     ///     <paramref name="style" />, with its segments' bytes in <paramref name="data" />. The coefficients are the first
     ///     width x height of the span returned, in rows.
     /// </summary>
-    public ReadOnlySpan<int> Decode(Jpeg2000CodeBlock block, Jpeg2000BandKind kind, int magnitudeBits, int style, ReadOnlyMemory<byte> data)
+    public Span<int> Decode(Jpeg2000CodeBlock block, Jpeg2000BandKind kind, int magnitudeBits, int style, ReadOnlyMemory<byte> data)
     {
         _width = block.Width;
         _height = block.Height;
         _stride = _width + 2;
-        _group = Jpeg2000Contexts.Group(kind);
-        _causal = (style & Jpeg2000CodingStyle.VerticallyCausal) != 0;
+        _zero = Jpeg2000Contexts.Group(kind) * 512;
+        var causal = (style & Jpeg2000CodingStyle.VerticallyCausal) != 0;
+        _lastRowWindow = causal ? WindowAbove : 0x1FF;
+        _runMask = (Window | AllVisited) & (causal ? ~WindowBelowStripe : ~0u);
         var count = _width * _height;
+        // A stripe of four rows per word row, and a border all round that nothing reads as significant.
+        var words = _stride * ((_height + 3) / 4 + 2);
         if (_coefficients.Length < count)
             _coefficients = new int[count];
-        if (_flags.Length < _stride * (_height + 2))
-            _flags = new int[_stride * (_height + 2)];
+        if (_words.Length < words)
+            _words = new uint[words];
         _coefficients.AsSpan(0, count).Clear();
-        _flags.AsSpan(0, _stride * (_height + 2)).Clear();
+        _words.AsSpan(0, words).Clear();
         Jpeg2000Contexts.Reset(_contexts);
 
         // The plane a pass codes, plus one: the cleanup of the most significant plane comes first.
@@ -53,27 +72,33 @@ internal sealed class Jpeg2000BlockDecoder
         foreach (var segment in block.Segments)
         {
             var bytes = Join(segment, data);
-            MqDecoder? mq = segment.IsRaw ? null : new MqDecoder(bytes);
+            // A raw segment has no arithmetic decoder: its passes read the raw one, and never touch the default state.
+            var mq = segment.IsRaw ? default : new MqState(bytes);
             var raw = segment.IsRaw ? new Jpeg2000RawDecoder(bytes) : null;
             for (var i = 0; i < segment.Passes && plane > 0; i++, pass++)
             {
                 switch (pass % 3)
                 {
                     case 1:
-                        Significance(mq, raw, plane);
+                        if (raw is null)
+                            Significance(ref mq, plane);
+                        else
+                            RawSignificance(raw, plane);
                         break;
                     case 2:
-                        Refinement(mq, raw, plane);
+                        if (raw is null)
+                            Refinement(ref mq, plane);
+                        else
+                            RawRefinement(raw, plane);
                         break;
                     default:
-                        Cleanup(mq!, plane);
+                        Cleanup(ref mq, plane);
                         if ((style & Jpeg2000CodingStyle.SegmentationSymbols) != 0)
                         {
                             for (var s = 0; s < 4; s++)
-                                mq!.Decode(ref _contexts[Jpeg2000Contexts.Uniform]);
+                                mq.Decode(ref _contexts[Jpeg2000Contexts.Uniform]);
                         }
 
-                        ClearVisited();
                         plane--;
                         break;
                 }
@@ -101,165 +126,5 @@ internal sealed class Jpeg2000BlockDecoder
         }
 
         return _joined.AsMemory(0, length);
-    }
-
-    private void Significance(MqDecoder? mq, Jpeg2000RawDecoder? raw, int plane)
-    {
-        var oneAndHalf = (1 << plane) | (1 << (plane - 1));
-        for (var y0 = 0; y0 < _height; y0 += 4)
-        {
-            var y1 = Math.Min(y0 + 4, _height);
-            for (var x = 0; x < _width; x++)
-            {
-                for (var y = y0; y < y1; y++)
-                {
-                    var f = Flag(x, y);
-                    if ((_flags[f] & Significant) != 0)
-                        continue;
-                    var context = ZeroContext(f, y);
-                    if (context == 0)
-                        continue;
-                    _flags[f] |= Visited;
-                    var bit = raw?.ReadBit() ?? mq!.Decode(ref _contexts[context]);
-                    if (bit == 1)
-                        BecomeSignificant(mq, raw, x, y, f, oneAndHalf);
-                }
-            }
-        }
-    }
-
-    private void Refinement(MqDecoder? mq, Jpeg2000RawDecoder? raw, int plane)
-    {
-        var half = 1 << (plane - 1);
-        for (var y0 = 0; y0 < _height; y0 += 4)
-        {
-            var y1 = Math.Min(y0 + 4, _height);
-            for (var x = 0; x < _width; x++)
-            {
-                for (var y = y0; y < y1; y++)
-                {
-                    var f = Flag(x, y);
-                    var flags = _flags[f];
-                    if ((flags & (Significant | Visited)) != Significant)
-                        continue;
-                    int bit;
-                    if (raw is not null)
-                    {
-                        bit = raw.ReadBit();
-                    }
-                    else
-                    {
-                        var context = (flags & Refined) != 0 ? 16 : Neighbours(f, y) > 0 ? 15 : 14;
-                        bit = mq!.Decode(ref _contexts[context]);
-                    }
-
-                    var step = bit == 1 ? half : -half;
-                    ref var coefficient = ref _coefficients[y * _width + x];
-                    coefficient += coefficient < 0 ? -step : step;
-                    _flags[f] = flags | Refined;
-                }
-            }
-        }
-    }
-
-    private void Cleanup(MqDecoder mq, int plane)
-    {
-        var oneAndHalf = (1 << plane) | (1 << (plane - 1));
-        for (var y0 = 0; y0 < _height; y0 += 4)
-        {
-            var y1 = Math.Min(y0 + 4, _height);
-            for (var x = 0; x < _width; x++)
-            {
-                var y = y0;
-                if (y1 - y0 == 4 && RunCanStart(x, y0))
-                {
-                    if (mq.Decode(ref _contexts[Jpeg2000Contexts.RunLength]) == 0)
-                        continue;
-                    var run = mq.Decode(ref _contexts[Jpeg2000Contexts.Uniform]) << 1;
-                    run |= mq.Decode(ref _contexts[Jpeg2000Contexts.Uniform]);
-                    y = y0 + run;
-                    BecomeSignificant(mq, null, x, y, Flag(x, y), oneAndHalf);
-                    y++;
-                }
-
-                for (; y < y1; y++)
-                {
-                    var f = Flag(x, y);
-                    if ((_flags[f] & (Significant | Visited)) != 0)
-                        continue;
-                    if (mq.Decode(ref _contexts[ZeroContext(f, y)]) == 1)
-                        BecomeSignificant(mq, null, x, y, f, oneAndHalf);
-                }
-            }
-        }
-    }
-
-    // Four coefficients of a column in a full stripe, none significant or visited, none with a significant neighbour.
-    private bool RunCanStart(int x, int y0)
-    {
-        for (var y = y0; y < y0 + 4; y++)
-        {
-            var f = Flag(x, y);
-            if ((_flags[f] & (Significant | Visited)) != 0 || Neighbours(f, y) != 0)
-                return false;
-        }
-
-        return true;
-    }
-
-    private void BecomeSignificant(MqDecoder? mq, Jpeg2000RawDecoder? raw, int x, int y, int f, int magnitude)
-    {
-        int negative;
-        if (raw is not null)
-        {
-            negative = raw.ReadBit();
-        }
-        else
-        {
-            var (context, xor) = SignContext(f, y);
-            negative = mq!.Decode(ref _contexts[context]) ^ xor;
-        }
-
-        _coefficients[y * _width + x] = negative == 1 ? -magnitude : magnitude;
-        _flags[f] |= Significant | (negative == 1 ? Negative : 0);
-    }
-
-    private int ZeroContext(int f, int y)
-    {
-        var south = SouthVisible(y);
-        var h = Sig(f - 1) + Sig(f + 1);
-        var v = Sig(f - _stride) + (south ? Sig(f + _stride) : 0);
-        var d = Sig(f - _stride - 1) + Sig(f - _stride + 1) + (south ? Sig(f + _stride - 1) + Sig(f + _stride + 1) : 0);
-        return Jpeg2000Contexts.Zero(_group, h, v, d);
-    }
-
-    private int Neighbours(int f, int y)
-    {
-        var south = SouthVisible(y);
-        return Sig(f - 1) + Sig(f + 1) + Sig(f - _stride) + Sig(f - _stride - 1) + Sig(f - _stride + 1)
-            + (south ? Sig(f + _stride) + Sig(f + _stride - 1) + Sig(f + _stride + 1) : 0);
-    }
-
-    private (int Context, int Xor) SignContext(int f, int y)
-    {
-        var h = Math.Clamp(Contribution(f - 1) + Contribution(f + 1), -1, 1);
-        var v = Math.Clamp(Contribution(f - _stride) + (SouthVisible(y) ? Contribution(f + _stride) : 0), -1, 1);
-        return Jpeg2000Contexts.Sign(h, v);
-    }
-
-    // In vertically causal mode, the stripe below is not yet coded and counts as insignificant (D.7).
-    private bool SouthVisible(int y) => !_causal || (y & 3) != 3;
-
-    private int Sig(int f) => _flags[f] & Significant;
-
-    private int Contribution(int f) => (_flags[f] & Significant) == 0 ? 0 : (_flags[f] & Negative) != 0 ? -1 : 1;
-
-    private int Flag(int x, int y) => (y + 1) * _stride + x + 1;
-
-    private void ClearVisited()
-    {
-        var flags = _flags.AsSpan(0, _stride * (_height + 2));
-        for (var i = 0; i < flags.Length; i++)
-            flags[i] &= ~Visited;
     }
 }

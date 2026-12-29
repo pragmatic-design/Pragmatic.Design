@@ -1,3 +1,5 @@
+using System.Numerics;
+
 namespace Pragmatic.Imaging.Codecs.Jpeg2000;
 
 /// <summary>
@@ -18,6 +20,7 @@ internal static class Jpeg2000Wavelet
     public static void Reversible(Span<int> buffer, int stride, Jpeg2000Resolution[] resolutions)
     {
         var line = new int[Math.Max(LongestSide(resolutions), 1)];
+        var strip = new Vector<int>[Math.Max(LongestSide(resolutions), 1)];
         for (var r = 1; r < resolutions.Length; r++)
         {
             var level = resolutions[r];
@@ -25,7 +28,7 @@ internal static class Jpeg2000Wavelet
             int columnParity = (int)(level.X0 & 1), rowParity = (int)(level.Y0 & 1);
             for (var y = 0; y < height; y++)
                 Lift53(buffer.Slice(y * stride, width), 1, width, columnParity, line);
-            for (var x = 0; x < width; x++)
+            for (var x = Jpeg2000WaveletColumns.Reversible(buffer, stride, width, height, rowParity, strip); x < width; x++)
                 Lift53(buffer[x..], stride, height, rowParity, line);
         }
     }
@@ -33,6 +36,7 @@ internal static class Jpeg2000Wavelet
     public static void Irreversible(Span<float> buffer, int stride, Jpeg2000Resolution[] resolutions)
     {
         var line = new float[Math.Max(LongestSide(resolutions), 1)];
+        var strip = new Vector<float>[Math.Max(LongestSide(resolutions), 1)];
         for (var r = 1; r < resolutions.Length; r++)
         {
             var level = resolutions[r];
@@ -40,7 +44,7 @@ internal static class Jpeg2000Wavelet
             int columnParity = (int)(level.X0 & 1), rowParity = (int)(level.Y0 & 1);
             for (var y = 0; y < height; y++)
                 Lift97(buffer.Slice(y * stride, width), 1, width, columnParity, line);
-            for (var x = 0; x < width; x++)
+            for (var x = Jpeg2000WaveletColumns.Irreversible(buffer, stride, width, height, rowParity, strip); x < width; x++)
                 Lift97(buffer[x..], stride, height, rowParity, line);
         }
     }
@@ -61,13 +65,39 @@ internal static class Jpeg2000Wavelet
         }
 
         Interleave(samples, step, length, parity, line);
-        // Even positions on the grid (low-pass) first, then odd ones.
-        for (var i = parity; i < length; i += 2)
-            line[i] -= (At(line, i - 1, length) + At(line, i + 1, length) + 2) >> 2;
-        for (var i = 1 - parity; i < length; i += 2)
-            line[i] += (At(line, i - 1, length) + At(line, i + 1, length)) >> 1;
-        for (var i = 0; i < length; i++)
-            samples[i * step] = line[i];
+        // Even positions on the grid (low-pass) first, then odd ones. Only the first and last position of a step can
+        // reach past the line, and mirror back to their one neighbour inside it (F.3.7); the rest read both directly.
+        var last = length - 1;
+        var i = parity;
+        if (i == 0)
+        {
+            line[0] -= (2 * line[1] + 2) >> 2;
+            i = 2;
+        }
+
+        for (; i < last; i += 2)
+            line[i] -= (line[i - 1] + line[i + 1] + 2) >> 2;
+        if (i == last)
+            line[i] -= (2 * line[i - 1] + 2) >> 2;
+
+        i = 1 - parity;
+        if (i == 0)
+        {
+            line[0] += line[1];
+            i = 2;
+        }
+
+        for (; i < last; i += 2)
+            line[i] += (line[i - 1] + line[i + 1]) >> 1;
+        if (i == last)
+            line[i] += line[i - 1];
+        if (step == 1)
+            line.AsSpan(0, length).CopyTo(samples);
+        else
+        {
+            for (i = 0; i < length; i++)
+                samples[i * step] = line[i];
+        }
     }
 
     private static void Lift97(Span<float> samples, int step, int length, int parity, float[] line)
@@ -87,16 +117,34 @@ internal static class Jpeg2000Wavelet
             line[i] *= K;
         for (var i = odd; i < length; i += 2)
             line[i] *= 1 / K;
-        for (var i = even; i < length; i += 2)
-            line[i] -= Delta * (At(line, i - 1, length) + At(line, i + 1, length));
-        for (var i = odd; i < length; i += 2)
-            line[i] -= Gamma * (At(line, i - 1, length) + At(line, i + 1, length));
-        for (var i = even; i < length; i += 2)
-            line[i] -= Beta * (At(line, i - 1, length) + At(line, i + 1, length));
-        for (var i = odd; i < length; i += 2)
-            line[i] -= Alpha * (At(line, i - 1, length) + At(line, i + 1, length));
-        for (var i = 0; i < length; i++)
-            samples[i * step] = line[i];
+        Step97(line, even, length, Delta);
+        Step97(line, odd, length, Gamma);
+        Step97(line, even, length, Beta);
+        Step97(line, odd, length, Alpha);
+        if (step == 1)
+            line.AsSpan(0, length).CopyTo(samples);
+        else
+        {
+            for (var i = 0; i < length; i++)
+                samples[i * step] = line[i];
+        }
+    }
+
+    // One lifting step of the 9/7 over the positions from start, two apart; as in Lift53, only the ends mirror.
+    private static void Step97(float[] line, int start, int length, float factor)
+    {
+        var last = length - 1;
+        var i = start;
+        if (i == 0)
+        {
+            line[0] -= factor * (line[1] + line[1]);
+            i = 2;
+        }
+
+        for (; i < last; i += 2)
+            line[i] -= factor * (line[i - 1] + line[i + 1]);
+        if (i == last)
+            line[i] -= factor * (line[i - 1] + line[i - 1]);
     }
 
     // The low-pass half fills the positions of the parity of the grid's even samples, the high-pass half the others.
@@ -108,7 +156,4 @@ internal static class Jpeg2000Wavelet
         for (var k = 0; k < length - lows; k++)
             line[2 * k + 1 - parity] = samples[(lows + k) * step];
     }
-
-    // Whole-sample symmetric extension (F.3.7): a position before the start or past the end mirrors back into the line.
-    private static T At<T>(T[] line, int i, int length) => line[i < 0 ? -i : i >= length ? 2 * (length - 1) - i : i];
 }

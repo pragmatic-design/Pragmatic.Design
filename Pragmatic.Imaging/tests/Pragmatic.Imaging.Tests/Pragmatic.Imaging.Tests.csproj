@@ -43,6 +43,9 @@
     <None Include="..\Pragmatic.Imaging.Codecs.Tests\References\Animation\*.gif" Link="References\Animation\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\Pragmatic.Imaging.Codecs.Tests\References\Animation\*.webp" Link="References\Animation\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\Pragmatic.Imaging.Codecs.Tests\References\Animation\*.apng" Link="References\Animation\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <!-- And the JPEG 2000 files OpenJPEG wrote, with what it decoded them to. -->
+    <None Include="..\Pragmatic.Imaging.Codecs.Tests\References\Jpeg2000\*-jp2.*" Link="References\Jpeg2000\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\Pragmatic.Imaging.Codecs.Tests\References\Jpeg2000\rgb-reversible.*" Link="References\Jpeg2000\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

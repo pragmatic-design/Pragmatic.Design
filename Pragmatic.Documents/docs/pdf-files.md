@@ -145,10 +145,11 @@ program's character map. A glyph none of those names takes its room and gives no
 
 **Images** are the image XObjects the pages hold, directly or inside forms, each listed once, on the first page that holds
 it. `Data` is what the file stores once the standard filters are undone: raw samples, or the encoded image when the file
-keeps it encoded (`Filter` says which: a JPEG is `DCTDecode`, and `Jpeg` hands it back as a file). A scanned page coded
-as a fax (`CCITTFaxDecode`, Group 3 or 4) is decoded to one-bit samples. `ToPng` converts 8-bit gray and RGB, 1-bit gray
-and stencil masks, and JPEGs, with an 8-bit soft mask as transparency; anything else returns a `PdfImageError` that names
-it, and the samples are still in `Data`. JPEG 2000 and JBIG2 images are still handed back encoded.
+keeps it encoded (`Filter` says which: a JPEG is `DCTDecode`, a JPEG 2000 image `JPXDecode`, and `Jpeg` hands a JPEG back
+as a file). A scanned page coded as a fax (`CCITTFaxDecode`, Group 3 or 4) or in JBIG2 (`JBIG2Decode`) is decoded to
+one-bit samples. `ToPng` converts 8-bit gray and RGB, 1-bit gray and stencil masks, JPEGs and JPEG 2000 images, with an
+8-bit soft mask as transparency, or for a JPEG 2000 image with `SMaskInData` its own opacity; anything else returns a
+`PdfImageError` that names it, and the samples are still in `Data`.
 
 Both read the document as edited: a stamp's text and image are in what they return.
 

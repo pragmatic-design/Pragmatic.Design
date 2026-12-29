@@ -475,6 +475,18 @@ docker run --rm -v <repository>:/repo pragmatic-jpeg2000-references
 A lossless case is kept only when OpenJPEG decodes it back to the image coded, and the suite requires the same
 samples; a lossy case is OpenJPEG's floating-point decode, which the suite allows to differ by one level.
 
+The JPEG 2000 conformance files of ITU-T T.803 are not committed: their licence does not say they may be redistributed.
+A change to the decoder is checked against them by hand, and the pull request says it was:
+
+```bash
+node scripts/jpeg2000-conformance/fetch.mjs <folder outside the repository>
+dotnet run -c Release --project Pragmatic.Imaging/benchmarks/Pragmatic.Imaging.Benchmarks -- jpeg2000-conformance <folder>
+```
+
+The first downloads the class 1 codestreams and references from openjpeg-data at a pinned commit; the second decodes
+each one and compares it with its reference within the peak error and mean squared error OpenJPEG's own conformance
+tests allow, and exits non-zero when one is outside them.
+
 The scripts write the files and their manifest entries together. No test runs them: a regenerated reference is a
 change in the diff of its pull request, read like any other.
 

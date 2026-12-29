@@ -45,5 +45,11 @@ public enum ImageFormat
     ///     SVG — a vector drawing, rendered at the size it asks for; decode only. The static subset is drawn, and nothing
     ///     outside the file is fetched.
     /// </summary>
-    Svg = 12
+    Svg = 12,
+
+    /// <summary>
+    ///     JPEG 2000 — a JP2 file or a bare J2K codestream (ITU-T T.800); decode only. Every progression order, tiles,
+    ///     precincts, regions of interest, both wavelets; a JP2 file's palette, opacity and colour space are applied.
+    /// </summary>
+    Jpeg2000 = 13
 }

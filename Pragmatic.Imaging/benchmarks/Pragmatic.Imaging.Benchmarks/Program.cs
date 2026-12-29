@@ -30,6 +30,14 @@ if (args is ["memory-sequential-one", var codec, var codecEngine, var path, var 
     return;
 }
 
+// `jpeg2000-conformance <folder>` checks the managed JPEG 2000 decoder against the T.803 class 1 references that
+// scripts/jpeg2000-conformance/fetch.mjs downloads into the folder, and exits non-zero when one is out of tolerance.
+if (args is ["jpeg2000-conformance", var conformanceFolder])
+{
+    Environment.ExitCode = Jpeg2000Conformance.Run(conformanceFolder) == 0 ? 0 : 1;
+    return;
+}
+
 // `verify` checks that every engine computes what the benchmark names say, without timing anything: it
 // throws, and exits non-zero, when one does not.
 if (args is ["verify"])

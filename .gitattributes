@@ -61,6 +61,8 @@
 *.pnm binary
 *.qoi binary
 *.j2k binary
+*.jp2 binary
+*.pam binary
 *.samples binary
 *.pdf binary
 *.xlsx binary

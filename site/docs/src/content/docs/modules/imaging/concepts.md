@@ -5,7 +5,7 @@ editUrl: https://github.com/pragmatic-design/Pragmatic.Design/edit/main/Pragmati
 sidebar:
   order: 1
 ---
-`Pragmatic.Imaging` is a small image pipeline for server-side .NET: a managed engine (`Pragmatic.Imaging.Codecs`) for PNG, JPEG, WebP, AVIF, BMP, GIF, TIFF, ICO, TGA, PNM, QOI, SVG (read) and every operation, managed code only, with no native library. It exists to give server-side .NET code a small, AOT-friendly, predictable image pipeline without adopting a heavy managed dependency.
+`Pragmatic.Imaging` is a small image pipeline for server-side .NET: a managed engine (`Pragmatic.Imaging.Codecs`) for PNG, JPEG, WebP, AVIF, BMP, GIF, TIFF, ICO, TGA, PNM, QOI, JPEG 2000 (read), SVG (read) and every operation, managed code only, with no native library. It exists to give server-side .NET code a small, AOT-friendly, predictable image pipeline without adopting a heavy managed dependency.
 
 ---
 
@@ -41,7 +41,7 @@ Pragmatic.Imaging takes a different shape: a small, purposeful API over its own 
     Pragmatic.Imaging.Codecs
     PNG, JPEG, WebP, AVIF,
     BMP, GIF, TIFF, ICO, TGA,
-    PNM, QOI, SVG
+    PNM, QOI, JPEG 2000, SVG
     (managed)
 ```
 
@@ -78,11 +78,11 @@ var png  = pipe.Encode(ImageFormat.Png);    // …and a PNG copy; pipe still val
 
 ### Decoders (read)
 
-PNG, JPEG, WebP, GIF (the first frame; every frame of a GIF, WebP or APNG through [`ImageAnimation`](#animation)), BMP, TIFF, ICO and CUR (the largest entry), TGA, PBM/PGM/PPM, QOI, SVG ([drawn](#svg)), AVIF ([8-bit still pictures](#avif)).
+PNG, JPEG, WebP, GIF (the first frame; every frame of a GIF, WebP or APNG through [`ImageAnimation`](#animation)), BMP, TIFF, ICO and CUR (the largest entry), TGA, PBM/PGM/PPM, QOI, SVG ([drawn](#svg)), AVIF ([8-bit still pictures](#avif)), JPEG 2000 (a J2K codestream or a JP2 file, precision above 8 bits kept at 16).
 
 ### Encoders (write)
 
-PNG, JPEG, WebP, AVIF, GIF (one frame; a GIF, WebP or APNG animation through [`ImageAnimation`](#animation)), BMP, TIFF, ICO (one entry, at most 256 × 256), TGA, PGM/PPM (alpha dropped), QOI: every decodable format can also be encoded, a cursor as an icon, except SVG, which is drawn and not written.
+PNG, JPEG, WebP, AVIF, GIF (one frame; a GIF, WebP or APNG animation through [`ImageAnimation`](#animation)), BMP, TIFF, ICO (one entry, at most 256 × 256), TGA, PGM/PPM (alpha dropped), QOI: every decodable format can also be encoded, a cursor as an icon, except SVG, which is drawn and not written, and JPEG 2000, which has no encoder: both are refused with `ImagingError.UnsupportedFormat`.
 
 The `quality` argument of `Encode` applies to **JPEG (1–100), WebP and AVIF (0–100)**. WebP is written lossy at it, as SkiaSharp and libwebp write it; lossless WebP is asked for by name, `EncodeWebP(WebPEncoding.Lossless)`. PNG/BMP/TIFF/GIF/ICO/TGA/PNM/QOI are lossless or paletted and ignore `quality`.
 
