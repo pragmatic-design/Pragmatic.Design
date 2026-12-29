@@ -15,12 +15,12 @@ internal enum RenderColourSpaceKind
     /// <summary>One index into a table of colours in a base space.</summary>
     Indexed,
 
-    /// <summary>Tints of named colorants (Separation, DeviceN), shown as the grey of the darkest tint: the tint transform is not evaluated.</summary>
+    /// <summary>Tints of named colorants (Separation, DeviceN), through the tint transform into the alternate space.</summary>
     Tint,
 
-    /// <summary>CIE L*a*b*, shown as the grey of its lightness: a and b are not converted.</summary>
+    /// <summary>CIE L*a*b*, relative to the space's white point.</summary>
     Lab,
 
-    /// <summary>A pattern: painting with it draws nothing, since patterns are not drawn.</summary>
+    /// <summary>A pattern: painting with it fills with the pattern's tile or shading.</summary>
     Pattern,
 }

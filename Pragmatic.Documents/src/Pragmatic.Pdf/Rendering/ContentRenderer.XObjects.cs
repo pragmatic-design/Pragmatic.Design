@@ -23,7 +23,8 @@ internal sealed partial class ContentRenderer
 
     private void DrawXObject(PdfDictionary? resources, string name, int depth)
     {
-        if (reader.Get<PdfDictionary>(resources, "XObject") is not { } xobjects || reader.Resolve(xobjects[name]) is not PdfStream stream)
+        if (reader.Get<PdfDictionary>(resources, "XObject") is not { } xobjects || reader.Resolve(xobjects[name]) is not PdfStream stream
+            || HiddenXObject(stream))
             return;
         switch (reader.Get<PdfName>(stream, "Subtype")?.Value)
         {
@@ -39,6 +40,8 @@ internal sealed partial class ContentRenderer
     // An image fills the unit square of user space (§8.9.4): its first row at the top, y = 1, its last at y = 0.
     private void DrawImage(PdfStream image, PdfDictionary? resources)
     {
+        if (Hidden)
+            return;
         var square = _state.Ctm;
         var determinant = square.GetDeterminant();
         if (determinant == 0 || !float.IsFinite(determinant))
@@ -55,26 +58,37 @@ internal sealed partial class ContentRenderer
         var placed = new VectorPath().AddRectangle(0, 0, 1, 1);
         var device = new VectorPath();
         device.Append(placed, square);
-        ImageDrawing.Fill(target, device, new ImageSample(pixels, toDevice, smooth), opacity: _state.FillAlpha, clip: Clip);
+        var canvas = Canvas();
+        ImageDrawing.Fill(canvas, device, new ImageSample(pixels, toDevice, smooth), opacity: _state.FillAlpha, clip: Clip);
+        Composite(canvas, Area(device, 1f));
+    }
+
+    private void DrawForm(PdfStream form, PdfReference reference, PdfDictionary? resources, int depth)
+    {
+        if (DrawsAsGroup(form))
+            DrawGroup(form, reference, resources, depth);
+        else
+            RunForm(form, reference, resources, depth);
     }
 
     // A form is drawn as if its content stood between q and Q (§8.10.1), through its matrix, clipped to its bounding box.
-    private void DrawForm(PdfStream form, PdfReference reference, PdfDictionary? resources, int depth)
+    private void RunForm(PdfStream form, PdfReference reference, PdfDictionary? resources, int depth)
     {
         if (depth >= MaxFormDepth)
             return;
         if (reference != default && !_forms.Add(reference))
             return; // a form drawing itself, directly or through another
         var saved = _state.Clone();
-        var path = _path;
+        var (path, baseCtm) = (_path, _baseCtm);
         try
         {
             if (MatrixOf(form) is { } matrix)
                 _state.Ctm = matrix * _state.Ctm;
+            _baseCtm = _state.Ctm;
             if (reader.Get<PdfArray>(form, "BBox") is { Count: 4 } box && Corners(box) is { } c)
             {
                 var bounds = new VectorPath().AddRectangle(c.X, c.Y, c.Z - c.X, c.W - c.Y);
-                _state.Clip = new ClipChain(_state.Clip, DevicePath(bounds), FillRule.NonZero, target.Width, target.Height);
+                _state.Clip = new ClipChain(_state.Clip, DevicePath(bounds), FillRule.NonZero, _target.Width, _target.Height);
             }
 
             _path = new VectorPath();
@@ -83,7 +97,7 @@ internal sealed partial class ContentRenderer
         finally
         {
             Restore(saved);
-            _path = path;
+            (_path, _baseCtm) = (path, baseCtm);
             if (reference != default)
                 _forms.Remove(reference);
         }

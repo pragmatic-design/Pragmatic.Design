@@ -63,7 +63,13 @@ internal static class RenderImage
                 var (jpegWidth, jpegHeight) = JpegDecoder.Identify(data.Span);
                 if ((long)jpegWidth * jpegHeight * 4 > limit)
                     return null;
-                return Rgba8(JpegDecoder.Decode(data));
+                if (space?.Profile is not { } profile)
+                    return Rgba8(JpegDecoder.Decode(data));
+                // In an ICC-based space the samples are the profile's: a CMYK one's inks, decoded as inks, convert through
+                // its table, a grey or RGB one's levels through its curves.
+                var device = space.Kind == RenderColourSpaceKind.Cmyk ? JpegDecoder.DecodeInks(data, JpegScale.Full) : Rgba8(JpegDecoder.Decode(data));
+                profile.ConvertImage(device, default);
+                return device;
             case "JPXDecode":
                 var family = space?.Kind switch
                 {

@@ -28,7 +28,7 @@ internal sealed partial class ContentRenderer
             case [(byte)'E', (byte)'T']:
                 // The glyphs shown in a clipping mode become the clip at the end of the object (§9.3.6).
                 if (_textClips)
-                    _state.Clip = new ClipChain(_state.Clip, _textClip, FillRule.NonZero, target.Width, target.Height);
+                    _state.Clip = new ClipChain(_state.Clip, _textClip, FillRule.NonZero, _target.Width, _target.Height);
                 _textClip = new VectorPath();
                 _textClips = false;
                 return true;
@@ -185,9 +185,9 @@ internal sealed partial class ContentRenderer
             bytes = bytes[taken..];
         }
 
-        if (fill && devicePath is { IsEmpty: false } && _state.FillSpace.Kind != RenderColourSpaceKind.Pattern)
-            ImageDrawing.Fill(target, devicePath, _state.FillColour, FillRule.NonZero, opacity: _state.FillAlpha, clip: Clip);
-        if (userPath is { IsEmpty: false } && _state.StrokeSpace.Kind != RenderColourSpaceKind.Pattern)
+        if (fill && devicePath is { IsEmpty: false })
+            Fill(devicePath, FillRule.NonZero);
+        if (userPath is { IsEmpty: false })
             Stroke(userPath);
         if (clip && devicePath is { IsEmpty: false })
             _textClip.Append(devicePath, Matrix3x2.Identity);

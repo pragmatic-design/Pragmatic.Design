@@ -8,9 +8,10 @@ namespace Pragmatic.Pdf.Rendering;
 
 /// <summary>
 ///     Draws a page's content (ISO 32000-1 §8) onto an image: the graphics state and its stack, paths filled, stroked and
-///     used as clips, device and indexed colours, constant alpha and line parameters from an ExtGState, image XObjects and
-///     inline images, form XObjects through their matrix and bounding box, text in every rendering mode through its font's
-///     outlines or Type 3 procedures. Shading is read past without drawing.
+///     used as clips, every colour space, shadings and tiling and shading patterns, constant alpha and line parameters from
+///     an ExtGState, image XObjects and inline images, form XObjects through their matrix and bounding box, text in every
+///     rendering mode through its font's outlines or Type 3 procedures, blend modes, soft masks and transparency groups, and
+///     optional content as the document's default configuration shows it.
 ///     The content interpreted, forms included each time they are drawn, counts against the decoded-length limit, and the
 ///     clock is checked as it goes.
 /// </summary>
@@ -21,7 +22,9 @@ internal sealed partial class ContentRenderer(PdfDocumentReader reader, PixelBuf
     private const int MaxOperands = 32;
     private const int OperatorsBetweenClockChecks = 4096;
 
-    private readonly HashSet<PdfReference> _forms = [];
+    // The forms being drawn, shared with the renderer drawing a soft mask's group: a form reached again inside itself is
+    // not drawn there.
+    private HashSet<PdfReference> _forms = [];
     private readonly List<PdfObject> _operands = new(8);
     private readonly float[] _numbers = new float[MaxOperands];
     private RenderState _state = new();
@@ -31,7 +34,7 @@ internal sealed partial class ContentRenderer(PdfDocumentReader reader, PixelBuf
     /// <summary>Draws <paramref name="content" /> under <paramref name="resources" />, user space mapped to the image by <paramref name="ctm" />.</summary>
     public void Render(ReadOnlyMemory<byte> content, PdfDictionary? resources, Matrix3x2 ctm)
     {
-        _state.Ctm = ctm;
+        _state.Ctm = _baseCtm = ctm;
         try
         {
             Run(content, resources, 0);
@@ -39,6 +42,7 @@ internal sealed partial class ContentRenderer(PdfDocumentReader reader, PixelBuf
         finally
         {
             ClipChain.ReleaseUpTo(_state.Clip, null);
+            ReleaseScratch();
         }
     }
 
@@ -116,7 +120,7 @@ internal sealed partial class ContentRenderer(PdfDocumentReader reader, PixelBuf
 
     private void Operator(ReadOnlySpan<byte> op, PdfDictionary? resources, int depth)
     {
-        if (PathOperator(op) || ColourOperator(op, resources) || TextOperator(op, resources, depth))
+        if (PathOperator(op) || ColourOperator(op, resources) || TextOperator(op, resources, depth) || MarkedOperator(op, resources))
             return;
         switch (op)
         {
@@ -143,6 +147,10 @@ internal sealed partial class ContentRenderer(PdfDocumentReader reader, PixelBuf
             case [(byte)'g', (byte)'s']:
                 if (_operands.Count > 0 && _operands[^1] is PdfName name)
                     ExtendedState(resources, name.Value);
+                break;
+            case [(byte)'s', (byte)'h']:
+                if (_operands.Count > 0 && _operands[^1] is PdfName shading)
+                    PaintShading(resources, shading.Value);
                 break;
             case [(byte)'D', (byte)'o']:
                 if (_operands.Count > 0 && _operands[^1] is PdfName xobject)
@@ -182,14 +190,17 @@ internal sealed partial class ContentRenderer(PdfDocumentReader reader, PixelBuf
         _ => LineJoin.Miter,
     };
 
-    /// <summary>The last <paramref name="count" /> operands as finite floats in <see cref="_numbers" />; false when there are fewer or one is not.</summary>
-    private bool Floats(int count)
+    /// <summary>
+    ///     The last <paramref name="count" /> operands, before the last <paramref name="skip" />, as finite floats in
+    ///     <see cref="_numbers" />; false when there are fewer or one is not.
+    /// </summary>
+    private bool Floats(int count, int skip = 0)
     {
-        if (_operands.Count < count)
+        if (_operands.Count < count + skip)
             return false;
         for (var i = 0; i < count; i++)
         {
-            if (_operands[_operands.Count - count + i] is not PdfNumber number)
+            if (_operands[_operands.Count - skip - count + i] is not PdfNumber number)
                 return false;
             var value = (float)number.Value;
             if (!float.IsFinite(value))

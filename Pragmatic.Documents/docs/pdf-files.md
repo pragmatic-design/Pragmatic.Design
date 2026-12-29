@@ -167,11 +167,16 @@ one pixel to a point), or `Width`, `Height` or both, which the page fits within 
 would need more pixels than `MaxDecodedLength` allows returns a `PdfReadError` with `Limit` `DecodedLength`; the content
 drawn counts against that limit and the timeout like the text read.
 
-What is drawn now: paths filled, stroked (caps, joins, dashes, hairlines) and used as clips; DeviceGray, DeviceRGB,
-DeviceCMYK, calibrated, ICC-based and indexed colours; constant opacity and line settings from an `ExtGState`; images in
-every filter the reader decodes (raw samples at any depth, JPEG, JPEG 2000, CCITT, JBIG2), with their decode arrays,
-stencil masks, soft masks and colour-key masks; inline images; forms, through their matrix and bounding box. An image that
-cannot be drawn is left out, and the rest of the page is drawn.
+What is drawn now: paths filled, stroked (caps, joins, dashes, hairlines) and used as clips; colours in every space: the
+device ones, ICC-based ones converted to sRGB through the profile (grey, RGB and CMYK, for colours and images alike),
+indexed tables, Separation and DeviceN through their tint transforms (sampled, exponential, stitching and PostScript
+functions), and CIE L\*a\*b\*; shadings of all seven types, painted by `sh` or as shading patterns, and tiling patterns,
+coloured and uncoloured, for fills, strokes and text; constant opacity, line settings, blend modes (all sixteen) and soft
+masks (luminosity and alpha, with a transfer function) from an `ExtGState`; forms that are transparency groups put on the
+page as a whole; optional content, shown or hidden as the document's default configuration says, in marked content and
+in the `/OC` entry of a form or an image; images in every filter the reader decodes (raw samples at any depth, JPEG,
+JPEG 2000, CCITT, JBIG2), with their decode arrays, stencil masks, soft masks and colour-key masks; inline images; forms,
+through their matrix and bounding box. An image that cannot be drawn is left out, and the rest of the page is drawn.
 
 Text is drawn in the font the file embeds: TrueType, OpenType, bare CFF (simple or CID-keyed) and Type 1 programs, and
 Type 3 fonts, whose glyphs are content streams of their own. Every text-state setting applies (character and word
@@ -180,9 +185,16 @@ fill, stroke, invisible and the clipping ones. A font the file does not embed, o
 a face the package carries: Liberation Sans, Serif or Mono (metric-compatible with Helvetica, Times and Courier), in the
 weight and slant its name and descriptor ask for, each glyph stretched to the width the file states for it.
 
-Not drawn yet: shadings and patterns, transparency groups, blend modes and soft masks of the graphics state, and
-annotations. CMYK is converted without a profile (each ink taken from white), and Separation, DeviceN and Lab colours are
-shown as greys. In text:
+Not drawn yet: annotations. Not as the standard describes:
+
+- DeviceCMYK without a profile is converted by taking each ink from white; calibrated grey and RGB are drawn as the
+  device spaces.
+- Every transparency group is drawn as isolated and not knockout, and a group is drawn into a layer of its own only when
+  a blend mode, an opacity or a soft mask applies to it as a whole.
+- A stencil mask is painted in the fill colour even when the fill is a pattern.
+- Optional content follows the default configuration only: its usage entries and the other configurations are not read.
+
+In text:
 
 - Symbol and ZapfDingbats, when the file does not embed them, draw nothing; their codes still advance by the widths the
   file states.
