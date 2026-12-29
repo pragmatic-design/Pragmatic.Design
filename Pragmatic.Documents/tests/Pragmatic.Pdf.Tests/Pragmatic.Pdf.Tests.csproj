@@ -10,6 +10,9 @@
     <!-- The CCITT streams libtiff coded and the images they hold, with their provenance: one copy, kept by the decoder's own tests. -->
     <None Include="..\..\..\Pragmatic.Imaging\tests\Pragmatic.Imaging.Codecs.Tests\References\Ccitt\*.fax;..\..\..\Pragmatic.Imaging\tests\Pragmatic.Imaging.Codecs.Tests\References\Ccitt\*.bits"
           Link="References\Ccitt\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The JBIG2 streams and the pages jbig2dec and PDFBox decode them to, with their provenance: the decoder's tests keep them. -->
+    <None Include="..\..\..\Pragmatic.Imaging\tests\Pragmatic.Imaging.Codecs.Tests\References\Jbig2\*.jb2;..\..\..\Pragmatic.Imaging\tests\Pragmatic.Imaging.Codecs.Tests\References\Jbig2\*.pbm"
+          Link="References\Jbig2\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

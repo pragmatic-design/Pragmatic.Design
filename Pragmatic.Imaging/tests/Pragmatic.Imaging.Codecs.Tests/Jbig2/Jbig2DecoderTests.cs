@@ -80,11 +80,24 @@ public sealed class Jbig2DecoderTests
     }
 
     [Fact]
-    public void Decode_OfASymbolDictionary_ThrowsThatItIsNotDecoded()
+    public void Decode_OfARegionPlacedPastWhatAnIntHolds_LeavesThePageWhite()
     {
-        byte[] stream = [.. Segment(0, 48, PageInfo(64, 64)), .. Segment(1, 0, new byte[20])];
+        // 0x80000000 as the region's X: a uint32 in the stream, int.MinValue if narrowed before it is clipped.
+        byte[] region = [.. RegionInfo(8, 8, int.MinValue, 0), 0, 3, 0xFF, 0xFD, 0xFF, 2, 0xFE, 0xFE, 0xFE];
+        byte[] stream = [.. Segment(0, 48, PageInfo(16, 16)), .. Segment(1, 38, region)];
 
-        Assert.Throws<ImageDecodeException>(() => Jbig2Decoder.DecodeEmbedded(stream, default)).Message.Should().Contain("symbol dictionary");
+        var page = Jbig2Decoder.DecodeEmbedded(stream, default);
+
+        for (var y = 0; y < page.Height; y++)
+            page.Row(y).ToArray().Should().Equal(new byte[2], $"row {y}");
+    }
+
+    [Fact]
+    public void Decode_OfAHalftoneThatRefersToNoPatterns_ThrowsThatItHasNone()
+    {
+        byte[] stream = [.. Segment(0, 48, PageInfo(64, 64)), .. Segment(1, 22, [.. RegionInfo(8, 8, 0, 0), 0, .. new byte[20]])];
+
+        Assert.Throws<ImageDecodeException>(() => Jbig2Decoder.DecodeEmbedded(stream, default)).Message.Should().Contain("pattern dictionary");
     }
 
     [Fact]

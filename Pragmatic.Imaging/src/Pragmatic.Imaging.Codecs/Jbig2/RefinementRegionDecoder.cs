@@ -35,14 +35,24 @@ internal static class RefinementRegionDecoder
     ///     template 0's two adaptive pixels, x then y, as the segment gives them, and is empty for template 1.
     /// </summary>
     public static Jbig2Bitmap Decode(ReadOnlyMemory<byte> data, int width, int height, int template, bool typicalPrediction,
+        ReadOnlySpan<sbyte> adaptive, Jbig2Bitmap reference, int dx, int dy, Jbig2Budget budget) =>
+        Decode(new MqDecoder(data), new byte[ContextCount(template)], width, height, template, typicalPrediction, adaptive, reference, dx, dy,
+            budget);
+
+    /// <summary>The contexts a template's coding has: one for each value of its pixels on the region and the reference.</summary>
+    public static int ContextCount(int template) => 1 << (OfTheRegion[template].Length + OfTheReference[template].Length);
+
+    /// <summary>
+    ///     Decodes a region from <paramref name="coder" /> in <paramref name="contexts" />, which the refined symbols of a
+    ///     text region or a symbol dictionary share (6.4.11, 6.5.8.2).
+    /// </summary>
+    public static Jbig2Bitmap Decode(MqDecoder coder, byte[] contexts, int width, int height, int template, bool typicalPrediction,
         ReadOnlySpan<sbyte> adaptive, Jbig2Bitmap reference, int dx, int dy, Jbig2Budget budget)
     {
         var (regionX, regionY) = Resolve(OfTheRegion[template], adaptive);
         var (referenceX, referenceY) = Resolve(OfTheReference[template], adaptive);
         var shift = regionX.Length;
         var bitmap = new Jbig2Bitmap(width, height);
-        var contexts = new byte[1 << (shift + referenceX.Length)];
-        var coder = new MqDecoder(data);
         var typical = false;
         for (var y = 0; y < height; y++)
         {

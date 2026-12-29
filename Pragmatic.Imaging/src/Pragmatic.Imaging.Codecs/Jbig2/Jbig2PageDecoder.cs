@@ -12,6 +12,9 @@ internal sealed class Jbig2PageDecoder(Jbig2Budget budget)
     private const uint UnknownHeight = 0xFFFFFFFF;
 
     private readonly Dictionary<uint, Jbig2Bitmap> _kept = [];
+    private readonly Dictionary<uint, Jbig2SymbolDictionary> _dictionaries = [];
+    private readonly Dictionary<uint, Jbig2Bitmap[]> _patterns = [];
+    private readonly Dictionary<uint, Jbig2HuffmanTable> _tables = [];
     private Jbig2Bitmap? _page;
     private bool _defaultBlack;
     private bool _heightUnknown;
@@ -52,18 +55,54 @@ internal sealed class Jbig2PageDecoder(Jbig2Budget budget)
                 Keep(segment, Refinement(segment));
                 break;
             case Jbig2Segment.SymbolDictionary:
-                throw NotDecoded("a symbol dictionary");
+                _dictionaries[segment.Number] = SymbolDictionaryDecoder.Decode(segment.Data, ReferredSymbols(segment), ReferredTables(segment),
+                    segment.Referred.Select(_dictionaries.GetValueOrDefault).LastOrDefault(found => found is not null), budget);
+                break;
             case Jbig2Segment.IntermediateText or Jbig2Segment.ImmediateText or Jbig2Segment.ImmediateLosslessText:
-                throw NotDecoded("a text region");
+                Keep(segment, TextRegionSegmentDecoder.Decode(segment.Data, ReferredSymbols(segment), ReferredTables(segment), budget));
+                break;
             case Jbig2Segment.PatternDictionary:
-                throw NotDecoded("a pattern dictionary");
+                _patterns[segment.Number] = PatternDictionaryDecoder.Decode(segment.Data, budget);
+                break;
             case Jbig2Segment.IntermediateHalftone or Jbig2Segment.ImmediateHalftone or Jbig2Segment.ImmediateLosslessHalftone:
-                throw NotDecoded("a halftone region");
+                Keep(segment, HalftoneRegionDecoder.Decode(segment.Data, ReferredPatterns(segment), budget));
+                break;
+            case Jbig2Segment.Tables:
+                _tables[segment.Number] = Jbig2HuffmanTable.Read(segment.Data);
+                break;
             default:
-                // Profiles, tables, extensions and types not in T.88: nothing a page of generic and refinement regions
-                // is drawn from.
+                // Profiles, extensions and types not in T.88: nothing a page is drawn from.
                 break;
         }
+    }
+
+    // 7.4.2.2 (1) and 7.4.3.2 (2): the symbols of the dictionaries a segment refers to, in the order it refers to them.
+    private List<Jbig2Bitmap> ReferredSymbols(Jbig2Segment segment)
+    {
+        var symbols = new List<Jbig2Bitmap>();
+        foreach (var number in segment.Referred)
+        {
+            if (_dictionaries.TryGetValue(number, out var dictionary))
+                symbols.AddRange(dictionary.Symbols);
+        }
+
+        return symbols;
+    }
+
+    // The table segments a segment refers to, in order: its custom Huffman tables take them one by one.
+    private List<Jbig2HuffmanTable> ReferredTables(Jbig2Segment segment) =>
+        [.. segment.Referred.Where(_tables.ContainsKey).Select(number => _tables[number])];
+
+    // 7.4.5.2: a halftone region refers to exactly one pattern dictionary.
+    private Jbig2Bitmap[] ReferredPatterns(Jbig2Segment segment)
+    {
+        foreach (var number in segment.Referred)
+        {
+            if (_patterns.TryGetValue(number, out var patterns))
+                return patterns;
+        }
+
+        throw new ImageDecodeException($"JBIG2: halftone segment {segment.Number} refers to no pattern dictionary.");
     }
 
     private void StartPage(ReadOnlySpan<byte> data)
@@ -151,7 +190,8 @@ internal sealed class Jbig2PageDecoder(Jbig2Budget budget)
     // An intermediate region is kept for the segments that refer to it; an immediate one is combined into the page.
     private void Keep(Jbig2Segment segment, Jbig2Bitmap region)
     {
-        if (segment.Type is Jbig2Segment.IntermediateGeneric or Jbig2Segment.IntermediateRefinement)
+        if (segment.Type is Jbig2Segment.IntermediateGeneric or Jbig2Segment.IntermediateRefinement or Jbig2Segment.IntermediateText
+            or Jbig2Segment.IntermediateHalftone)
         {
             _kept[segment.Number] = region;
             return;
@@ -172,7 +212,4 @@ internal sealed class Jbig2PageDecoder(Jbig2Budget budget)
         budget.CheckArea(page.Width, height, "the page");
         page.GrowTo((int)height, _defaultBlack);
     }
-
-    private static ImageDecodeException NotDecoded(string what) =>
-        new($"JBIG2: the data has {what}, which this decoder does not decode yet: only generic and refinement regions.");
 }

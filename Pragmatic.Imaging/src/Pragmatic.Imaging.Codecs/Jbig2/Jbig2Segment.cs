@@ -25,4 +25,5 @@ internal sealed record Jbig2Segment(uint Number, int Type, uint[] Referred, Read
     public const int EndOfPage = 49;
     public const int EndOfStripe = 50;
     public const int EndOfFile = 51;
+    public const int Tables = 53;
 }
