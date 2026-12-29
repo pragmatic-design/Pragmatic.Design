@@ -1,0 +1,65 @@
+using Pragmatic.Imaging.Codecs;
+using Pragmatic.Imaging.Codecs.Png;
+using Pragmatic.Pdf.Reading;
+using Pragmatic.Pdf.Rendering;
+using Pragmatic.Result;
+
+namespace Pragmatic.Pdf;
+
+public sealed partial class PdfDocument
+{
+    private static readonly PdfPageRenderOptions DefaultRenderOptions = new();
+
+    /// <summary>
+    ///     A page drawn to 8-bit RGBA pixels, the edits made counted: its crop box on white, turned by its rotation, at the
+    ///     options' resolution or size. Paths, clips, device and indexed colours, constant opacity, images (raw samples, JPEG,
+    ///     JPEG 2000, CCITT, JBIG2, with their masks) and forms are drawn. Text, shadings, patterns, blend modes, soft masks
+    ///     of the graphics state and annotations are not drawn yet; Separation, DeviceN and Lab colours are shown as greys, and
+    ///     CMYK without a profile.
+    /// </summary>
+    /// <param name="page">The page, from 1.</param>
+    /// <param name="options">The size; 72 dpi when null.</param>
+    /// <returns>The pixels, which the caller disposes; or the part of the file that could not be read, or a page too large for the decoded-length limit.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">
+    ///     <paramref name="page" /> is not a page of the document, or the options ask for a resolution or a size that is not
+    ///     a positive number.
+    /// </exception>
+    public Result<PixelBuffer, PdfReadError> RenderPage(int page, PdfPageRenderOptions? options = null)
+    {
+        CheckPage(page);
+        var chosen = options ?? DefaultRenderOptions;
+        CheckRenderOptions(chosen);
+        return Guarded(() =>
+        {
+            var reader = Current();
+            return PdfPageRenderer.Render(reader, reader.Pages[page - 1], PdfPageInfoReader.Read(reader, page - 1), chosen);
+        });
+    }
+
+    /// <summary>The page as <see cref="RenderPage" /> draws it, encoded as a PNG.</summary>
+    /// <inheritdoc cref="RenderPage" path="/param" />
+    /// <inheritdoc cref="RenderPage" path="/exception" />
+    /// <returns>The PNG file, or the part of the file that could not be read.</returns>
+    public Result<byte[], PdfReadError> RenderPageToPng(int page, PdfPageRenderOptions? options = null)
+    {
+        var rendered = RenderPage(page, options);
+        if (!rendered.TryGetValue(out var pixels))
+            return rendered.Error;
+        using (pixels)
+        {
+            using var output = new MemoryStream();
+            PngEncoder.Write(pixels, output);
+            return output.ToArray();
+        }
+    }
+
+    private static void CheckRenderOptions(PdfPageRenderOptions options)
+    {
+        if (!(options.Dpi > 0) || !double.IsFinite(options.Dpi))
+            throw new ArgumentOutOfRangeException(nameof(options), options.Dpi, "The resolution is a positive number of pixels per inch.");
+        if (options.Width is <= 0)
+            throw new ArgumentOutOfRangeException(nameof(options), options.Width, "The width is a positive number of pixels.");
+        if (options.Height is <= 0)
+            throw new ArgumentOutOfRangeException(nameof(options), options.Height, "The height is a positive number of pixels.");
+    }
+}

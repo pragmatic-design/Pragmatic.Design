@@ -26,39 +26,7 @@ internal sealed class ContentTextCollector(PdfDocumentReader reader, TextAssembl
     public void CollectPage(PdfPage page)
     {
         var resources = reader.Resolve(page.Attribute("Resources")) as PdfDictionary;
-        var data = reader.Resolve(page.Dictionary["Contents"]) switch
-        {
-            PdfStream stream => stream.Decode(),
-            PdfArray array => Concatenate(array),
-            _ => ReadOnlyMemory<byte>.Empty,
-        };
-        Run(data, resources, PdfMatrix.Identity, 0);
-    }
-
-    private ReadOnlyMemory<byte> Concatenate(PdfArray array)
-    {
-        var parts = new List<ReadOnlyMemory<byte>>(array.Count);
-        long total = 0;
-        for (var i = 0; i < array.Count; i++)
-        {
-            if (reader.Resolve(array[i]) is not PdfStream stream)
-                continue;
-            var decoded = stream.Decode();
-            total += decoded.Length + 1;
-            reader.Budget.CheckContentLength(total); // the same stream named many times is joined many times
-            parts.Add(decoded);
-        }
-
-        var joined = new byte[total];
-        var at = 0;
-        foreach (var part in parts)
-        {
-            part.Span.CopyTo(joined.AsSpan(at));
-            at += part.Length;
-            joined[at++] = (byte)'\n'; // streams divide at token boundaries: whitespace between them keeps it so
-        }
-
-        return joined;
+        Run(PdfPageContent.Read(reader, page), resources, PdfMatrix.Identity, 0);
     }
 
     private void Run(ReadOnlyMemory<byte> content, PdfDictionary? resources, PdfMatrix initial, int depth)

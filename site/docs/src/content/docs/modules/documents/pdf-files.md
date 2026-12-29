@@ -6,7 +6,7 @@ sidebar:
   order: 7
 ---
 The `Pragmatic.Pdf` package works on PDF files that already exist: a contract a customer uploads, an invoice another
-system wrote. `PdfDocument` opens one, tells you what it holds, gives its text and images, and edits it: pages arranged,
+system wrote. `PdfDocument` opens one, tells you what it holds, gives its text and images, draws its pages as images, and edits it: pages arranged,
 turned and cropped, stamps, annotations, form fields read, filled, added and flattened, signatures added and verified,
 files embedded and read back, saved after the original bytes or as a new file, encrypted or plain. It is managed .NET, with no native library, and it
 assumes the file may be hostile: every bound on what a file may cost is part of the API.
@@ -157,6 +157,30 @@ one-bit samples. `ToPng` converts 8-bit gray and RGB, 1-bit gray and stencil mas
 `PdfImageError` that names it, and the samples are still in `Data`.
 
 Both read the document as edited: a stamp's text and image are in what they return.
+
+## Draw a page as an image
+
+```csharp
+if (document.RenderPageToPng(1, new PdfPageRenderOptions { Dpi = 150 }).TryGetValue(out var png))
+    File.WriteAllBytes("page-1.png", png);
+
+using var pixels = document.RenderPage(1, new PdfPageRenderOptions { Width = 800 }).Value;   // 8-bit RGBA, for a thumbnail or a check
+```
+
+A page is drawn as a viewer shows it: its crop box, turned by its rotation, on white. Its size is `Dpi` (72 by default,
+one pixel to a point), or `Width`, `Height` or both, which the page fits within with its proportions kept. A page that
+would need more pixels than `MaxDecodedLength` allows returns a `PdfReadError` with `Limit` `DecodedLength`; the content
+drawn counts against that limit and the timeout like the text read.
+
+What is drawn now: paths filled, stroked (caps, joins, dashes, hairlines) and used as clips; DeviceGray, DeviceRGB,
+DeviceCMYK, calibrated, ICC-based and indexed colours; constant opacity and line settings from an `ExtGState`; images in
+every filter the reader decodes (raw samples at any depth, JPEG, JPEG 2000, CCITT, JBIG2), with their decode arrays,
+stencil masks, soft masks and colour-key masks; inline images; forms, through their matrix and bounding box. An image that
+cannot be drawn is left out, and the rest of the page is drawn.
+
+Not drawn yet: text, shadings and patterns, transparency groups, blend modes and soft masks of the graphics state, and
+annotations. CMYK is converted without a profile (each ink taken from white), and Separation, DeviceN and Lab colours are
+shown as greys.
 
 ## Edit pages
 
