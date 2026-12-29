@@ -1,56 +1,75 @@
 namespace Pragmatic.Imaging.Codecs.Jpeg2000;
 
 /// <summary>
-///     Tier-2 (T.800 B.9, B.10): reads the packets of the tile in layer-resolution-component-position order, and gives
-///     each code-block the passes and bytes its packets carry. A packet that runs past the data is cut where the data
-///     ends, as a truncated codestream decodes to what it holds.
+///     Tier-2 (T.800 B.9, B.10): reads the packets of a tile in the order its progressions give, and gives each code-block
+///     the passes and bytes its packets carry. A packet header comes from the packet data, or from the PPM or PPT markers
+///     that packed it apart; a packet that runs past the data is cut where the data ends, as a truncated codestream decodes
+///     to what it holds, and reading stops once the headers are spent.
 /// </summary>
-internal sealed class Jpeg2000PacketReader(Jpeg2000Header header, Jpeg2000TileComponent[] components)
+internal sealed class Jpeg2000PacketReader(Jpeg2000TileHeader header, Jpeg2000TileComponent[] components, (long X0, long Y0, long X1, long Y1) tile)
 {
     private const int SopMarker = 0xFF91, EphMarker = 0xFF92;
-    private readonly ReadOnlyMemory<byte> _data = header.TileData;
-    private int _position;
+    private readonly ReadOnlyMemory<byte> _data = header.Data;
+    private readonly ReadOnlyMemory<byte>? _packed = header.PackedHeaders;
+    private int _position, _headerPosition;
 
-    public void ReadAll()
+    /// <summary>When set, each packet header's range in the packet data, from its first byte to the end of its EPH marker.</summary>
+    public List<Range>? HeaderRanges { get; init; }
+
+    public void ReadAll(Action? checkpoint)
     {
-        var maxLevels = components.Max(c => c.Style.Levels);
-        for (var layer = 0; layer < header.Layers; layer++)
+        var count = 0;
+        foreach (var (layer, r, c, p) in Jpeg2000PacketOrder.Packets(header, components, tile))
         {
-            for (var r = 0; r <= maxLevels; r++)
-            {
-                foreach (var component in components)
-                {
-                    if (r <= component.Style.Levels && component.Resolutions[r].HasPacket)
-                        ReadPacket(component, component.Resolutions[r], layer);
-                }
-            }
+            if (Spent)
+                return;
+            var component = components[c];
+            ReadPacket(component.Style.CodeBlockStyle, component.Resolutions[r].Precincts[p], layer);
+            // A codestream may declare far more packets than it holds bytes; the deadline sees the walk, not only the blocks.
+            if ((++count & 0x3FF) == 0)
+                checkpoint?.Invoke();
         }
     }
 
-    private void ReadPacket(Jpeg2000TileComponent component, Jpeg2000Resolution resolution, int layer)
+    // Whether no header is left to read: those after it would all be empty.
+    private bool Spent => _packed is { } packed ? _headerPosition >= packed.Length : _position >= _data.Length;
+
+    private void ReadPacket(int style, Jpeg2000PrecinctBand[] precinct, int layer)
     {
-        if (header.UsesSop && IsMarker(_position, SopMarker))
+        if (header.Cod.UsesSop && IsMarker(_data, _position, SopMarker))
             _position += 6;
 
-        var bits = new Jpeg2000PacketBitReader(_data, _position);
+        var source = _packed ?? _data;
+        var start = _packed is null ? _position : _headerPosition;
+        var bits = new Jpeg2000PacketBitReader(source, start);
         var nonEmpty = bits.ReadBit() == 1;
         if (nonEmpty)
         {
-            foreach (var band in resolution.Bands)
+            foreach (var band in precinct)
             {
                 for (var i = 0; i < band.CodeBlocks.Length; i++)
-                    ReadContribution(bits, component.Style.CodeBlockStyle, band, i, layer);
+                    ReadContribution(bits, style, band, i, layer);
             }
         }
 
         bits.Align();
-        _position = bits.Position;
-        if (header.UsesEph && IsMarker(_position, EphMarker))
-            _position += 2;
+        var end = bits.Position;
+        if (header.Cod.UsesEph && IsMarker(source, end, EphMarker))
+            end += 2;
+        if (_packed is null)
+        {
+            HeaderRanges?.Add(start..Math.Min(end, _data.Length));
+            _position = end;
+        }
+        else
+        {
+            _headerPosition = end;
+        }
+
         if (!nonEmpty)
             return;
 
-        foreach (var band in resolution.Bands)
+        foreach (var band in precinct)
         {
             foreach (var block in band.CodeBlocks)
             {
@@ -69,19 +88,19 @@ internal sealed class Jpeg2000PacketReader(Jpeg2000Header header, Jpeg2000TileCo
     }
 
     // A code-block's share of a packet header (B.10.4 to B.10.7).
-    private static void ReadContribution(Jpeg2000PacketBitReader bits, int style, Jpeg2000Band band, int index, int layer)
+    private static void ReadContribution(Jpeg2000PacketBitReader bits, int style, Jpeg2000PrecinctBand band, int index, int layer)
     {
         var block = band.CodeBlocks[index];
         int x = index % band.BlocksAcross, y = index / band.BlocksAcross;
         var firstInclusion = !block.IsIncluded;
-        var included = firstInclusion ? band.Inclusion!.IsBelow(bits, x, y, layer + 1) : bits.ReadBit() == 1;
+        var included = firstInclusion ? band.Inclusion.IsBelow(bits, x, y, layer + 1) : bits.ReadBit() == 1;
         if (!included)
             return;
 
         if (firstInclusion)
         {
             block.IsIncluded = true;
-            block.ZeroBitPlanes = band.ZeroBitPlanes!.Value(bits, x, y);
+            block.ZeroBitPlanes = band.ZeroBitPlanes.Value(bits, x, y);
         }
 
         var newPasses = PassCount(bits);
@@ -164,6 +183,6 @@ internal sealed class Jpeg2000PacketReader(Jpeg2000Header header, Jpeg2000TileCo
         return log;
     }
 
-    private bool IsMarker(int position, int marker) =>
-        position + 2 <= _data.Length && _data.Span[position] == marker >> 8 && _data.Span[position + 1] == (marker & 0xFF);
+    private static bool IsMarker(ReadOnlyMemory<byte> data, int position, int marker) =>
+        position + 2 <= data.Length && data.Span[position] == marker >> 8 && data.Span[position + 1] == (marker & 0xFF);
 }

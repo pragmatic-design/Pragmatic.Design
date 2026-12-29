@@ -6,6 +6,7 @@ using Pragmatic.Imaging.Codecs.Gif;
 using Pragmatic.Imaging.Codecs.Ico;
 using Pragmatic.Imaging.Codecs.Tiff;
 using Pragmatic.Imaging.Codecs.Jpeg;
+using Pragmatic.Imaging.Codecs.Jpeg2000;
 using Pragmatic.Imaging.Codecs.Metadata;
 using Pragmatic.Imaging.Codecs.Png;
 using Pragmatic.Imaging.Codecs.Pnm;
@@ -17,7 +18,7 @@ using Pragmatic.Imaging.Codecs.WebP;
 namespace Pragmatic.Imaging.Engine;
 
 /// <summary>
-///     Reads a file with the engine that handles it: PNG, JPEG, WebP, BMP, GIF, TIFF, ICO, TGA, PNM, QOI and AVIF, all with the managed
+///     Reads a file with the engine that handles it: PNG, JPEG, WebP, BMP, GIF, TIFF, ICO, TGA, PNM, QOI, AVIF, SVG and JPEG 2000, all with the managed
 ///     core; a file none of them recognises is refused as a decode failure. An AVIF is returned with its container's crop, rotation
 ///     and mirror applied, as libavif shows it. Every JPEG goes to the managed decoder: a lossless or hierarchical one is the only kind
 ///     it refuses. A JPEG or PNG is returned the way it is
@@ -51,6 +52,7 @@ internal static class ImageDecoding
                 ImageFormat.Qoi => QoiDecoder.Identify(data),
                 ImageFormat.Svg => SvgDecoder.Identify(data),
                 ImageFormat.Avif => AvifContainer.Identify(data),
+                ImageFormat.Jpeg2000 => Jpeg2000Decoder.Identify(data),
                 _ => JpegDecoder.Identify(data),
             };
         }
@@ -112,6 +114,7 @@ internal static class ImageDecoding
                 ImageFormat.Qoi => QoiDecoder.Decode(span),
                 ImageFormat.Svg => SvgDecoder.Decode(span),
                 ImageFormat.Avif => AvifDecoder.Decode(span),
+                ImageFormat.Jpeg2000 => DecodeJpeg2000(data, intent, options.BlackPointCompensation, out profile),
                 _ => throw Unrecognised(),
             };
         }
@@ -125,12 +128,13 @@ internal static class ImageDecoding
             throw Failed(e);
         }
 
-        if (format is not (ImageFormat.Png or ImageFormat.Jpeg))
+        if (format is not (ImageFormat.Png or ImageFormat.Jpeg or ImageFormat.Jpeg2000))
             return image;
         try
         {
             if (format == ImageFormat.Png)
                 profile = EmbeddedProfiles.FromPng(span);
+            // A JPEG 2000's profile was read with its pixels.
             if (profile is not null && Keeps(options, profile, image.Format))
                 kept = profile;
             else if (profile is not null)
@@ -143,7 +147,32 @@ internal static class ImageDecoding
             throw Failed(e);
         }
 
-        return ExifOrientation.Apply(image, ExifOrientation.Read(span));
+        // A JPEG 2000 file carries no EXIF orientation.
+        return format == ImageFormat.Jpeg2000 ? image : ExifOrientation.Apply(image, ExifOrientation.Read(span));
+    }
+
+    // A JPEG 2000 image and the profile its JP2 file holds; four components through a CMYK profile are converted here, as
+    // inks, and the profile is spent; any other profile is handed back for the conversion every format shares.
+    private static PixelBuffer DecodeJpeg2000(ReadOnlyMemory<byte> data, IccRenderingIntent intent, bool blackPointCompensation, out IccProfile? profile)
+    {
+        using var decoded = Jpeg2000Decoder.Decode(data);
+        profile = decoded.IccProfile is { } bytes ? IccProfile.Parse(bytes) : null;
+        var colours = decoded.Opacity >= 0 ? decoded.Components.Count - 1 : decoded.Components.Count;
+        if (profile is null || colours < 4 || !SrgbCmykConversion.Converts(profile, intent))
+            return Jpeg2000Pixels.ToPixelBuffer(decoded);
+
+        var image = Jpeg2000Pixels.ToPixelBuffer(decoded, inks: true);
+        try
+        {
+            SrgbCmykConversion.Convert(image, profile, intent, blackPointCompensation);
+            profile = null;
+            return image;
+        }
+        catch
+        {
+            image.Dispose();
+            throw;
+        }
     }
 
     // A four-component JPEG's inks through its CMYK profile, at the scale asked for.

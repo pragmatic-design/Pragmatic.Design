@@ -8,7 +8,7 @@ description: Use when the app makes thumbnails, converts or resizes uploads, str
 **Covers:** Server-side image processing with Pragmatic.Imaging: decode and encode PNG, JPEG, WebP, AVIF, GIF, BMP, TIFF, ICO, TGA, PBM/PGM/PPM, QOI; SVG drawn to pixels; resize, thumbnail, crop, rotate; filters, QR codes, EXIF orientation and stripping, upload limits. AOT-friendly, no ImageSharp or SkiaSharp.
 
 `Pragmatic.Imaging` is a small image pipeline: PNG, JPEG, WebP, AVIF, GIF, BMP, TIFF, ICO, TGA, PNM, QOI,
-SVG (read), every operation and QR codes run on its managed engine (`Pragmatic.Imaging.Codecs`), and the
+JPEG 2000 (read; not in 1.0.0-alpha.7), SVG (read), every operation and QR codes run on its managed engine (`Pragmatic.Imaging.Codecs`), and the
 package carries no native library: a file of any other format is refused with `ImagingError.DecodeFailed`.
 Not in 1.0.0-alpha.7, which still ships a Rust library (built on the `image` crate) for those files, and
 encodes AVIF through it, at its default quality, and does not decode it. It gives server-side .NET code a predictable, AOT-friendly image pipeline

@@ -2,6 +2,7 @@ using Pragmatic.Imaging.Codecs.Avif;
 using Pragmatic.Imaging.Codecs.Bmp;
 using Pragmatic.Imaging.Codecs.Gif;
 using Pragmatic.Imaging.Codecs.Ico;
+using Pragmatic.Imaging.Codecs.Jpeg2000;
 using Pragmatic.Imaging.Codecs.Pnm;
 using Pragmatic.Imaging.Codecs.Qoi;
 using Pragmatic.Imaging.Codecs.Svg;
@@ -45,6 +46,9 @@ internal static class FormatSniffer
             return ImageFormat.Svg;
         if (AvifContainer.IsAvif(data))
             return ImageFormat.Avif;
+        // A JP2 signature box, or a codestream's SOC followed by SIZ.
+        if (Jpeg2000File.IsFile(data) || (data.Length >= 4 && data[0] == 0xFF && data[1] == 0x4F && data[2] == 0xFF && data[3] == 0x51))
+            return ImageFormat.Jpeg2000;
         if (TgaDecoder.IsTga(data))
             return ImageFormat.Tga;
         return ImageFormat.Unknown;

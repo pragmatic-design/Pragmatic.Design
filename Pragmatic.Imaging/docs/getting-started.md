@@ -10,7 +10,7 @@ Five concrete scenarios, each ~3 minutes.
 dotnet add package Pragmatic.Imaging
 ```
 
-PNG, JPEG, WebP, AVIF, BMP, GIF, TIFF, ICO, TGA, PNM, QOI, SVG, every operation and QR codes are managed, and the package carries no native library: nothing else to install, on any platform .NET runs on. See [deployment.md](deployment.md).
+PNG, JPEG, WebP, AVIF, BMP, GIF, TIFF, ICO, TGA, PNM, QOI, JPEG 2000, SVG, every operation and QR codes are managed, and the package carries no native library: nothing else to install, on any platform .NET runs on. See [deployment.md](deployment.md).
 
 ---
 

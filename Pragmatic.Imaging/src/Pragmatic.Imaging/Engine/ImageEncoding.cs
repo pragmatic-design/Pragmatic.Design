@@ -119,6 +119,8 @@ internal static class ImageEncoding
                 throw new ImagingException("Cannot encode to an unknown format.", ImagingError.UnsupportedFormat);
             case ImageFormat.Svg:
                 throw new ImagingException("SVG is read, not written: a vector drawing is not made from pixels.", ImagingError.UnsupportedFormat);
+            case ImageFormat.Jpeg2000:
+                throw new ImagingException("JPEG 2000 is read, not written: this library has no JPEG 2000 encoder.", ImagingError.UnsupportedFormat);
             default:
                 throw new ImagingException($"{format} is not an image format.", ImagingError.UnsupportedFormat);
         }
