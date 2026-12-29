@@ -1,4 +1,6 @@
+using Pragmatic.Imaging.Codecs;
 using Pragmatic.Pdf.Objects;
+using Pragmatic.Pdf.Rendering.Patterns;
 
 namespace Pragmatic.Pdf.Rendering;
 
@@ -34,54 +36,63 @@ internal sealed partial class ContentRenderer
                 SetSpace(resources, fill: false);
                 return true;
             case [(byte)'s', (byte)'c'] or [(byte)'s', (byte)'c', (byte)'n']:
-                SetColour(fill: true);
+                SetColour(resources, fill: true);
                 return true;
             case [(byte)'S', (byte)'C'] or [(byte)'S', (byte)'C', (byte)'N']:
-                SetColour(fill: false);
+                SetColour(resources, fill: false);
                 return true;
             default:
                 return false;
         }
     }
 
+    // In the cell of an uncoloured tiling pattern the colour operators are ignored (§8.7.3.3): its shapes take the colour
+    // the pattern was selected with.
     private void SetDevice(RenderColourSpace space, bool fill)
     {
-        if (!Floats(space.Components))
+        if (_cellColour is not null || !Floats(space.Components))
             return;
-        var colour = space.ToRgba(_numbers.AsSpan(0, space.Components));
-        if (fill)
-            (_state.FillSpace, _state.FillColour) = (space, colour);
-        else
-            (_state.StrokeSpace, _state.StrokeColour) = (space, colour);
+        Set(fill, space, space.ToRgba(_numbers.AsSpan(0, space.Components)), null);
     }
 
     // A space the resources do not name, or one this renderer does not know, is taken as DeviceGray: what follows still
     // draws, in the default colour.
     private void SetSpace(PdfDictionary? resources, bool fill)
     {
-        if (_operands.Count == 0 || _operands[^1] is not PdfName)
+        if (_cellColour is not null || _operands.Count == 0 || _operands[^1] is not PdfName)
             return;
         var space = RenderColourSpace.Resolve(reader, _operands[^1], resources) ?? RenderColourSpace.DeviceGray;
-        if (fill)
-            (_state.FillSpace, _state.FillColour) = (space, space.Initial);
-        else
-            (_state.StrokeSpace, _state.StrokeColour) = (space, space.Initial);
+        Set(fill, space, space.Initial, null);
     }
 
-    // The components of the current space; a pattern's name, last, is read past, since patterns are not drawn.
-    private void SetColour(bool fill)
+    // The components of the current space; in a pattern space, the pattern's name, after the components of the space under
+    // it when the pattern is uncoloured.
+    private void SetColour(PdfDictionary? resources, bool fill)
     {
-        var space = fill ? _state.FillSpace : _state.StrokeSpace;
-        if (space.Kind == RenderColourSpaceKind.Pattern || !Floats(space.Components))
+        if (_cellColour is not null)
             return;
-        var colour = space.ToRgba(_numbers.AsSpan(0, space.Components));
-        if (fill)
-            _state.FillColour = colour;
-        else
-            _state.StrokeColour = colour;
+        var space = fill ? _state.FillSpace : _state.StrokeSpace;
+        if (space.Kind == RenderColourSpaceKind.Pattern)
+        {
+            if (_operands.Count > 0 && _operands[^1] is PdfName name)
+                Set(fill, space, fill ? _state.FillColour : _state.StrokeColour, SelectPattern(resources, name.Value, space.Underlying));
+            return;
+        }
+
+        if (Floats(space.Components))
+            Set(fill, space, space.ToRgba(_numbers.AsSpan(0, space.Components)), null);
     }
 
-    // The entries of an ExtGState (§8.4.5) for lines and constant alpha; blend modes, soft masks and fonts are not read.
+    private void Set(bool fill, RenderColourSpace space, Rgba colour, RenderPattern? pattern)
+    {
+        if (fill)
+            (_state.FillSpace, _state.FillColour, _state.FillPattern) = (space, colour, pattern);
+        else
+            (_state.StrokeSpace, _state.StrokeColour, _state.StrokePattern) = (space, colour, pattern);
+    }
+
+    // The entries of an ExtGState (§8.4.5) for lines, constant alpha, the blend mode and the soft mask; fonts, overprint
+    // and the rest are not read.
     private void ExtendedState(PdfDictionary? resources, string name)
     {
         if (reader.Get<PdfDictionary>(resources, "ExtGState") is not { } states || reader.Resolve(states[name]) is not PdfDictionary state)
@@ -101,6 +112,10 @@ internal sealed partial class ContentRenderer
         if (reader.Resolve(state["D"]) is PdfArray { Count: 2 } dash && reader.Resolve(dash[0]) is PdfArray dashes
             && reader.Resolve(dash[1]) is PdfNumber phase)
             SetDashes(dashes, phase.Value);
+        if (BlendOf(state["BM"]) is { } mode)
+            _state.BlendMode = mode;
+        if (state["SMask"] is { } mask)
+            SetSoftMask(mask, resources);
     }
 
     private float? Number(PdfDictionary dictionary, string key) =>

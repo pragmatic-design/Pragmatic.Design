@@ -18,6 +18,9 @@
     <!-- The JP2 files OpenJPEG wrote and what it decoded them to, with their provenance: the decoder's tests keep them. -->
     <None Include="..\..\..\Pragmatic.Imaging\tests\Pragmatic.Imaging.Codecs.Tests\References\Jpeg2000\*-jp2.*"
           Link="References\Jpeg2000\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The ICC profiles the colour space tests embed, an RGB, a grey and a CMYK one, with their provenance: the colour engine's tests keep them. -->
+    <None Include="..\..\..\Pragmatic.Imaging\tests\Pragmatic.Imaging.Tests\References\Icc\AdobeCompat-v2.icc;..\..\..\Pragmatic.Imaging\tests\Pragmatic.Imaging.Tests\References\Icc\Grey-g18.icc;..\..\..\Pragmatic.Imaging\tests\Pragmatic.Imaging.Tests\References\Icc\Cmyk-mft2-Lab-v2.icc"
+          Link="References\Icc\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <!-- The fonts the text tests embed, TrueType, CFF and Type 1, with their licence and provenance: the font parser's tests keep them. -->
     <None Include="..\..\..\Pragmatic.Imaging\tests\Pragmatic.Imaging.Codecs.Tests\References\Fonts\DejaVuSans.ttf;..\..\..\Pragmatic.Imaging\tests\Pragmatic.Imaging.Codecs.Tests\References\Fonts\PragmaticCffTestSans.otf;..\..\..\Pragmatic.Imaging\tests\Pragmatic.Imaging.Codecs.Tests\References\Fonts\PragmaticType1TestSans.t1;..\..\..\Pragmatic.Imaging\tests\Pragmatic.Imaging.Codecs.Tests\References\Fonts\PragmaticCffSeacTestSans.otf;..\..\..\Pragmatic.Imaging\tests\Pragmatic.Imaging.Codecs.Tests\References\Fonts\LICENSE_DEJAVU"
           Link="References\Fonts\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />

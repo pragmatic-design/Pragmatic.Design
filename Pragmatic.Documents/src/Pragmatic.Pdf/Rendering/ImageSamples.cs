@@ -25,6 +25,10 @@ internal static class ImageSamples
         var stride = (width * components * bits + 7) / 8;
         var buffer = new PixelBuffer(width, height);
         buffer.Pixels.Clear();
+        // An ICC-based image is unpacked as its device values and converted whole, through the profile's tables.
+        var profile = space.Profile;
+        var inks = profile is not null && space.Kind == RenderColourSpaceKind.Cmyk;
+        var alpha = inks ? new byte[width * height] : null;
         Span<float> colour = stackalloc float[components];
         Span<int> raw = stackalloc int[components];
         for (var y = 0; y < height; y++)
@@ -49,15 +53,30 @@ internal static class ImageSamples
                     colour[c] = decode[2 * c] + raw[c] * (decode[2 * c + 1] - decode[2 * c]) / maximum;
                 }
 
-                var rgba = space.ToRgba(colour);
                 var o = x * 4;
+                var opacity = key is not null && Keyed(raw, key) ? (byte)0 : (byte)255;
+                if (profile is not null)
+                {
+                    for (var c = 0; c < 4; c++)
+                        pixels[o + c] = Unit(colour[Math.Min(c, components - 1)]);
+                    if (inks)
+                        alpha![y * width + x] = opacity;
+                    else
+                        pixels[o + 3] = opacity;
+                    continue;
+                }
+
+                var rgba = space.ToRgba(colour);
                 (pixels[o], pixels[o + 1], pixels[o + 2]) = (rgba.R, rgba.G, rgba.B);
-                pixels[o + 3] = key is not null && Keyed(raw, key) ? (byte)0 : (byte)255;
+                pixels[o + 3] = opacity;
             }
         }
 
+        profile?.ConvertImage(buffer, alpha);
         return buffer;
     }
+
+    private static byte Unit(float value) => (byte)Math.Clamp((int)MathF.Round(value * 255f), 0, 255);
 
     /// <summary>
     ///     A one-component mask's samples as coverage, 0 to 255 a sample, at the mask's own size: a soft mask's grey, or for a
@@ -97,15 +116,7 @@ internal static class ImageSamples
     {
         var decode = new float[2 * components];
         for (var c = 0; c < components; c++)
-        {
-            decode[2 * c] = 0f;
-            decode[2 * c + 1] = space.Kind switch
-            {
-                RenderColourSpaceKind.Indexed => maximum,
-                RenderColourSpaceKind.Lab when c == 0 => 100f,
-                _ => 1f,
-            };
-        }
+            (decode[2 * c], decode[2 * c + 1]) = space.DefaultDecode(c, maximum);
 
         if (reader.Get<PdfArray>(image, "Decode") is { } array && array.Count >= 2 * components)
         {
@@ -123,8 +134,8 @@ internal static class ImageSamples
     {
         for (var c = 0; c < decode.Length / 2; c++)
         {
-            var top = space.Kind == RenderColourSpaceKind.Indexed ? maximum : 1f;
-            if (decode[2 * c] != 0f || decode[2 * c + 1] != top)
+            var (low, high) = space.DefaultDecode(c, maximum);
+            if (decode[2 * c] != low || decode[2 * c + 1] != high)
                 return false;
         }
 

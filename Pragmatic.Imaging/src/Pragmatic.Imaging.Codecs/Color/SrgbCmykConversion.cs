@@ -73,6 +73,28 @@ internal static class SrgbCmykConversion
         }
     }
 
+    /// <summary>
+    ///     The conversion <see cref="Convert" /> makes, prepared once for colours converted one at a time: the four inks, 0 to
+    ///     255 each, to the bytes of an opaque sRGB pixel, little-endian, the same ones a pixel of an image converts to.
+    /// </summary>
+    public static Func<byte, byte, byte, byte, uint> Converter(IccProfile profile, IccRenderingIntent intent, bool blackPointCompensation)
+    {
+        var lut = profile.Table(intent);
+        if (lut is not { Inputs: 4 })
+            throw new ArgumentException("The profile has no four-input table for the intent.", nameof(profile));
+        var link = DeviceLink(lut, IccIntentAdjustment.For(profile, intent, blackPointCompensation));
+        var cell = new int[256];
+        var fraction = new float[256];
+        for (var v = 0; v < 256; v++)
+        {
+            var position = v * (GridPoints - 1) / 255f;
+            cell[v] = Math.Min((int)position, GridPoints - 2);
+            fraction[v] = position - cell[v];
+        }
+
+        return (c, m, y, k) => Pixel(link, cell, fraction, c, m, y, k);
+    }
+
     // The sRGB of one pixel's inks, as the four bytes of an opaque RGBA pixel, little-endian.
     private static uint Pixel(float[] link, ReadOnlySpan<int> cell, ReadOnlySpan<float> fraction, byte c, byte m, byte y, byte k)
     {

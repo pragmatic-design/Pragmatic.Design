@@ -1,25 +1,28 @@
 using Pragmatic.Imaging.Codecs;
-using Pragmatic.Pdf.Objects;
-using Pragmatic.Pdf.Reading;
+using Pragmatic.Pdf.Rendering.Functions;
 
 namespace Pragmatic.Pdf.Rendering;
 
 /// <summary>
 ///     A colour space (ISO 32000-1 §8.6) as a page renderer uses it: how many components a colour has, the colour a space
-///     starts with, and each colour as sRGB. Device and calibrated spaces are taken as their device family, an ICC-based
-///     space by its component count, an indexed space through its table.
+///     starts with, the range each component's samples decode to, and each colour as sRGB. Device spaces convert by the
+///     device formulas, an ICC-based space through its profile, an indexed space through its table, Separation and DeviceN
+///     through their tint transform into their alternate, Lab through its white point. Calibrated grey and RGB are taken as
+///     their device family.
 /// </summary>
-internal sealed class RenderColourSpace
+internal sealed partial class RenderColourSpace
 {
-    private const int MaxDepth = 4;
-    private const int MaxIndexedEntries = 256;
-
     public static readonly RenderColourSpace DeviceGray = new(RenderColourSpaceKind.Gray, 1);
     public static readonly RenderColourSpace DeviceRgb = new(RenderColourSpaceKind.Rgb, 3);
     public static readonly RenderColourSpace DeviceCmyk = new(RenderColourSpaceKind.Cmyk, 4);
     public static readonly RenderColourSpace Pattern = new(RenderColourSpaceKind.Pattern, 0);
 
     private readonly Rgba[] _palette = [];
+    private readonly RenderColourSpace? _alternate;
+    private readonly PdfFunction? _tint;
+    private readonly IccColours? _icc;
+    private readonly LabColour? _lab;
+    private readonly float[] _labRange = [-100, 100, -100, 100];
 
     private RenderColourSpace(RenderColourSpaceKind kind, int components)
     {
@@ -29,6 +32,15 @@ internal sealed class RenderColourSpace
 
     private RenderColourSpace(Rgba[] palette) : this(RenderColourSpaceKind.Indexed, 1) => _palette = palette;
 
+    private RenderColourSpace(int components, RenderColourSpace? alternate, PdfFunction? tint, bool paintsNothing)
+        : this(RenderColourSpaceKind.Tint, components) => (_alternate, _tint, PaintsNothing) = (alternate, tint, paintsNothing);
+
+    private RenderColourSpace(RenderColourSpaceKind kind, int components, IccColours icc) : this(kind, components) => _icc = icc;
+
+    private RenderColourSpace(LabColour lab, float[] range) : this(RenderColourSpaceKind.Lab, 3) => (_lab, _labRange) = (lab, range);
+
+    private RenderColourSpace(RenderColourSpace underlying) : this(RenderColourSpaceKind.Pattern, 0) => Underlying = underlying;
+
     public RenderColourSpaceKind Kind { get; }
 
     /// <summary>Components of a colour; 0 for a pattern.</summary>
@@ -37,20 +49,68 @@ internal sealed class RenderColourSpace
     /// <summary>The highest index of an indexed space's table.</summary>
     public int HighestIndex => _palette.Length - 1;
 
+    /// <summary>A Separation of the colorant None, or a DeviceN of nothing else (§8.6.6.4): painting in it marks nothing.</summary>
+    public bool PaintsNothing { get; }
+
+    /// <summary>The space an uncoloured tiling pattern's colour is given in (<c>[/Pattern base]</c>), null for a plain pattern space.</summary>
+    public RenderColourSpace? Underlying { get; }
+
+    /// <summary>The profile's conversion of an ICC-based space, which an image in it converts through whole.</summary>
+    public IccColours? Profile => _icc;
+
     /// <summary>
-    ///     The colour a space starts with when selected (§8.6.8): the first entry of a table, or black, which is also what a
-    ///     tint of 1, full colorant, and CMYK's 0 0 0 1 show.
+    ///     The colour a space starts with when selected (§8.6.8): the first entry of a table, black for the device spaces,
+    ///     a tint of 1 (full colorant) for Separation and DeviceN, and for Lab the colour of 0 0 0 clipped into its range.
     /// </summary>
-    public Rgba Initial => Kind == RenderColourSpaceKind.Indexed && _palette.Length > 0 ? _palette[0] : new Rgba(0, 0, 0);
+    public Rgba Initial
+    {
+        get
+        {
+            switch (Kind)
+            {
+                case RenderColourSpaceKind.Indexed:
+                    return _palette.Length > 0 ? _palette[0] : new Rgba(0, 0, 0);
+                case RenderColourSpaceKind.Tint:
+                    Span<float> full = stackalloc float[Components];
+                    full.Fill(1f);
+                    return ToRgba(full);
+                case RenderColourSpaceKind.Lab:
+                    return ToRgba([0f, 0f, 0f]);
+                case RenderColourSpaceKind.Cmyk:
+                    return ToRgba([0f, 0f, 0f, 1f]);
+                case RenderColourSpaceKind.Gray or RenderColourSpaceKind.Rgb when _icc is not null:
+                    return ToRgba(stackalloc float[Components]);
+                default:
+                    return new Rgba(0, 0, 0);
+            }
+        }
+    }
+
+    /// <summary>
+    ///     The low and high end component <paramref name="c" /> of a sample decodes to by default (§8.9.5.2, Table 90):
+    ///     0 to the table's top for an indexed space, 0 to 100 for L* and the range for a* and b*, 0 to 1 otherwise.
+    /// </summary>
+    public (float Low, float High) DefaultDecode(int c, int maximum) => Kind switch
+    {
+        RenderColourSpaceKind.Indexed => (0f, maximum),
+        RenderColourSpaceKind.Lab when c == 0 => (0f, 100f),
+        RenderColourSpaceKind.Lab => (_labRange[2 * (c - 1)], _labRange[2 * (c - 1) + 1]),
+        _ => (0f, 1f),
+    };
 
     /// <summary>
     ///     The colour of <paramref name="components" />, each in its range: 0 to 1, an index for an indexed space, L* from 0
-    ///     to 100 for Lab. Missing components count as 0, values out of range are clamped.
+    ///     to 100 and a* and b* within the range for Lab. Missing components count as 0, values out of range are clamped.
     /// </summary>
     public Rgba ToRgba(ReadOnlySpan<float> components)
     {
         switch (Kind)
         {
+            case RenderColourSpaceKind.Gray or RenderColourSpaceKind.Rgb or RenderColourSpaceKind.Cmyk when _icc is not null:
+                Span<float> unit = stackalloc float[Components];
+                for (var i = 0; i < unit.Length; i++)
+                    unit[i] = Unit(components, i);
+                return _icc.ToRgba(unit);
             case RenderColourSpaceKind.Gray:
                 var g = Byte(Unit(components, 0));
                 return new Rgba(g, g, g);
@@ -66,113 +126,43 @@ internal sealed class RenderColourSpace
                 var index = components.Length > 0 && float.IsFinite(components[0]) ? (int)Math.Round(components[0]) : 0;
                 return _palette[Math.Clamp(index, 0, _palette.Length - 1)];
             case RenderColourSpaceKind.Tint:
-                var darkest = 0f;
-                for (var i = 0; i < Components; i++)
-                    darkest = Math.Max(darkest, Unit(components, i));
-                var tint = Byte(1f - darkest);
-                return new Rgba(tint, tint, tint);
+                return Tint(components);
             case RenderColourSpaceKind.Lab:
-                var lightness = components.Length > 0 && float.IsFinite(components[0]) ? Math.Clamp(components[0] / 100f, 0f, 1f) : 0f;
-                var l = Byte(lightness);
-                return new Rgba(l, l, l);
+                return Lab(components);
             default:
                 return new Rgba(0, 0, 0);
         }
     }
 
-    /// <summary>
-    ///     The space a colour space operand or image entry names: a family name, a name in the resources' <c>/ColorSpace</c>,
-    ///     or an array. Null when it names nothing this renderer knows.
-    /// </summary>
-    public static RenderColourSpace? Resolve(PdfDocumentReader reader, PdfObject? value, PdfDictionary? resources, int depth = 0)
+    // The tints through the transform into the alternate; without a transform that reads, the grey of the darkest tint.
+    private Rgba Tint(ReadOnlySpan<float> components)
     {
-        if (depth > MaxDepth)
-            return null;
-        switch (reader.Resolve(value))
+        Span<float> tints = stackalloc float[Components];
+        for (var i = 0; i < tints.Length; i++)
+            tints[i] = Unit(components, i);
+        if (_tint is not null && _alternate is not null)
         {
-            case PdfName name:
-                return name.Value switch
-                {
-                    "DeviceGray" or "G" or "CalGray" => DeviceGray,
-                    "DeviceRGB" or "RGB" or "CalRGB" => DeviceRgb,
-                    "DeviceCMYK" or "CMYK" => DeviceCmyk,
-                    "Pattern" => Pattern,
-                    _ => reader.Get<PdfDictionary>(resources, "ColorSpace") is { } named && named[name.Value] is { } entry
-                        ? Resolve(reader, entry, null, depth + 1)
-                        : null,
-                };
-            case PdfArray { Count: > 0 } array when reader.Resolve(array[0]) is PdfName family:
-                return FromArray(reader, family.Value, array, resources, depth);
-            default:
-                return null;
-        }
-    }
-
-    private static RenderColourSpace? FromArray(PdfDocumentReader reader, string family, PdfArray array, PdfDictionary? resources, int depth)
-    {
-        PdfObject? At(int i) => i < array.Count ? reader.Resolve(array[i]) : null;
-        switch (family)
-        {
-            case "DeviceGray" or "G" or "CalGray":
-                return DeviceGray;
-            case "DeviceRGB" or "RGB" or "CalRGB":
-                return DeviceRgb;
-            case "DeviceCMYK" or "CMYK":
-                return DeviceCmyk;
-            case "ICCBased":
-                if (At(1) is not PdfStream profile)
-                    return null;
-                return profile.IntegerOf("N", 0) switch
-                {
-                    1 => DeviceGray,
-                    3 => DeviceRgb,
-                    4 => DeviceCmyk,
-                    _ => Resolve(reader, profile["Alternate"], resources, depth + 1),
-                };
-            case "Indexed" or "I":
-                return Indexed(reader, At(1), At(2), At(3), resources, depth);
-            case "Separation":
-                return new RenderColourSpace(RenderColourSpaceKind.Tint, 1);
-            case "DeviceN":
-                return At(1) is PdfArray { Count: > 0 } names ? new RenderColourSpace(RenderColourSpaceKind.Tint, names.Count) : null;
-            case "Lab":
-                return new RenderColourSpace(RenderColourSpaceKind.Lab, 3);
-            case "Pattern":
-                return Pattern;
-            default:
-                return null;
-        }
-    }
-
-    private static RenderColourSpace? Indexed(PdfDocumentReader reader, PdfObject? baseValue, PdfObject? hival, PdfObject? lookup,
-        PdfDictionary? resources, int depth)
-    {
-        if (Resolve(reader, baseValue, resources, depth + 1) is not { Kind: not (RenderColourSpaceKind.Indexed or RenderColourSpaceKind.Pattern) } space
-            || hival is not PdfNumber highest)
-            return null;
-        var table = lookup switch
-        {
-            PdfString text => text.Bytes.Span,
-            PdfStream stream => stream.Decode().Span,
-            _ => default,
-        };
-        var entries = Math.Clamp((int)highest.Value + 1, 1, MaxIndexedEntries);
-        var palette = new Rgba[entries];
-        Span<float> components = stackalloc float[space.Components];
-        for (var i = 0; i < entries; i++)
-        {
-            for (var c = 0; c < components.Length; c++)
-            {
-                var at = i * components.Length + c;
-                var value = at < table.Length ? table[at] / 255f : 0f;
-                components[c] = space.Kind == RenderColourSpaceKind.Lab && c == 0 ? value * 100f : value;
-            }
-
-            palette[i] = space.ToRgba(components);
+            Span<float> alternate = stackalloc float[PdfFunction.MaxArity];
+            _tint.Evaluate(tints, alternate);
+            return _alternate.ToRgba(alternate[.._alternate.Components]);
         }
 
-        return new RenderColourSpace(palette);
+        var darkest = 0f;
+        foreach (var tint in tints)
+            darkest = Math.Max(darkest, tint);
+        var grey = Byte(1f - darkest);
+        return new Rgba(grey, grey, grey);
     }
+
+    private Rgba Lab(ReadOnlySpan<float> components)
+    {
+        var l = Math.Clamp(Finite(components, 0), 0f, 100f);
+        var a = Math.Clamp(Finite(components, 1), _labRange[0], Math.Max(_labRange[0], _labRange[1]));
+        var b = Math.Clamp(Finite(components, 2), _labRange[2], Math.Max(_labRange[2], _labRange[3]));
+        return _lab?.ToRgba(l, a, b) ?? new Rgba(Byte(l / 100f), Byte(l / 100f), Byte(l / 100f));
+    }
+
+    private static float Finite(ReadOnlySpan<float> components, int i) => i < components.Length && float.IsFinite(components[i]) ? components[i] : 0f;
 
     // Component i within 0..1; a missing or non-finite one counts as 0.
     private static float Unit(ReadOnlySpan<float> components, int i) =>
