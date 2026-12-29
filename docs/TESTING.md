@@ -464,7 +464,18 @@ forms jbig2enc never writes, and keeps one only when jbig2dec decodes it back to
 departs from T.88 (`JBIG2DEC_DIFFERS`, with the reason), the reference is the image coded, and the script requires
 Apache PDFBox's decoder to agree with it and jbig2dec still to differ.
 
-The script writes the files and their manifest entries together. No test runs it: a regenerated reference is a
+The JPEG 2000 references (`Pragmatic.Imaging.Codecs.Tests/References/Jpeg2000`) are made the same way, by OpenJPEG's
+`opj_compress` and `opj_decompress` at the version the Dockerfile pins:
+
+```bash
+docker build -t pragmatic-jpeg2000-references scripts/jpeg2000-references
+docker run --rm -v <repository>:/repo pragmatic-jpeg2000-references
+```
+
+A lossless case is kept only when OpenJPEG decodes it back to the image coded, and the suite requires the same
+samples; a lossy case is OpenJPEG's floating-point decode, which the suite allows to differ by one level.
+
+The scripts write the files and their manifest entries together. No test runs them: a regenerated reference is a
 change in the diff of its pull request, read like any other.
 
 `exif-written` is the one command that runs Pragmatic code, because what it checks is a writer: it has

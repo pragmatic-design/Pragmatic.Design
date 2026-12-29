@@ -60,6 +60,7 @@
 *.ppm binary
 *.pnm binary
 *.qoi binary
+*.j2k binary
 *.samples binary
 *.pdf binary
 *.xlsx binary
