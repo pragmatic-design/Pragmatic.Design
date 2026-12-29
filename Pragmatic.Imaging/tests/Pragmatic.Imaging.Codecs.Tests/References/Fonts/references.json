@@ -31,6 +31,12 @@
       "producedBy": "scripts/visual-references.py fonts: the licence of the DejaVu fonts, kept beside them as it requires",
       "date": "2026-12-03"
     },
+    "PragmaticCffSeacTestSans.otf": {
+      "origin": "matplotlib 3.11.2, mpl-data/fonts/ttf, DejaVuSans.ttf",
+      "licence": "Bitstream Vera Fonts licence with public-domain DejaVu changes (LICENSE_DEJAVU beside it), renamed as it requires of a modified font",
+      "producedBy": "scripts/visual-references.py pdf-fonts, fontTools 4.69.1: space, A, H and acute of DejaVu Sans scaled by 1000/unitsPerEm into T2CharStringPen, Aacute a Type 2 endchar seac of A and acute, built by fontBuilder.FontBuilder as an OpenType font with CFF outlines named \"Pragmatic CFF Seac Test Sans\"",
+      "date": "2026-12-29"
+    },
     "PragmaticCffTestSans.otf": {
       "origin": "matplotlib 3.11.2, mpl-data/fonts/ttf, DejaVuSans.ttf",
       "licence": "Bitstream Vera Fonts licence with public-domain DejaVu changes (LICENSE_DEJAVU beside it), renamed as it requires of a modified font",
@@ -42,6 +48,12 @@
       "licence": "Bitstream Vera Fonts licence with public-domain DejaVu changes (LICENSE_DEJAVU beside it)",
       "producedBy": "scripts/visual-references.py fonts, fontTools 4.69.1: for each glyph of PragmaticCffTestSans.otf, [xMin, yMin, xMax, yMax, area] of its outline in font units, by BoundsPen and AreaPen through fontTools' own charstring interpreter; null for a glyph without contours",
       "date": "2026-12-03"
+    },
+    "PragmaticType1TestSans.t1": {
+      "origin": "matplotlib 3.11.2, mpl-data/fonts/ttf, DejaVuSans.ttf",
+      "licence": "Bitstream Vera Fonts licence with public-domain DejaVu changes (LICENSE_DEJAVU beside it), renamed as it requires of a modified font",
+      "producedBy": "scripts/visual-references.py pdf-fonts, fontTools 4.69.1: DejaVu Sans subset to U+0020-007E and U+00A0-00FF, each glyph scaled by 1000/unitsPerEm and drawn into a Type 1 charstring by a BasePen, Aacute replaced by a seac of A and acute and hyphen by a bar topped by a flex, written by t1Lib.T1Font.createData as a Type 1 program named \"Pragmatic Type1 Test Sans\" with StandardEncoding, lenIV 4 and the standard Subrs 0-3",
+      "date": "2026-12-29"
     }
   }
 }

@@ -10,6 +10,13 @@
     <ProjectReference Include="..\..\..\Pragmatic.Result\src\Pragmatic.Result\Pragmatic.Result.csproj" />
   </ItemGroup>
 
+  <!-- The faces a page renders a font the file does not embed with: Liberation Sans, Serif and Mono (SIL OFL 1.1), whose
+       licence asks every copy to carry its notice. -->
+  <ItemGroup>
+    <None Include="THIRD-PARTY-NOTICES.md" Pack="true" PackagePath="THIRD-PARTY-NOTICES.md" />
+    <EmbeddedResource Include="Rendering\Fonts\Standard\*.ttf" LogicalName="Pragmatic.Pdf.Rendering.Fonts.%(Filename)%(Extension)" WithCulture="false" />
+  </ItemGroup>
+
   <!-- PdfDocument and the types around it are the public surface; the object layer stays internal, reached by the renderer,
        which writes through it, and by the tests. -->
   <ItemGroup>

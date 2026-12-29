@@ -24,6 +24,7 @@ recorded for them.
     python -I scripts/visual-references.py placeholders  # BlurHash and ThumbHash by their reference implementations (needs Node)
     python -I scripts/visual-references.py smartcrop     # where libvips's smartcrop puts each crop, by entropy and by attention
     python -I scripts/visual-references.py fonts         # DejaVu Sans from matplotlib, and a CFF font fontTools made from it
+    python -I scripts/visual-references.py pdf-fonts     # a Type 1 program and a CFF font with seac fontTools made from DejaVu Sans
     python -I scripts/visual-references.py formats       # ICO/CUR, TGA, PBM/PGM/PPM and QOI files, and Pillow's reading of each
     python -I scripts/visual-references.py animations    # animated GIFs Pillow wrote, each frame as Pillow composes it, and their timing
     python -I scripts/visual-references.py svg           # resvg's test suite: SVG files and the images renderers are held to
@@ -2753,6 +2754,147 @@ def cff_geometry(path):
     return result
 
 
+def pdf_fonts():
+    """Font programs for the PDF renderer's readers that matplotlib does not ship, both from DejaVu Sans and both named anew,
+    as the Bitstream Vera licence asks of a modified font.
+
+    Pragmatic Type1 Test Sans: the Latin subset `fonts` makes its CFF font from, each glyph scaled to the 1000-unit em of
+    Type 1 and drawn through fontTools' BasePen (its quadratic curves raised to cubics) into hsbw, rmoveto, rlineto,
+    rrcurveto, closepath and endchar, compiled by fontTools' T1CharString. Aacute is instead a seac of A and acute, and
+    hyphen a hand-drawn bar whose top is a flex through the standard Subrs 0-2, the two constructs the outlines alone never
+    use. Written by fontTools' t1Lib as a PDF embeds it: clear text, then the eexec-encrypted private part with each
+    charstring encrypted again, then the zeros and cleartomark.
+
+    Pragmatic CFF Seac Test Sans: an OpenType font with CFF outlines built by fontTools' FontBuilder holding space, A, H,
+    acute drawn by T2CharStringPen, and Aacute as a Type 2 endchar with the four seac operands."""
+    import matplotlib
+    import fontTools
+    from fontTools.fontBuilder import FontBuilder
+    from fontTools.misc.psCharStrings import T1CharString, T2CharString
+    from fontTools.pens.basePen import BasePen
+    from fontTools.pens.t2CharStringPen import T2CharStringPen
+    from fontTools.pens.transformPen import TransformPen
+    from fontTools.subset import Options, Subsetter
+    from fontTools.t1Lib import ND_values, PD_values, RD_value, StandardEncoding, T1Font, std_subrs
+    from fontTools.ttLib import TTFont
+
+    FONTS.mkdir(parents=True, exist_ok=True)
+    source = Path(matplotlib.__file__).parent / 'mpl-data' / 'fonts' / 'ttf'
+    licence = 'Bitstream Vera Fonts licence with public-domain DejaVu changes (LICENSE_DEJAVU beside it)'
+    origin = f'matplotlib {matplotlib.__version__}, mpl-data/fonts/ttf'
+
+    font = TTFont(source / 'DejaVuSans.ttf')
+    options = Options()
+    options.notdef_outline = True
+    subsetter = Subsetter(options)
+    subsetter.populate(unicodes=list(range(0x20, 0x7F)) + list(range(0xA0, 0x100)))
+    subsetter.subset(font)
+    class Type1Pen(BasePen):
+        """Relative, rounded moves and curves after an hsbw with no side bearing: the point the glyph is drawn from is its origin."""
+
+        def __init__(self, glyph_set, width):
+            super().__init__(glyph_set)
+            self.program = [0, width, 'hsbw']
+            self.at = (0, 0)
+
+        def relative(self, point):
+            x, y = round(point[0]), round(point[1])
+            delta = [x - self.at[0], y - self.at[1]]
+            self.at = (x, y)
+            return delta
+
+        def _moveTo(self, point):
+            self.program += [*self.relative(point), 'rmoveto']
+
+        def _lineTo(self, point):
+            self.program += [*self.relative(point), 'rlineto']
+
+        def _curveToOne(self, first, second, end):
+            self.program += [*self.relative(first), *self.relative(second), *self.relative(end), 'rrcurveto']
+
+        def _closePath(self):
+            self.program.append('closepath')
+
+    scale = 1000 / font['head'].unitsPerEm
+    glyphs = font.getGlyphSet()
+    charstrings = {}
+    for name in font.getGlyphOrder():
+        pen = Type1Pen(glyphs, round(font['hmtx'][name][0] * scale))
+        glyphs[name].draw(TransformPen(pen, (scale, 0, 0, scale, 0, 0)))
+        charstrings[name] = T1CharString(program=pen.program + ['endchar'])
+
+    def width(glyph):
+        return round(font['hmtx'][glyph][0] * scale)
+
+    # The accent centred over the base and lifted to clear a capital; StandardEncoding codes 65 (A) and 194 (acute).
+    accent_x, accent_y = round((width('A') - width('acute')) / 2), 200
+    charstrings['Aacute'] = T1CharString(program=[0, width('Aacute'), 'hsbw', 0, accent_x, accent_y, 65, 194, 'seac'])
+    # A bar from (100, 200) to (500, 300) whose top runs back to x 100 as a flex (Type 1 spec §8.3): the reference point
+    # (300, 300), then the six points of its two curves, each an rmoveto followed by Subr 2, then Subr 0 with the depth
+    # and the end point.
+    charstrings['hyphen'] = T1CharString(program=[
+        0, width('hyphen'), 'hsbw', 100, 200, 'rmoveto', 400, 0, 'rlineto', 0, 100, 'rlineto', 1, 'callsubr',
+        -200, 0, 'rmoveto', 2, 'callsubr', 200, 50, 'rmoveto', 2, 'callsubr', -100, 50, 'rmoveto', 2, 'callsubr',
+        -100, 0, 'rmoveto', 2, 'callsubr', -100, 0, 'rmoveto', 2, 'callsubr', -100, -50, 'rmoveto', 2, 'callsubr',
+        0, -50, 'rmoveto', 2, 'callsubr', 50, 100, 300, 0, 'callsubr', 'closepath', 'endchar'])
+
+    name = 'Pragmatic Type1 Test Sans'
+    head = font['head']
+    program = T1Font.__new__(T1Font)
+    program.encoding = 'ascii'
+    program.font = {
+        'FontInfo': {'version': '001.000', 'FullName': name, 'FamilyName': name, 'Weight': 'Book', 'ItalicAngle': 0, 'isFixedPitch': False},
+        'FontName': 'PragmaticType1TestSans',
+        'Encoding': StandardEncoding,
+        'PaintType': 0,
+        'FontType': 1,
+        'FontMatrix': [0.001, 0, 0, 0.001, 0, 0],
+        'FontBBox': [round(v * scale) for v in (head.xMin, head.yMin, head.xMax, head.yMax)],
+        'Private': {'RD': RD_value, 'ND': ND_values[0], 'NP': PD_values[0], 'Subrs': [T1CharString(bytecode=b) for b in std_subrs],
+                    'BlueValues': [], 'MinFeature': [16, 16], 'password': 5839, 'lenIV': 4},
+        'CharStrings': charstrings,
+    }
+    (FONTS / 'PragmaticType1TestSans.t1').write_bytes(program.createData())
+    entries = read_manifest(FONTS)
+    entries['PragmaticType1TestSans.t1'] = {
+        'origin': f'{origin}, DejaVuSans.ttf', 'licence': licence + ', renamed as it requires of a modified font',
+        'producedBy': f'scripts/visual-references.py pdf-fonts, fontTools {fontTools.version}: DejaVu Sans subset to U+0020-007E and '
+                      'U+00A0-00FF, each glyph scaled by 1000/unitsPerEm and drawn into a Type 1 charstring by a BasePen, Aacute '
+                      'replaced by a seac of A and acute and hyphen by a bar topped by a flex, written by t1Lib.T1Font.createData '
+                      f'as a Type 1 program named "{name}" with StandardEncoding, lenIV 4 and the standard Subrs 0-3',
+        'date': TODAY,
+    }
+
+    seac_name = 'Pragmatic CFF Seac Test Sans'
+    order = ['.notdef', 'space', 'A', 'H', 'acute', 'Aacute']
+    cff_charstrings = {}
+    for glyph in order:
+        if glyph == 'Aacute':
+            cff_charstrings[glyph] = T2CharString(program=[width(glyph), accent_x, accent_y, 65, 194, 'endchar'])
+            continue
+        pen = T2CharStringPen(width(glyph), glyphs)
+        glyphs[glyph].draw(TransformPen(pen, (scale, 0, 0, scale, 0, 0)))
+        cff_charstrings[glyph] = pen.getCharString()
+    builder = FontBuilder(1000, isTTF=False)
+    builder.setupGlyphOrder(order)
+    builder.setupCharacterMap({0x20: 'space', 0x41: 'A', 0x48: 'H', 0xB4: 'acute', 0xC1: 'Aacute'})
+    builder.setupCFF('PragmaticCffSeacTestSans', {'FullName': seac_name, 'FamilyName': seac_name, 'Weight': 'Book'}, cff_charstrings, {})
+    builder.setupHorizontalMetrics({glyph: (width(glyph), 0) for glyph in order})
+    builder.setupHorizontalHeader(ascent=928, descent=-236)
+    builder.setupNameTable({'familyName': seac_name, 'styleName': 'Regular'})
+    builder.setupOS2(sTypoAscender=760, sTypoDescender=-240, usWinAscent=928, usWinDescent=236)
+    builder.setupPost()
+    builder.save(str(FONTS / 'PragmaticCffSeacTestSans.otf'))
+    entries['PragmaticCffSeacTestSans.otf'] = {
+        'origin': f'{origin}, DejaVuSans.ttf', 'licence': licence + ', renamed as it requires of a modified font',
+        'producedBy': f'scripts/visual-references.py pdf-fonts, fontTools {fontTools.version}: space, A, H and acute of DejaVu Sans '
+                      'scaled by 1000/unitsPerEm into T2CharStringPen, Aacute a Type 2 endchar seac of A and acute, built by '
+                      f'fontBuilder.FontBuilder as an OpenType font with CFF outlines named "{seac_name}"',
+        'date': TODAY,
+    }
+    write_manifest(FONTS, entries)
+
+
 def format_files():
     """ICO and CUR, TGA, PBM/PGM/PPM and QOI files, for the managed decoders of #989. Pillow writes what it can write;
     what it cannot (the plain PNM kinds, 16-bit PPM, a maxval other than 255, 16-bit TGA, CUR) the script writes byte by
@@ -3280,7 +3422,7 @@ COMMANDS = {'photographs': photographs, 'metrics': metric_fixtures, 'webp': webp
             'ccitt': ccitt_files, 'icc': icc_files, 'exif': exif_files, 'exif-written': exif_written, 'xmp': xmp_files,
             'xmp-written': xmp_written, 'iptc': iptc_files, 'iptc-written': iptc_written, 'webp-written': webp_written,
             'tiff-written': tiff_written, 'operations': point_operations, 'analysis': analysis, 'placeholders': placeholders, 'smartcrop': smartcrop,
-            'tiff': tiff_files, 'jpeg': jpeg_files, 'jpeg-kinds': jpeg_kinds, 'fonts': fonts, 'formats': format_files,
+            'tiff': tiff_files, 'jpeg': jpeg_files, 'jpeg-kinds': jpeg_kinds, 'fonts': fonts, 'pdf-fonts': pdf_fonts, 'formats': format_files,
             'animations': animations, 'svg': svg_files}
 
 if __name__ == '__main__':

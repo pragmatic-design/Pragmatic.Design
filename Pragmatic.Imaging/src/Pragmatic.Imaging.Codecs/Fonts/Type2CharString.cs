@@ -40,15 +40,22 @@ internal sealed class Type2CharString
         _local = local;
     }
 
-    /// <summary>Runs <paramref name="charString" /> into <paramref name="path" />, each point in font units mapped through <paramref name="transform" />.</summary>
+    /// <summary>
+    ///     Runs <paramref name="charString" /> into <paramref name="path" />, each point in font units mapped through
+    ///     <paramref name="transform" />. Returns the accented character an <c>endchar</c> with four more operands asks for
+    ///     (the base and accent as StandardEncoding codes, the accent's offset), for the caller to draw from the two glyphs.
+    /// </summary>
     /// <exception cref="FontFormatException">Thrown for a charstring that overflows its stack, calls a subroutine that is not there, or uses an operator the format no longer has.</exception>
-    public static void Run(ReadOnlySpan<byte> charString, VectorPath path, Matrix3x2 transform, ReadOnlyMemory<byte> globalData,
-        IReadOnlyList<(int, int)> global, ReadOnlyMemory<byte> localData, IReadOnlyList<(int, int)> local)
+    public static (float Dx, float Dy, int Base, int Accent)? Run(ReadOnlySpan<byte> charString, VectorPath path, Matrix3x2 transform,
+        ReadOnlyMemory<byte> globalData, IReadOnlyList<(int, int)> global, ReadOnlyMemory<byte> localData, IReadOnlyList<(int, int)> local)
     {
         var interpreter = new Type2CharString(path, transform, globalData, global, localData, local);
         interpreter.Execute(charString, 0);
         interpreter.CloseContour();
+        return interpreter._accented;
     }
+
+    private (float Dx, float Dy, int Base, int Accent)? _accented;
 
     // True when the charstring ended (endchar), in this routine or one it called.
     private bool Execute(ReadOnlySpan<byte> code, int depth)
@@ -163,8 +170,11 @@ internal sealed class Type2CharString
                 case 11: // return
                     return false;
                 case 14: // endchar
-                    // Four more operands are the deprecated seac accented character, which no font in use relies on.
+                    // Four more operands are the deprecated seac accented character, which fonts converted from Type 1 (a
+                    // PDF's Type1C programs among them) still use: the caller composes it.
                     Width(_count is 1 or 5 ? 0 : _count);
+                    if (_count >= 4)
+                        _accented = (_stack[_count - 4], _stack[_count - 3], (int)_stack[_count - 2], (int)_stack[_count - 1]);
                     return true;
                 case 12:
                     Escape(code[i++]);
