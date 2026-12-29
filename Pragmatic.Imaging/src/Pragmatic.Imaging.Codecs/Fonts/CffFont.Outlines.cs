@@ -12,7 +12,9 @@ internal sealed partial class CffFont
 
     /// <summary>Add the outline of <paramref name="glyph" /> to <paramref name="path" />, each point in font units (y up) mapped through <paramref name="transform" />.</summary>
     /// <exception cref="FontFormatException">Thrown for a charstring the interpreter cannot run.</exception>
-    public void AppendOutline(ushort glyph, VectorPath path, Matrix3x2 transform)
+    public void AppendOutline(ushort glyph, VectorPath path, Matrix3x2 transform) => AppendOutline(glyph, path, transform, accentAllowed: true);
+
+    private void AppendOutline(ushort glyph, VectorPath path, Matrix3x2 transform, bool accentAllowed)
     {
         if (glyph >= GlyphCount)
             return;
@@ -33,6 +35,14 @@ internal sealed partial class CffFont
         }
 
         var (start, end) = _charStrings[glyph];
-        Type2CharString.Run(data[start..end], path, transform, _data, _globalRoutines, subrs, _localRoutines[fd]!);
+        var accented = Type2CharString.Run(data[start..end], path, transform, _data, _globalRoutines, subrs, _localRoutines[fd]!);
+
+        // An accented character drawn from its two glyphs, found by name; an accent asking for another accent goes no further.
+        if (accented is not { } seac || !accentAllowed || IsCidKeyed)
+            return;
+        if (StandardEncodingName(seac.Base) is { } baseName)
+            AppendOutline(GlyphByName(baseName), path, transform, accentAllowed: false);
+        if (StandardEncodingName(seac.Accent) is { } accentName)
+            AppendOutline(GlyphByName(accentName), path, Matrix3x2.CreateTranslation(seac.Dx, seac.Dy) * transform, accentAllowed: false);
     }
 }

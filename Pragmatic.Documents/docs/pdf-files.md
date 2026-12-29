@@ -173,9 +173,25 @@ every filter the reader decodes (raw samples at any depth, JPEG, JPEG 2000, CCIT
 stencil masks, soft masks and colour-key masks; inline images; forms, through their matrix and bounding box. An image that
 cannot be drawn is left out, and the rest of the page is drawn.
 
-Not drawn yet: text, shadings and patterns, transparency groups, blend modes and soft masks of the graphics state, and
+Text is drawn in the font the file embeds: TrueType, OpenType, bare CFF (simple or CID-keyed) and Type 1 programs, and
+Type 3 fonts, whose glyphs are content streams of their own. Every text-state setting applies (character and word
+spacing, horizontal scaling, leading, rise, `TJ` adjustments), horizontal and vertical writing, and each render mode,
+fill, stroke, invisible and the clipping ones. A font the file does not embed, or embeds too damaged to read, is drawn in
+a face the package carries: Liberation Sans, Serif or Mono (metric-compatible with Helvetica, Times and Courier), in the
+weight and slant its name and descriptor ask for, each glyph stretched to the width the file states for it.
+
+Not drawn yet: shadings and patterns, transparency groups, blend modes and soft masks of the graphics state, and
 annotations. CMYK is converted without a profile (each ink taken from white), and Separation, DeviceN and Lab colours are
-shown as greys.
+shown as greys. In text:
+
+- Symbol and ZapfDingbats, when the file does not embed them, draw nothing; their codes still advance by the widths the
+  file states.
+- A composite font's CMap is read when the file embeds it or names Identity-H or Identity-V; any other predefined CMap
+  (the CJK ones) is read as Identity.
+- A code that maps to no glyph draws nothing, where some viewers draw the font's `.notdef` glyph, often a box.
+- Vertical metrics come from `DW2`; per-glyph `W2` entries are not read.
+- A bare CFF font's encoding may be StandardEncoding or its own; ExpertEncoding and the expert charsets are not read.
+- Glyphs are not hinted: edges that fall between pixels are smoothed, not snapped to the grid.
 
 ## Edit pages
 

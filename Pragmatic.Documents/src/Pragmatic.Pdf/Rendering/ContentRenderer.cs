@@ -9,7 +9,8 @@ namespace Pragmatic.Pdf.Rendering;
 /// <summary>
 ///     Draws a page's content (ISO 32000-1 §8) onto an image: the graphics state and its stack, paths filled, stroked and
 ///     used as clips, device and indexed colours, constant alpha and line parameters from an ExtGState, image XObjects and
-///     inline images, form XObjects through their matrix and bounding box. Text and shading are read past without drawing.
+///     inline images, form XObjects through their matrix and bounding box, text in every rendering mode through its font's
+///     outlines or Type 3 procedures. Shading is read past without drawing.
 ///     The content interpreted, forms included each time they are drawn, counts against the decoded-length limit, and the
 ///     clock is checked as it goes.
 /// </summary>
@@ -115,7 +116,7 @@ internal sealed partial class ContentRenderer(PdfDocumentReader reader, PixelBuf
 
     private void Operator(ReadOnlySpan<byte> op, PdfDictionary? resources, int depth)
     {
-        if (PathOperator(op) || ColourOperator(op, resources))
+        if (PathOperator(op) || ColourOperator(op, resources) || TextOperator(op, resources, depth))
             return;
         switch (op)
         {

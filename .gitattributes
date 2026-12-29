@@ -72,6 +72,8 @@
 *.ttf binary
 *.otf binary
 *.eot binary
+# A Type 1 program: clear text, then eexec-encrypted bytes that line-ending normalization would corrupt.
+*.t1 binary
 
 # Binary — fuzz inputs. A seed or a regression is bytes under test, whatever its extension: a CSV seed's CR LF is
 # the case it exists for, and text normalization would turn it into another input.

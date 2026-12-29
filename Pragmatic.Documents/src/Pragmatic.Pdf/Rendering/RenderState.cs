@@ -1,12 +1,14 @@
 using System.Numerics;
 using Pragmatic.Imaging.Codecs;
 using Pragmatic.Imaging.Codecs.Drawing;
+using Pragmatic.Pdf.Rendering.Fonts;
 
 namespace Pragmatic.Pdf.Rendering;
 
 /// <summary>
 ///     The part of the graphics state (ISO 32000-1 §8.4.1) a page renderer reads: the transformation from user space to the
-///     image's pixels, the colours and their spaces, the line parameters, the constant alphas, and the clip. <c>q</c> saves a
+///     image's pixels, the colours and their spaces, the line parameters, the constant alphas, the clip, and the text state
+///     parameters of §9.3 (the text matrices are not part of it). <c>q</c> saves a
 ///     copy, <c>Q</c> puts it back; the clip chain itself is shared, never changed in place.
 /// </summary>
 internal sealed class RenderState
@@ -41,6 +43,29 @@ internal sealed class RenderState
 
     /// <summary>The clip; null for the whole page.</summary>
     public ClipChain? Clip { get; set; }
+
+    /// <summary>The font <c>Tf</c> selected, null before any or when the resources lack it.</summary>
+    public RenderFont? Font { get; set; }
+
+    public float FontSize { get; set; }
+
+    /// <summary><c>Tc</c>, in unscaled text space units.</summary>
+    public float CharSpacing { get; set; }
+
+    /// <summary><c>Tw</c>, added to the advance of the single-byte code 32.</summary>
+    public float WordSpacing { get; set; }
+
+    /// <summary><c>Tz</c> over 100.</summary>
+    public float HorizontalScale { get; set; } = 1f;
+
+    /// <summary><c>TL</c>, the distance <c>T*</c> moves down.</summary>
+    public float Leading { get; set; }
+
+    /// <summary><c>Ts</c>, the baseline's distance up from where the text matrix puts it.</summary>
+    public float Rise { get; set; }
+
+    /// <summary><c>Tr</c>, 0 to 7: fill, stroke, both, neither, and the same four adding the glyphs to the clip.</summary>
+    public int RenderMode { get; set; }
 
     public RenderState Clone() => (RenderState)MemberwiseClone();
 }

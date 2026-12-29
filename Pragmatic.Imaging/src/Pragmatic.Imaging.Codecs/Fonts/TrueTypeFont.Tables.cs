@@ -21,9 +21,10 @@ internal sealed partial class TrueTypeFont
             var record = 4 + i * 8;
             var platform = U16(cmap, record);
             var encoding = U16(cmap, record + 2);
-            var offset = (int)U32(cmap, record + 4);
-            if (offset + 4 > cmap.Length)
+            var subtable = U32(cmap, record + 4); // unsigned: past 2 GB it would turn negative as an int
+            if ((long)subtable + 4 > cmap.Length)
                 continue;
+            var offset = (int)subtable;
             var format = U16(cmap, offset);
             var unicode = platform == 0 || (platform == 3 && encoding is 1 or 10);
             if (!unicode)
@@ -39,6 +40,74 @@ internal sealed partial class TrueTypeFont
         else if (format4 >= 0)
             ReadCmapFormat4(cmap, format4, map);
         return map;
+    }
+
+    private Dictionary<(int Platform, int Encoding), Dictionary<int, ushort>?>? _subtables;
+
+    /// <summary>True when the font has a Unicode character map (platform 0, or Windows encodings 1 and 10).</summary>
+    public bool HasUnicodeCmap => _cmap.Count > 0;
+
+    /// <summary>
+    ///     The glyph a code maps to in the cmap subtable of one platform and encoding, (3, 0) for a symbol font or (1, 0) for
+    ///     Mac Roman, as a PDF reads a simple TrueType font (ISO 32000-1 §9.6.6.4): -1 when the font has no such subtable, 0
+    ///     when it has one that leaves the code unmapped. Formats 0, 4, 6 and 12 are read.
+    /// </summary>
+    public int GlyphIdInSubtable(int platform, int encoding, int code)
+    {
+        _subtables ??= [];
+        if (!_subtables.TryGetValue((platform, encoding), out var map))
+            _subtables[(platform, encoding)] = map = ReadSubtable(platform, encoding);
+        if (map is null)
+            return -1;
+        return map.TryGetValue(code, out var glyph) ? glyph : 0;
+    }
+
+    private Dictionary<int, ushort>? ReadSubtable(int platform, int encoding)
+    {
+        if (!TryGetTable("cmap", out var cmap) || cmap.Length < 4)
+            return null;
+        var count = U16(cmap, 2);
+        for (var i = 0; i < count && 4 + i * 8 + 8 <= cmap.Length; i++)
+        {
+            var record = 4 + i * 8;
+            if (U16(cmap, record) != platform || U16(cmap, record + 2) != encoding)
+                continue;
+            var subtable = U32(cmap, record + 4);
+            if ((long)subtable + 6 > cmap.Length)
+                return null;
+            var offset = (int)subtable;
+            var map = new Dictionary<int, ushort>();
+            switch (U16(cmap, offset))
+            {
+                case 0:
+                    for (var c = 0; c < 256 && offset + 6 + c < cmap.Length; c++)
+                    {
+                        if (cmap[offset + 6 + c] != 0)
+                            map[c] = cmap[offset + 6 + c];
+                    }
+
+                    break;
+                case 4:
+                    ReadCmapFormat4(cmap, offset, map);
+                    break;
+                case 6:
+                    int first = U16(cmap, offset + 6), entries = U16(cmap, offset + 8);
+                    for (var e = 0; e < entries && offset + 10 + e * 2 + 2 <= cmap.Length; e++)
+                    {
+                        if (U16(cmap, offset + 10 + e * 2) is var glyph and not 0)
+                            map[first + e] = glyph;
+                    }
+
+                    break;
+                case 12:
+                    ReadCmapFormat12(cmap, offset, map);
+                    break;
+            }
+
+            return map;
+        }
+
+        return null;
     }
 
     private static void ReadCmapFormat4(ReadOnlySpan<byte> cmap, int offset, Dictionary<int, ushort> map)
