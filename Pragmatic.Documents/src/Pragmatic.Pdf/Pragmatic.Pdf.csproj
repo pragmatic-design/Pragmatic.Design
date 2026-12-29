@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <Description>Managed PDF library for existing files: PdfDocument opens a file from bytes or a stream, with a password, repairing a damaged one, within limits that bound what a hostile file costs; then its pages and metadata, its text and images, and edits: pages arranged, inserted, turned and cropped, stamps, annotations, form fields read, filled, added and flattened, signatures added and verified (PAdES or PKCS#7, RSA or ECDSA, RFC 3161 time-stamps), files embedded and read back, saved incrementally or rewritten, encrypted with AES-256. Also the object layer under Pragmatic.Documents.Pdf: the writer, the reader with its filters and decryption, incremental updates, the drawing primitives, the PDF/A parts of a render. No native library.</Description>
+    <Description>Managed PDF library for existing files: PdfDocument opens a file from bytes or a stream, with a password, repairing a damaged one, within limits that bound what a hostile file costs; then its pages and metadata, its text and images, its pages drawn to pixels or PNG, and edits: pages arranged, inserted, turned and cropped, stamps, annotations, form fields read, filled, added and flattened, signatures added and verified (PAdES or PKCS#7, RSA or ECDSA, RFC 3161 time-stamps), files embedded and read back, saved incrementally or rewritten, encrypted with AES-256. Also the object layer under Pragmatic.Documents.Pdf: the writer, the reader with its filters and decryption, incremental updates, the drawing primitives, the PDF/A parts of a render. No native library.</Description>
     <PackageTags>pdf;reader;writer;managed;aot</PackageTags>
   </PropertyGroup>
 

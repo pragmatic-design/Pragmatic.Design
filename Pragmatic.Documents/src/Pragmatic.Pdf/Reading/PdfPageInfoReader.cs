@@ -21,6 +21,13 @@ internal static class PdfPageInfoReader
         return infos;
     }
 
+    /// <summary>The info of one page of a read file, by its index from 0.</summary>
+    public static PdfPageInfo Read(PdfDocumentReader reader, int index)
+    {
+        var page = reader.Pages[index];
+        return Info(index + 1, page.Attribute("MediaBox"), page.Attribute("CropBox"), page.Attribute("Rotate"), reader.Resolve);
+    }
+
     /// <summary>
     ///     The info of a page held as a dictionary with its inherited attributes written in, as an edit holds it; values are
     ///     resolved through <paramref name="resolve" />, which knows the objects the edits added.
