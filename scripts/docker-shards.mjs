@@ -75,6 +75,10 @@ export const DOCKER_SHARDS = [
     // (2026-11-08), not yet measured on the runner. Here because this shard was the lightest after the Sql copy went to shard 2 (14m 00s
     // against 19m 13s and 21m 04s, PR #609's run).
     'Showcase.Documents.IntegrationTests',
+    // veraPDF (#995) on the rendered files, one container for every flavour: ~18s on a developer machine with the image pulled
+    // (2026-12-30), not yet measured on the runner. Here because this shard was the lightest (18m 46s against 23m 09s and 23m 58s,
+    // run 52785857592).
+    'Pragmatic.Documents.Pdf.Conformance.Tests',
   ],
 ];
 

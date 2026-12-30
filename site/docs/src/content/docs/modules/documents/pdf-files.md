@@ -428,9 +428,11 @@ var pdf = PdfRenderer.Render(model, options: new PdfRenderOptions
 
 `PdfA2b` and `PdfA3b` add an output intent with an sRGB ICC profile, the `pdfaid` schema in the XMP packet (which
 already repeats the document information), a CIDSet in every font subset, and printable annotations; every font is
-embedded either way. PDF/A-3b is PDF/A-2b with embedded files. What a profile forbids fails the render with a
-`PdfRenderException` before anything is written: a CMYK image (the output intent is sRGB), an encryption, and attachments
-under PDF/A-2b. A file opened with `PdfDocument` is not converted to PDF/A: its conformance is what its writer made it.
+embedded either way. PDF/A-3 is PDF/A-2 with embedded files. The levels `u` (`PdfA2u`, `PdfA3u`: text that maps to
+Unicode) and `a` (`PdfA2a`, `PdfA3a`: a tagged, accessible file) claim more of the same file, since every render is
+tagged and maps its text to Unicode ([Tagged structure](/modules/documents/pdf-rendering/#tagged-structure)). What a profile forbids fails
+the render with a `PdfRenderException` before anything is written: a CMYK image (the output intent is sRGB), an
+encryption, and attachments under PDF/A-2. A file opened with `PdfDocument` is not converted to PDF/A: its conformance is what its writer made it.
 
 ## Save
 

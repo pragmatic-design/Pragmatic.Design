@@ -22,6 +22,12 @@ internal sealed partial class PageComposer
     /// <summary>Opens a sequence for content of the current element, unless one is open for it already.</summary>
     private void MarkContent()
     {
+        if (_tree.Artifact)
+        {
+            MarkArtifact();
+            return;
+        }
+
         var element = _tree.Current;
         if (_marking == Marking.Content && _marked == element.Id)
             return;
@@ -50,9 +56,14 @@ internal sealed partial class PageComposer
         _marked = 0;
     }
 
-    /// <summary>Reserves an MCID on this page for content of the current element painted at the end, into the page's late stream.</summary>
+    /// <summary>
+    ///     Reserves an MCID on this page for content of the current element painted at the end, into the page's late stream; no
+    ///     MCID (−1) when what is painted now is an artifact, and so will the value be.
+    /// </summary>
     private (string Tag, int Mcid) ReserveMark()
     {
+        if (_tree.Artifact)
+            return ("", -1);
         var element = _tree.Current;
         return (element.Type, _tree.Mark(element));
     }

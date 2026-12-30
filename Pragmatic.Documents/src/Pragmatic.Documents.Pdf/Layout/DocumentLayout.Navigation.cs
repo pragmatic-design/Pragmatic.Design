@@ -144,6 +144,8 @@ internal sealed partial class DocumentLayout
         var dot = _shaper.ShapeWord(".", style, false);
         var dotPitch = Math.Max(dot.Width, style.FontSize * 0.4);
 
+        // TOC, an item (TOCI) per entry (§14.8.4.3.2); written only when it has an entry, like any element.
+        _tree.Open("TOC");
         for (var index = 0; index < _headings.Count; index++)
         {
             var (level, heading) = _headings[index];
@@ -159,8 +161,8 @@ internal sealed partial class DocumentLayout
             _pool.Return(items);
 
             BeforeBlock(index == 0 || _spacingBelowPrevious is not null ? style.FontSize * LayoutDefaults.ParagraphSpacing : style.FontSize * LayoutDefaults.Leading);
-            // Each entry is a paragraph, its leader and page number with it: the entry's text, readable in order.
-            _tree.Open("P");
+            // Each entry is an item, its leader and page number with it: the entry's text, readable in order.
+            _tree.Open("TOCI");
             for (var i = 0; i < lines.Count; i++)
             {
                 var height = lines[i].Ascent + (i > 0 ? style.GapBefore(lines[i].Ascent) : 0);
@@ -196,5 +198,7 @@ internal sealed partial class DocumentLayout
             _tree.Close();
             _pool.Return(lines);
         }
+
+        _tree.Close(); // TOC
     }
 }

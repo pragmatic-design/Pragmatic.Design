@@ -43,8 +43,11 @@ internal sealed partial class PageComposer : IDisposable
     /// <summary>The page object, allocated when the page opens so destinations and outlines can point at it before it is written.</summary>
     public PdfReference Reference { get; }
 
-    /// <summary>The link rectangles painted on this page, in PDF coordinates, with their targets.</summary>
-    public List<(string Href, double Left, double Bottom, double Right, double Top)> Links { get; } = [];
+    /// <summary>
+    ///     The link rectangles painted on this page, in PDF coordinates, with their targets, the text they cover, and the
+    ///     annotation object and parent tree key their Link element gave them.
+    /// </summary>
+    public List<PageLink> Links { get; } = [];
 
     /// <summary>
     ///     The fields on this page whose value comes at the end: where their room is (left and right edges, baseline, in PDF
@@ -105,13 +108,39 @@ internal sealed partial class PageComposer : IDisposable
     /// <summary>The PDF y of a page coordinate measured from the top, in the current origin.</summary>
     private double LocalY(double fromTop) => (_translated ? _originTop : Geometry.Height) - fromTop;
 
-    /// <summary>Draws a line of text with its baseline at <paramref name="baseline" /> from the top, starting at <paramref name="x" /> from the left edge.</summary>
+    /// <summary>
+    ///     Draws a line of text with its baseline at <paramref name="baseline" /> from the top, starting at <paramref name="x" />
+    ///     from the left edge: a stretch at a time, a link's in an element of its own.
+    /// </summary>
     public void DrawLine(Line line, double x, double baseline)
     {
+        if (line.Items.Count == 0)
+        {
+            DrawStretch(line, x, baseline, 0, 0);
+            return;
+        }
+
+        var from = 0;
+        while (from < line.Items.Count)
+        {
+            var href = line.Items[from].Style.Link;
+            var to = from + 1;
+            while (to < line.Items.Count && line.Items[to].Style.Link == href)
+                to++;
+            if (href is null)
+                DrawStretch(line, x, baseline, from, to);
+            else
+                DrawLink(line, x, baseline, from, to, href);
+            from = to;
+        }
+    }
+
+    /// <summary>Items <paramref name="from" /> to <paramref name="to" /> of a line, as content of the current element, with their late fields and footnotes.</summary>
+    private void DrawStretch(Line line, double x, double baseline, int from, int to)
+    {
         MarkContent();
-        DrawLine(_body, line, LocalX(x), baseline, _translated ? _originTop : Geometry.Height, ref _font, ref _fontSize, ref _fill);
-        CollectLinks(line, x, baseline);
-        for (var i = 0; i < line.Items.Count; i++)
+        DrawLine(_body, line, LocalX(x), baseline, _translated ? _originTop : Geometry.Height, ref _font, ref _fontSize, ref _fill, from, to);
+        for (var i = from; i < to; i++)
         {
             if (line.Items[i].Late is { } late)
             {
@@ -126,42 +155,17 @@ internal sealed partial class PageComposer : IDisposable
         }
     }
 
-    /// <summary>One rectangle per stretch of linked items on the line, from the ascent to a little under the baseline.</summary>
-    private void CollectLinks(Line line, double x, double baseline)
-    {
-        var pdfBaseline = Geometry.Height - baseline;
-        string? current = null;
-        var left = 0.0;
-        var right = 0.0;
-        var size = 0.0;
-        for (var i = 0; i <= line.Items.Count; i++)
-        {
-            var href = i < line.Items.Count ? line.Items[i].Style.Link : null;
-            if (href is not null && href == current)
-            {
-                right = x + line.Offsets[i] + line.Items[i].Width;
-                continue;
-            }
-
-            if (current is not null)
-                Links.Add((current, left, pdfBaseline - size * 0.25, right, pdfBaseline + size * 0.75));
-            current = href;
-            if (href is not null)
-            {
-                left = x + line.Offsets[i];
-                right = left + line.Items[i].Width;
-                size = line.Items[i].Style.FontSize;
-            }
-        }
-    }
-
-    /// <summary>Paints a line into any content stream: shared by the page body and the late header and footer streams.</summary>
+    /// <summary>Paints a whole line into any content stream: shared by the page body and the late header and footer streams.</summary>
     public static void DrawLine(ContentStreamBuilder content, Line line, double x, double baseline, double pageHeight, ref EmbeddedFont? font, ref double fontSize, ref Rgb? fill)
+        => DrawLine(content, line, x, baseline, pageHeight, ref font, ref fontSize, ref fill, 0, line.Items.Count);
+
+    /// <summary>Paints items <paramref name="from" /> to <paramref name="to" /> (exclusive) of a line, at their places on it.</summary>
+    private static void DrawLine(ContentStreamBuilder content, Line line, double x, double baseline, double pageHeight, ref EmbeddedFont? font, ref double fontSize, ref Rgb? fill, int from, int to)
     {
         var pdfBaseline = pageHeight - baseline;
 
         // Highlights first, under the glyphs.
-        for (var i = 0; i < line.Items.Count; i++)
+        for (var i = from; i < to; i++)
         {
             var item = line.Items[i];
             if (item.Style.Highlight is not { } highlight)
@@ -181,7 +185,7 @@ internal sealed partial class PageComposer : IDisposable
         var open = false;
         var penX = 0.0; // where the pen is, in page units, while an array is open
         double? rise = null;
-        for (var i = 0; i < line.Items.Count; i++)
+        for (var i = from; i < to; i++)
         {
             // Spaces are drawn too: readers find word boundaries in the space glyph, not in the gap. A late
             // field is not drawn here: its value is painted at the end, into its reserved room.
@@ -233,7 +237,7 @@ internal sealed partial class PageComposer : IDisposable
         content.EndText();
 
         // Underlines and strikes over the glyphs.
-        for (var i = 0; i < line.Items.Count; i++)
+        for (var i = from; i < to; i++)
         {
             var item = line.Items[i];
             if (!item.Style.Underline && !item.Style.Strikethrough)
@@ -274,28 +278,7 @@ internal sealed partial class PageComposer : IDisposable
             .Set("Contents", new PdfArray().Add(body).Add(lateContent))
             .Set("StructParents", _structParents);
         _tree.EndPage();
-
-        if (Links.Count > 0)
-        {
-            var annotations = new PdfArray(Links.Count);
-            foreach (var (href, left, bottom, right, top) in Links)
-            {
-                var annotation = new PdfDictionary()
-                    .Set("Type", "Annot")
-                    .Set("Subtype", "Link")
-                    .Set("Rect", PdfArray.OfNumbers(left, bottom, right, top))
-                    .Set("Border", PdfArray.OfNumbers(0, 0, 0))
-                    .Set("F", 4); // printable, as PDF/A asks of every annotation
-                if (href.StartsWith('#'))
-                    annotation.Set("Dest", new PdfString(System.Text.Encoding.UTF8.GetBytes(href[1..]))); // a named destination, resolved at the end
-                else
-                    annotation.Set("A", new PdfDictionary().Set("S", "URI").Set("URI", new PdfString(System.Text.Encoding.UTF8.GetBytes(href))));
-                annotations.Add(document.File.Write(annotation));
-            }
-
-            page.Set("Annots", annotations);
-        }
-
+        WriteLinks(document, page);
         document.AddPage(Reference, page);
     }
 

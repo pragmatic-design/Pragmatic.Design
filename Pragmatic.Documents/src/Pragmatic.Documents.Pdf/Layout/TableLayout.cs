@@ -1,4 +1,5 @@
 using Pragmatic.Documents.Model;
+using Pragmatic.Documents.Pdf.Layout.Tagging;
 
 namespace Pragmatic.Documents.Pdf.Layout;
 
@@ -22,6 +23,10 @@ internal sealed partial class TableLayout
     private readonly ManagedPdfRenderOptions _options;
     private double[] _columnX = [];
     private bool[] _covered = []; // scratch for Draw: which columns the row's cells and spans take
+
+    // The row being drawn as a structure element, and its cells', in the order of the row's cells.
+    private StructureElement? _rowElement;
+    private readonly List<StructureElement> _cellElements = new(12);
 
     // Row spans in progress, by column: rows still to cover, and (at the span's first column) its look.
     private int[] _spanRowsLeft = [];
@@ -75,7 +80,8 @@ internal sealed partial class TableLayout
         if (header is not null)
         {
             _layout.EnsureRoom(header.Height);
-            Draw(header, widths, 0, header.LineCount);
+            Draw(header, widths, 0, header.LineCount, BeginRow(header, isHeader: true));
+            EndRow();
         }
 
         var measured = new MeasuredRow();
@@ -170,7 +176,7 @@ internal sealed partial class TableLayout
             for (var j = 0; j < lines.Count; j++)
                 contentHeight += (lines[j].Items.Count == 0 ? cellStyle.FontSize * 0.7 : lines[j].Ascent) + (j > 0 ? cellStyle.GapBefore(lines[j].Ascent) : 0);
             var rowSpan = Math.Max(1, cell.RowSpan);
-            cells.Add(new MeasuredCell(column, span, width, lines, cellStyle, background, border, cell.Style?.CellVerticalAlign ?? CellVerticalAlign.Top, rowSpan > 1, contentHeight));
+            cells.Add(new MeasuredCell(column, span, width, lines, cellStyle, background, border, cell.Style?.CellVerticalAlign ?? CellVerticalAlign.Top, rowSpan, contentHeight));
             if (rowSpan > 1)
             {
                 for (var c = column; c < column + span; c++)
@@ -248,7 +254,11 @@ internal sealed partial class TableLayout
         }
     }
 
-    private readonly record struct MeasuredCell(int Column, int Span, double Width, List<Line> Lines, TextStyle Style, Rgb? Background, CellBorder Border, CellVerticalAlign VerticalAlign, bool SpansDown, double ContentHeight);
+    private readonly record struct MeasuredCell(int Column, int Span, double Width, List<Line> Lines, TextStyle Style, Rgb? Background, CellBorder Border, CellVerticalAlign VerticalAlign, int RowSpan, double ContentHeight)
+    {
+        /// <summary>Whether the cell runs down the rows below.</summary>
+        public bool SpansDown => RowSpan > 1;
+    }
 
     /// <summary>The look of a row span, kept for the rows it runs down.</summary>
     private sealed record SpanInfo(double Width, Rgb? Background, CellBorder Border);

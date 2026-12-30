@@ -1,4 +1,5 @@
 using Pragmatic.Documents.Model;
+using Pragmatic.Documents.Pdf.Layout.Tagging;
 
 namespace Pragmatic.Documents.Pdf.Layout;
 
@@ -19,9 +20,11 @@ internal sealed partial class TableLayout
         // The row's footnotes take their room at the foot of the page it starts on (the whole row's, even
         // when the row breaks: the fragments' notes are not told apart).
         var page = _layout.Page;
+        var elements = BeginRow(row, isHeader: false);
         if (row.Height + row.FootnoteNeed <= page.Remaining)
         {
-            Draw(row, widths, 0, row.LineCount);
+            Draw(row, widths, 0, row.LineCount, elements);
+            EndRow();
             return;
         }
 
@@ -36,21 +39,57 @@ internal sealed partial class TableLayout
                 if (page.Y > page.Geometry.Top)
                 {
                     _layout.BreakPage();
+                    // The header again, where a reader has met it already: an artifact, not a second header row.
                     if (header is not null && repeatHeader)
-                        Draw(header, widths, 0, header.LineCount);
+                        Draw(header, widths, 0, header.LineCount, null);
                     continue;
                 }
 
                 to = from + 1; // an empty page takes at least one line, whatever its height
             }
 
-            Draw(row, widths, from, to);
+            Draw(row, widths, from, to, elements);
             from = to;
         }
+
+        EndRow();
     }
 
-    /// <summary>Draws lines <paramref name="from" /> to <paramref name="to" /> (exclusive) of a row: the whole row, or one fragment of it.</summary>
-    private void Draw(MeasuredRow row, double[] widths, int from, int to)
+    /// <summary>
+    ///     Makes the row's structure elements: a TR under the table, a cell under it for each cell of the row, a TH heading its
+    ///     column in the header row and a TD elsewhere, with the rows and columns it spans.
+    /// </summary>
+    private List<StructureElement> BeginRow(MeasuredRow row, bool isHeader)
+    {
+        var tree = _layout.Tree;
+        _rowElement = tree.Begin("TR", tree.Current);
+        _cellElements.Clear();
+        foreach (var cell in row.Cells)
+        {
+            var element = tree.Begin(isHeader ? "TH" : "TD", _rowElement);
+            element.SetTableAttributes(new TableAttributes(isHeader ? TableScope.Column : TableScope.None, cell.RowSpan, cell.Span));
+            _cellElements.Add(element);
+        }
+
+        return _cellElements;
+    }
+
+    /// <summary>Writes the row's elements, an empty cell's too: a reader counts the cells of a row to know which column it is in.</summary>
+    private void EndRow()
+    {
+        var tree = _layout.Tree;
+        foreach (var element in _cellElements)
+            tree.End(element, evenEmpty: true);
+        _cellElements.Clear();
+        tree.End(_rowElement!, evenEmpty: true);
+        _rowElement = null;
+    }
+
+    /// <summary>
+    ///     Draws lines <paramref name="from" /> to <paramref name="to" /> (exclusive) of a row: the whole row, or one fragment of
+    ///     it, each cell's text as content of its element in <paramref name="elements" />, or as an artifact without them.
+    /// </summary>
+    private void Draw(MeasuredRow row, double[] widths, int from, int to, List<StructureElement>? elements)
     {
         var page = _layout.Page;
         var top = page.Y;
@@ -62,18 +101,24 @@ internal sealed partial class TableLayout
 
         // The row is drawn relative to its own top-left corner, so its bytes repeat from row to row.
         page.BeginOrigin(columnX[0], top);
-        foreach (var cell in row.Cells)
+        var tree = _layout.Tree;
+        for (var i = 0; i < row.Cells.Count; i++)
         {
+            var cell = row.Cells[i];
             var left = columnX[cell.Column];
             if (cell.Background is { } background)
                 page.FillBackground(left, top, cell.Width, height, background);
             // A cell starting a row span has no bottom border: the rows below continue it.
             Stroke(cell.Border, left, top, cell.Width, height, bottom: !cell.SpansDown);
 
-            // The cell's text, as a paragraph of its own; a cell broken across pages is one on each.
-            _layout.Tree.Open("P");
+            // The cell's text, as content of its element: one element on every page a broken row reaches.
+            if (elements is null)
+                tree.Artifact = true;
+            else
+                tree.Focus(elements[i]);
             DrawCell(cell, row, left, whole, contentTop, contentHeight, from, to);
-            _layout.Tree.Close();
+            tree.Artifact = false;
+            tree.Focus(null);
         }
 
         // Columns under a row span from above: its background and side borders go on, the bottom closes it.

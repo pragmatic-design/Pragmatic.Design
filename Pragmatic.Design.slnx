@@ -921,6 +921,7 @@
     <Project Path="Pragmatic.Documents/tests/Pragmatic.Documents.Email.Tests/Pragmatic.Documents.Email.Tests.csproj" />
     <Project Path="Pragmatic.Documents/tests/Pragmatic.Documents.Markup.Tests/Pragmatic.Documents.Markup.Tests.csproj" />
     <Project Path="Pragmatic.Documents/tests/Pragmatic.Documents.Model.Tests/Pragmatic.Documents.Model.Tests.csproj" />
+    <Project Path="Pragmatic.Documents/tests/Pragmatic.Documents.Pdf.Conformance.Tests/Pragmatic.Documents.Pdf.Conformance.Tests.csproj" />
     <Project Path="Pragmatic.Documents/tests/Pragmatic.Documents.Pdf.Tests/Pragmatic.Documents.Pdf.Tests.csproj" />
     <Project Path="Pragmatic.Documents/tests/Pragmatic.Documents.Spreadsheet.Tests/Pragmatic.Documents.Spreadsheet.Tests.csproj" />
     <Project Path="Pragmatic.Documents/tests/Pragmatic.Documents.Templates.Tests/Pragmatic.Documents.Templates.Tests.csproj" />

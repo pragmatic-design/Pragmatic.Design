@@ -47,9 +47,13 @@ public class ArchiveTests
     private static PdfResources Png => new() { ["png"] = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", "interlaced.png")) };
 
     [Theory]
-    [InlineData(PdfConformance.PdfA2b, "2")]
-    [InlineData(PdfConformance.PdfA3b, "3")]
-    public void A_pdfa_file_carries_the_output_intent_the_pdfaid_schema_cidsets_and_printable_annotations(PdfConformance conformance, string part)
+    [InlineData(PdfConformance.PdfA2b, "2", "B")]
+    [InlineData(PdfConformance.PdfA3b, "3", "B")]
+    [InlineData(PdfConformance.PdfA2u, "2", "U")]
+    [InlineData(PdfConformance.PdfA3u, "3", "U")]
+    [InlineData(PdfConformance.PdfA2a, "2", "A")]
+    [InlineData(PdfConformance.PdfA3a, "3", "A")]
+    public void A_pdfa_file_carries_the_output_intent_the_pdfaid_schema_cidsets_and_printable_annotations(PdfConformance conformance, string part, string level)
     {
         var pdf = PdfRenderer.Render(Rich(), Png, Options(conformance));
 
@@ -58,7 +62,7 @@ public class ArchiveTests
             Assert.True(pig.TryGetXmpMetadata(out var xmp), "no XMP packet");
             var xml = xmp.GetXDocument();
             Assert.Equal(part, xml.Descendants(PdfAId + "part").Single().Value);
-            Assert.Equal("B", xml.Descendants(PdfAId + "conformance").Single().Value);
+            Assert.Equal(level, xml.Descendants(PdfAId + "conformance").Single().Value);
         }
 
         var reader = PdfDocumentReader.Open(pdf);
@@ -161,7 +165,7 @@ public class ArchiveTests
         Assert.Contains("encrypted", Assert.Throws<PdfRenderException>(() => PdfRenderer.Render(model, options: encrypted)).Message, StringComparison.Ordinal);
         Assert.Contains("PDF/A-3b", Assert.Throws<PdfRenderException>(() => PdfRenderer.Render(model, options: Options(PdfConformance.PdfA2b, Invoice))).Message, StringComparison.Ordinal);
         Assert.Throws<PdfRenderException>(() => PdfRenderer.Render(model, options: Options(PdfConformance.None, Invoice with { FileName = "" })));
-        Assert.Throws<PdfRenderException>(() => PdfRenderer.Render(model, options: Options((PdfConformance)7)));
+        Assert.Throws<PdfRenderException>(() => PdfRenderer.Render(model, options: Options((PdfConformance)99)));
 
         using var output = new MemoryStream();
         Assert.Throws<PdfRenderException>(() => PdfRenderer.RenderTo(output, model, options: encrypted));

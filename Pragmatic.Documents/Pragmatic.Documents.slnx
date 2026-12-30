@@ -46,6 +46,7 @@
     <Project Path="tests/Pragmatic.Documents.E2E.Tests/Pragmatic.Documents.E2E.Tests.csproj" />
     <Project Path="tests/Pragmatic.Documents.Markup.Tests/Pragmatic.Documents.Markup.Tests.csproj" />
     <Project Path="tests/Pragmatic.Documents.Pdf.Tests/Pragmatic.Documents.Pdf.Tests.csproj" />
+    <Project Path="tests/Pragmatic.Documents.Pdf.Conformance.Tests/Pragmatic.Documents.Pdf.Conformance.Tests.csproj" />
     <Project Path="tests/Pragmatic.Pdf.Tests/Pragmatic.Pdf.Tests.csproj" />
     <Project Path="tests/Pragmatic.Documents.Docx.Tests/Pragmatic.Documents.Docx.Tests.csproj" />
     <Project Path="tests/Pragmatic.Documents.Spreadsheet.Tests/Pragmatic.Documents.Spreadsheet.Tests.csproj" />

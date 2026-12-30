@@ -17,11 +17,13 @@ public static class PdfRenderer
     public static bool IsSupported => true;
 
     /// <summary>Render a DocumentModel to PDF bytes.</summary>
-    /// <exception cref="PdfRenderException">The document cannot be rendered as asked: an image the resources do not hold, a colour that is not one, a barcode its type cannot encode, a CMYK image or an encryption under PDF/A.</exception>
+    /// <exception cref="PdfRenderException">The document cannot be rendered as asked: an image the resources do not hold, a colour that is not one, a barcode its type cannot encode, a CMYK image or an encryption under PDF/A, an image without alternative text or a document without a title or language under PDF/UA.</exception>
     public static byte[] Render(DocumentModel model, PdfResources? resources = null, PdfRenderOptions? options = null)
     {
         ArgumentNullException.ThrowIfNull(model);
-        return ManagedPdfRenderer.Render(model, Layout(options ?? PdfRenderOptions.Default), resources);
+        options ??= PdfRenderOptions.Default;
+        CheckAccessible(model, options);
+        return ManagedPdfRenderer.Render(model, Layout(options), resources);
     }
 
     /// <summary>Render and write to a stream, page by page as each is laid out; the stream need not be seekable.</summary>
@@ -30,7 +32,9 @@ public static class PdfRenderer
     {
         ArgumentNullException.ThrowIfNull(output);
         ArgumentNullException.ThrowIfNull(model);
-        ManagedPdfRenderer.RenderTo(output, model, Layout(options ?? PdfRenderOptions.Default), resources);
+        options ??= PdfRenderOptions.Default;
+        CheckAccessible(model, options);
+        ManagedPdfRenderer.RenderTo(output, model, Layout(options), resources);
     }
 
     private static ManagedPdfRenderOptions Layout(PdfRenderOptions options)
@@ -66,12 +70,28 @@ public static class PdfRenderer
                 throw new PdfRenderException($"PdfRenderOptions.Attachments[{i}] ('{attachment.FileName}') has no MIME type.");
         }
 
-        if (options.Conformance == Pragmatic.Pdf.PdfConformance.None)
+        if (!ConformanceLevel.IsPdfA(options.Conformance))
             return;
         if (options.Encryption is not null)
             throw new PdfRenderException("A PDF/A file cannot be encrypted: drop the encryption or the conformance.");
-        if (options.Conformance == Pragmatic.Pdf.PdfConformance.PdfA2b && attachments.Count > 0)
-            throw new PdfRenderException("PDF/A-2b allows no embedded files: use PDF/A-3b for a document with attachments.");
+        if (ConformanceLevel.PdfAPart(options.Conformance) == 2 && attachments.Count > 0)
+            throw new PdfRenderException($"{ConformanceLevel.Name(options.Conformance)} allows no embedded files: use PDF/A-3{ConformanceLevel.PdfALevel(options.Conformance)!.ToLowerInvariant()} for a document with attachments.");
+    }
+
+    /// <summary>
+    ///     What PDF/UA asks of the model, checked before anything is laid out: a title shown in the window, a language a screen
+    ///     reader can speak, and alternative text for every image, which is named when it has none.
+    /// </summary>
+    private static void CheckAccessible(DocumentModel model, PdfRenderOptions options)
+    {
+        if (!ConformanceLevel.IsPdfUA(options.Conformance))
+            return;
+        if (string.IsNullOrWhiteSpace(model.Title))
+            throw new PdfRenderException("A PDF/UA file needs a title: set the document's Title.");
+        if (string.IsNullOrWhiteSpace(model.Language))
+            throw new PdfRenderException("A PDF/UA file needs a language: set the document's Language (en-GB, it-IT…).");
+        foreach (var section in model.Pages)
+            AltText.Check(section.Content);
     }
 
     /// <summary>The caller's font files as faces, each parsed in full once: a file that is not a font fails here, before anything is laid out.</summary>
