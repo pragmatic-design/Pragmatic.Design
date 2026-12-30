@@ -145,7 +145,7 @@ compare byte for byte.
 | `ImageQuality` | JPEG quality of an image resampled because of `MaxImageDimension` (default 85); a PNG is resampled losslessly |
 | `Now` | The moment `Date` and `Time` fields show; the current time when null. The file's creation date is the model's `CreatedDate`, written only when set |
 | `Culture` | The culture fields are formatted in; invariant when null |
-| `Compression` | How content, font and image streams are compressed (default `Flate`) |
+| `Compression` | How content, font and image streams are compressed (default `Flate`). Compressed, the file's other objects go into object streams under a cross-reference stream (PDF 1.5); with `None` every object is written on its own, under a classic cross-reference table, so the file reads as text |
 | `PreferPackagedFonts` | Resolve every family through the packaged Noto Sans first |
 | `Encryption` | Writes the file under AES-256 with the passwords and permissions given (a `PdfEncryption` from `Pragmatic.Pdf`); plain when null |
 | `Conformance` | `PdfA2b` or `PdfA3b` for an archival file: an sRGB output intent, the `pdfaid` schema in XMP, a CIDSet in every font, printable annotations. A CMYK image or an `Encryption` then fails the render ([Archival files](/modules/documents/pdf-files/#archival-files-pdfa)) |

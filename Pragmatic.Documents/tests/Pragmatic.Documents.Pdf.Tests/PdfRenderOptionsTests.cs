@@ -56,8 +56,8 @@ public class PdfRenderOptionsTests
         var model = new DocumentBuilder().Page(p => p.Text("Set in the custom face.", new NodeStyle { FontFamily = "Pragmatic CFF Test Sans" })).Build();
         var font = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "References", "Fonts", "PragmaticCffTestSans.otf"));
 
-        var without = System.Text.Encoding.Latin1.GetString(PdfRenderer.Render(model, options: new PdfRenderOptions { PreferPackagedFonts = true }));
-        var with = System.Text.Encoding.Latin1.GetString(PdfRenderer.Render(model, options: new PdfRenderOptions { PreferPackagedFonts = true, CustomFonts = [font] }));
+        var without = PdfObjectsText.Of(PdfRenderer.Render(model, options: new PdfRenderOptions { PreferPackagedFonts = true }));
+        var with = PdfObjectsText.Of(PdfRenderer.Render(model, options: new PdfRenderOptions { PreferPackagedFonts = true, CustomFonts = [font] }));
 
         without.Should().NotContain("/FontFile3");
         with.Should().Contain("/FontFile3");

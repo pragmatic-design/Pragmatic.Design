@@ -38,7 +38,8 @@ internal sealed partial class DocumentLayout : IDisposable
     public DocumentLayout(Stream output, ManagedPdfRenderOptions options, string? title, IReadOnlyDictionary<string, byte[]>? resources)
     {
         _options = options;
-        _document = new PdfDocumentWriter(output);
+        // Objects in compressed object streams, unless nothing is to be compressed: then the file stays one to read as text.
+        _document = new PdfDocumentWriter(output, options.Compression == PdfCompression.None ? null : options.Compression);
         if (options.Encryption is { } encryption)
         {
             encryption.Check();

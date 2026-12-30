@@ -13,28 +13,48 @@ namespace Pragmatic.Pdf.Writing;
 ///     written. The stream need not be seekable; the writer counts what it has written.
 /// </summary>
 /// <remarks>
-///     The file is PDF 1.7 with a classic cross-reference table, the form every reader takes. The
-///     identifier in the trailer is the SHA-256 of everything written before it, so the same objects in
-///     the same order give the same file: deterministic without a clock in it.
+///     The file is PDF 1.7 with a classic cross-reference table, the form every reader takes, unless the
+///     writer is made with object streams: then every object that is not a stream goes into a compressed
+///     object stream, and the cross-reference is a stream too (§7.5.7, §7.5.8). The identifier in the
+///     trailer is the SHA-256 of everything written before it, so the same objects in the same order give
+///     the same file: deterministic without a clock in it.
 /// </remarks>
-internal sealed class PdfFileWriter : IPdfObjectWriter, IDisposable
+internal sealed partial class PdfFileWriter : IPdfObjectWriter, IDisposable
 {
     // "%PDF-1.7", then a comment of four bytes above 127 so transfer tools treat the file as binary (§7.5.2).
     private static readonly byte[] Header = [(byte)'%', (byte)'P', (byte)'D', (byte)'F', (byte)'-', (byte)'1', (byte)'.', (byte)'7', (byte)'\n', (byte)'%', 0xE2, 0xE3, 0xCF, 0xD3, (byte)'\n'];
+
+    // What _offsets holds for an object that has a number but is not written yet, and for one written into an object stream.
+    private const long Unwritten = -1;
+    private const long InObjectStream = -2;
 
     private readonly Stream _output;
     private readonly IncrementalHash _hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
     private readonly ArrayBufferWriter<byte> _buffer = new(4096);
     private readonly ArrayBufferWriter<byte> _compressed = new(16 * 1024); // reused by every compressed stream
-    private readonly List<long> _offsets = [-1]; // index: object number; 0 is the free-list head
+    private readonly List<long> _offsets = [Unwritten]; // index: object number; 0 is the free-list head
     private long _position;
     private bool _finished;
     private StandardSecurityHandler? _security;
     private PdfReference? _encryptDictionary;
+    private PdfReference? _direct;
 
-    public PdfFileWriter(Stream output)
+    /// <param name="output">Where the file goes; it need not be seekable.</param>
+    /// <param name="objectStreams">
+    ///     How to compress the object streams that every object but a stream then goes into, with a cross-reference
+    ///     stream; null for a classic file, every object on its own and a cross-reference table.
+    /// </param>
+    public PdfFileWriter(Stream output, PdfCompression? objectStreams = null)
     {
         _output = output;
+        _objectStreams = objectStreams;
+        // Only a writer that batches pays for the batch.
+        if (objectStreams is not null)
+        {
+            _batch = new ArrayBufferWriter<byte>(16 * 1024);
+            _batchHead = new ArrayBufferWriter<byte>(1024);
+        }
+
         Emit(Header);
     }
 
@@ -49,7 +69,7 @@ internal sealed class PdfFileWriter : IPdfObjectWriter, IDisposable
             throw new InvalidOperationException("Encryption is already set up.");
         for (var i = 1; i < _offsets.Count; i++)
         {
-            if (_offsets[i] >= 0)
+            if (_offsets[i] != Unwritten)
                 throw new InvalidOperationException("Encryption must be set up before any object is written.");
         }
 
@@ -69,16 +89,75 @@ internal sealed class PdfFileWriter : IPdfObjectWriter, IDisposable
     /// <summary>Reserves an object number, to be written later: a page tree that must be referenced before it is complete, a stream whose content comes at the end.</summary>
     public PdfReference Allocate()
     {
-        _offsets.Add(-1);
+        _offsets.Add(Unwritten);
         return new PdfReference(_offsets.Count - 1);
     }
 
     /// <summary>Writes an object allocated earlier.</summary>
     public void Write(PdfReference reference, PdfObject value)
     {
+        if (_objectStreams is not null)
+        {
+            // Inside an object stream a string is not encrypted on its own: the stream is, as a whole (§7.6.2).
+            value.WriteTo(BeginCompressed(reference));
+            EndCompressed();
+            return;
+        }
+
         BeginObject(reference);
         value.WriteTo(_buffer, StringEncryptor(reference));
         EndObject();
+    }
+
+    /// <summary>
+    ///     Allocates and writes an object on its own, outside any object stream, for the catalog: a reader looks it up
+    ///     before it has the key to decrypt anything, PdfPig among them, and an encrypted object stream is unreadable then.
+    /// </summary>
+    public PdfReference WriteOnItsOwn(PdfObject value)
+    {
+        var reference = Allocate();
+        BeginObject(reference);
+        value.WriteTo(_buffer, StringEncryptor(reference));
+        EndObject();
+        return reference;
+    }
+
+    /// <summary>
+    ///     Starts an object allocated earlier whose body the caller formats into the returned buffer, for objects written
+    ///     by the thousand, as a tagged table's structure elements, where building each as a dictionary first costs more
+    ///     than the object. A string goes through <see cref="WriteDirectValue" />, which encrypts it when it has to be.
+    ///     <see cref="EndDirectObject" /> ends it.
+    /// </summary>
+    public IBufferWriter<byte> BeginDirectObject(PdfReference reference)
+    {
+        if (_direct is not null)
+            throw new InvalidOperationException("A direct object is already open.");
+        _direct = reference;
+        if (_objectStreams is not null)
+            return BeginCompressed(reference);
+        BeginObject(reference);
+        return _buffer;
+    }
+
+    /// <summary>Writes a value inside the open direct object, its strings encrypted under that object's key when the file is encrypted and the object is not in an object stream.</summary>
+    public void WriteDirectValue(PdfObject value)
+    {
+        var reference = _direct ?? throw new InvalidOperationException("No direct object is open.");
+        if (_batch is not null)
+            value.WriteTo(_batch);
+        else
+            value.WriteTo(_buffer, StringEncryptor(reference));
+    }
+
+    public void EndDirectObject()
+    {
+        if (_direct is null)
+            throw new InvalidOperationException("No direct object is open.");
+        _direct = null;
+        if (_objectStreams is not null)
+            EndCompressed();
+        else
+            EndObject();
     }
 
     // The closure is made only when the file is encrypted: one capturing the parameter here would be allocated on
@@ -103,16 +182,27 @@ internal sealed class PdfFileWriter : IPdfObjectWriter, IDisposable
     ///     must precede it.
     /// </summary>
     public void WriteStream(PdfReference reference, PdfDictionary dictionary, ReadOnlySpan<byte> data, PdfCompression compression = PdfCompression.Flate)
+        => WriteStream(reference, dictionary, [], data, compression);
+
+    // The data in two parts, written as one: an object stream's head and its objects, without copying them together first.
+    private void WriteStream(PdfReference reference, PdfDictionary dictionary, ReadOnlySpan<byte> head, ReadOnlySpan<byte> data, PdfCompression compression)
     {
         BeginObject(reference);
         ReadOnlySpan<byte> body;
-        if (compression == PdfCompression.None)
+        if (compression == PdfCompression.None && head.IsEmpty)
         {
             body = data;
         }
+        else if (compression == PdfCompression.None)
+        {
+            _compressed.ResetWrittenCount();
+            _compressed.Write(head);
+            _compressed.Write(data);
+            body = _compressed.WrittenSpan;
+        }
         else
         {
-            Deflate(data, compression);
+            Deflate(head, data, compression);
             dictionary.Set("Filter", "FlateDecode");
             body = _compressed.WrittenSpan;
         }
@@ -138,17 +228,27 @@ internal sealed class PdfFileWriter : IPdfObjectWriter, IDisposable
         return reference;
     }
 
-    /// <summary>Writes the cross-reference table and the trailer. Every allocated object must have been written.</summary>
+    /// <summary>Writes the cross-reference table, or stream, and the trailer. Every allocated object must have been written.</summary>
     public void Finish(PdfReference catalog, PdfReference? info)
     {
         if (_finished)
             throw new InvalidOperationException("The file is already finished.");
+        if (_direct is not null)
+            throw new InvalidOperationException("A direct object is still open.");
+        if (_objectStreams is not null)
+            WriteObjectStream();
         _finished = true;
 
         for (var i = 1; i < _offsets.Count; i++)
         {
-            if (_offsets[i] < 0)
+            if (_offsets[i] == Unwritten)
                 throw new InvalidOperationException($"Object {i} was allocated but never written.");
+        }
+
+        if (_objectStreams is not null)
+        {
+            FinishWithCrossReferenceStream(catalog, info);
+            return;
         }
 
         var startXref = _position;
@@ -163,8 +263,18 @@ internal sealed class PdfFileWriter : IPdfObjectWriter, IDisposable
             _buffer.Advance(20);
         }
 
-        // The identifier closes over everything before the trailer: same content, same ID, same file.
         Flush();
+        _buffer.Write("trailer\n"u8);
+        Trailer(catalog, info).WriteTo(_buffer);
+        EndFile(startXref);
+    }
+
+    /// <summary>
+    ///     The trailer's entries, for the trailer or the cross-reference stream's dictionary. The identifier closes over
+    ///     everything written so far: same content, same ID, same file.
+    /// </summary>
+    private PdfDictionary Trailer(PdfReference catalog, PdfReference? info)
+    {
         Span<byte> digest = stackalloc byte[32];
         _hash.GetCurrentHash(digest);
         var id = new PdfString(digest[..16].ToArray());
@@ -177,9 +287,11 @@ internal sealed class PdfFileWriter : IPdfObjectWriter, IDisposable
             trailer.Set("Info", infoReference);
         if (_encryptDictionary is { } encrypt)
             trailer.Set("Encrypt", encrypt);
+        return trailer;
+    }
 
-        _buffer.Write("trailer\n"u8);
-        trailer.WriteTo(_buffer);
+    private void EndFile(long startXref)
+    {
         _buffer.Write("\nstartxref\n"u8);
         PdfNumber.WriteNumber(_buffer, startXref);
         _buffer.Write("\n%%EOF\n"u8);
@@ -194,7 +306,7 @@ internal sealed class PdfFileWriter : IPdfObjectWriter, IDisposable
             throw new InvalidOperationException("The file is finished.");
         if (reference.Number <= 0 || reference.Number >= _offsets.Count)
             throw new ArgumentOutOfRangeException(nameof(reference), reference, "The object was not allocated by this writer.");
-        if (_offsets[reference.Number] >= 0)
+        if (_offsets[reference.Number] != Unwritten)
             throw new InvalidOperationException($"Object {reference.Number} was already written.");
 
         _offsets[reference.Number] = _position;
@@ -224,11 +336,12 @@ internal sealed class PdfFileWriter : IPdfObjectWriter, IDisposable
     }
 
     /// <summary>Compresses into the shared buffer, which keeps its capacity from one stream to the next.</summary>
-    private void Deflate(ReadOnlySpan<byte> data, PdfCompression compression)
+    private void Deflate(ReadOnlySpan<byte> head, ReadOnlySpan<byte> data, PdfCompression compression)
     {
         var level = compression == PdfCompression.FlateFastest ? CompressionLevel.Fastest : CompressionLevel.Optimal;
         _compressed.ResetWrittenCount();
         using var zlib = new ZLibStream(new BufferWriterStream(_compressed), level, leaveOpen: true);
+        zlib.Write(head);
         zlib.Write(data);
     }
 
