@@ -1,4 +1,5 @@
 using Pragmatic.Documents.Model;
+using Pragmatic.Documents.Pdf.Layout.Tagging;
 using Pragmatic.Pdf.Archive;
 using Pragmatic.Pdf.Objects;
 using Pragmatic.Pdf.Reading;
@@ -21,12 +22,17 @@ internal sealed partial class PageComposer : IDisposable
     private Rgb? _stroke;
     private double _lineWidth = -1;
 
-    public PageComposer(PageGeometry geometry, int pageNumber, PdfReference reference)
+    private readonly StructureTree _tree;
+    private readonly int _structParents;
+
+    public PageComposer(PageGeometry geometry, int pageNumber, PdfReference reference, StructureTree tree)
     {
         Geometry = geometry;
         PageNumber = pageNumber;
         Reference = reference;
         Y = geometry.Top;
+        _tree = tree;
+        _structParents = tree.BeginPage(reference);
     }
 
     public PageGeometry Geometry { get; }
@@ -40,8 +46,11 @@ internal sealed partial class PageComposer : IDisposable
     /// <summary>The link rectangles painted on this page, in PDF coordinates, with their targets.</summary>
     public List<(string Href, double Left, double Bottom, double Right, double Top)> Links { get; } = [];
 
-    /// <summary>The fields on this page whose value comes at the end: where their room is (left and right edges, baseline, in PDF coordinates) and their style.</summary>
-    public List<(LateField Field, double Left, double Right, double Baseline, TextStyle Style)> LateFields { get; } = [];
+    /// <summary>
+    ///     The fields on this page whose value comes at the end: where their room is (left and right edges, baseline, in PDF
+    ///     coordinates), their style, and the structure tag and MCID reserved for the value as content of its element.
+    /// </summary>
+    public List<(LateField Field, double Left, double Right, double Baseline, TextStyle Style, string Tag, int Mcid)> LateFields { get; } = [];
 
     /// <summary>The footnotes whose marks landed on this page, in order; their area is taken from the foot of the content box.</summary>
     public List<FootnoteEntry> Footnotes { get; } = [];
@@ -69,6 +78,7 @@ internal sealed partial class PageComposer : IDisposable
     {
         if (_translated)
             throw new InvalidOperationException("An origin is already open.");
+        EndMarking();
         _body.SaveState();
         _body.Transform(1, 0, 0, 1, x, Geometry.Height - top);
         _saved = (_font, _fontSize, _fill, _stroke, _lineWidth, _dash);
@@ -82,6 +92,7 @@ internal sealed partial class PageComposer : IDisposable
     {
         if (!_translated)
             return;
+        EndMarking();
         _body.RestoreState();
         (_font, _fontSize, _fill, _stroke, _lineWidth, _dash) = _saved;
         _translated = false;
@@ -97,12 +108,16 @@ internal sealed partial class PageComposer : IDisposable
     /// <summary>Draws a line of text with its baseline at <paramref name="baseline" /> from the top, starting at <paramref name="x" /> from the left edge.</summary>
     public void DrawLine(Line line, double x, double baseline)
     {
+        MarkContent();
         DrawLine(_body, line, LocalX(x), baseline, _translated ? _originTop : Geometry.Height, ref _font, ref _fontSize, ref _fill);
         CollectLinks(line, x, baseline);
         for (var i = 0; i < line.Items.Count; i++)
         {
             if (line.Items[i].Late is { } late)
-                LateFields.Add((late, x + line.Offsets[i], x + line.Offsets[i] + line.Items[i].Width, Geometry.Height - baseline, line.Items[i].Style));
+            {
+                var (tag, mcid) = ReserveMark();
+                LateFields.Add((late, x + line.Offsets[i], x + line.Offsets[i] + line.Items[i].Width, Geometry.Height - baseline, line.Items[i].Style, tag, mcid));
+            }
             if (line.Items[i].Footnote is { } note)
             {
                 FootnoteHeight += LayoutDefaults.FootnoteAreaBefore(Footnotes.Count == 0) + note.Height;
@@ -251,11 +266,14 @@ internal sealed partial class PageComposer : IDisposable
     /// </summary>
     public void Close(PdfDocumentWriter document, PdfReference resources, PdfReference lateContent, PdfCompression compression)
     {
+        EndMarking();
         var body = document.File.WriteStream(new PdfDictionary(), _body.Written, compression);
         var page = new PdfDictionary()
             .Set("MediaBox", PdfArray.OfNumbers(0, 0, Geometry.Width, Geometry.Height))
             .Set("Resources", resources)
-            .Set("Contents", new PdfArray().Add(body).Add(lateContent));
+            .Set("Contents", new PdfArray().Add(body).Add(lateContent))
+            .Set("StructParents", _structParents);
+        _tree.EndPage();
 
         if (Links.Count > 0)
         {

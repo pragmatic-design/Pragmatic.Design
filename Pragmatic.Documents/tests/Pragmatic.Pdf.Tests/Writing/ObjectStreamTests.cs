@@ -112,6 +112,35 @@ public class ObjectStreamTests
         Assert.Equal(Text(PdfString.FromText("Größe")), Text(value["Alt"]!));
     }
 
+    // Past every first size: thousands of objects (the offset table's first array, the cross-reference rows' first
+    // chunk) and one object of tens of kilobytes (the batch's first buffer), as a table's element with a child per row.
+    [Theory]
+    [InlineData(PdfCompression.Flate)]
+    [InlineData(PdfCompression.None)]
+    public void A_file_of_thousands_of_objects_and_one_large_one_reads_back_whole(PdfCompression compression)
+    {
+        using var output = new MemoryStream();
+        var small = new List<PdfReference>();
+        PdfReference large;
+        var kids = new PdfArray();
+        using (var writer = new PdfDocumentWriter(output, compression))
+        {
+            writer.AddPage(new PdfDictionary().Set("MediaBox", PdfArray.OfNumbers(0, 0, 595, 842)));
+            for (var i = 0; i < 3000; i++)
+                small.Add(writer.File.Write(new PdfDictionary().Set("K", i)));
+            foreach (var reference in small)
+                kids.Add(reference);
+            large = writer.File.Write(new PdfDictionary().Set("Type", "StructElem").Set("K", kids));
+            writer.Finish();
+        }
+
+        var reader = PdfDocumentReader.Open(output.ToArray());
+        Assert.False(reader.WasRepaired);
+        for (var i = 0; i < small.Count; i++)
+            Assert.Equal(i, (Assert.IsType<PdfDictionary>(reader.GetObject(small[i]))["K"] as PdfNumber)?.Value);
+        Assert.Equal(Text(kids), Text(Assert.IsType<PdfDictionary>(reader.GetObject(large))["K"]!));
+    }
+
     private static byte[] Write(PdfCompression? objectStreams, out List<(PdfReference Reference, PdfObject Value)> extras)
     {
         extras = [];

@@ -87,6 +87,7 @@ internal sealed partial class DocumentLayout
             if (_page!.Y > _page.Geometry.Top)
                 _page.Y += pending.Above;
             RegisterHeading(pending.Level, pending.Title);
+            _tree.BeginInterjection("H" + pending.Level.ToString(System.Globalization.CultureInfo.InvariantCulture));
             var box = pending.Box;
             if (box.HasFrame)
                 _page.DrawFrame(box, pending.X, _page.Y, pending.Width, box.Top + ParagraphHeight(pending.Lines, pending.Style) + box.Bottom);
@@ -98,6 +99,7 @@ internal sealed partial class DocumentLayout
             }
 
             _page.Y += box.Bottom;
+            _tree.EndInterjection();
             _pool.Return(pending.Lines);
         }
 
@@ -120,7 +122,9 @@ internal sealed partial class DocumentLayout
         LineBreaker.Break(items, Math.Max(1, width - box.Left - box.Right), indent, align, _shaper, _pool, lines);
         _pool.Return(items);
         BeforeBlock(style.FontSize * LayoutDefaults.ParagraphSpacing, box);
+        _tree.Open("P");
         FlowBlock(lines, style, box, x, width, indent);
+        _tree.Close();
         AfterBlock(box);
         _pool.Return(lines);
     }
@@ -217,7 +221,9 @@ internal sealed partial class DocumentLayout
         if (box.HasFrame)
             _page!.DrawFrame(box, x, _page.Y, width, height);
         var imageX = Aligned(node.Style?.TextAlign, x + box.Left, maxWidth, imageWidth);
+        _tree.Open("Figure", node.Alt);
         _page!.DrawImage(name, imageX, _page.Y + box.Top, imageWidth, imageHeight);
+        _tree.Close();
         _page.Y += height;
         AfterBlock(box);
     }
@@ -252,6 +258,8 @@ internal sealed partial class DocumentLayout
         var left = Aligned(node.Style?.TextAlign, x + box.Left, inner, codeWidth);
         var top = _page!.Y + box.Top;
 
+        // A figure whose alternative text is what the code encodes: what a reader would get by scanning it.
+        _tree.Open("Figure", node.Value);
         try
         {
             if (isQr)
@@ -308,6 +316,7 @@ internal sealed partial class DocumentLayout
             throw new PdfRenderException($"The barcode '{node.Value}' cannot be encoded as {node.Type}: {error.Message}");
         }
 
+        _tree.Close();
         _page.Y += height;
         AfterBlock(box);
     }

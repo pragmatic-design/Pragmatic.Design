@@ -1,5 +1,6 @@
 using System.Globalization;
 using Pragmatic.Documents.Model;
+using Pragmatic.Documents.Pdf.Layout.Tagging;
 using Pragmatic.Pdf;
 using Pragmatic.Pdf.Archive;
 using Pragmatic.Pdf.Objects;
@@ -50,7 +51,10 @@ internal sealed partial class DocumentLayout : IDisposable
         _images = new DocumentImages(_document.File, resources, options);
         _shaper = new TextShaper(_fonts);
         _fileName = title ?? "Document";
+        _tree = new StructureTree(_document.File);
     }
+
+    private readonly StructureTree _tree;
 
     public void Render(DocumentModel model)
     {
@@ -73,6 +77,9 @@ internal sealed partial class DocumentLayout : IDisposable
         FinishLatePages();
         _fonts.Finish(_images);
         FinishNavigation();
+        // Tagged (§14.8): the structure tree, and the statement that the file follows the tagged PDF conventions.
+        _document.Catalog.Set("StructTreeRoot", _tree.Finish());
+        _document.Catalog.Set("MarkInfo", new PdfDictionary().Set("Marked", PdfBoolean.True));
         _document.Finish(Information(model));
     }
 
@@ -83,7 +90,11 @@ internal sealed partial class DocumentLayout : IDisposable
     {
         var info = new PdfDictionary().SetText("Producer", Producer);
         if (model.Title is { } title)
+        {
             info.SetText("Title", title);
+            // A viewer shows the title, not the file name, as PDF/UA asks of every file with one.
+            _document.Catalog.Set("ViewerPreferences", new PdfDictionary().Set("DisplayDocTitle", PdfBoolean.True));
+        }
         if (model.Author is { } author)
             info.SetText("Author", author);
         if (model.Subject is { } subject)
@@ -158,7 +169,7 @@ internal sealed partial class DocumentLayout : IDisposable
         ClosePage();
         var geometry = PageGeometry.From(section.PageSize ?? model.PageSize, section.Orientation ?? model.Orientation, section.Margins ?? model.Margins);
         _pageCount++;
-        _page = new PageComposer(geometry, _pageCount, _document.File.Allocate());
+        _page = new PageComposer(geometry, _pageCount, _document.File.Allocate(), _tree);
         _firstPageOfSection = firstOfSection;
     }
 
@@ -171,7 +182,7 @@ internal sealed partial class DocumentLayout : IDisposable
         var geometry = _page!.Geometry;
         ClosePage(placePendingHeadings: !keepPendingHeadings);
         _pageCount++;
-        _page = new PageComposer(geometry, _pageCount, _document.File.Allocate());
+        _page = new PageComposer(geometry, _pageCount, _document.File.Allocate(), _tree);
         _firstPageOfSection = false;
     }
 
@@ -229,7 +240,9 @@ internal sealed partial class DocumentLayout : IDisposable
                     Block(child, inherited.Apply(container.Style));
                 break;
             case TableNode table:
+                _tree.Open("Div");
                 new TableLayout(this, _shaper, _options).Render(table, inherited);
+                _tree.Close();
                 break;
             case ListNode list:
                 List(list, inherited, 0);
@@ -327,6 +340,8 @@ internal sealed partial class DocumentLayout : IDisposable
     internal PageComposer Page => _page!;
 
     internal LayoutPool Pool => _pool;
+
+    internal StructureTree Tree => _tree;
 
     public void Dispose()
     {

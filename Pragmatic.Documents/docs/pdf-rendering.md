@@ -284,6 +284,26 @@ module's tests.
 
 ---
 
+## Tagged structure
+
+Every rendered file is tagged (ISO 32000-1 §14.8), so a screen reader or a text extractor reads it in the order
+it was written, not in the order it was painted:
+
+- a structure tree under one `Document` element: headings as `H1`–`H6`, paragraphs as `P`, lists as
+  `L`/`LI` with the marker in `Lbl` and the text in `LBody`, images and barcodes as `Figure` (the image's `Alt`,
+  the code's value), footnotes as `Note`;
+- everything painted on a page is either content an element owns or an artifact: block frames, rules, cell
+  backgrounds and borders are artifacts, and the running header and footer are pagination artifacts;
+- a page number painted at the end belongs to the paragraph it sits in;
+- `/MarkInfo` says the file is tagged, and a document with a title asks viewers to show it in place of the file
+  name.
+
+Not tagged as their own types yet: tables (a `Div` holding a paragraph per cell), the table of contents (a
+paragraph per entry) and links (their text is in its paragraph, the annotation is not in the tree). A language
+per element is not written either. Without these the file is tagged but does not conform to PDF/UA.
+
+---
+
 ## Platform support
 
 Rendering runs wherever .NET runs: `PdfRenderer.IsSupported` is `true` on every platform, and stays for
@@ -299,7 +319,8 @@ package ships no native library.
 - No full CSS/HTML input: feed the document model directly.
 - No form fields or digital signatures while rendering: open the rendered file with `PdfDocument` and call `AddFields`
   or `Sign` ([Existing PDF files](pdf-files.md#forms)).
-- PDF/A-2b and 3b only: no level A (tagged structure) and no PDF/A-1 or 4.
+- PDF/A-2b and 3b only: no level A or U, no PDF/UA, and no PDF/A-1 or 4. The file is tagged, but not yet to
+  what those levels ask ([Tagged structure](#tagged-structure)).
 - No bidirectional text or Arabic shaping: right-to-left scripts are not laid out correctly yet.
 - `ImageNode.Source` for PDF is a `resource:name` (from `PdfResources`) or a base64 `data:` URI. A file
   path, a remote URL or a name that is not in the resources fails the render with a

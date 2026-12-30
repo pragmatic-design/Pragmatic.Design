@@ -23,8 +23,11 @@ internal sealed partial class DocumentLayout
             column = Math.Max(column, MarkerWidth(list.Ordered, n, style));
         var indent = start + column + style.FontSize * LayoutDefaults.ListBodyIndent;
         var number = 1;
+        // L, then per item LI holding its marker (Lbl) and its body (LBody), a nested list inside the body (§14.8.4.3.3).
+        _tree.Open("L");
         foreach (var item in list.Items)
         {
+            _tree.Open("LI");
             var marker = Marker(list.Ordered, number);
             var markerItems = _pool.RentItems();
             _shaper.Shape(marker, style, markerItems);
@@ -61,7 +64,13 @@ internal sealed partial class DocumentLayout
 
                 _page!.Y += height;
                 if (i == 0)
+                {
+                    _tree.Open("Lbl");
                     _page.DrawLine(markerLine, x + start + column - markerLine.Width, _page.Y);
+                    _tree.Close();
+                    _tree.Open("LBody");
+                }
+
                 _page.DrawLine(lines[i], x + indent, _page.Y);
             }
 
@@ -72,8 +81,11 @@ internal sealed partial class DocumentLayout
 
             if (item.SubList is { } sub)
                 List(sub, style, depth + 1, indent);
+            _tree.Close(); // LBody
+            _tree.Close(); // LI
         }
 
+        _tree.Close(); // L
         if (depth == 0)
             AfterBlock(box);
     }
