@@ -110,7 +110,7 @@ internal static class PdfAnnotations
     }
 
     /// <summary>The page number of each page object, so a link's destination names a page.</summary>
-    private static Dictionary<int, int> PageNumbers(PdfEditSession session)
+    public static Dictionary<int, int> PageNumbers(PdfEditSession session)
     {
         var numbers = new Dictionary<int, int>(session.Pages.Count);
         for (var i = 0; i < session.Pages.Count; i++)
@@ -118,7 +118,7 @@ internal static class PdfAnnotations
         return numbers;
     }
 
-    private static PdfAnnotationInfo Info(PdfEditSession session, PdfDictionary annotation, int page, Dictionary<int, int> numbers)
+    public static PdfAnnotationInfo Info(PdfEditSession session, PdfDictionary annotation, int page, Dictionary<int, int> numbers)
     {
         Uri? uri = null;
         int? target = null;

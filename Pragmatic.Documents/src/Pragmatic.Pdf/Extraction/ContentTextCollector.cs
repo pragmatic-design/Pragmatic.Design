@@ -19,8 +19,19 @@ internal sealed class ContentTextCollector(PdfDocumentReader reader, TextAssembl
     private readonly Dictionary<PdfDictionary, FontDecoder> _fonts = new(ReferenceEqualityComparer.Instance);
     private readonly List<DecodedCode> _codes = new(64);
     private readonly HashSet<PdfReference> _forms = [];
+    private readonly List<int> _marks = [];
     private long _interpreted;
     private int _operators;
+    private int _unmatchedMarks;
+
+    /// <summary>
+    ///     When set, the text goes here with the MCID it is marked with (ISO 32000-1 §14.6), and not to the assembler; text
+    ///     outside marked content or inside an artifact goes nowhere.
+    /// </summary>
+    public MarkedGlyphs? Marked { get; init; }
+
+    /// <summary>The MCID of the innermost marked content that has one, or -1 outside any and inside an artifact.</summary>
+    private int CurrentMcid => _marks.Count > 0 ? _marks[^1] : -1;
 
     /// <summary>Collects the text of a page: its content stream or streams, under its resources.</summary>
     public void CollectPage(PdfPage page)
@@ -98,6 +109,9 @@ internal sealed class ContentTextCollector(PdfDocumentReader reader, TextAssembl
                 case 2:
                     Operator(op, operands, text, ref ctm, resources, depth, data, ref position);
                     break;
+                case 3:
+                    MarkedContent(op, operands, resources);
+                    break;
             }
 
             operands.Clear();
@@ -165,6 +179,50 @@ internal sealed class ContentTextCollector(PdfDocumentReader reader, TextAssembl
                 position = SkipInlineImage(data, position);
                 break;
         }
+    }
+
+    /// <summary>
+    ///     <c>BMC</c> and <c>BDC</c> open marked content, which inherits the enclosing MCID unless its properties (inline, or
+    ///     named in the resources' <c>/Properties</c>) give one; an <c>Artifact</c> is no content of the structure. <c>EMC</c>
+    ///     closes the innermost.
+    /// </summary>
+    private void MarkedContent(ReadOnlySpan<byte> op, List<PdfObject> operands, PdfDictionary? resources)
+    {
+        if (op.SequenceEqual("EMC"u8))
+        {
+            if (_unmatchedMarks > 0)
+                _unmatchedMarks--;
+            else if (_marks.Count > 0)
+                _marks.RemoveAt(_marks.Count - 1);
+            return;
+        }
+
+        var bdc = op.SequenceEqual("BDC"u8);
+        if (!bdc && !op.SequenceEqual("BMC"u8))
+            return;
+        if (_marks.Count >= MaxStateDepth)
+        {
+            _unmatchedMarks++;
+            return;
+        }
+
+        var mcid = CurrentMcid;
+        var tagAt = bdc ? 2 : 1;
+        if (operands.Count >= tagAt && operands[^tagAt] is PdfName { Value: "Artifact" })
+            mcid = -1;
+        else if (bdc && operands.Count >= 2)
+        {
+            var properties = operands[^1] switch
+            {
+                PdfDictionary inline => inline,
+                PdfName name => reader.Resolve(reader.Get<PdfDictionary>(resources, "Properties")?[name.Value]) as PdfDictionary,
+                _ => null,
+            };
+            if (reader.Resolve(properties?["MCID"]) is PdfNumber { Value: >= 0 and <= int.MaxValue } number)
+                mcid = (int)number.Value;
+        }
+
+        _marks.Add(mcid);
     }
 
     private static double[]? Numbers(List<PdfObject> operands, int count)
@@ -244,7 +302,11 @@ internal sealed class ContentTextCollector(PdfDocumentReader reader, TextAssembl
         var (x1, y1) = placed.Apply(advance, 0);
         var (ox, oy) = placed.Apply(0, 0);
         var size = text.Size * Math.Sqrt(Math.Abs(placed.Determinant));
-        output.Add(new PositionedText(glyphText, x0, y0, x0 + (x1 - ox), y0 + (y1 - oy), size, isWordSpace || glyphText == " "));
+        var piece = new PositionedText(glyphText, x0, y0, x0 + (x1 - ox), y0 + (y1 - oy), size, isWordSpace || glyphText == " ");
+        if (Marked is null)
+            output.Add(piece);
+        else if (CurrentMcid >= 0)
+            Marked.Add(CurrentMcid, piece);
         text.Tm = PdfMatrix.Translation(advance, 0).Multiply(text.Tm);
     }
 

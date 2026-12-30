@@ -307,6 +307,9 @@ it was written, not in the order it was painted:
 
 The model has no language per node, so `/Lang` is written for the document only.
 
+`PdfDocument.ReadStructure()` in `Pragmatic.Pdf` reads the tree back, each element with its text
+([Existing PDF files](pdf-files.md#read-the-structure-of-a-tagged-file)).
+
 ### Accessible files (PDF/UA)
 
 `Conformance = PdfConformance.PdfUA1` claims PDF/UA-1 (ISO 14289-1) in the `pdfuaid` schema. What the standard
