@@ -24,6 +24,8 @@ internal sealed partial class PdfObjectParser
     /// <summary>Parses <c>n g obj … endobj</c> at <paramref name="offset" />; the number is checked against <paramref name="expected" /> when given.</summary>
     public (PdfReference Reference, PdfObject Value) ParseIndirect(int offset, int? expected = null)
     {
+        if (offset < 0 || offset >= _data.Length)
+            throw new PdfReadException($"No indirect object at offset {offset}: the file is {_data.Length} bytes.");
         var lexer = new PdfLexer(_data.Span, offset);
         var number = lexer.Next();
         var generation = lexer.Next();

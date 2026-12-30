@@ -7,7 +7,8 @@ namespace Pragmatic.Pdf.Rendering;
 
 /// <summary>
 ///     A page drawn to 8-bit RGBA: its crop box, turned clockwise by its rotation (ISO 32000-1 §14.11.2, §7.7.3.3), scaled to
-///     the options' resolution or size, on white, with the page's content drawn on it.
+///     the options' resolution or size, on white, with the page's content drawn on it, and its annotations over it when the
+///     options ask.
 /// </summary>
 internal static class PdfPageRenderer
 {
@@ -28,7 +29,10 @@ internal static class PdfPageRenderer
         {
             image.Pixels.Fill(255);
             var resources = reader.Resolve(page.Attribute("Resources")) as PdfDictionary;
-            new ContentRenderer(reader, image).Render(PdfPageContent.Read(reader, page), resources, PageMatrix(crop, info.Rotation, (float)scale));
+            var matrix = PageMatrix(crop, info.Rotation, (float)scale);
+            new ContentRenderer(reader, image).Render(PdfPageContent.Read(reader, page), resources, matrix);
+            if (options.Annotations)
+                AnnotationAppearances.Draw(reader, page, image, matrix);
             return image;
         }
         catch

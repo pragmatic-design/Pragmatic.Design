@@ -351,6 +351,10 @@ pull request runs it and the allocation ratchet never reads another library's al
 The report, with its date, goes under `Pragmatic.Imaging/benchmarks/reports/`; it is never a baseline.
 `scripts/comparison-libraries.mjs` fails the gate if a shipped package depends on one of these libraries.
 
+**The comparison with PDFium runs by hand** (#994). `Pragmatic.Pdf.Comparison.Benchmarks` times Pragmatic.Pdf's
+page rendering against PDFium on a page set, after checking the two drawings agree (`verify` runs that check alone).
+Like the imaging comparison it is not in `SUITES`. Run each renderer alone, in both orders, as its class comment shows.
+
 ## Fuzzing
 
 The parsers that read untrusted input (`docs/security/untrusted-input.md`) are fuzzed two ways (#158):
@@ -449,6 +453,7 @@ artifacts/visual-venv/Scripts/python -I scripts/visual-references.py placeholder
 artifacts/visual-venv/Scripts/python -I scripts/visual-references.py smartcrop     # Pragmatic.Imaging.Tests/References/SmartCrop: libvips's smartcrop (pip install "pyvips[binary]")
 artifacts/visual-venv/Scripts/python -I scripts/visual-references.py jpeg          # Pragmatic.Imaging.Codecs.Tests/References/Jpeg: one JPEG of each kind libjpeg-turbo writes through Pillow
 artifacts/visual-venv/Scripts/python -I scripts/visual-references.py ccitt         # Pragmatic.Imaging.Codecs.Tests/References/Ccitt: CCITT G3 and G4 streams libtiff writes through Pillow
+artifacts/visual-venv/Scripts/python -I scripts/visual-references.py mupdf-pages   # Pragmatic.Documents.Pdf.Tests/References/MuPdf: the PDF reference set, each page as MuPDF draws it (needs Docker)
 ```
 
 The JBIG2 references (`Pragmatic.Imaging.Codecs.Tests/References/Jbig2`) need jbig2enc, jbig2dec and a Java runtime,

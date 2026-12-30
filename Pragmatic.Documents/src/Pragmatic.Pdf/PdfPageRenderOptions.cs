@@ -14,4 +14,10 @@ public sealed record PdfPageRenderOptions
 
     /// <summary>The height in pixels the page is scaled to; with <see cref="Width" /> also set, the page fits within both.</summary>
     public int? Height { get; init; }
+
+    /// <summary>
+    ///     Whether the page's annotations, form fields included, are drawn over it from their appearance streams. False by
+    ///     default: the page as its content draws it.
+    /// </summary>
+    public bool Annotations { get; init; }
 }

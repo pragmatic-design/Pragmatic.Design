@@ -125,8 +125,11 @@ The clock runs only while an operation does: a document held open between operat
 
 The suite holds this as a contract: a test per limit, and four hundred mutations of a real file (bytes flipped, the file
 cut short, a chunk removed, a run overwritten) that each open or are refused, and give their text and images or a typed
-error, within five seconds. The fuzz harness in `fuzz/Pragmatic.Documents.Fuzz` runs the open under coverage guidance
-(`pdf-open`).
+error, within five seconds. Drawing is held to the same: a thousand mutations of each of nine files, each built to reach
+one part of the renderer (paths, shadings, tiling patterns, transparency, text, images, colour spaces, annotations and
+optional content), are drawn, annotations included, with a two-second timeout; each is drawn or ends in a typed error,
+within three seconds. The fuzz harness in `fuzz/Pragmatic.Documents.Fuzz` runs the open under coverage guidance
+(`pdf-open`), and the drawing (`pdf-render`), and keeps each input that found a defect as a regression the suite replays.
 
 ## Extract text and images
 
@@ -164,7 +167,10 @@ Both read the document as edited: a stamp's text and image are in what they retu
 if (document.RenderPageToPng(1, new PdfPageRenderOptions { Dpi = 150 }).TryGetValue(out var png))
     File.WriteAllBytes("page-1.png", png);
 
-using var pixels = document.RenderPage(1, new PdfPageRenderOptions { Width = 800 }).Value;   // 8-bit RGBA, for a thumbnail or a check
+using var pixels = document.RenderPage(1, new PdfPageRenderOptions { Width = 800 }).Value;   // 8-bit RGBA, for a check
+
+var signed = document.RenderPageToPng(1, new PdfPageRenderOptions { Dpi = 150, Annotations = true });  // fields and signatures drawn over it
+var thumbnails = document.RenderThumbnails(200);   // a PNG of every page, each fitted within 200 x 200
 ```
 
 A page is drawn as a viewer shows it: its crop box, turned by its rotation, on white. Its size is `Dpi` (72 by default,
@@ -190,7 +196,15 @@ fill, stroke, invisible and the clipping ones. A font the file does not embed, o
 a face the package carries: Liberation Sans, Serif or Mono (metric-compatible with Helvetica, Times and Courier), in the
 weight and slant its name and descriptor ask for, each glyph stretched to the width the file states for it.
 
-Not drawn yet: annotations. Not as the standard describes:
+Annotations and form fields are drawn when `Annotations` is set, and only then: by default a page is what its content
+draws. Each is drawn from its normal appearance stream (the state `/AS` names, for a checkbox or a radio button), its
+bounding box carried through its matrix and fitted to the annotation's rectangle, as the standard places it. An
+annotation that is hidden, marked not to be viewed, a popup, or in optional content that is off is not drawn. One with no
+appearance stream draws nothing: appearances are not built from a field's value, so a file that asks a viewer to build
+them (`NeedAppearances`) shows what it carries. `RenderThumbnails(size)` draws every page fitted within `size` pixels
+square, as PNG; `annotations: true` draws them on the thumbnails too.
+
+Not as the standard describes:
 
 - DeviceCMYK without a profile is converted by taking each ink from white; calibrated grey and RGB are drawn as the
   device spaces.

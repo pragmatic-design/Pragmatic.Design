@@ -14,22 +14,23 @@ internal static class RenderFiles
 {
     /// <summary>A file of one page holding <paramref name="content" />, with the resources the callback writes and the page entries it sets.</summary>
     public static byte[] Page(string content, Func<PdfFileWriter, PdfDictionary>? resources = null, Action<PdfDictionary>? page = null,
-        double width = 200, double height = 100, Action<PdfDictionary>? catalog = null) =>
-        Page(Encoding.Latin1.GetBytes(content), resources, page, width, height, catalog);
+        double width = 200, double height = 100, Action<PdfDictionary>? catalog = null, PdfCompression compression = PdfCompression.Flate) =>
+        Page(Encoding.Latin1.GetBytes(content), resources, page, width, height, catalog, compression);
 
     /// <summary>
-    ///     As <see cref="Page(string, Func{PdfFileWriter, PdfDictionary}?, Action{PdfDictionary}?, double, double, Action{PdfDictionary}?)" />,
-    ///     for content holding binary data. <paramref name="catalog" /> sets catalog entries, after the resources are written.
+    ///     As <see cref="Page(string, Func{PdfFileWriter, PdfDictionary}?, Action{PdfDictionary}?, double, double, Action{PdfDictionary}?, PdfCompression)" />,
+    ///     for content holding binary data. <paramref name="catalog" /> sets catalog entries, after the resources are written;
+    ///     <paramref name="compression" /> is the content stream's.
     /// </summary>
     public static byte[] Page(byte[] content, Func<PdfFileWriter, PdfDictionary>? resources = null, Action<PdfDictionary>? page = null,
-        double width = 200, double height = 100, Action<PdfDictionary>? catalog = null)
+        double width = 200, double height = 100, Action<PdfDictionary>? catalog = null, PdfCompression compression = PdfCompression.Flate)
     {
         using var output = new MemoryStream();
         using (var writer = new PdfDocumentWriter(output))
         {
             var dictionary = new PdfDictionary()
                 .Set("MediaBox", PdfArray.OfNumbers(0, 0, width, height))
-                .Set("Contents", writer.File.WriteStream(new PdfDictionary(), content));
+                .Set("Contents", writer.File.WriteStream(new PdfDictionary(), content, compression));
             if (resources is not null)
                 dictionary.Set("Resources", resources(writer.File));
             page?.Invoke(dictionary);

@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Pages drawn by Pragmatic.Pdf's managed rasterizer against PDFium, the renderer an application would otherwise call
+       (#994). Not in scripts/benchmarks.mjs' SUITES: no pull request runs it and the allocation ratchet never reads it.
+       PDFium is a benchmark comparison only, never a dependency of a shipped package. -->
+  <PropertyGroup>
+    <!-- BenchmarkDotNet requires instance methods. -->
+    <NoWarn>$(NoWarn);CA1822</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Files of other producers and of the repository's own renderer, the reader's fixtures, not copied. -->
+    <None Include="..\..\tests\Pragmatic.Pdf.Tests\Fixtures\typst-1000.pdf" Link="Fixtures\typst-1000.pdf" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\tests\Pragmatic.Pdf.Tests\Fixtures\migradoc-1000.pdf" Link="Fixtures\migradoc-1000.pdf" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\tests\Pragmatic.Pdf.Tests\Fixtures\invoice-qr.pdf" Link="Fixtures\invoice-qr.pdf" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\tests\Pragmatic.Pdf.Tests\Fixtures\form-pymupdf.pdf" Link="Fixtures\form-pymupdf.pdf" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Pragmatic.Pdf\Pragmatic.Pdf.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="PDFiumCore" />
+  </ItemGroup>
+
+  <!-- The SSIM the setup checks the two drawings with: the visual tests' metric, not one of the renderers under measure. -->
+  <ItemGroup>
+    <Compile Include="$(PragmaticRoot)shared\VisualTesting\Ssim.cs" Link="Shared\VisualTesting\Ssim.cs" />
+    <Compile Include="$(PragmaticRoot)shared\VisualTesting\RgbaImage.cs" Link="Shared\VisualTesting\RgbaImage.cs" />
+  </ItemGroup>
+
+</Project>

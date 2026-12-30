@@ -159,6 +159,13 @@ internal partial struct OverlapCoverage
     private bool Analyse(ReadOnlySpan<int> members, int y, float entry, out float net)
     {
         net = float.NaN;
+        // A slab at each end of a line, each sorting the group: what a group may spend runs out at under two hundred lines.
+        if ((2L * members.Length + 2) * members.Length > WorkPerGroup)
+        {
+            _abandoned = true;
+            return false;
+        }
+
         var constant = true;
         var overlaps = false;
         _spanCount = 0;
@@ -214,55 +221,6 @@ internal partial struct OverlapCoverage
 
         (_spanWindings[_spanCount], _spanFirsts[_spanCount], _spanLasts[_spanCount]) = (winding, first, last);
         _spanCount++;
-    }
-
-    // Whether two spans that can share a pixel have windings whose sum the rule turns into the wrong area. The accumulation
-    // winds the sum of a pixel's areas, |s| capped at 1 under non-zero and folded about the odd numbers under even-odd. That
-    // is the area the rule covers while no winding in the pixel is of the other sign, and no winding of 2 or more lies beside
-    // a 0, under non-zero; under even-odd while all the pixel's windings are within 1 of one another. Both are conditions
-    // on pairs of windings. The spans are taken by their first column, so each is weighed only against those that start
-    // before it ends: the pairs that share a column, not every pair of the group.
-    private readonly bool Clash()
-    {
-        var order = _spanOrder.AsSpan(0, _spanCount);
-        if (order.Length > Few)
-        {
-            var keys = _spanKeys.AsSpan(0, _spanCount);
-            for (var i = 0; i < order.Length; i++)
-                (order[i], keys[i]) = (i, _spanFirsts[i]);
-            keys.Sort(order);
-        }
-        else
-        {
-            for (var i = 0; i < order.Length; i++)
-            {
-                var (span, first) = (i, _spanFirsts[i]);
-                var j = i - 1;
-                for (; j >= 0 && _spanFirsts[order[j]] > first; j--)
-                    order[j + 1] = order[j];
-                order[j + 1] = span;
-            }
-        }
-
-        for (var i = 0; i < order.Length; i++)
-        {
-            var a = order[i];
-            var (wa, first, last) = (_spanWindings[a], _spanFirsts[a], _spanLasts[a]);
-            for (var k = i + 1; k < order.Length && _spanFirsts[order[k]] <= last; k++)
-            {
-                var b = order[k];
-                var wb = _spanWindings[b];
-                // A span can be empty, its last column before its first: it shares no column with one that starts after it.
-                if (wa == wb || first > _spanLasts[b])
-                    continue;
-                if (_rule == FillRule.NonZero
-                        ? wa * wb < 0 || (wa == 0 && MathF.Abs(wb) >= 2) || (wb == 0 && MathF.Abs(wa) >= 2)
-                        : MathF.Abs(wa - wb) >= 2)
-                    return true;
-            }
-        }
-
-        return false;
     }
 
     // Two lines of opposite windings, the shape between them: they overlap only where they cross, which turns it inside out.

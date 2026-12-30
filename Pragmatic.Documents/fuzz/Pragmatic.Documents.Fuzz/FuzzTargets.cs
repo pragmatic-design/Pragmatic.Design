@@ -13,5 +13,6 @@ public static class FuzzTargets
         ["csv-reader"] = CsvReaderTarget.Run,
         ["xlsx-reader"] = XlsxReaderTarget.Run,
         ["pdf-open"] = PdfOpenTarget.Run,
+        ["pdf-render"] = PdfRenderTarget.Run,
     };
 }

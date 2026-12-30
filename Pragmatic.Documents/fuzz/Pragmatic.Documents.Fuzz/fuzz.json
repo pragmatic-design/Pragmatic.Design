@@ -8,6 +8,9 @@
     },
     "pdf-open": {
       "instrument": ["Pragmatic.Pdf.dll"]
+    },
+    "pdf-render": {
+      "instrument": ["Pragmatic.Pdf.dll", "Pragmatic.Imaging.Codecs.dll"]
     }
   }
 }

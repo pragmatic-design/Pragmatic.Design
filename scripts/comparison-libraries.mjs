@@ -29,6 +29,8 @@ export const COMPARISON_LIBRARIES = [
   'PuppeteerSharp',
   // Published as `PdfPig`; UglyToad.PdfPig is only its namespace.
   'PdfPig',
+  // The renderer the page drawing is timed against (#994), and the visual tests' independent reference.
+  'PDFiumCore',
 ];
 
 /** Whether a package id belongs to a comparison library. */

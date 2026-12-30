@@ -30,6 +30,12 @@ namespace Pragmatic.Imaging.Codecs.Drawing;
 ///         FreeType has the same accumulation and the same limit, and samples a glyph 4 × 4 instead when the glyph says it
 ///         overlaps; Skia samples every pixel. The cut into slabs keeps the area exact.
 ///     </para>
+///     <para>
+///         Both cuts cost the slabs times the lines of a group, and a group's lines can cross at every pair. A row with a group
+///         of hundreds of lines within a pixel of each other is not searched, and a group whose exact area would cost as much
+///         is not cut: either is sampled on 16 lines across the row, the rule applied on each, a band high. A fill then costs
+///         at most the square of the lines a group may hold, not the cube of every line in a row.
+///     </para>
 /// </remarks>
 internal partial struct OverlapCoverage
 {
@@ -39,6 +45,16 @@ internal partial struct OverlapCoverage
 
     // Below this many, an insertion sort: a group holds a handful of lines, and the general sort costs more to set up.
     private const int Few = 32;
+
+    // What the search of a group, and then its exact area, may each cost: the slabs it is cut into times its lines, every
+    // slab sorting them. A group of a handful of lines spends a few hundred. Hundreds of lines within a pixel of each other,
+    // as text squeezed to a few pixels lays its glyphs, cut at every end and every crossing, took seconds for one row. A
+    // group grows when it is taken in with the next, and past this it stops costing: a row spends at most a few hundred
+    // times this.
+    private const long WorkPerGroup = 1 << 16;
+
+    // The lines a row or a group past WorkPerGroup is sampled on.
+    private const int Bands = 16;
 
     private RowSegment[] _segments;
     private float[] _lefts;
@@ -54,6 +70,7 @@ internal partial struct OverlapCoverage
     private int[] _spanLasts;
     private int[] _spanOrder;
     private int[] _spanKeys;
+    private OpenWindings _open;
 
     // The order by left of the last row searched, as indices of lines, and what Collect needs to start from it: for each
     // line, its segment in this row and the row it was last seen in, for each segment its line.
@@ -67,6 +84,7 @@ internal partial struct OverlapCoverage
     private int _count;
     private int _groupCount;
     private int _spanCount;
+    private bool _abandoned;
     private bool _grouped;
     private FillRule _rule;
 
@@ -184,6 +202,7 @@ internal partial struct OverlapCoverage
     {
         _rule = rule;
         _grouped = false;
+        _abandoned = false;
         if (_count < 2)
             return false;
         if (_count == 2 && _segments[0].Winding != _segments[1].Winding)
@@ -207,6 +226,12 @@ internal partial struct OverlapCoverage
             }
 
             var found = Group(_members.AsSpan(start, i - start), y, winding, out var net);
+            if (_abandoned)
+            {
+                // A group past what its search may spend: the row is taken as overlapping, and DepositUnion samples it.
+                return true;
+            }
+
             if (float.IsNaN(net) && i < _count)
             {
                 // The group adds different windings at different heights, where a line of it starts or ends: the next group
