@@ -156,6 +156,31 @@ one-bit samples. `ToPng` converts 8-bit gray and RGB, 1-bit gray and stencil mas
 
 Both read the document as edited: a stamp's text and image are in what they return.
 
+## Read the structure of a tagged file
+
+```csharp
+var tree = document.ReadStructure().Value;
+if (!tree.IsTagged)
+    return;                                            // no /MarkInfo /Marked: the tree, if any, may be partial
+foreach (var element in tree.Elements[0].Children)     // usually one Document at the top
+    Console.WriteLine($"{element.StandardType}: {element.Text}");
+```
+
+A tagged file (ISO 32000-1 §14.8) carries its logical structure beside the page content: headings, paragraphs, lists,
+tables, figures, links, in reading order. `ReadStructure` gives it back as a tree of `PdfStructureElement`:
+
+- `Type` as the file writes it, and `StandardType`, the standard type the file's role map leads to (a producer's own
+  `Heading` mapped to `P` reads as `P`);
+- `Title`, `Alt` (what a screen reader says for a figure), `ActualText`, `Language`, `Id`, and the `Page` its content is on;
+- `Text`: the text of the content it owns and of its children's, set out as `ExtractText` sets out a page. Running
+  headers, page numbers and anything else marked as an artifact are in no element's text;
+- `Children`, `Content` (the pieces of page content it owns, by page and MCID), and `Annotations`: a link element
+  holds the link annotation over its text, read as `ReadAnnotations` reads it.
+
+The tree also says whether the file declares itself tagged and its language. A file with no tree gives an empty one. An
+element a damaged file lists twice, or inside itself, is read once, where it is first reached. Content a reference places
+in a form XObject's own stream (`/Stm`) is not listed. The read follows the document as edited.
+
 ## Draw a page as an image
 
 ```csharp
