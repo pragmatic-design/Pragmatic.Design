@@ -18,7 +18,10 @@ namespace Pragmatic.Documents.Pdf.Layout.Tagging;
 internal sealed class StructureElement
 {
     // An element under this one (its object number, Page 0), or a marked-content sequence (its page's object number and MCID).
-    private readonly List<(int Element, int Page, int Mcid)> _kids = [];
+    // From the shared pool: a table's element has a child per row, and a list growing to that size on every file allocated
+    // more than the rest of the tree.
+    private (int Element, int Page, int Mcid)[] _kids = [];
+    private int _kidCount;
     private string? _alt;
 
     // The page of its first marked-content sequence: its /Pg, against which a sequence on the same page is a bare MCID.
@@ -47,7 +50,7 @@ internal sealed class StructureElement
         Reference = null;
         _alt = alt;
         _page = 0;
-        _kids.Clear();
+        _kidCount = 0;
     }
 
     /// <summary>Joins the tree, its ancestors first, each listed in its parent's content where it starts.</summary>
@@ -57,7 +60,7 @@ internal sealed class StructureElement
             return;
         Parent?.Attach(file);
         Reference = file.Allocate();
-        Parent?._kids.Add((Reference.Value.Number, 0, 0));
+        Parent?.AddKid((Reference.Value.Number, 0, 0));
     }
 
     /// <summary>Records a marked-content sequence on <paramref name="page" /> as the next piece of this element's content.</summary>
@@ -65,7 +68,31 @@ internal sealed class StructureElement
     {
         if (_page == 0)
             _page = page.Number;
-        _kids.Add((0, page.Number, mcid));
+        AddKid((0, page.Number, mcid));
+    }
+
+    /// <summary>Gives the array of its content back to the pool, once the tree is written and the element is not used again.</summary>
+    public void Release()
+    {
+        var kids = _kids;
+        _kids = [];
+        _kidCount = 0;
+        if (kids.Length > 0)
+            ArrayPool<(int Element, int Page, int Mcid)>.Shared.Return(kids);
+    }
+
+    private void AddKid((int Element, int Page, int Mcid) kid)
+    {
+        if (_kidCount == _kids.Length)
+        {
+            var larger = ArrayPool<(int Element, int Page, int Mcid)>.Shared.Rent(Math.Max(8, _kids.Length * 2));
+            _kids.AsSpan(0, _kidCount).CopyTo(larger);
+            if (_kids.Length > 0)
+                ArrayPool<(int Element, int Page, int Mcid)>.Shared.Return(_kids);
+            _kids = larger;
+        }
+
+        _kids[_kidCount++] = kid;
     }
 
     /// <summary>Writes the element, which must have joined the tree, with the object of its parent, or of the tree's root for the topmost.</summary>
@@ -83,14 +110,14 @@ internal sealed class StructureElement
         }
 
         output.Write(" /K "u8);
-        if (_kids.Count == 1)
+        if (_kidCount == 1)
         {
             WriteKid(output, _kids[0]);
         }
         else
         {
             output.Write("["u8);
-            for (var i = 0; i < _kids.Count; i++)
+            for (var i = 0; i < _kidCount; i++)
             {
                 if (i > 0)
                     output.Write(" "u8);

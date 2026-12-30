@@ -32,7 +32,7 @@ internal sealed partial class PdfFileWriter : IPdfObjectWriter, IDisposable
     private readonly IncrementalHash _hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
     private readonly ArrayBufferWriter<byte> _buffer = new(4096);
     private readonly ArrayBufferWriter<byte> _compressed = new(16 * 1024); // reused by every compressed stream
-    private readonly List<long> _offsets = [Unwritten]; // index: object number; 0 is the free-list head
+    private readonly OffsetTable _offsets = new(); // index: object number; 0 is the free-list head
     private long _position;
     private bool _finished;
     private StandardSecurityHandler? _security;
@@ -47,12 +47,13 @@ internal sealed partial class PdfFileWriter : IPdfObjectWriter, IDisposable
     public PdfFileWriter(Stream output, PdfCompression? objectStreams = null)
     {
         _output = output;
+        _offsets.Add(Unwritten);
         _objectStreams = objectStreams;
         // Only a writer that batches pays for the batch.
         if (objectStreams is not null)
         {
-            _batch = new ArrayBufferWriter<byte>(16 * 1024);
-            _batchHead = new ArrayBufferWriter<byte>(1024);
+            _batch = new PooledByteWriter(16 * 1024);
+            _batchHead = new PooledByteWriter(1024);
         }
 
         Emit(Header);
@@ -298,7 +299,13 @@ internal sealed partial class PdfFileWriter : IPdfObjectWriter, IDisposable
         Flush();
     }
 
-    public void Dispose() => _hash.Dispose();
+    public void Dispose()
+    {
+        _hash.Dispose();
+        _offsets.Dispose();
+        _batch?.Dispose();
+        _batchHead?.Dispose();
+    }
 
     private void BeginObject(PdfReference reference)
     {
@@ -335,12 +342,14 @@ internal sealed partial class PdfFileWriter : IPdfObjectWriter, IDisposable
         _position += bytes.Length;
     }
 
+    private static CompressionLevel Level(PdfCompression compression)
+        => compression == PdfCompression.FlateFastest ? CompressionLevel.Fastest : CompressionLevel.Optimal;
+
     /// <summary>Compresses into the shared buffer, which keeps its capacity from one stream to the next.</summary>
     private void Deflate(ReadOnlySpan<byte> head, ReadOnlySpan<byte> data, PdfCompression compression)
     {
-        var level = compression == PdfCompression.FlateFastest ? CompressionLevel.Fastest : CompressionLevel.Optimal;
         _compressed.ResetWrittenCount();
-        using var zlib = new ZLibStream(new BufferWriterStream(_compressed), level, leaveOpen: true);
+        using var zlib = new ZLibStream(new BufferWriterStream(_compressed), Level(compression), leaveOpen: true);
         zlib.Write(head);
         zlib.Write(data);
     }

@@ -1,4 +1,5 @@
 using System.Buffers;
+using System.IO.Compression;
 using Pragmatic.Pdf.Objects;
 
 namespace Pragmatic.Pdf.Writing;
@@ -16,13 +17,20 @@ internal sealed partial class PdfFileWriter
     private readonly PdfCompression? _objectStreams;
 
     // The objects of the batch, and its head of numbers and offsets; made only with object streams on. The batch also
-    // holds the cross-reference stream's rows at the end, when it has no objects left.
-    private readonly ArrayBufferWriter<byte>? _batch;
-    private readonly ArrayBufferWriter<byte>? _batchHead;
+    // holds the cross-reference stream's rows at the end, when they are not compressed.
+    private readonly PooledByteWriter? _batch;
+    private readonly PooledByteWriter? _batchHead;
     private readonly List<(int Number, int Offset)> _batched = [];
 
-    // For an object in an object stream, which stream and where in it; indexed by object number, filled as batches close.
-    private readonly List<(int Stream, int Index)> _containers = [];
+    // An object in a closed object stream has, in _offsets, its stream and its place in it, below InObjectStream: the
+    // table needs no second list as long as the file's objects.
+    private static long Contained(int stream, int index) => InObjectStream - 1 - ((long)stream * ObjectsPerStream + index);
+
+    private static (int Stream, int Index) Container(long offset)
+    {
+        var place = InObjectStream - 1 - offset;
+        return ((int)(place / ObjectsPerStream), (int)(place % ObjectsPerStream));
+    }
 
     /// <summary>Starts the next object of the batch: the caller writes its body into the returned buffer, then <see cref="EndCompressed" />.</summary>
     private IBufferWriter<byte> BeginCompressed(PdfReference reference)
@@ -65,10 +73,8 @@ internal sealed partial class PdfFileWriter
             head.Write(" "u8);
         }
 
-        while (_containers.Count < _offsets.Count)
-            _containers.Add(default);
         for (var i = 0; i < _batched.Count; i++)
-            _containers[_batched[i].Number] = (stream.Number, i);
+            _offsets[_batched[i].Number] = Contained(stream.Number, i);
 
         var dictionary = new PdfDictionary().Set("Type", "ObjStm").Set("N", _batched.Count).Set("First", head.WrittenCount);
         _batched.Clear();
@@ -89,38 +95,61 @@ internal sealed partial class PdfFileWriter
         var startXref = _position;
         _offsets[reference.Number] = startXref;
 
-        // The widest field the entries need: an offset, or an object stream's number.
-        var largest = startXref;
-        for (var i = 0; i < _containers.Count; i++)
-            largest = Math.Max(largest, _containers[i].Stream);
+        // The widest field the entries need: an offset, or an object stream's number, which is below the object count.
+        var largest = Math.Max(startXref, _offsets.Count);
         var width = 1;
         while (width < 8 && largest >> (8 * width) != 0)
             width++;
 
-        // The last batch was written by Finish: the buffer is free for the rows.
+        // The rows go to the compressor a chunk at a time: a table of tens of thousands of objects is never held whole.
+        // Uncompressed, its length must precede it, so the rows gather in the batch, free since Finish wrote the last one.
+        var dictionary = Trailer(catalog, info).Set("Type", "XRef").Set("W", new PdfArray().Add(1).Add(width).Add(2));
+        var compression = _objectStreams!.Value;
         var rows = _batch!;
-        rows.ResetWrittenCount();
-        var row = 1 + width + 2;
-        for (var i = 0; i < _offsets.Count; i++)
+        ZLibStream? zlib = null;
+        if (compression == PdfCompression.None)
         {
-            var span = rows.GetSpan(row);
-            if (i == 0)
-                Entry(span, 0, 0, 0xFFFF, width);
-            else if (_offsets[i] == InObjectStream)
-                Entry(span, 2, _containers[i].Stream, _containers[i].Index, width);
-            else
-                Entry(span, 1, _offsets[i], 0, width);
-            rows.Advance(row);
+            rows.ResetWrittenCount();
+        }
+        else
+        {
+            _compressed.ResetWrittenCount();
+            zlib = new ZLibStream(new BufferWriterStream(_compressed), Level(compression), leaveOpen: true);
+            dictionary.Set("Filter", "FlateDecode");
         }
 
-        var dictionary = Trailer(catalog, info).Set("Type", "XRef").Set("W", new PdfArray().Add(1).Add(width).Add(2));
-        ReadOnlySpan<byte> body = rows.WrittenSpan;
-        if (_objectStreams!.Value != PdfCompression.None)
+        var row = 1 + width + 2;
+        Span<byte> chunk = stackalloc byte[row * 256];
+        var filled = 0;
+        for (var i = 0; i < _offsets.Count; i++)
         {
-            Deflate([], body, _objectStreams.Value);
-            dictionary.Set("Filter", "FlateDecode");
-            body = _compressed.WrittenSpan;
+            var span = chunk.Slice(filled, row);
+            var offset = _offsets[i];
+            if (i == 0)
+            {
+                Entry(span, 0, 0, 0xFFFF, width);
+            }
+            else if (offset < InObjectStream)
+            {
+                var (stream, index) = Container(offset);
+                Entry(span, 2, stream, index, width);
+            }
+            else
+            {
+                Entry(span, 1, offset, 0, width);
+            }
+
+            filled += row;
+            if (filled == chunk.Length)
+            {
+                WriteRows(zlib, rows, chunk);
+                filled = 0;
+            }
         }
+
+        WriteRows(zlib, rows, chunk[..filled]);
+        zlib?.Dispose();
+        ReadOnlySpan<byte> body = zlib is null ? rows.WrittenSpan : _compressed.WrittenSpan;
 
         // Never encrypted, the stream nor its dictionary's strings: a reader needs it to find the encryption dictionary.
         dictionary.Set("Length", body.Length);
@@ -132,6 +161,14 @@ internal sealed partial class PdfFileWriter
         Emit(body);
         _buffer.Write("\nendstream\nendobj"u8);
         EndFile(startXref);
+    }
+
+    private static void WriteRows(ZLibStream? zlib, PooledByteWriter rows, ReadOnlySpan<byte> bytes)
+    {
+        if (zlib is null)
+            rows.Write(bytes);
+        else
+            zlib.Write(bytes);
     }
 
     // One entry: its type in a byte, the second field big-endian in width bytes, the third in two.

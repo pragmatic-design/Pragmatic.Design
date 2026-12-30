@@ -120,6 +120,11 @@ internal sealed class StructureTree(PdfFileWriter file)
         }
 
         file.Write(_root, root);
+
+        // Every element is written: their arrays go back to the pool for the next file.
+        _document.Release();
+        while (_free.TryPop(out var element))
+            element.Release();
         return _root;
     }
 
