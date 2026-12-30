@@ -9,7 +9,7 @@ namespace Pragmatic.Documents.Pdf.Tests;
 /// The PDF applies <see cref="NodeStyle" /> rather than setting all text in the engine's Noto Sans —
 /// which, on a machine without it, means whatever font the search finds first, an emoji face on
 /// Windows. What a PDF
-/// embeds is readable from its bytes: each font it uses appears as a <c>/BaseFont</c> name, the family
+/// embeds is readable from its objects: each font it uses appears as a <c>/BaseFont</c> name, the family
 /// without spaces plus the face.
 /// </summary>
 /// <remarks>
@@ -26,7 +26,7 @@ public class APdfAppliesNodeStyleTests
     private static string BaseFontOf(string family) => family.Replace(" ", "", StringComparison.Ordinal);
 
     private static string[] EmbeddedFonts(byte[] pdf)
-        => Regex.Matches(Encoding.Latin1.GetString(pdf), @"/BaseFont\s*/([^\s/\[\]<>()]+)")
+        => Regex.Matches(PdfObjectsText.Of(pdf), @"/BaseFont\s*/([^\s/\[\]<>()]+)")
             .Select(m => m.Groups[1].Value)
             .Distinct()
             .ToArray();

@@ -32,6 +32,6 @@ public class PdfPlatformTests
         var second = PdfRenderer.Render(model, options: options);
 
         second.Should().Equal(first);
-        System.Text.Encoding.Latin1.GetString(first).Should().Contain("NotoSans-Regular");
+        PdfObjectsText.Of(first).Should().Contain("NotoSans-Regular");
     }
 }

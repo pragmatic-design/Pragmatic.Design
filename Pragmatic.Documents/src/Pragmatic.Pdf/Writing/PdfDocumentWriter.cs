@@ -14,9 +14,11 @@ internal sealed class PdfDocumentWriter : IDisposable
     private readonly List<PdfReference> _pages = [];
     private readonly PdfDictionary _catalog = new();
 
-    public PdfDocumentWriter(Stream output)
+    /// <param name="output">Where the file goes.</param>
+    /// <param name="objectStreams">How to compress the object streams every object but a stream goes into; null for a classic file.</param>
+    public PdfDocumentWriter(Stream output, PdfCompression? objectStreams = null)
     {
-        _file = new PdfFileWriter(output);
+        _file = new PdfFileWriter(output, objectStreams);
         // Allocated first, so every page can name its parent; written last, when the kids are known.
         _pagesRoot = _file.Allocate();
     }
@@ -64,7 +66,7 @@ internal sealed class PdfDocumentWriter : IDisposable
             .Set("Count", _pages.Count));
 
         _catalog.Set("Type", "Catalog").Set("Pages", _pagesRoot);
-        var catalog = _file.Write(_catalog);
+        var catalog = _file.WriteOnItsOwn(_catalog);
         PdfReference? infoReference = info is null ? null : _file.Write(info);
         _file.Finish(catalog, infoReference);
     }
