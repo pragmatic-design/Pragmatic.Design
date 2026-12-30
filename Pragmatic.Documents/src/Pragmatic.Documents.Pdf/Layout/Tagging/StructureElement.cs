@@ -23,6 +23,8 @@ internal sealed class StructureElement
     private (int Element, int Page, int Mcid)[] _kids = [];
     private int _kidCount;
     private string? _alt;
+    private string? _structureId;
+    private TableAttributes _table;
 
     // The page of its first marked-content sequence: its /Pg, against which a sequence on the same page is a bare MCID.
     private int _page;
@@ -49,9 +51,28 @@ internal sealed class StructureElement
         Id = id;
         Reference = null;
         _alt = alt;
+        _structureId = null;
+        _table = default;
         _page = 0;
         _kidCount = 0;
     }
+
+    /// <summary>The element's /ID, unique in the file: PDF/UA asks one of every Note.</summary>
+    public void SetStructureId(string id) => _structureId = id;
+
+    /// <summary>A table cell's attributes (§14.8.5.7): a header's scope, and the rows and columns it spans.</summary>
+    public void SetTableAttributes(TableAttributes table) => _table = table;
+
+    /// <summary>Lists <paramref name="annotation" /> on <paramref name="page" /> as the next piece of this element's content, by an object reference.</summary>
+    public void OwnAnnotation(PdfReference annotation, PdfReference page)
+    {
+        if (_page == 0)
+            _page = page.Number;
+        AddKid((annotation.Number, page.Number, AnnotationKid));
+    }
+
+    // A kid whose MCID is this is an annotation, listed by an object reference: its object number, and its page.
+    private const int AnnotationKid = -1;
 
     /// <summary>Joins the tree, its ancestors first, each listed in its parent's content where it starts.</summary>
     public void Attach(PdfFileWriter file)
@@ -133,14 +154,30 @@ internal sealed class StructureElement
             file.WriteDirectValue(PdfString.FromText(_alt));
         }
 
+        if (_structureId is not null)
+        {
+            output.Write(" /ID "u8);
+            file.WriteDirectValue(PdfString.FromText(_structureId));
+        }
+
+        _table.Write(output);
         output.Write(">>"u8);
         file.EndDirectObject();
     }
 
-    // An element by reference; a sequence on the element's page by its MCID alone, on another page as a marked-content reference.
+    // An element by reference; a sequence on the element's page by its MCID alone, on another page as a marked-content reference;
+    // an annotation as an object reference.
     private void WriteKid(IBufferWriter<byte> output, (int Element, int Page, int Mcid) kid)
     {
-        if (kid.Element != 0)
+        if (kid.Mcid == AnnotationKid)
+        {
+            output.Write("<</Type /OBJR /Pg "u8);
+            WriteReference(output, kid.Page);
+            output.Write(" /Obj "u8);
+            WriteReference(output, kid.Element);
+            output.Write(">>"u8);
+        }
+        else if (kid.Element != 0)
         {
             WriteReference(output, kid.Element);
         }

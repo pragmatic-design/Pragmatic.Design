@@ -27,18 +27,65 @@ internal sealed class StructureTree(PdfFileWriter file)
     private readonly StructureElement _document = new("Document", null, null, 0);
     private readonly List<StructureElement> _open = [];
     private readonly Stack<StructureElement> _free = new();
-    private readonly List<(int Key, int Array)> _parentTree = [];
+    // Key and object: a page's array of the elements of its MCIDs, or the element an annotation belongs to.
+    private readonly List<(int Key, int Value)> _parentTree = [];
     private readonly List<int> _pageParents = [];
     private StructureElement? _interjection;
+    private StructureElement? _focus;
     private int _nextId = 1;
+    private int _notes;
+
+    // The parent tree's keys: one per page, for its MCIDs, and one per annotation, for its element, in the order they are given.
+    private int _nextKey;
     private int _pageKey = -1;
     private PdfReference _page;
 
     /// <summary>The element what is painted now belongs to.</summary>
-    public StructureElement Current => _interjection ?? (_open.Count > 0 ? _open[^1] : _document);
+    public StructureElement Current => _focus ?? _interjection ?? (_open.Count > 0 ? _open[^1] : _document);
+
+    /// <summary>The element <see cref="Focus" /> made current, to give back after a nested one: a link inside a table cell.</summary>
+    public StructureElement? Focused => _focus;
+
+    /// <summary>
+    ///     Whether what is painted now is an artifact whatever the current element: a table header repeated on a page the table
+    ///     continues on, which a reader has already met.
+    /// </summary>
+    public bool Artifact { get; set; }
 
     /// <summary>Opens an element under the current one.</summary>
     public void Open(string type, string? alt = null) => _open.Add(Create(type, Current, alt));
+
+    /// <summary>
+    ///     Makes an element under <paramref name="parent" /> that is not opened: the caller makes it current with
+    ///     <see cref="Focus" /> while it paints its content, which may be interleaved with other elements' (the cells of a row
+    ///     broken across pages), and ends it with <see cref="End" />.
+    /// </summary>
+    public StructureElement Begin(string type, StructureElement parent) => Create(type, parent, null);
+
+    /// <summary>Makes <paramref name="element" /> current, or, with null, gives the current element back to the open ones.</summary>
+    public void Focus(StructureElement? element) => _focus = element;
+
+    /// <summary>Writes an element made by <see cref="Begin" />; with <paramref name="evenEmpty" />, also when it got no content.</summary>
+    public void End(StructureElement element, bool evenEmpty = false)
+    {
+        if (evenEmpty)
+            element.Attach(file);
+        Finish(element);
+    }
+
+    /// <summary>
+    ///     Allocates an annotation on the current page and lists it as content of <paramref name="element" />, which joins the
+    ///     tree if it had not; gives the annotation's object and the key its <c>/StructParent</c> names.
+    /// </summary>
+    public (PdfReference Annotation, int Key) Annotate(StructureElement element)
+    {
+        element.Attach(file);
+        var annotation = file.Allocate();
+        element.OwnAnnotation(annotation, _page);
+        var key = _nextKey++;
+        _parentTree.Add((key, element.Reference!.Value.Number));
+        return (annotation, key);
+    }
 
     /// <summary>Closes the element <see cref="Open" /> opened last, writing it if it got content.</summary>
     public void Close()
@@ -53,10 +100,14 @@ internal sealed class StructureTree(PdfFileWriter file)
     {
         if (_interjection is not null)
             throw new InvalidOperationException("An interjection is already open.");
+        // Below the open elements with no content yet, and below those whose children are only their own parts: a footnote
+        // drawn as a page breaks inside a table goes beside the table, not between its rows.
         var below = _open.Count;
-        while (below > 0 && !_open[below - 1].Attached)
+        while (below > 0 && (!_open[below - 1].Attached || HoldsOnlyItsParts(_open[below - 1].Type)))
             below--;
         _interjection = Create(type, below > 0 ? _open[below - 1] : _document, null);
+        if (type == "Note")
+            _interjection.SetStructureId("note-" + (++_notes).ToString(System.Globalization.CultureInfo.InvariantCulture));
     }
 
     public void EndInterjection()
@@ -71,7 +122,8 @@ internal sealed class StructureTree(PdfFileWriter file)
     {
         _page = page;
         _pageParents.Clear();
-        return ++_pageKey;
+        _pageKey = _nextKey++;
+        return _pageKey;
     }
 
     /// <summary>The next MCID on the page, for content of <paramref name="element" />, which joins the tree if it had not.</summary>
@@ -107,12 +159,14 @@ internal sealed class StructureTree(PdfFileWriter file)
     {
         while (_open.Count > 0)
             Close();
+        // A page's entry is added as the page closes, after the keys of its annotations: the number tree wants them in order.
+        _parentTree.Sort(static (a, b) => a.Key.CompareTo(b.Key));
         var nums = new PdfArray(_parentTree.Count * 2);
-        foreach (var (key, array) in _parentTree)
-            nums.Add(key).Add(new PdfReference(array));
+        foreach (var (key, value) in _parentTree)
+            nums.Add(key).Add(new PdfReference(value));
         var root = new PdfDictionary().Set("Type", "StructTreeRoot")
             .Set("ParentTree", new PdfDictionary().Set("Nums", nums))
-            .Set("ParentTreeNextKey", _pageKey + 1);
+            .Set("ParentTreeNextKey", _nextKey);
         if (_document.Attached)
         {
             _document.Write(file, _root);
@@ -127,6 +181,10 @@ internal sealed class StructureTree(PdfFileWriter file)
             element.Release();
         return _root;
     }
+
+    // A table holds rows, a row its cells, a list its items, an item its label and body, a table of contents its items
+    // (ISO 32000-1 §14.8.4.3, ISO 14289-1 §7.2): none holds a heading or a note.
+    private static bool HoldsOnlyItsParts(string type) => type is "Table" or "TR" or "L" or "LI" or "TOC";
 
     private StructureElement Create(string type, StructureElement parent, string? alt)
     {

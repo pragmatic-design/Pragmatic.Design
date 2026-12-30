@@ -114,8 +114,9 @@ internal sealed partial class DocumentLayout : IDisposable
 
         if (model.Language is { } language && language.Length > 0)
             _document.Catalog.SetText("Lang", language);
-        var part = _options.Conformance switch { PdfConformance.PdfA2b => 2, PdfConformance.PdfA3b => 3, _ => 0 };
-        _document.Catalog.Set("Metadata", XmpMetadata.Write(_document.File, model.Title, model.Author, model.Subject, model.Keywords, model.CreatedDate, Producer, part));
+        var part = ConformanceLevel.PdfAPart(_options.Conformance);
+        _document.Catalog.Set("Metadata", XmpMetadata.Write(_document.File, model.Title, model.Author, model.Subject, model.Keywords, model.CreatedDate, Producer,
+            part, ConformanceLevel.PdfALevel(_options.Conformance) ?? "B", ConformanceLevel.IsPdfUA(_options.Conformance) ? 1 : 0));
         if (_options.Attachments.Count > 0)
             EmbedAttachments();
         if (part > 0)
@@ -240,7 +241,7 @@ internal sealed partial class DocumentLayout : IDisposable
                     Block(child, inherited.Apply(container.Style));
                 break;
             case TableNode table:
-                _tree.Open("Div");
+                _tree.Open("Table");
                 new TableLayout(this, _shaper, _options).Render(table, inherited);
                 _tree.Close();
                 break;

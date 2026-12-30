@@ -143,8 +143,8 @@ compare byte for byte.
 | `Compression` | How content, font and image streams are compressed (default `Flate`). Compressed, the file's other objects go into object streams under a cross-reference stream (PDF 1.5); with `None` every object is written on its own, under a classic cross-reference table, so the file reads as text |
 | `PreferPackagedFonts` | Resolve every family through the packaged Noto Sans first |
 | `Encryption` | Writes the file under AES-256 with the passwords and permissions given (a `PdfEncryption` from `Pragmatic.Pdf`); plain when null |
-| `Conformance` | `PdfA2b` or `PdfA3b` for an archival file: an sRGB output intent, the `pdfaid` schema in XMP, a CIDSet in every font, printable annotations. A CMYK image or an `Encryption` then fails the render ([Archival files](pdf-files.md#archival-files-pdfa)) |
-| `Attachments` | Files embedded in the document and associated with it (`PdfAttachment` from `Pragmatic.Pdf`), such as an invoice's XML; refused under `PdfA2b`, which allows none |
+| `Conformance` | `PdfA2b`, `PdfA2u`, `PdfA2a` or their PDF/A-3 forms for an archival file: an sRGB output intent, the `pdfaid` schema in XMP, a CIDSet in every font, printable annotations. A CMYK image or an `Encryption` then fails the render ([Archival files](pdf-files.md#archival-files-pdfa)). `PdfUA1` for an accessible file: the `pdfuaid` schema, and a render that fails on a document without a title or a language, or an image without `Alt` ([Accessible files](#accessible-files-pdfua)) |
+| `Attachments` | Files embedded in the document and associated with it (`PdfAttachment` from `Pragmatic.Pdf`), such as an invoice's XML; refused under PDF/A-2, which allows none |
 
 ---
 
@@ -291,16 +291,31 @@ it was written, not in the order it was painted:
 
 - a structure tree under one `Document` element: headings as `H1`–`H6`, paragraphs as `P`, lists as
   `L`/`LI` with the marker in `Lbl` and the text in `LBody`, images and barcodes as `Figure` (the image's `Alt`,
-  the code's value), footnotes as `Note`;
+  the code's value), footnotes as `Note` with an `/ID`;
+- tables as `Table`, a `TR` per row, the header row's cells as `TH` heading their column (`/Scope /Column`), the
+  others as `TD`, each with the rows and columns it spans; a header repeated on the pages a table continues on is
+  an artifact, so a reader meets it once;
+- the table of contents as `TOC`, a `TOCI` per entry;
+- a link as a `Link` element holding its text and, by an object reference, the annotation over it, which names
+  the element back (`/StructParent`) and carries the text as its `/Contents`; a page with links orders its
+  annotations by the structure (`/Tabs /S`);
 - everything painted on a page is either content an element owns or an artifact: block frames, rules, cell
   backgrounds and borders are artifacts, and the running header and footer are pagination artifacts;
 - a page number painted at the end belongs to the paragraph it sits in;
-- `/MarkInfo` says the file is tagged, and a document with a title asks viewers to show it in place of the file
-  name.
+- `/MarkInfo` says the file is tagged, the document's `Language` is the catalog's `/Lang`, and a document with a
+  title asks viewers to show it in place of the file name.
 
-Not tagged as their own types yet: tables (a `Div` holding a paragraph per cell), the table of contents (a
-paragraph per entry) and links (their text is in its paragraph, the annotation is not in the tree). A language
-per element is not written either. Without these the file is tagged but does not conform to PDF/UA.
+The model has no language per node, so `/Lang` is written for the document only.
+
+### Accessible files (PDF/UA)
+
+`Conformance = PdfConformance.PdfUA1` claims PDF/UA-1 (ISO 14289-1) in the `pdfuaid` schema. What the standard
+asks of the document, the engine cannot make up, so the render fails before anything is written, naming what is
+missing: a document without a `Title` or a `Language`, or an image without `Alt` (`The image 'resource:logo' has
+no alternative text…`). `PdfA2a` and `PdfA3a` claim the accessible level of PDF/A on the same tagged file, and
+`PdfA2u`/`PdfA3u` that its text maps to Unicode, which every rendered file does. A rich sample (headings, nested
+lists, a table that breaks across pages, images, links, a footnote, a table of contents) passes veraPDF at
+PDF/UA-1, PDF/A-2a, 2u, 3a and 3u in CI.
 
 ---
 
@@ -319,8 +334,8 @@ package ships no native library.
 - No full CSS/HTML input: feed the document model directly.
 - No form fields or digital signatures while rendering: open the rendered file with `PdfDocument` and call `AddFields`
   or `Sign` ([Existing PDF files](pdf-files.md#forms)).
-- PDF/A-2b and 3b only: no level A or U, no PDF/UA, and no PDF/A-1 or 4. The file is tagged, but not yet to
-  what those levels ask ([Tagged structure](#tagged-structure)).
+- PDF/A-2 and 3 (levels b, u and a) and PDF/UA-1 only: no PDF/A-1 or 4, no PDF/UA-2.
+- No language per element: the model carries one language, the document's.
 - No bidirectional text or Arabic shaping: right-to-left scripts are not laid out correctly yet.
 - `ImageNode.Source` for PDF is a `resource:name` (from `PdfResources`) or a base64 `data:` URI. A file
   path, a remote URL or a name that is not in the resources fails the render with a

@@ -12,8 +12,12 @@ namespace Pragmatic.Pdf.Archive;
 /// </summary>
 internal static class XmpMetadata
 {
-    /// <summary>Writes the packet; <paramref name="pdfAPart" /> is the PDF/A part (2 or 3) for the <c>pdfaid</c> schema at conformance level B, 0 for none.</summary>
-    public static PdfReference Write(IPdfObjectWriter file, string? title, string? author, string? subject, string? keywords, DateTimeOffset? created, string producer, int pdfAPart = 0)
+    /// <summary>
+    ///     Writes the packet; <paramref name="pdfAPart" /> is the PDF/A part (2 or 3) for the <c>pdfaid</c> schema at
+    ///     <paramref name="pdfALevel" /> (B, U or A), 0 for none; <paramref name="pdfUAPart" /> the PDF/UA part for the
+    ///     <c>pdfuaid</c> schema, 0 for none.
+    /// </summary>
+    public static PdfReference Write(IPdfObjectWriter file, string? title, string? author, string? subject, string? keywords, DateTimeOffset? created, string producer, int pdfAPart = 0, string pdfALevel = "B", int pdfUAPart = 0)
     {
         var xml = new StringBuilder(1024);
         xml.Append("<?xpacket begin=\"﻿\" id=\"W5M0MpCehiHzreSzNTczkc9d\"?>\n");
@@ -32,7 +36,9 @@ internal static class XmpMetadata
             xml.Append("<xmp:CreateDate>").Append(date.ToString("yyyy-MM-dd'T'HH:mm:sszzz", CultureInfo.InvariantCulture)).Append("</xmp:CreateDate>\n");
         xml.Append("</rdf:Description>\n");
         if (pdfAPart > 0)
-            xml.Append("<rdf:Description rdf:about=\"\" xmlns:pdfaid=\"http://www.aiim.org/pdfa/ns/id/\"><pdfaid:part>").Append(pdfAPart).Append("</pdfaid:part><pdfaid:conformance>B</pdfaid:conformance></rdf:Description>\n");
+            xml.Append("<rdf:Description rdf:about=\"\" xmlns:pdfaid=\"http://www.aiim.org/pdfa/ns/id/\"><pdfaid:part>").Append(pdfAPart).Append("</pdfaid:part><pdfaid:conformance>").Append(pdfALevel).Append("</pdfaid:conformance></rdf:Description>\n");
+        if (pdfUAPart > 0)
+            xml.Append("<rdf:Description rdf:about=\"\" xmlns:pdfuaid=\"http://www.aiim.org/pdfua/ns/id/\"><pdfuaid:part>").Append(pdfUAPart).Append("</pdfuaid:part></rdf:Description>\n");
         xml.Append("</rdf:RDF>\n</x:xmpmeta>\n<?xpacket end=\"w\"?>");
 
         var dictionary = new PdfDictionary().Set("Type", "Metadata").Set("Subtype", "XML");

@@ -53,8 +53,12 @@ internal sealed partial class DocumentLayout
                 }
 
                 line.Width = width;
-                // The value is content of the element its room was reserved in, under the MCID reserved with it.
-                content.BeginMarkedContent(tag, mcid);
+                // The value is content of the element its room was reserved in, under the MCID reserved with it; or an artifact,
+                // when its room was in one.
+                if (mcid < 0)
+                    content.BeginArtifact();
+                else
+                    content.BeginMarkedContent(tag, mcid);
                 PageComposer.DrawLine(content, line, field.AlignLeft ? left : right - width, late.Geometry.Height - baseline, late.Geometry.Height, ref font, ref size, ref fill);
                 content.EndMarkedContent();
                 _pool.Return([line]);
