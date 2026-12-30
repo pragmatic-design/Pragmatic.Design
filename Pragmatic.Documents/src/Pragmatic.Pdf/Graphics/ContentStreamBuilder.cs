@@ -109,6 +109,29 @@ internal sealed class ContentStreamBuilder : IDisposable
         Op("BMC"u8);
     }
 
+    /// <summary>Opens a marked-content sequence a structure element owns (§14.7.4.2): <c>/Tag &lt;&lt;/MCID n&gt;&gt; BDC</c>.</summary>
+    public void BeginMarkedContent(string tag, int mcid)
+    {
+        Ascii("/" + tag + " <</MCID " + mcid.ToString(System.Globalization.CultureInfo.InvariantCulture) + ">> ");
+        Op("BDC"u8);
+    }
+
+    /// <summary>
+    ///     Opens an artifact (§14.8.2.2): what is drawn but is not content, as a frame or a rule, or a page's running header
+    ///     and footer with their <paramref name="subtype" /> under the type Pagination.
+    /// </summary>
+    public void BeginArtifact(string? subtype = null)
+    {
+        if (subtype is null)
+        {
+            Op("/Artifact BMC"u8);
+            return;
+        }
+
+        Ascii("/Artifact <</Type /Pagination /Subtype /" + subtype + ">> ");
+        Op("BDC"u8);
+    }
+
     public void EndMarkedContent() => Op("EMC"u8);
 
     // Paths

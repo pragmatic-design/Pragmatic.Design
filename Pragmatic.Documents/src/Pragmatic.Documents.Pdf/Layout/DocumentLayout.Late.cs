@@ -12,7 +12,7 @@ namespace Pragmatic.Documents.Pdf.Layout;
 internal sealed partial class DocumentLayout
 {
     /// <summary>A page whose header, footer and late fields wait for the page count: what to paint and where, at the end.</summary>
-    private sealed record LatePage(PdfReference Content, PdfReference Page, PageGeometry Geometry, IReadOnlyList<DocumentNode>? Header, IReadOnlyList<DocumentNode>? Footer, List<(LateField Field, double Left, double Right, double Baseline, TextStyle Style)> Fields);
+    private sealed record LatePage(PdfReference Content, PdfReference Page, PageGeometry Geometry, IReadOnlyList<DocumentNode>? Header, IReadOnlyList<DocumentNode>? Footer, List<(LateField Field, double Left, double Right, double Baseline, TextStyle Style, string Tag, int Mcid)> Fields);
 
     private readonly List<LatePage> _latePages = [];
 
@@ -33,7 +33,7 @@ internal sealed partial class DocumentLayout
             var pageNumber = _document.PageNumberOf(late.Page);
             var fields = new FieldContext(pageNumber, _pageCount);
 
-            foreach (var (field, left, right, baseline, style) in late.Fields)
+            foreach (var (field, left, right, baseline, style, tag, mcid) in late.Fields)
             {
                 var value = field.Kind switch
                 {
@@ -53,7 +53,10 @@ internal sealed partial class DocumentLayout
                 }
 
                 line.Width = width;
+                // The value is content of the element its room was reserved in, under the MCID reserved with it.
+                content.BeginMarkedContent(tag, mcid);
                 PageComposer.DrawLine(content, line, field.AlignLeft ? left : right - width, late.Geometry.Height - baseline, late.Geometry.Height, ref font, ref size, ref fill);
+                content.EndMarkedContent();
                 _pool.Return([line]);
             }
 
@@ -62,14 +65,19 @@ internal sealed partial class DocumentLayout
                 // Header: its lines sit in the top margin, ending a third of the margin above the content.
                 var blocks = RunningBlocks(header, late.Geometry.ContentWidth, fields);
                 var y = Math.Max(0, late.Geometry.Top * 2 / 3 - RunningHeight(blocks));
+                // The running header and footer repeat on every page: artifacts of pagination, not content.
+                content.BeginArtifact("Header");
                 DrawRunning(content, blocks, late.Geometry, ref y, ref font, ref size, ref fill);
+                content.EndMarkedContent();
             }
 
             if (late.Footer is { Count: > 0 } footer)
             {
                 var blocks = RunningBlocks(footer, late.Geometry.ContentWidth, fields);
                 var y = late.Geometry.ContentBottom + late.Geometry.Bottom / 3;
+                content.BeginArtifact("Footer");
                 DrawRunning(content, blocks, late.Geometry, ref y, ref font, ref size, ref fill);
+                content.EndMarkedContent();
             }
 
             _document.File.WriteStream(late.Content, new PdfDictionary(), content.Written, _options.Compression);

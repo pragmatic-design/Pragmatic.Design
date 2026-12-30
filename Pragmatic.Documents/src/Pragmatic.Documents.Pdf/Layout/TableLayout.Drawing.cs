@@ -66,32 +66,14 @@ internal sealed partial class TableLayout
         {
             var left = columnX[cell.Column];
             if (cell.Background is { } background)
-                page.FillRectangle(left, top, cell.Width, height, background);
+                page.FillBackground(left, top, cell.Width, height, background);
             // A cell starting a row span has no bottom border: the rows below continue it.
             Stroke(cell.Border, left, top, cell.Width, height, bottom: !cell.SpansDown);
 
-            if (whole && cell.VerticalAlign != CellVerticalAlign.Top)
-            {
-                // Its own lines, moved down by the room left in the row.
-                var offset = Math.Max(0, contentHeight - cell.ContentHeight) * (cell.VerticalAlign == CellVerticalAlign.Middle ? 0.5 : 1);
-                var y = contentTop + offset;
-                for (var j = 0; j < cell.Lines.Count; j++)
-                {
-                    var line = cell.Lines[j];
-                    y += (line.Items.Count == 0 ? cell.Style.FontSize * 0.7 : line.Ascent) + (j > 0 ? cell.Style.GapBefore(line.Ascent) : 0);
-                    page.DrawLine(line, left + LayoutDefaults.TableInset, y);
-                }
-
-                continue;
-            }
-
-            var gridY = contentTop;
-            for (var j = from; j < to && j < cell.Lines.Count; j++)
-            {
-                // The baseline sits at the bottom of the row's line j; a shorter line's ascent is within it.
-                gridY += row.LineHeights[j];
-                page.DrawLine(cell.Lines[j], left + LayoutDefaults.TableInset, gridY);
-            }
+            // The cell's text, as a paragraph of its own; a cell broken across pages is one on each.
+            _layout.Tree.Open("P");
+            DrawCell(cell, row, left, whole, contentTop, contentHeight, from, to);
+            _layout.Tree.Close();
         }
 
         // Columns under a row span from above: its background and side borders go on, the bottom closes it.
@@ -99,7 +81,7 @@ internal sealed partial class TableLayout
         {
             var left = columnX[continuation.Column];
             if (continuation.Info.Background is { } background)
-                page.FillRectangle(left, top, continuation.Info.Width, height, background);
+                page.FillBackground(left, top, continuation.Info.Width, height, background);
             Stroke(continuation.Info.Border, left, top, continuation.Info.Width, height, top: false, bottom: continuation.Last);
         }
 
@@ -130,5 +112,33 @@ internal sealed partial class TableLayout
 
         void Stroke(CellBorder border, double x, double y, double w, double h, bool top = true, bool bottom = true)
             => page.StrokeEdges(x, y, w, h, border.Width, border.Style, border.Color, top, true, bottom, true, centred: true);
+    }
+
+    /// <summary>A cell's lines <paramref name="from" /> to <paramref name="to" />: on the row's line grid, or, in a whole row, moved down by its vertical alignment.</summary>
+    private void DrawCell(in MeasuredCell cell, MeasuredRow row, double left, bool whole, double contentTop, double contentHeight, int from, int to)
+    {
+        var page = _layout.Page;
+        if (whole && cell.VerticalAlign != CellVerticalAlign.Top)
+        {
+            // Its own lines, moved down by the room left in the row.
+            var offset = Math.Max(0, contentHeight - cell.ContentHeight) * (cell.VerticalAlign == CellVerticalAlign.Middle ? 0.5 : 1);
+            var y = contentTop + offset;
+            for (var j = 0; j < cell.Lines.Count; j++)
+            {
+                var line = cell.Lines[j];
+                y += (line.Items.Count == 0 ? cell.Style.FontSize * 0.7 : line.Ascent) + (j > 0 ? cell.Style.GapBefore(line.Ascent) : 0);
+                page.DrawLine(line, left + LayoutDefaults.TableInset, y);
+            }
+
+            return;
+        }
+
+        var gridY = contentTop;
+        for (var j = from; j < to && j < cell.Lines.Count; j++)
+        {
+            // The baseline sits at the bottom of the row's line j; a shorter line's ascent is within it.
+            gridY += row.LineHeights[j];
+            page.DrawLine(cell.Lines[j], left + LayoutDefaults.TableInset, gridY);
+        }
     }
 }

@@ -2,18 +2,28 @@ using Pragmatic.Documents.Model;
 
 namespace Pragmatic.Documents.Pdf.Layout;
 
-// Shapes: rules, images, rectangles, block frames and box edges, each setting colour and width only when they change.
+// Shapes: rules, images, rectangles, block frames and box edges, each setting colour and width only when they change. An
+// image and a filled rectangle (a barcode's modules) are content of the current element; a rule, a frame, a background and
+// an edge are artifacts.
 internal sealed partial class PageComposer
 {
-    public void DrawRule(double x, double y, double width, double thickness, Rgb color) => FillRectangle(x, y, width, thickness, color);
+    public void DrawRule(double x, double y, double width, double thickness, Rgb color)
+    {
+        MarkArtifact();
+        Fill(x, y, width, thickness, color);
+    }
 
     /// <summary>Paints an image with its top-left corner at (x, y) from the page's top-left, in points.</summary>
     public void DrawImage(string resourceName, double x, double y, double width, double height)
-        => _body.DrawImage(resourceName, LocalX(x), LocalY(y + height), width, height);
+    {
+        MarkContent();
+        _body.DrawImage(resourceName, LocalX(x), LocalY(y + height), width, height);
+    }
 
     /// <summary>Strokes a rectangle; the stroke colour and width are set only when they change.</summary>
     public void StrokeRectangle(double x, double y, double width, double height, double lineWidth, Rgb color)
     {
+        MarkArtifact();
         if (_stroke != color)
         {
             _body.SetStrokeColor(color.R, color.G, color.B);
@@ -30,7 +40,21 @@ internal sealed partial class PageComposer
         _body.Stroke();
     }
 
+    /// <summary>Fills a rectangle as content of the current element, as a barcode's modules are.</summary>
     public void FillRectangle(double x, double y, double width, double height, Rgb color)
+    {
+        MarkContent();
+        Fill(x, y, width, height, color);
+    }
+
+    /// <summary>Fills a rectangle as an artifact, as a table cell's background is.</summary>
+    public void FillBackground(double x, double y, double width, double height, Rgb color)
+    {
+        MarkArtifact();
+        Fill(x, y, width, height, color);
+    }
+
+    private void Fill(double x, double y, double width, double height, Rgb color)
     {
         if (_fill != color)
         {
@@ -45,8 +69,9 @@ internal sealed partial class PageComposer
     /// <summary>A block's frame: its background under the whole box, then its border inside the box's edge.</summary>
     public void DrawFrame(in BlockBox box, double x, double y, double width, double height)
     {
+        MarkArtifact();
         if (box.Background is { } background)
-            FillRectangle(x, y, width, height, background);
+            Fill(x, y, width, height, background);
         if (box.HasBorder)
             StrokeEdges(x, y, width, height, box.BorderWidth, box.BorderStyle, box.BorderColor, true, true, true, true);
     }
@@ -61,6 +86,7 @@ internal sealed partial class PageComposer
     {
         if (style == BorderStyle.None || lineWidth <= 0)
             return;
+        MarkArtifact();
         if (style == BorderStyle.Double)
         {
             var third = lineWidth / 3;

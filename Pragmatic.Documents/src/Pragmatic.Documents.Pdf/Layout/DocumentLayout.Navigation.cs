@@ -159,6 +159,8 @@ internal sealed partial class DocumentLayout
             _pool.Return(items);
 
             BeforeBlock(index == 0 || _spacingBelowPrevious is not null ? style.FontSize * LayoutDefaults.ParagraphSpacing : style.FontSize * LayoutDefaults.Leading);
+            // Each entry is a paragraph, its leader and page number with it: the entry's text, readable in order.
+            _tree.Open("P");
             for (var i = 0; i < lines.Count; i++)
             {
                 var height = lines[i].Ascent + (i > 0 ? style.GapBefore(lines[i].Ascent) : 0);
@@ -191,6 +193,7 @@ internal sealed partial class DocumentLayout
                 }
             }
 
+            _tree.Close();
             _pool.Return(lines);
         }
     }

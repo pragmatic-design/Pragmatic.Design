@@ -144,12 +144,14 @@ internal sealed partial class DocumentLayout
         {
             y += em * LayoutDefaults.FootnoteGap;
             var leading = note.Style.FontSize * LayoutDefaults.FootnoteLeading;
+            _tree.BeginInterjection("Note");
             for (var i = 0; i < note.Lines.Count; i++)
             {
                 y += note.Lines[i].Ascent + (i > 0 ? leading : 0);
                 page.DrawLine(note.Lines[i], geometry.Left + (i == 0 ? note.Indent : 0), y);
             }
 
+            _tree.EndInterjection();
             _pool.Return(note.Lines);
         }
     }
