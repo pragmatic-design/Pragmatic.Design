@@ -47,6 +47,11 @@ test('PdfPig is matched by the id it ships under, not by its namespace', () => {
   assert.deepEqual(comparisonDependencies(packages), ['Pragmatic.X.1.0.0.nupkg depends on PdfPig']);
 });
 
+test('PDFium, which the page drawing is timed against, is a comparison library', () => {
+  const packages = new Map([['Pragmatic.Pdf.1.0.0.nupkg', nuspec('PDFiumCore')]]);
+  assert.deepEqual(comparisonDependencies(packages), ['Pragmatic.Pdf.1.0.0.nupkg depends on PDFiumCore']);
+});
+
 test('every package is judged, not only the first', () => {
   const packages = new Map([
     ['Pragmatic.A.1.0.0.nupkg', nuspec('Pragmatic.Result')],

@@ -12,10 +12,10 @@ public sealed partial class PdfDocument
 
     /// <summary>
     ///     A page drawn to 8-bit RGBA pixels, the edits made counted: its crop box on white, turned by its rotation, at the
-    ///     options' resolution or size. Paths, clips, device and indexed colours, constant opacity, images (raw samples, JPEG,
-    ///     JPEG 2000, CCITT, JBIG2, with their masks) and forms are drawn. Text, shadings, patterns, blend modes, soft masks
-    ///     of the graphics state and annotations are not drawn yet; Separation, DeviceN and Lab colours are shown as greys, and
-    ///     CMYK without a profile.
+    ///     options' resolution or size. Paths, clips, text, images of every filter, forms, shadings, patterns, every colour
+    ///     space, blend modes, soft masks, transparency groups and optional content are drawn; annotations and form fields,
+    ///     from their appearance streams, when <see cref="PdfPageRenderOptions.Annotations" /> asks. What is drawn other than
+    ///     as the standard describes is listed in the documentation of PDF files.
     /// </summary>
     /// <param name="page">The page, from 1.</param>
     /// <param name="options">The size; 72 dpi when null.</param>
@@ -51,6 +51,31 @@ public sealed partial class PdfDocument
             PngEncoder.Write(pixels, output);
             return output.ToArray();
         }
+    }
+
+    /// <summary>
+    ///     A preview of every page, in order: each drawn to fit within a square of <paramref name="size" /> pixels, its
+    ///     proportions kept, and encoded as a PNG. Each page is its own operation against the read limits, the timeout
+    ///     included, so a long document is not refused for its length.
+    /// </summary>
+    /// <param name="size">The longest side of a preview, in pixels.</param>
+    /// <param name="annotations">Whether annotations and form fields are drawn, as <see cref="PdfPageRenderOptions.Annotations" />.</param>
+    /// <returns>One PNG file a page; or the part of the file that could not be read, for the first page that failed.</returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="size" /> is not a positive number.</exception>
+    public Result<IReadOnlyList<byte[]>, PdfReadError> RenderThumbnails(int size, bool annotations = false)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(size);
+        var options = new PdfPageRenderOptions { Width = size, Height = size, Annotations = annotations };
+        var previews = new byte[PageCount][];
+        for (var page = 1; page <= previews.Length; page++)
+        {
+            var rendered = RenderPageToPng(page, options);
+            if (!rendered.TryGetValue(out var png))
+                return rendered.Error;
+            previews[page - 1] = png;
+        }
+
+        return previews;
     }
 
     private static void CheckRenderOptions(PdfPageRenderOptions options)

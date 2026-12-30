@@ -18,11 +18,12 @@ internal static class PdfiumColours
     /// <summary>
     ///     Renders page 1 here and with PDFium at <paramref name="dpi" />, and fails, writing both images where the message
     ///     says, when the page differs by more than <paramref name="meanLimit" /> or one square by more than
-    ///     <paramref name="tileLimit" />.
+    ///     <paramref name="tileLimit" />. PDFium always draws annotations; ours does when <paramref name="annotations" /> says.
     /// </summary>
-    public static void AssertLikePdfium(byte[] pdf, string name, ITestOutputHelper output, double meanLimit, double tileLimit, int dpi = 72)
+    public static void AssertLikePdfium(byte[] pdf, string name, ITestOutputHelper output, double meanLimit, double tileLimit, int dpi = 72,
+        bool annotations = false)
     {
-        using var ours = Render(pdf, new PdfPageRenderOptions { Dpi = dpi });
+        using var ours = Render(pdf, new PdfPageRenderOptions { Dpi = dpi, Annotations = annotations });
         var reference = PdfPageRasterizer.Render(pdf, 0, dpi);
         var actual = ToRgba(ours);
         Assert.Equal((reference.Width, reference.Height), (actual.Width, actual.Height));

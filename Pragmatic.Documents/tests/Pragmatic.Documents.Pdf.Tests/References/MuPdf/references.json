@@ -1,0 +1,194 @@
+{
+  "about": "Every reference in this directory, with what produced it. Regenerate with scripts/visual-references.py; a reference is never produced by the code it checks.",
+  "references": {
+    "blocks-page-1.png": {
+      "origin": "page 1 of blocks.pdf, beside it",
+      "licence": "MIT (this repository); the embedded Noto Sans subsets are under the SIL Open Font License 1.1",
+      "producedBy": "scripts/visual-references.py mupdf-pages, PyMuPDF 2.3 (MuPDF 1.28.7) in the Docker image python:3.12-slim: Page.get_pixmap(dpi=96, alpha=False, annots=False), saved as PNG",
+      "date": "2026-12-30"
+    },
+    "blocks.pdf": {
+      "origin": "Pragmatic.Documents.Pdf's managed renderer, rendering the reference document 'blocks' of tests/Pragmatic.Documents.Pdf.Tests/Parity/ReferenceDocuments.cs with MuPdfReferences.Options",
+      "licence": "MIT (this repository); the embedded Noto Sans subsets are under the SIL Open Font License 1.1",
+      "producedBy": "scripts/visual-references.py mupdf-pages, through TheReferenceSetIsWrittenTheSameEveryTimeTests with PRAGMATIC_MUPDF_INPUTS_TO set: the input of the drawings beside it, not a reference itself",
+      "date": "2026-12-30",
+      "documentSha256": "03dcd81f69f5f97636592866a51e9b1810438d0d810a00e1131f65910e125197",
+      "sha256": "4143566b037e1553930637fb21b9d8eaa875bd0d5e2f286b991cabf632dfe3c9",
+      "pages": 1
+    },
+    "fields-page-1.png": {
+      "origin": "page 1 of fields.pdf, beside it",
+      "licence": "MIT (this repository); the embedded Noto Sans subsets are under the SIL Open Font License 1.1",
+      "producedBy": "scripts/visual-references.py mupdf-pages, PyMuPDF 2.3 (MuPDF 1.28.7) in the Docker image python:3.12-slim: Page.get_pixmap(dpi=96, alpha=False, annots=False), saved as PNG",
+      "date": "2026-12-30"
+    },
+    "fields-page-2.png": {
+      "origin": "page 2 of fields.pdf, beside it",
+      "licence": "MIT (this repository); the embedded Noto Sans subsets are under the SIL Open Font License 1.1",
+      "producedBy": "scripts/visual-references.py mupdf-pages, PyMuPDF 2.3 (MuPDF 1.28.7) in the Docker image python:3.12-slim: Page.get_pixmap(dpi=96, alpha=False, annots=False), saved as PNG",
+      "date": "2026-12-30"
+    },
+    "fields.pdf": {
+      "origin": "Pragmatic.Documents.Pdf's managed renderer, rendering the reference document 'fields' of tests/Pragmatic.Documents.Pdf.Tests/Parity/ReferenceDocuments.cs with MuPdfReferences.Options",
+      "licence": "MIT (this repository); the embedded Noto Sans subsets are under the SIL Open Font License 1.1",
+      "producedBy": "scripts/visual-references.py mupdf-pages, through TheReferenceSetIsWrittenTheSameEveryTimeTests with PRAGMATIC_MUPDF_INPUTS_TO set: the input of the drawings beside it, not a reference itself",
+      "date": "2026-12-30",
+      "documentSha256": "90ad6cdd9cff86f2d0382a8ade0484d18d3def83aacd94778afd6d21504e8452",
+      "sha256": "dee7c16d3a12daec89530a6f7f8bfb71a4fe05adb99a4ed3083c78fd40238418",
+      "pages": 2
+    },
+    "headings-page-1.png": {
+      "origin": "page 1 of headings.pdf, beside it",
+      "licence": "MIT (this repository); the embedded Noto Sans subsets are under the SIL Open Font License 1.1",
+      "producedBy": "scripts/visual-references.py mupdf-pages, PyMuPDF 2.3 (MuPDF 1.28.7) in the Docker image python:3.12-slim: Page.get_pixmap(dpi=96, alpha=False, annots=False), saved as PNG",
+      "date": "2026-12-30"
+    },
+    "headings.pdf": {
+      "origin": "Pragmatic.Documents.Pdf's managed renderer, rendering the reference document 'headings' of tests/Pragmatic.Documents.Pdf.Tests/Parity/ReferenceDocuments.cs with MuPdfReferences.Options",
+      "licence": "MIT (this repository); the embedded Noto Sans subsets are under the SIL Open Font License 1.1",
+      "producedBy": "scripts/visual-references.py mupdf-pages, through TheReferenceSetIsWrittenTheSameEveryTimeTests with PRAGMATIC_MUPDF_INPUTS_TO set: the input of the drawings beside it, not a reference itself",
+      "date": "2026-12-30",
+      "documentSha256": "e70994c8a42cafc183537339d184244edf4d957bead4e55509e38b44faaebe32",
+      "sha256": "3b478122fa9540d33a700ea105b265d2f4e3004fecc9b6837d9c53ae4566d4dd",
+      "pages": 1
+    },
+    "images-page-1.png": {
+      "origin": "page 1 of images.pdf, beside it",
+      "licence": "MIT (this repository); the embedded Noto Sans subsets are under the SIL Open Font License 1.1",
+      "producedBy": "scripts/visual-references.py mupdf-pages, PyMuPDF 2.3 (MuPDF 1.28.7) in the Docker image python:3.12-slim: Page.get_pixmap(dpi=96, alpha=False, annots=False), saved as PNG",
+      "date": "2026-12-30"
+    },
+    "images.pdf": {
+      "origin": "Pragmatic.Documents.Pdf's managed renderer, rendering the reference document 'images' of tests/Pragmatic.Documents.Pdf.Tests/Parity/ReferenceDocuments.cs with MuPdfReferences.Options",
+      "licence": "MIT (this repository); the embedded Noto Sans subsets are under the SIL Open Font License 1.1",
+      "producedBy": "scripts/visual-references.py mupdf-pages, through TheReferenceSetIsWrittenTheSameEveryTimeTests with PRAGMATIC_MUPDF_INPUTS_TO set: the input of the drawings beside it, not a reference itself",
+      "date": "2026-12-30",
+      "documentSha256": "a81d67d8a85fcdd3ac1f8257ff825e2178ebdb3ca042d440425645b777c2eedb",
+      "sha256": "ba03a5c3dd903251233b45780085f1d2a932cbc47261ed8c30f00c29afdd67df",
+      "pages": 1
+    },
+    "lists-page-1.png": {
+      "origin": "page 1 of lists.pdf, beside it",
+      "licence": "MIT (this repository); the embedded Noto Sans subsets are under the SIL Open Font License 1.1",
+      "producedBy": "scripts/visual-references.py mupdf-pages, PyMuPDF 2.3 (MuPDF 1.28.7) in the Docker image python:3.12-slim: Page.get_pixmap(dpi=96, alpha=False, annots=False), saved as PNG",
+      "date": "2026-12-30"
+    },
+    "lists.pdf": {
+      "origin": "Pragmatic.Documents.Pdf's managed renderer, rendering the reference document 'lists' of tests/Pragmatic.Documents.Pdf.Tests/Parity/ReferenceDocuments.cs with MuPdfReferences.Options",
+      "licence": "MIT (this repository); the embedded Noto Sans subsets are under the SIL Open Font License 1.1",
+      "producedBy": "scripts/visual-references.py mupdf-pages, through TheReferenceSetIsWrittenTheSameEveryTimeTests with PRAGMATIC_MUPDF_INPUTS_TO set: the input of the drawings beside it, not a reference itself",
+      "date": "2026-12-30",
+      "documentSha256": "6325b0362d867d21cd885de90cc07b134867e2b9bfa8999b0580c38789d4905f",
+      "sha256": "33be654f94c688bfa2212c07d5b4e642dc3bdaab9694719a9e4a17d932706e5b",
+      "pages": 1
+    },
+    "long-table-page-1.png": {
+      "origin": "page 1 of long-table.pdf, beside it",
+      "licence": "MIT (this repository); the embedded Noto Sans subsets are under the SIL Open Font License 1.1",
+      "producedBy": "scripts/visual-references.py mupdf-pages, PyMuPDF 2.3 (MuPDF 1.28.7) in the Docker image python:3.12-slim: Page.get_pixmap(dpi=96, alpha=False, annots=False), saved as PNG",
+      "date": "2026-12-30"
+    },
+    "long-table-page-2.png": {
+      "origin": "page 2 of long-table.pdf, beside it",
+      "licence": "MIT (this repository); the embedded Noto Sans subsets are under the SIL Open Font License 1.1",
+      "producedBy": "scripts/visual-references.py mupdf-pages, PyMuPDF 2.3 (MuPDF 1.28.7) in the Docker image python:3.12-slim: Page.get_pixmap(dpi=96, alpha=False, annots=False), saved as PNG",
+      "date": "2026-12-30"
+    },
+    "long-table-page-3.png": {
+      "origin": "page 3 of long-table.pdf, beside it",
+      "licence": "MIT (this repository); the embedded Noto Sans subsets are under the SIL Open Font License 1.1",
+      "producedBy": "scripts/visual-references.py mupdf-pages, PyMuPDF 2.3 (MuPDF 1.28.7) in the Docker image python:3.12-slim: Page.get_pixmap(dpi=96, alpha=False, annots=False), saved as PNG",
+      "date": "2026-12-30"
+    },
+    "long-table.pdf": {
+      "origin": "Pragmatic.Documents.Pdf's managed renderer, rendering the reference document 'long-table' of tests/Pragmatic.Documents.Pdf.Tests/Parity/ReferenceDocuments.cs with MuPdfReferences.Options",
+      "licence": "MIT (this repository); the embedded Noto Sans subsets are under the SIL Open Font License 1.1",
+      "producedBy": "scripts/visual-references.py mupdf-pages, through TheReferenceSetIsWrittenTheSameEveryTimeTests with PRAGMATIC_MUPDF_INPUTS_TO set: the input of the drawings beside it, not a reference itself",
+      "date": "2026-12-30",
+      "documentSha256": "1e8974fe0072ec2f74b920f1ae1d0a699b12956f6aa598e4e37010d2855bc6d9",
+      "sha256": "c7ec91d5a5bef4eb54522023b0130ad25c53dc452ec8827ea86fff5df93be2d5",
+      "pages": 3
+    },
+    "navigation-page-1.png": {
+      "origin": "page 1 of navigation.pdf, beside it",
+      "licence": "MIT (this repository); the embedded Noto Sans subsets are under the SIL Open Font License 1.1",
+      "producedBy": "scripts/visual-references.py mupdf-pages, PyMuPDF 2.3 (MuPDF 1.28.7) in the Docker image python:3.12-slim: Page.get_pixmap(dpi=96, alpha=False, annots=False), saved as PNG",
+      "date": "2026-12-30"
+    },
+    "navigation-page-2.png": {
+      "origin": "page 2 of navigation.pdf, beside it",
+      "licence": "MIT (this repository); the embedded Noto Sans subsets are under the SIL Open Font License 1.1",
+      "producedBy": "scripts/visual-references.py mupdf-pages, PyMuPDF 2.3 (MuPDF 1.28.7) in the Docker image python:3.12-slim: Page.get_pixmap(dpi=96, alpha=False, annots=False), saved as PNG",
+      "date": "2026-12-30"
+    },
+    "navigation.pdf": {
+      "origin": "Pragmatic.Documents.Pdf's managed renderer, rendering the reference document 'navigation' of tests/Pragmatic.Documents.Pdf.Tests/Parity/ReferenceDocuments.cs with MuPdfReferences.Options",
+      "licence": "MIT (this repository); the embedded Noto Sans subsets are under the SIL Open Font License 1.1",
+      "producedBy": "scripts/visual-references.py mupdf-pages, through TheReferenceSetIsWrittenTheSameEveryTimeTests with PRAGMATIC_MUPDF_INPUTS_TO set: the input of the drawings beside it, not a reference itself",
+      "date": "2026-12-30",
+      "documentSha256": "e3a043c84c0f5d6918867f2e0574211cc2443e664ffddf6dca101311475e5d04",
+      "sha256": "746f545316016cae29afdc936717a821485a03595c93728f6255749aa6389695",
+      "pages": 2
+    },
+    "spacing-page-1.png": {
+      "origin": "page 1 of spacing.pdf, beside it",
+      "licence": "MIT (this repository); the embedded Noto Sans subsets are under the SIL Open Font License 1.1",
+      "producedBy": "scripts/visual-references.py mupdf-pages, PyMuPDF 2.3 (MuPDF 1.28.7) in the Docker image python:3.12-slim: Page.get_pixmap(dpi=96, alpha=False, annots=False), saved as PNG",
+      "date": "2026-12-30"
+    },
+    "spacing.pdf": {
+      "origin": "Pragmatic.Documents.Pdf's managed renderer, rendering the reference document 'spacing' of tests/Pragmatic.Documents.Pdf.Tests/Parity/ReferenceDocuments.cs with MuPdfReferences.Options",
+      "licence": "MIT (this repository); the embedded Noto Sans subsets are under the SIL Open Font License 1.1",
+      "producedBy": "scripts/visual-references.py mupdf-pages, through TheReferenceSetIsWrittenTheSameEveryTimeTests with PRAGMATIC_MUPDF_INPUTS_TO set: the input of the drawings beside it, not a reference itself",
+      "date": "2026-12-30",
+      "documentSha256": "b78c9254066ea7c1a868ebfac4d0b23ed9e8d9602e8ee834bb7d34afa6f51b13",
+      "sha256": "3bd3a1aeef60a0993c798b9b03791ae9b91458b52c3c185eff9a22dd199bbe44",
+      "pages": 1
+    },
+    "table-page-1.png": {
+      "origin": "page 1 of table.pdf, beside it",
+      "licence": "MIT (this repository); the embedded Noto Sans subsets are under the SIL Open Font License 1.1",
+      "producedBy": "scripts/visual-references.py mupdf-pages, PyMuPDF 2.3 (MuPDF 1.28.7) in the Docker image python:3.12-slim: Page.get_pixmap(dpi=96, alpha=False, annots=False), saved as PNG",
+      "date": "2026-12-30"
+    },
+    "table-styles-page-1.png": {
+      "origin": "page 1 of table-styles.pdf, beside it",
+      "licence": "MIT (this repository); the embedded Noto Sans subsets are under the SIL Open Font License 1.1",
+      "producedBy": "scripts/visual-references.py mupdf-pages, PyMuPDF 2.3 (MuPDF 1.28.7) in the Docker image python:3.12-slim: Page.get_pixmap(dpi=96, alpha=False, annots=False), saved as PNG",
+      "date": "2026-12-30"
+    },
+    "table-styles.pdf": {
+      "origin": "Pragmatic.Documents.Pdf's managed renderer, rendering the reference document 'table-styles' of tests/Pragmatic.Documents.Pdf.Tests/Parity/ReferenceDocuments.cs with MuPdfReferences.Options",
+      "licence": "MIT (this repository); the embedded Noto Sans subsets are under the SIL Open Font License 1.1",
+      "producedBy": "scripts/visual-references.py mupdf-pages, through TheReferenceSetIsWrittenTheSameEveryTimeTests with PRAGMATIC_MUPDF_INPUTS_TO set: the input of the drawings beside it, not a reference itself",
+      "date": "2026-12-30",
+      "documentSha256": "b182d7babd381c43bd40d2697799d172e9df8c302b4388ca594239c52062f321",
+      "sha256": "5e0b046d5bee51dbe43010ee88d3ac1ba670e335d552182523dfc6f89879265e",
+      "pages": 1
+    },
+    "table.pdf": {
+      "origin": "Pragmatic.Documents.Pdf's managed renderer, rendering the reference document 'table' of tests/Pragmatic.Documents.Pdf.Tests/Parity/ReferenceDocuments.cs with MuPdfReferences.Options",
+      "licence": "MIT (this repository); the embedded Noto Sans subsets are under the SIL Open Font License 1.1",
+      "producedBy": "scripts/visual-references.py mupdf-pages, through TheReferenceSetIsWrittenTheSameEveryTimeTests with PRAGMATIC_MUPDF_INPUTS_TO set: the input of the drawings beside it, not a reference itself",
+      "date": "2026-12-30",
+      "documentSha256": "103c9fdcd71f2e5fed39a83a99105c6f3c26eab08790ece991ec5504835dd52b",
+      "sha256": "864bed47f05273ccf9efb9fd094a4b19acd29bf31e40aacad6db9301bbda0031",
+      "pages": 1
+    },
+    "text-page-1.png": {
+      "origin": "page 1 of text.pdf, beside it",
+      "licence": "MIT (this repository); the embedded Noto Sans subsets are under the SIL Open Font License 1.1",
+      "producedBy": "scripts/visual-references.py mupdf-pages, PyMuPDF 2.3 (MuPDF 1.28.7) in the Docker image python:3.12-slim: Page.get_pixmap(dpi=96, alpha=False, annots=False), saved as PNG",
+      "date": "2026-12-30"
+    },
+    "text.pdf": {
+      "origin": "Pragmatic.Documents.Pdf's managed renderer, rendering the reference document 'text' of tests/Pragmatic.Documents.Pdf.Tests/Parity/ReferenceDocuments.cs with MuPdfReferences.Options",
+      "licence": "MIT (this repository); the embedded Noto Sans subsets are under the SIL Open Font License 1.1",
+      "producedBy": "scripts/visual-references.py mupdf-pages, through TheReferenceSetIsWrittenTheSameEveryTimeTests with PRAGMATIC_MUPDF_INPUTS_TO set: the input of the drawings beside it, not a reference itself",
+      "date": "2026-12-30",
+      "documentSha256": "1d39a82423cedfc58291e0d8236b7648c19afc1102f0d7ecdbc49304ec365317",
+      "sha256": "3e67648c9979595aab8cad9d053dbb4d415eba501481cde3bd606b7a4e1f8948",
+      "pages": 1
+    }
+  }
+}

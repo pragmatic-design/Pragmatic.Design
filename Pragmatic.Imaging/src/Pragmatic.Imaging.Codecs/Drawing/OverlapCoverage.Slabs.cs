@@ -10,6 +10,12 @@ internal partial struct OverlapCoverage
     /// </summary>
     public void DepositUnion(int y, int width, FillRule rule, float[] accumulation, ref int left, ref int right)
     {
+        if (_abandoned)
+        {
+            Sampled(_members.AsSpan(0, _count), y, 0, width, rule, accumulation, ref left, ref right);
+            return;
+        }
+
         if (!_grouped)
         {
             Union(_members.AsSpan(0, _count), y, 0, width, rule, accumulation, ref left, ref right);
@@ -24,6 +30,13 @@ internal partial struct OverlapCoverage
         ref int right)
     {
         var stops = Stops(members, y, true);
+        // Two lines can cross at every pair, and each slab sorts the group: past what a group may spend, it is sampled.
+        if ((long)stops.Length * members.Length > WorkPerGroup)
+        {
+            Sampled(members, y, entry, width, rule, accumulation, ref left, ref right);
+            return;
+        }
+
         for (var s = 0; s + 1 < stops.Length; s++)
         {
             var (top, bottom) = (stops[s], stops[s + 1]);
@@ -43,6 +56,32 @@ internal partial struct OverlapCoverage
                 covered = covers;
                 CoverageRasterizer.Deposit(top, bottom, segment.At(top), segment.At(bottom), covers ? 1f : -1f, width, accumulation, ref left,
                     ref right);
+            }
+        }
+    }
+
+    // The area the rule covers, sampled on Bands lines across the row: on each, the lines in order along it, and where the rule
+    // starts or stops covering, a vertical edge a band high. Each band is closed, its edges in pairs, so what the sampling
+    // misses stays within the band: a line that slants across a band is taken where it crosses the band's middle, and one
+    // that starts and ends inside a band without reaching its middle is not seen. Bands sorts of the lines, not one at every
+    // end and crossing.
+    private void Sampled(ReadOnlySpan<int> members, int y, float entry, int width, FillRule rule, float[] accumulation, ref int left,
+        ref int right)
+    {
+        for (var k = 0; k < Bands; k++)
+        {
+            var (top, bottom) = (y + (float)k / Bands, y + (float)(k + 1) / Bands);
+            var count = Ordered(members, 0.5f * (top + bottom));
+            var winding = entry;
+            var covered = Covers(winding, rule);
+            for (var i = 0; i < count; i++)
+            {
+                winding += _segments[_order[i]].Winding;
+                var covers = Covers(winding, rule);
+                if (covers == covered)
+                    continue;
+                covered = covers;
+                CoverageRasterizer.Deposit(top, bottom, _keys[i], _keys[i], covers ? 1f : -1f, width, accumulation, ref left, ref right);
             }
         }
     }

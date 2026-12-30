@@ -105,9 +105,11 @@ internal static class PdfFilters
                 ArrayPool<byte>.Shared.Return(buffer);
             }
         }
-        catch (InvalidDataException)
+        catch (Exception e) when (e is InvalidDataException or IOException)
         {
-            // Truncated or corrupt: what was inflated so far is what readers show too.
+            // Truncated or corrupt: what was inflated so far is what readers show too. Most corrupt data is an
+            // InvalidDataException, but zlib reports some as a ZLibException, an IOException ("an unexpected error code").
+            // The streams here are in memory, so no other IOException can come from them.
         }
 
         return output.ToArray();

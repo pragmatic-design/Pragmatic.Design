@@ -28,6 +28,7 @@ recorded for them.
     python -I scripts/visual-references.py formats       # ICO/CUR, TGA, PBM/PGM/PPM and QOI files, and Pillow's reading of each
     python -I scripts/visual-references.py animations    # animated GIFs Pillow wrote, each frame as Pillow composes it, and their timing
     python -I scripts/visual-references.py svg           # resvg's test suite: SVG files and the images renderers are held to
+    python -I scripts/visual-references.py mupdf-pages   # the PDF reference set, and each page as MuPDF draws it (needs Docker)
 
 Needs scikit-image, Pillow and NumPy (pip install scikit-image pillow, in a virtual environment: docs/TESTING.md,
 "Images and PDF pages, compared visually"); `fonts` needs fontTools and matplotlib too; `metrics` also downloads the CIEDE2000 test data from scikit-image's
@@ -3418,12 +3419,94 @@ def svg_files():
         print(f'  {count:4}  {reason}')
 
 
+MUPDF = ROOT / 'Pragmatic.Documents' / 'tests' / 'Pragmatic.Documents.Pdf.Tests' / 'References' / 'MuPdf'
+MUPDF_IMAGE = 'python:3.12-slim'
+MUPDF_PACKAGE = 'pymupdf==2.3'
+MUPDF_DPI = 96
+MUPDF_DRAW = '''
+import json
+from pathlib import Path
+
+import pymupdf
+
+work = Path('/work')
+pages = {}
+for pdf in sorted(work.glob('*.pdf')):
+    document = pymupdf.open(pdf)
+    pages[pdf.name] = document.page_count
+    for number, page in enumerate(document, start=1):
+        page.get_pixmap(dpi=DPI, alpha=False, annots=False).save(work / f'{pdf.stem}-page-{number}.png')
+(work / 'drawn.json').write_text(json.dumps({'pages': pages, 'pymupdf': pymupdf.__version__, 'mupdf': pymupdf.mupdf_version}))
+'''
+
+
+def mupdf_pages():
+    """The reference set of Pragmatic.Documents.Pdf.Tests rendered to PDF, and every page of it drawn by MuPDF, through
+    PyMuPDF in a container (Docker on the path): what Pragmatic.Pdf's rasterizer is held to (#994).
+
+    The PDFs come from Pragmatic code, the managed document renderer, which is not the code they check: the test that
+    writes them (TheReferenceSetIsWrittenTheSameEveryTimeTests) asserts the renderer writes the same bytes twice, and writes
+    them with the digest of the document each comes from. Both the PDFs and MuPDF's drawings are committed: the drawings
+    are of those bytes, and a later change to the document renderer leaves them as they are."""
+    import hashlib
+    import os
+    import subprocess
+    import tempfile
+    tests = ROOT / 'Pragmatic.Documents' / 'tests' / 'Pragmatic.Documents.Pdf.Tests' / 'Pragmatic.Documents.Pdf.Tests.csproj'
+    with tempfile.TemporaryDirectory() as work:
+        work = Path(work)
+        subprocess.run(['dotnet', 'test', str(tests), '-f', 'net10.0',
+                        '--filter', 'FullyQualifiedName~TheReferenceSetIsWrittenTheSameEveryTimeTests'],
+                       env={**os.environ, 'PRAGMATIC_MUPDF_INPUTS_TO': str(work)}, check=True)
+        digests = json.loads((work / 'digests.json').read_text(encoding='utf-8'))
+        if not digests:
+            raise SystemExit('the test wrote no PDF')
+        (work / 'draw.py').write_text(MUPDF_DRAW.replace('DPI', str(MUPDF_DPI)), encoding='ascii', newline='\n')
+        subprocess.run(['docker', 'run', '--rm', '-v', f'{work}:/work', MUPDF_IMAGE, 'sh', '-c',
+                        f'pip install -q --root-user-action=ignore {MUPDF_PACKAGE} && python -I /work/draw.py'], check=True)
+        drawn = json.loads((work / 'drawn.json').read_text(encoding='utf-8'))
+
+        if MUPDF.exists():
+            shutil.rmtree(MUPDF)
+        MUPDF.mkdir(parents=True)
+        licence = 'MIT (this repository); the embedded Noto Sans subsets are under the SIL Open Font License 1.1'
+        tools = f'PyMuPDF {drawn["pymupdf"]} (MuPDF {drawn["mupdf"]}) in the Docker image {MUPDF_IMAGE}'
+        entries = {}
+        for file, digest in sorted(digests.items()):
+            name = file[:-4]
+            shutil.copyfile(work / file, MUPDF / file)
+            pages = drawn['pages'][file]
+            entries[file] = {
+                'origin': f"Pragmatic.Documents.Pdf's managed renderer, rendering the reference document '{name}' of "
+                          'tests/Pragmatic.Documents.Pdf.Tests/Parity/ReferenceDocuments.cs with MuPdfReferences.Options',
+                'licence': licence,
+                'producedBy': 'scripts/visual-references.py mupdf-pages, through TheReferenceSetIsWrittenTheSameEveryTimeTests '
+                              'with PRAGMATIC_MUPDF_INPUTS_TO set: the input of the drawings beside it, not a reference itself',
+                'date': TODAY,
+                'documentSha256': digest,
+                'sha256': hashlib.sha256((work / file).read_bytes()).hexdigest(),
+                'pages': pages,
+            }
+            for page in range(1, pages + 1):
+                png = f'{name}-page-{page}.png'
+                shutil.copyfile(work / png, MUPDF / png)
+                entries[png] = {
+                    'origin': f'page {page} of {file}, beside it',
+                    'licence': licence,
+                    'producedBy': f'scripts/visual-references.py mupdf-pages, {tools}: '
+                                  f'Page.get_pixmap(dpi={MUPDF_DPI}, alpha=False, annots=False), saved as PNG',
+                    'date': TODAY,
+                }
+    write_manifest(MUPDF, entries)
+    print(f'{len(digests)} documents, {sum(drawn["pages"].values())} pages drawn by {tools}')
+
+
 COMMANDS = {'photographs': photographs, 'metrics': metric_fixtures, 'webp': webp_files, 'bmp': bmp_files, 'gif': gif_files,
             'ccitt': ccitt_files, 'icc': icc_files, 'exif': exif_files, 'exif-written': exif_written, 'xmp': xmp_files,
             'xmp-written': xmp_written, 'iptc': iptc_files, 'iptc-written': iptc_written, 'webp-written': webp_written,
             'tiff-written': tiff_written, 'operations': point_operations, 'analysis': analysis, 'placeholders': placeholders, 'smartcrop': smartcrop,
             'tiff': tiff_files, 'jpeg': jpeg_files, 'jpeg-kinds': jpeg_kinds, 'fonts': fonts, 'pdf-fonts': pdf_fonts, 'formats': format_files,
-            'animations': animations, 'svg': svg_files}
+            'animations': animations, 'svg': svg_files, 'mupdf-pages': mupdf_pages}
 
 if __name__ == '__main__':
     if len(sys.argv) != 2 or sys.argv[1] not in COMMANDS:

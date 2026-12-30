@@ -6,8 +6,8 @@ using Pragmatic.Pdf;
 
 // A document rendered by the managed PDF engine, Native AOT: headings, a table long enough to break across pages, a
 // QR code drawn as vectors, in the packaged Noto Sans the binary reads from its own resources. Then its pages counted,
-// split and merged; then, through Pragmatic.Pdf, a PDF/A-3b file opened, filled, signed and read back. Every check
-// prints ok or FAIL; the last line is AOT-PDF-OK only when all of them pass.
+// split and merged; then, through Pragmatic.Pdf, a PDF/A-3b file opened, filled, signed, read back and drawn to pixels.
+// Every check prints ok or FAIL; the last line is AOT-PDF-OK only when all of them pass.
 var failures = 0;
 
 void Check(bool condition, string what)
@@ -79,6 +79,19 @@ var fields = reopened.ReadFields();
 Check(fields.IsSuccess && fields.Value.Any(f => f.Name == "approved_by" && f.Value == "Ada Lovelace"), "the filled value read back");
 var attachments = reopened.ReadAttachments();
 Check(attachments.IsSuccess && attachments.Value.Count == 1 && attachments.Value[0].Content.Span.SequenceEqual("<invoice/>"u8), "the attachment read back");
+
+// The signed page drawn to pixels by the managed rasterizer (#994): its text in the font the file embeds, and, asked for,
+// the filled field and the signature from their appearance streams over it; then to PNG, and every page as a thumbnail.
+var bare = reopened.RenderPage(1);
+var annotated = reopened.RenderPage(1, new PdfPageRenderOptions { Annotations = true });
+Check(bare.IsSuccess && bare.Value.Pixels.IndexOfAnyExcept((byte)255) >= 0, "the page drawn, its text in ink");
+Check(annotated.IsSuccess && !annotated.Value.Pixels.SequenceEqual(bare.Value.Pixels), "the field and the signature drawn over it");
+bare.Value.Dispose();
+annotated.Value.Dispose();
+var png = reopened.RenderPageToPng(1, new PdfPageRenderOptions { Dpi = 96, Annotations = true });
+Check(png.IsSuccess && png.Value.AsSpan().StartsWith((ReadOnlySpan<byte>)[0x89, (byte)'P', (byte)'N', (byte)'G']), $"the page as a PNG ({png.Value.Length} bytes)");
+var thumbnails = reopened.RenderThumbnails(128);
+Check(thumbnails.IsSuccess && thumbnails.Value.Count == pages, $"a thumbnail of every page ({thumbnails.Value.Count})");
 
 // The engine is managed end to end: no native library is published with it, under the name it had until #851 or its
 // cargo name.

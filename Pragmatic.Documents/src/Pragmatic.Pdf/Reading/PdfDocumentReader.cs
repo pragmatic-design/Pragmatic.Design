@@ -131,7 +131,8 @@ internal sealed class PdfDocumentReader
             case XrefEntryKind.Offset:
                 try
                 {
-                    var (reference, value) = _parser.ParseIndirect((int)entry.Offset, number);
+                    // An offset past int's range is past any file read here; -1 sends it to the same refusal.
+                    var (reference, value) = _parser.ParseIndirect(entry.Offset <= int.MaxValue ? (int)entry.Offset : -1, number);
                     return value;
                 }
                 catch (Exception e) when (e is PdfReadException or ArgumentOutOfRangeException)
