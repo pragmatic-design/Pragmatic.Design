@@ -10,7 +10,7 @@ internal static class ManagedPdfRenderer
     /// <param name="resources">Image bytes (PNG or JPEG) by the name an <see cref="ImageNode" /> uses as <c>resource:name</c>.</param>
     public static byte[] Render(DocumentModel model, ManagedPdfRenderOptions? options = null, IReadOnlyDictionary<string, byte[]>? resources = null)
     {
-        using var output = new MemoryStream();
+        using var output = new PooledOutputStream();
         RenderTo(output, model, options, resources);
         return output.ToArray();
     }

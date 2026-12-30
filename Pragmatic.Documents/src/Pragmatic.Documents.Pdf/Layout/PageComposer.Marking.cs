@@ -15,18 +15,20 @@ internal sealed partial class PageComposer
     }
 
     private Marking _marking;
-    private StructureElement? _marked;
+
+    // The element the open sequence belongs to, by its id: the tree reuses the object of an element once it is written.
+    private int _marked;
 
     /// <summary>Opens a sequence for content of the current element, unless one is open for it already.</summary>
     private void MarkContent()
     {
         var element = _tree.Current;
-        if (_marking == Marking.Content && ReferenceEquals(_marked, element))
+        if (_marking == Marking.Content && _marked == element.Id)
             return;
         EndMarking();
         _body.BeginMarkedContent(element.Type, _tree.Mark(element));
         _marking = Marking.Content;
-        _marked = element;
+        _marked = element.Id;
     }
 
     /// <summary>Opens an artifact, for what is drawn but is not content: frames, rules, borders, backgrounds.</summary>
@@ -45,7 +47,7 @@ internal sealed partial class PageComposer
             return;
         _body.EndMarkedContent();
         _marking = Marking.None;
-        _marked = null;
+        _marked = 0;
     }
 
     /// <summary>Reserves an MCID on this page for content of the current element painted at the end, into the page's late stream.</summary>

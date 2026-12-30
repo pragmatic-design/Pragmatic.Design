@@ -112,7 +112,12 @@ internal sealed class ContentStreamBuilder : IDisposable
     /// <summary>Opens a marked-content sequence a structure element owns (§14.7.4.2): <c>/Tag &lt;&lt;/MCID n&gt;&gt; BDC</c>.</summary>
     public void BeginMarkedContent(string tag, int mcid)
     {
-        Ascii("/" + tag + " <</MCID " + mcid.ToString(System.Globalization.CultureInfo.InvariantCulture) + ">> ");
+        // Written piece by piece: a tagged table opens one of these per cell, and a string per call added up.
+        Write((byte)'/');
+        Ascii(tag);
+        Write(" <</MCID "u8);
+        Number(mcid);
+        Write(">> "u8);
         Op("BDC"u8);
     }
 
@@ -128,7 +133,9 @@ internal sealed class ContentStreamBuilder : IDisposable
             return;
         }
 
-        Ascii("/Artifact <</Type /Pagination /Subtype /" + subtype + ">> ");
+        Write("/Artifact <</Type /Pagination /Subtype /"u8);
+        Ascii(subtype);
+        Write(">> "u8);
         Op("BDC"u8);
     }
 

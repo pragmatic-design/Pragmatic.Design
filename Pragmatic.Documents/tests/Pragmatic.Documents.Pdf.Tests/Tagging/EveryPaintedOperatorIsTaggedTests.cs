@@ -109,6 +109,32 @@ public class EveryPaintedOperatorIsTaggedTests
     }
 
     [Fact]
+    public void Every_list_item_owns_its_label_and_its_body_apart()
+    {
+        // The label and the body are painted one after the other with nothing between: each must still be its own element
+        // with its own content, not the body's text carried on in the label's sequence.
+        var reader = PdfDocumentReader.Open(PdfRenderer.Render(Rich(), Png, Options));
+        var root = Assert.IsType<PdfDictionary>(reader.Resolve(reader.Catalog["StructTreeRoot"]));
+        var items = new List<PdfDictionary>();
+        Gather(Assert.IsType<PdfDictionary>(reader.Resolve(root["K"])));
+
+        Assert.NotEmpty(items);
+        foreach (var item in items)
+        {
+            var parts = Children(reader, item).Select(child => reader.Get<PdfName>(child, "S")?.Value).ToList();
+            Assert.Equal(["Lbl", "LBody"], parts);
+        }
+
+        void Gather(PdfDictionary element)
+        {
+            if (reader.Get<PdfName>(element, "S")?.Value == "LI")
+                items.Add(element);
+            foreach (var child in Children(reader, element))
+                Gather(child);
+        }
+    }
+
+    [Fact]
     public void The_running_header_and_footer_are_pagination_artifacts()
     {
         var reader = PdfDocumentReader.Open(PdfRenderer.Render(Rich(), Png, Options));
@@ -158,12 +184,19 @@ public class EveryPaintedOperatorIsTaggedTests
     {
         if (reader.Get<PdfName>(element, "S")?.Value is { } type)
             types.Add(type);
-        if (reader.Resolve(element["K"]) is not PdfArray kids)
-            return;
-        for (var i = 0; i < kids.Count; i++)
+        foreach (var child in Children(reader, element))
+            Collect(reader, child, types);
+    }
+
+    // The elements an element's /K lists: an array of kids, or a single kid on its own.
+    private static IEnumerable<PdfDictionary> Children(PdfDocumentReader reader, PdfDictionary element)
+    {
+        var kids = reader.Resolve(element["K"]) switch
         {
-            if (reader.Resolve(kids[i]) is PdfDictionary child && child["S"] is not null)
-                Collect(reader, child, types);
-        }
+            PdfArray array => Enumerable.Range(0, array.Count).Select(i => reader.Resolve(array[i])).ToList(),
+            { } single => [single],
+            null => [],
+        };
+        return kids.OfType<PdfDictionary>().Where(kid => kid["S"] is not null);
     }
 }
