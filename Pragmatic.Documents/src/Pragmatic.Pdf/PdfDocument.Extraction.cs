@@ -45,6 +45,28 @@ public sealed partial class PdfDocument
     }
 
     /// <summary>
+    ///     The text of one page with positions, the edits made counted: each character with its box, font, size, colour and
+    ///     rendering mode, the words and lines they form, and the text in the reading order asked for. Coordinates are in the
+    ///     page's default user space, in points, origin at the bottom left, before its <c>/Rotate</c>.
+    /// </summary>
+    /// <param name="page">The page, from 1.</param>
+    /// <param name="options">The reading order; content order when null.</param>
+    /// <returns>The page's text, or the part of the file that could not be read.</returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="page" /> is not a page of the document.</exception>
+    public Result<PdfPageText, PdfReadError> ExtractPageText(int page, PdfTextOptions? options = null)
+    {
+        CheckPage(page);
+        var order = options?.ReadingOrder ?? PdfReadingOrder.Content;
+        return Guarded(() =>
+        {
+            var reader = Current();
+            var builder = new PageTextBuilder();
+            new ContentTextCollector(reader, builder).CollectPage(reader.Pages[page - 1]);
+            return builder.Build(page, order);
+        });
+    }
+
+    /// <summary>
     ///     The images the pages hold, directly or inside form XObjects, each listed once, on the first page that holds it, the
     ///     edits made counted (a stamp's image is one of them).
     /// </summary>

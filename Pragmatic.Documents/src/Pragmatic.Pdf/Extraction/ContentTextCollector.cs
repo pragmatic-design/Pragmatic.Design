@@ -1,16 +1,18 @@
 using Pragmatic.Pdf.Objects;
 using Pragmatic.Pdf.Reading;
+using Pragmatic.Pdf.Rendering;
 
 namespace Pragmatic.Pdf.Extraction;
 
 /// <summary>
 ///     Walks a page's content (ISO 32000-1 §8.2, §9.4) keeping the graphics and text state that place text: the
 ///     transformation matrix and its stack, the text and line matrices, font, size, character and word spacing, horizontal
-///     scale, rise. Form XObjects are followed with their matrix and resources; inline images are skipped; everything that
-///     paints is ignored. The content interpreted, forms included each time they are drawn, counts against the decoded-length
-///     limit, and the clock is checked as it goes.
+///     scale, rise, rendering mode, and the fill and stroke colours text is painted with. Form XObjects are followed with
+///     their matrix and resources; inline images are skipped; everything else that paints is ignored. The content
+///     interpreted, forms included each time they are drawn, counts against the decoded-length limit, and the clock is
+///     checked as it goes.
 /// </summary>
-internal sealed class ContentTextCollector(PdfDocumentReader reader, TextAssembler output)
+internal sealed partial class ContentTextCollector(PdfDocumentReader reader, ITextSink output)
 {
     private const int MaxFormDepth = 12;
     private const int MaxStateDepth = 256;
@@ -37,6 +39,7 @@ internal sealed class ContentTextCollector(PdfDocumentReader reader, TextAssembl
     public void CollectPage(PdfPage page)
     {
         var resources = reader.Resolve(page.Attribute("Resources")) as PdfDictionary;
+        _paint = PaintState.Initial;
         Run(PdfPageContent.Read(reader, page), resources, PdfMatrix.Identity, 0);
     }
 
@@ -48,7 +51,7 @@ internal sealed class ContentTextCollector(PdfDocumentReader reader, TextAssembl
         var data = content.Span;
         var parser = new PdfObjectParser(content, reader);
         var operands = new List<PdfObject>(8);
-        var stack = new Stack<(PdfMatrix Ctm, TextState Text)>();
+        var stack = new Stack<(PdfMatrix Ctm, TextState Text, PaintState Paint)>();
         var ctm = initial;
         var text = new TextState();
         var position = 0;
@@ -78,16 +81,23 @@ internal sealed class ContentTextCollector(PdfDocumentReader reader, TextAssembl
                     {
                         case (byte)'q':
                             if (stack.Count < MaxStateDepth)
-                                stack.Push((ctm, text.CloneParameters()));
+                                stack.Push((ctm, text.CloneParameters(), _paint));
                             break;
                         case (byte)'Q':
                             if (stack.Count > 0)
                             {
-                                var (savedCtm, savedText) = stack.Pop();
+                                var (savedCtm, savedText, savedPaint) = stack.Pop();
                                 ctm = savedCtm;
                                 text.RestoreParameters(savedText);
+                                _paint = savedPaint;
                             }
 
+                            break;
+                        case (byte)'g' or (byte)'G':
+                            DeviceColour(op[0] == (byte)'G', RenderColourSpace.DeviceGray, operands);
+                            break;
+                        case (byte)'k' or (byte)'K':
+                            DeviceColour(op[0] == (byte)'K', RenderColourSpace.DeviceCmyk, operands);
                             break;
                         case (byte)'\'':
                             text.NextLine(0, -text.Leading);
@@ -110,7 +120,10 @@ internal sealed class ContentTextCollector(PdfDocumentReader reader, TextAssembl
                     Operator(op, operands, text, ref ctm, resources, depth, data, ref position);
                     break;
                 case 3:
-                    MarkedContent(op, operands, resources);
+                    if (op[0] is (byte)'s' or (byte)'S' && op[1] is (byte)'c' or (byte)'C' && op[2] is (byte)'n' or (byte)'N')
+                        SetComponents(op[0] == (byte)'S', operands);
+                    else
+                        MarkedContent(op, operands, resources);
                     break;
             }
 
@@ -163,6 +176,27 @@ internal sealed class ContentTextCollector(PdfDocumentReader reader, TextAssembl
                 break;
             case ('T', 's') when Numbers(operands, 1) is { } s:
                 text.Rise = s[0];
+                break;
+            case ('T', 'r') when Numbers(operands, 1) is { } r && r[0] is >= 0 and <= 7:
+                text.RenderingMode = (PdfTextRenderingMode)(int)r[0];
+                break;
+            case ('r', 'g'):
+                DeviceColour(false, RenderColourSpace.DeviceRgb, operands);
+                break;
+            case ('R', 'G'):
+                DeviceColour(true, RenderColourSpace.DeviceRgb, operands);
+                break;
+            case ('c', 's'):
+                SetSpace(false, operands, resources);
+                break;
+            case ('C', 'S'):
+                SetSpace(true, operands, resources);
+                break;
+            case ('s', 'c'):
+                SetComponents(false, operands);
+                break;
+            case ('S', 'C'):
+                SetComponents(true, operands);
                 break;
             case ('T', 'j'):
                 Show(text, ctm, operands);
@@ -302,7 +336,16 @@ internal sealed class ContentTextCollector(PdfDocumentReader reader, TextAssembl
         var (x1, y1) = placed.Apply(advance, 0);
         var (ox, oy) = placed.Apply(0, 0);
         var size = text.Size * Math.Sqrt(Math.Abs(placed.Determinant));
-        var piece = new PositionedText(glyphText, x0, y0, x0 + (x1 - ox), y0 + (y1 - oy), size, isWordSpace || glyphText == " ");
+        var (ascent, descent) = text.Font is { } font ? (font.Ascent, font.Descent) : (FontDecoder.AssumedAscent, FontDecoder.AssumedDescent);
+        var (ax, ay) = trm.Apply(0, ascent);
+        var (dx, dy) = trm.Apply(0, descent);
+        var piece = new PositionedText(glyphText, x0, y0, x0 + (x1 - ox), y0 + (y1 - oy), size, isWordSpace || glyphText == " ")
+        {
+            AscentX = ax - x0, AscentY = ay - y0, DescentX = dx - x0, DescentY = dy - y0,
+            FontName = text.Font?.Name ?? "",
+            Color = text.RenderingMode is PdfTextRenderingMode.Stroke or PdfTextRenderingMode.StrokeClip ? _paint.Stroke : _paint.Fill,
+            Mode = text.RenderingMode,
+        };
         if (Marked is null)
             output.Add(piece);
         else if (CurrentMcid >= 0)
@@ -329,7 +372,9 @@ internal sealed class ContentTextCollector(PdfDocumentReader reader, TextAssembl
         }
 
         var formResources = reader.Get<PdfDictionary>(form, "Resources") ?? resources;
+        var paint = _paint; // a form runs inside an implicit q and Q (§8.10.1)
         Run(form.Decode(), formResources, matrix.Multiply(ctm), depth + 1);
+        _paint = paint;
         if (reference != default)
             _forms.Remove(reference);
     }

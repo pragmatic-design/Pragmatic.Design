@@ -12,12 +12,13 @@ internal sealed class TextState
     public double HorizontalScale = 1;
     public double Leading;
     public double Rise;
+    public PdfTextRenderingMode RenderingMode;
 
     /// <summary>The parameters are part of the graphics state, saved by q; the matrices are not, and are copied only to keep one object.</summary>
     public TextState CloneParameters() => new()
     {
         Tm = Tm, Tlm = Tlm, Font = Font, Size = Size, CharSpacing = CharSpacing, WordSpacing = WordSpacing,
-        HorizontalScale = HorizontalScale, Leading = Leading, Rise = Rise,
+        HorizontalScale = HorizontalScale, Leading = Leading, Rise = Rise, RenderingMode = RenderingMode,
     };
 
     public void RestoreParameters(TextState saved)
@@ -29,6 +30,7 @@ internal sealed class TextState
         HorizontalScale = saved.HorizontalScale;
         Leading = saved.Leading;
         Rise = saved.Rise;
+        RenderingMode = saved.RenderingMode;
     }
 
     public void NextLine(double tx, double ty)

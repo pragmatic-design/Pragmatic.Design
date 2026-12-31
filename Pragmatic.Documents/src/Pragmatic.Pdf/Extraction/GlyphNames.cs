@@ -1,12 +1,13 @@
 using System.Globalization;
+using Pragmatic.Pdf.Extraction.Tables;
 
 namespace Pragmatic.Pdf.Extraction;
 
 /// <summary>
 ///     The predefined simple-font encodings of ISO 32000-1 Annex D (Standard, WinAnsi, MacRoman) as
 ///     code-to-glyph-name tables, and the glyph names they use mapped to Unicode, plus the
-///     <c>uniXXXX</c> and <c>uXXXX[XX]</c> forms. Enough for the Latin fonts office documents carry;
-///     a name outside these (a symbol font's, a <c>gXX</c> of a subset) has no text.
+///     <c>uniXXXX</c> and <c>uXXXX[XX]</c> forms, then the Adobe Glyph List. A name outside these
+///     (a <c>gXX</c> of a subset) has no text.
 /// </summary>
 internal static class GlyphNames
 {
@@ -133,6 +134,8 @@ internal static class GlyphNames
 
         if (name.Length is >= 5 and <= 7 && name[0] == 'u' && int.TryParse(name.AsSpan(1), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var codePoint) && codePoint <= 0x10FFFF)
             return char.ConvertFromUtf32(codePoint);
+        if (AdobeGlyphList.ToText(name) is { } listed)
+            return listed;
 
         // A name with a suffix (a.sc, one.oldstyle): the base name's text.
         var dot = name.IndexOf('.', StringComparison.Ordinal);

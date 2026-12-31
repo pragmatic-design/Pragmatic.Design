@@ -1,4 +1,5 @@
 using Pragmatic.Imaging.Codecs.Fonts;
+using Pragmatic.Pdf.Extraction.Tables;
 using Pragmatic.Pdf.Objects;
 using Pragmatic.Pdf.Reading;
 
@@ -9,9 +10,13 @@ namespace Pragmatic.Pdf.Extraction;
 ///     §9.10): simple fonts through their encoding (base encoding, Differences, ToUnicode), composite fonts through their CMap
 ///     and the descendant's widths and ToUnicode, or the embedded program's cmap when there is no ToUnicode.
 /// </summary>
-internal sealed class FontDecoder
+internal sealed partial class FontDecoder
 {
-    private const double DefaultWidth = 0.5; // what is assumed for a standard-14 font without /Widths
+    // What is assumed for a font that states no widths and is not one of the standard 14, and for a font that states no
+    // ascent and descent and has no metrics to take them from.
+    private const double DefaultWidth = 0.5;
+    public const double AssumedAscent = 0.8;
+    public const double AssumedDescent = -0.2;
 
     private readonly CMap? _encoding; // composite: bytes → code → CID
     private readonly CMap? _toUnicode;
@@ -24,10 +29,20 @@ internal sealed class FontDecoder
     private readonly TrueTypeFont? _program; // composite without ToUnicode: the embedded font's cmap, read backwards
     private readonly byte[]? _cidToGid;
 
+    /// <summary>The <c>/BaseFont</c>, or an empty string.</summary>
+    public string Name { get; }
+
+    /// <summary>How far the glyphs rise above the baseline, in ems: the descriptor's /Ascent, or the standard font's ascender.</summary>
+    public double Ascent { get; private set; } = AssumedAscent;
+
+    /// <summary>How far they reach below it, in ems, negative: the descriptor's /Descent, or the standard font's descender.</summary>
+    public double Descent { get; private set; } = AssumedDescent;
+
     public FontDecoder(PdfDocumentReader reader, PdfDictionary font)
     {
         var subtype = reader.Get<PdfName>(font, "Subtype")?.Value;
         _composite = subtype == "Type0";
+        Name = reader.Get<PdfName>(font, "BaseFont")?.Value ?? "";
         if (reader.Get<PdfStream>(font, "ToUnicode") is { } toUnicode)
             _toUnicode = TryParse(toUnicode);
 
@@ -39,6 +54,7 @@ internal sealed class FontDecoder
             _defaultCidWidth = (reader.Get<PdfNumber>(descendant, "DW")?.Value ?? 1000) / 1000;
             if (reader.Get<PdfArray>(descendant, "W") is { } w)
                 _cidWidths = new CidWidths(reader, w);
+            ReadAscentAndDescent(reader, reader.Get<PdfDictionary>(descendant, "FontDescriptor"), null);
             if (_toUnicode is null || !_toUnicode.HasText)
             {
                 var cidDescriptor = reader.Get<PdfDictionary>(descendant, "FontDescriptor");
@@ -54,61 +70,12 @@ internal sealed class FontDecoder
         var flags = (int)(reader.Get<PdfNumber>(descriptor, "Flags")?.Value ?? 0);
         var symbolic = (flags & 4) != 0 && (flags & 32) == 0;
         _missingWidth = (reader.Get<PdfNumber>(descriptor, "MissingWidth")?.Value ?? 0) / 1000;
-        _simpleText = SimpleText(reader, font, descriptor, symbolic);
+        var standard = StandardFonts.Find(Name);
+        ReadAscentAndDescent(reader, descriptor, standard);
+        var names = EncodingNames(reader, font, descriptor, symbolic, standard);
+        _simpleText = SimpleText(names, standard);
 
-        var scale = 0.001;
-        if (subtype == "Type3" && reader.Get<PdfArray>(font, "FontMatrix") is { Count: 6 } matrix && reader.Resolve(matrix[0]) is PdfNumber a)
-            scale = a.Value;
-        if (reader.Get<PdfArray>(font, "Widths") is { Count: > 0 } widths)
-        {
-            _simpleWidths = new double[256];
-            Array.Fill(_simpleWidths, double.NaN);
-            var first = (int)(reader.Get<PdfNumber>(font, "FirstChar")?.Value ?? 0);
-            for (var i = 0; i < widths.Count && first + i < 256; i++)
-            {
-                if (first + i >= 0 && reader.Resolve(widths[i]) is PdfNumber width)
-                    _simpleWidths[first + i] = width.Value * scale;
-            }
-        }
-    }
-
-    /// <summary>
-    ///     A simple font's code-to-text table: the base encoding named (or the Type 1 program's own, for a symbolic font or one
-    ///     that names none; Standard otherwise, which also stands in for a symbolic TrueType's built-in encoding), then the
-    ///     Differences over it.
-    /// </summary>
-    private static string?[] SimpleText(PdfDocumentReader reader, PdfDictionary font, PdfDictionary? descriptor, bool symbolic)
-    {
-        var encodingObject = reader.Resolve(font["Encoding"]);
-        var names = (string?[])GlyphNames.Standard.Clone();
-        var baseName = encodingObject as PdfName ?? (encodingObject is PdfDictionary e ? reader.Get<PdfName>(e, "BaseEncoding") : null);
-        if (baseName is null && (symbolic || encodingObject is null) && reader.Get<PdfStream>(descriptor, "FontFile") is { } type1 && Type1Encoding.Read(type1.Decode().Span) is { } builtIn)
-            names = builtIn;
-        if (baseName?.Value == "WinAnsiEncoding")
-            names = (string?[])GlyphNames.WinAnsi.Clone();
-        else if (baseName?.Value == "MacRomanEncoding")
-            names = (string?[])GlyphNames.MacRoman.Clone();
-        if (encodingObject is PdfDictionary encoding && reader.Get<PdfArray>(encoding, "Differences") is { } differences)
-        {
-            var code = 0;
-            for (var i = 0; i < differences.Count; i++)
-            {
-                switch (reader.Resolve(differences[i]))
-                {
-                    case PdfNumber number:
-                        code = (int)number.Value;
-                        break;
-                    case PdfName name when code is >= 0 and < 256:
-                        names[code++] = name.Value;
-                        break;
-                }
-            }
-        }
-
-        var text = new string?[256];
-        for (var c = 0; c < 256; c++)
-            text[c] = names[c] is { } name ? GlyphNames.ToText(name) : null;
-        return text;
+        _simpleWidths = SimpleWidths(reader, font, subtype == "Type3" ? null : standard, names);
     }
 
     /// <summary>
