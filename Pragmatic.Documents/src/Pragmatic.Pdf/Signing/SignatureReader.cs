@@ -8,7 +8,8 @@ namespace Pragmatic.Pdf.Signing;
 /// <summary>
 ///     The signatures of a file: each signed signature field's value, its byte range checked against the file's length and its
 ///     CMS against the bytes the range covers. A range that does not fit the file, or a value that is not a CMS, is a problem
-///     reported on the signature.
+///     reported on the signature. What the signature permits is read from its references, and what changed after it is judged
+///     against that.
 /// </summary>
 internal static class SignatureReader
 {
@@ -17,6 +18,7 @@ internal static class SignatureReader
         var session = new PdfEditSession(reader);
         var data = reader.Data;
         var signatures = new List<PdfSignature>();
+        RevisionState? current = null;
         foreach (var node in FormTree.Read(session).Nodes)
         {
             if (node.Field.Type != PdfFieldType.Signature || session.Get<PdfDictionary>(session.Lookup(node.Reference) as PdfDictionary, "V") is not { } value)
@@ -24,6 +26,8 @@ internal static class SignatureReader
             reader.Budget.CheckTime();
             var covers = false;
             CmsCheck check;
+            var (certification, fieldLock) = SignaturePermissions.Read(session, value);
+            List<PdfDocumentChange> changes = [];
             if (Range(session, session.Get<PdfArray>(value, "ByteRange"), data.Length) is { } range)
             {
                 var first = data[..(int)range.FirstLength];
@@ -33,6 +37,8 @@ internal static class SignatureReader
                 check = session.Get<PdfString>(value, "Contents") is { } cms
                     ? CmsVerifier.Verify(cms.Bytes, algorithm => CmsOids.Hash(algorithm, first, second))
                     : CmsCheck.Failed("The signature dictionary has no /Contents string.");
+                if (!covers)
+                    changes = Changes(reader, (int)(range.SecondStart + range.SecondLength), fieldLock, current ??= RevisionState.Read(reader));
             }
             else
             {
@@ -54,11 +60,38 @@ internal static class SignatureReader
                 SigningTime = check.SigningTime,
                 Timestamp = check.Timestamp,
                 Problem = check.Problem,
+                Certification = certification,
+                FieldLock = fieldLock,
+                Changes = changes,
             });
         }
 
         return signatures;
     }
+
+    /// <summary>
+    ///     The changes since the revision a signature covers, which ends where its byte range does. A range that ends inside an
+    ///     update is one forbidden change, since nothing after the signing can be judged: the bytes there do not read as a file,
+    ///     or read only once their objects are found by scanning, which recovers the later objects too.
+    /// </summary>
+    private static List<PdfDocumentChange> Changes(PdfDocumentReader reader, int signedLength, PdfFieldLock? fieldLock, RevisionState current)
+    {
+        PdfDocumentReader revision;
+        try
+        {
+            revision = reader.Revision(signedLength);
+        }
+        catch (PdfReadException e)
+        {
+            return [Unjudged($"the signed revision cannot be read: {e.Message}")];
+        }
+
+        if (revision.WasRepaired && !reader.WasRepaired)
+            return [Unjudged("the signed revision does not end where an update does")];
+        return ChangeClassifier.Compare(RevisionState.Read(revision), current, fieldLock);
+    }
+
+    private static PdfDocumentChange Unjudged(string subject) => new() { Kind = PdfChangeKind.DocumentChanged, Subject = subject, Permitted = false };
 
     /// <summary>
     ///     The byte range, when it starts the file, has four whole numbers, and its two parts are in order within the file:

@@ -413,13 +413,37 @@ anything is written: one that does not verify returns `SignatureInvalid`, a CMS 
 from a service is written as it came: its unsigned attributes, such as a time-stamp it added, stay, and the options'
 `Timestamp` is not asked.
 
+**Certifying and locking.** `Certification` makes the signature the document's certification (DocMDP), at one of three
+levels: `NoChanges`, `FormFilling` (filling in the form and signing it) or `FormFillingAndAnnotations` (annotations as
+well). A document has one certification and it must be its first signature: certifying a document certified or signed
+already returns `CertificationRefused`, and signing one certified with `NoChanges` returns `ChangesNotPermitted`.
+`FieldLock` locks fields with the signature (FieldMDP): `PdfFieldLock.All`, `PdfFieldLock.Only("total", "iban")` or
+`PdfFieldLock.AllExcept("notes")`, written on a new field as its `/Lock` and in the signature; a field that already has a
+`/Lock` is signed under it when `FieldLock` is null. Neither stops an edit made through this library or another one: they
+say what a later change is allowed to be, and verification judges it.
+
+```csharp
+document.Sign(author, new PdfSignatureOptions { FieldName = "author", Certification = PdfCertification.FormFilling });
+
+foreach (var change in document.ReadSignatures().Value[0].Changes)
+    Console.WriteLine($"{change.Kind} {change.Subject}: {(change.Permitted ? "permitted" : "forbidden")}");
+// FieldFilled city: permitted
+// PageAdded page 3: forbidden
+```
+
 **Verifying** reads every signed field of the file as opened or last signed: `DigestMatches` says the covered bytes are
 those signed, `SignatureValid` that the signer's key made the signature, `CoversWholeDocument` that nothing was appended
 after it (false for every signature but the last when a file was signed several times), `Timestamp` what the token says
 and whether it covers this signature. SHA-1, SHA-256, SHA-384 and SHA-512 with RSA or ECDSA are read, with or without
 signed attributes. A byte range that does not fit the file or a value that is not a CMS is a `Problem` on that signature,
-not an error. Whether the signer and the authority are to be trusted is the caller's to decide: `Signer` and
-`Timestamp.Authority` are the certificates, and no chain is built here.
+not an error. `Certification` and `FieldLock` are what the signature states. `Changes` lists what changed after a
+signature that does not cover the whole file, found by comparing the revision it signed with the file as it is: a field
+filled, removed or added, a signature added, an annotation added, changed or removed, a page added, removed or changed,
+anything else in the catalog. Each is `Permitted` or not by the certification the signed revision carries and the fields
+the signature locks, and `ChangesPermitted` says whether all of them are; without either, every change is permitted and
+still listed. A byte range that ends inside an update, where no revision can be read, is one forbidden change. Whether
+the signer and the authority are to be trusted is the caller's to decide: `Signer` and `Timestamp.Authority` are the
+certificates, and no chain is built here.
 
 ## Encryption
 
