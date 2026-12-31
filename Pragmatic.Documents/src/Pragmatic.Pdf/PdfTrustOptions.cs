@@ -4,8 +4,8 @@ namespace Pragmatic.Pdf;
 
 /// <summary>
 ///     What <see cref="PdfDocument.ReadSignatures(PdfTrustOptions)" /> judges trust by: the roots, the certificates that may
-///     link a signer to them, and the revocation data. Nothing is fetched: a certificate or a response the chain needs and is
-///     not given here or in the signature is missing.
+///     link a signer to them, and the revocation data. The file's DSS counts as given. No certificate is fetched; revocation
+///     data is fetched only from <see cref="RevocationSource" />, for a certificate that nothing given speaks for.
 /// </summary>
 public sealed record PdfTrustOptions
 {
@@ -26,4 +26,10 @@ public sealed record PdfTrustOptions
 
     /// <summary>The time a signature without a trusted time-stamp is judged at; now when null.</summary>
     public DateTimeOffset? Now { get; init; }
+
+    /// <summary>
+    ///     Where to fetch revocation data a certificate still lacks after the options and the file's validation data (its DSS)
+    ///     have been read: its OCSP responder, then its distribution points. Null fetches nothing.
+    /// </summary>
+    public IPdfRevocationSource? RevocationSource { get; init; }
 }

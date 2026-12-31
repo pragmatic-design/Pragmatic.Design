@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using Pragmatic.Pdf.Editing;
 using Pragmatic.Pdf.Forms;
 using Pragmatic.Pdf.Objects;
@@ -9,7 +10,8 @@ namespace Pragmatic.Pdf.Signing;
 ///     The signatures of a file: each signed signature field's value, its byte range checked against the file's length and its
 ///     CMS against the bytes the range covers. A range that does not fit the file, or a value that is not a CMS, is a problem
 ///     reported on the signature. What the signature permits is read from its references, and what changed after it is judged
-///     against that. With trust options, its signer is judged too.
+///     against that. A document time-stamp is checked as its token over the covered bytes. With trust options, the signer, or
+///     the authority, is judged too, with the file's DSS read as part of the options.
 /// </summary>
 internal static class SignatureReader
 {
@@ -19,7 +21,8 @@ internal static class SignatureReader
         var data = reader.Data;
         var signatures = new List<PdfSignature>();
         RevisionState? current = null;
-        var verifier = trust is null ? null : new TrustVerifier(trust);
+        // The file's own validation data counts as if the caller had given it.
+        var verifier = trust is null ? null : new TrustVerifier(DssData.Read(session).AddedTo(trust));
         foreach (var node in FormTree.Read(session).Nodes)
         {
             if (node.Field.Type != PdfFieldType.Signature || session.Get<PdfDictionary>(session.Lookup(node.Reference) as PdfDictionary, "V") is not { } value)
@@ -28,6 +31,8 @@ internal static class SignatureReader
             var covers = false;
             CmsCheck check;
             var (certification, fieldLock) = SignaturePermissions.Read(session, value);
+            var subFilter = session.Get<PdfName>(value, "SubFilter")?.Value ?? "";
+            var documentTimestamp = subFilter == DocumentTimestampVerifier.SubFilter;
             List<PdfDocumentChange> changes = [];
             if (Range(session, session.Get<PdfArray>(value, "ByteRange"), data.Length) is { } range)
             {
@@ -35,9 +40,10 @@ internal static class SignatureReader
                 var second = data.Slice((int)range.SecondStart, (int)range.SecondLength);
                 covers = range.SecondStart + range.SecondLength == data.Length;
                 // In an encrypted file the parser leaves a signature's /Contents plain, as the standard does (§7.6.2).
-                check = session.Get<PdfString>(value, "Contents") is { } cms
-                    ? CmsVerifier.Verify(cms.Bytes, algorithm => CmsOids.Hash(algorithm, first, second))
-                    : CmsCheck.Failed("The signature dictionary has no /Contents string.");
+                byte[] DigestOf(HashAlgorithmName algorithm) => CmsOids.Hash(algorithm, first, second);
+                check = session.Get<PdfString>(value, "Contents") is not { } cms ? CmsCheck.Failed("The signature dictionary has no /Contents string.")
+                    : documentTimestamp ? DocumentTimestampVerifier.Verify(cms.Bytes, DigestOf)
+                    : CmsVerifier.Verify(cms.Bytes, DigestOf);
                 if (!covers)
                     changes = Changes(reader, (int)(range.SecondStart + range.SecondLength), fieldLock, current ??= RevisionState.Read(reader));
             }
@@ -49,7 +55,8 @@ internal static class SignatureReader
             signatures.Add(new PdfSignature
             {
                 FieldName = node.Field.Name,
-                SubFilter = session.Get<PdfName>(value, "SubFilter")?.Value ?? "",
+                SubFilter = subFilter,
+                IsDocumentTimestamp = documentTimestamp,
                 SignerName = Text(session, value, "Name"),
                 Reason = Text(session, value, "Reason"),
                 Location = Text(session, value, "Location"),
@@ -64,7 +71,8 @@ internal static class SignatureReader
                 Certification = certification,
                 FieldLock = fieldLock,
                 Changes = changes,
-                Trust = verifier is not null && check.Signer is { } signer ? verifier.Judge(signer, check.Certificates, check.Timestamp) : null,
+                // A document time-stamp's token is its own value: its authority is judged now, not at the time it attests.
+                Trust = verifier is not null && check.Signer is { } signer ? verifier.Judge(signer, check.Certificates, documentTimestamp ? null : check.Timestamp) : null,
             });
         }
 

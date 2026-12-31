@@ -70,7 +70,8 @@ public sealed partial class PdfDocument
     /// <summary>
     ///     Every signature in the file, checked as <see cref="ReadSignatures()" /> checks it, and its signer judged: the chain to
     ///     the trusted roots and the revocation data the options give, at the time a trusted time-stamp attests or now
-    ///     (<see cref="PdfSignature.Trust" />). Nothing is fetched from the network.
+    ///     (<see cref="PdfSignature.Trust" />). The file's DSS is read as part of the options; the network is reached only through
+    ///     the options' <see cref="PdfTrustOptions.RevocationSource" />, for revocation data nothing given holds.
     /// </summary>
     /// <param name="trust">The roots, the intermediates and the revocation data.</param>
     /// <returns>The signatures, each with its trust; or the part of the file that could not be read.</returns>

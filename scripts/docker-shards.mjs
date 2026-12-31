@@ -77,7 +77,8 @@ export const DOCKER_SHARDS = [
     'Showcase.Documents.IntegrationTests',
     // veraPDF (#995) on the rendered files, one container for every flavour: ~18s on a developer machine with the image pulled
     // (2026-12-30), not yet measured on the runner. Here because this shard was the lightest (18m 46s against 23m 09s and 23m 58s,
-    // run 52785857592).
+    // run 52785857592). pyHanko (#996) on the long-term signatures joined it: one more container, built from a pinned Dockerfile,
+    // ~10s of tests on a developer machine with the base image pulled (2026-12-31), not yet measured on the runner.
     'Pragmatic.Documents.Pdf.Conformance.Tests',
   ],
 ];

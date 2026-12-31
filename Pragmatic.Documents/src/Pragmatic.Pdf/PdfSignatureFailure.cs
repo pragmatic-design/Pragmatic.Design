@@ -23,4 +23,10 @@ public enum PdfSignatureFailure
 
     /// <summary>The document's certification permits no change, another signature included.</summary>
     ChangesNotPermitted,
+
+    /// <summary>
+    ///     A certificate of a signature's chain has no revocation data, given or fetched, or its issuer is not among the
+    ///     certificates given: long-term validation data would be incomplete.
+    /// </summary>
+    ValidationDataMissing,
 }
