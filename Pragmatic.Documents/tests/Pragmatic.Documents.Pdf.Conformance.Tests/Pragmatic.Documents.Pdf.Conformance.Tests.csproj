@@ -12,6 +12,11 @@
 
   <ItemGroup>
     <None Include="..\Pragmatic.Pdf.Tests\Fixtures\interlaced.png" Link="Fixtures\interlaced.png" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Files of four producers whose character boxes are checked against PyMuPDF's. -->
+    <None Include="..\Pragmatic.Pdf.Tests\Fixtures\typst-1000.pdf" Link="Fixtures\typst-1000.pdf" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\Pragmatic.Pdf.Tests\Fixtures\migradoc-1000.pdf" Link="Fixtures\migradoc-1000.pdf" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\Pragmatic.Pdf.Tests\Fixtures\sample-ascii.pdf" Link="Fixtures\sample-ascii.pdf" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\Pragmatic.Pdf.Tests\Fixtures\form-pymupdf.pdf" Link="Fixtures\form-pymupdf.pdf" CopyToOutputDirectory="PreserveNewest" />
     <!-- The pyHanko image's Dockerfile and the script it validates with, built by PyHankoFixture. -->
     <None Include="PyHanko\**" CopyToOutputDirectory="PreserveNewest" />
     <!-- The committed SASLprep tables, compared with what saslprep_tables.py builds from Python's stringprep. -->

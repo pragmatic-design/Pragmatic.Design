@@ -56,16 +56,23 @@ public sealed class PyHankoFixture : IAsyncLifetime
     ///     <paramref name="arguments" />, where <c>{name}</c> stands for the container path of the file of that name, and returns
     ///     the JSON it prints.
     /// </summary>
-    public async Task<JsonElement> EncryptionAsync(string mode, IReadOnlyList<string> arguments, params (string Name, byte[] Content)[] files)
+    public Task<JsonElement> EncryptionAsync(string mode, IReadOnlyList<string> arguments, params (string Name, byte[] Content)[] files)
+        => ScriptAsync("encryption.py", mode, arguments, files);
+
+    /// <summary>As <see cref="EncryptionAsync" />, with <c>extraction.py</c>: what PyMuPDF reads of a page's text.</summary>
+    public Task<JsonElement> ExtractionAsync(string mode, IReadOnlyList<string> arguments, params (string Name, byte[] Content)[] files)
+        => ScriptAsync("extraction.py", mode, arguments, files);
+
+    private async Task<JsonElement> ScriptAsync(string script, string mode, IReadOnlyList<string> arguments, (string Name, byte[] Content)[] files)
     {
         var container = _container ?? throw new InvalidOperationException("The pyHanko container did not start.");
         var folder = "/data/run-" + Interlocked.Increment(ref _files).ToString(CultureInfo.InvariantCulture) + "/";
         foreach (var (name, content) in files)
             await container.CopyAsync(content, folder + name);
         var resolved = arguments.Select(a => a.StartsWith('{') && a.EndsWith('}') ? folder + a[1..^1] : a);
-        var result = await container.ExecAsync(["python", "/opt/pragmatic/encryption.py", mode, .. resolved]);
+        var result = await container.ExecAsync(["python", "/opt/pragmatic/" + script, mode, .. resolved]);
         if (result.ExitCode != 0)
-            throw new InvalidOperationException($"encryption.py {mode} failed (exit {result.ExitCode}): {result.Stderr}{result.Stdout}");
+            throw new InvalidOperationException($"{script} {mode} failed (exit {result.ExitCode}): {result.Stderr}{result.Stdout}");
         return Parse(result.Stdout.Trim());
     }
 

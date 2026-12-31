@@ -7,20 +7,6 @@ namespace Pragmatic.Pdf.Rendering;
 
 internal sealed partial class ContentRenderer
 {
-    // The abbreviations an inline image's dictionary may use (§8.9.7, Table 93), and the keys they stand for.
-    private static readonly Dictionary<string, string> InlineKeys = new(StringComparer.Ordinal)
-    {
-        ["BPC"] = "BitsPerComponent",
-        ["CS"] = "ColorSpace",
-        ["D"] = "Decode",
-        ["DP"] = "DecodeParms",
-        ["F"] = "Filter",
-        ["H"] = "Height",
-        ["IM"] = "ImageMask",
-        ["I"] = "Interpolate",
-        ["W"] = "Width",
-    };
-
     private void DrawXObject(PdfDictionary? resources, string name, int depth)
     {
         if (reader.Get<PdfDictionary>(resources, "XObject") is not { } xobjects || reader.Resolve(xobjects[name]) is not PdfStream stream
@@ -132,88 +118,12 @@ internal sealed partial class ContentRenderer
         return new Vector4(Math.Min(v[0], v[2]), Math.Min(v[1], v[3]), Math.Max(v[0], v[2]), Math.Max(v[1], v[3]));
     }
 
-    /// <summary>
-    ///     An inline image, from after <c>BI</c>: its dictionary up to <c>ID</c>, one whitespace, then its data. Unencoded data
-    ///     is as long as the samples need; encoded data runs to an <c>EI</c> standing alone. Returns the position after
-    ///     <c>EI</c>.
-    /// </summary>
-    private int InlineImage(ReadOnlySpan<byte> data, ReadOnlyMemory<byte> content, int position, PdfDictionary? resources)
+    /// <summary>An inline image, from after <c>BI</c>, drawn; returns the position after its <c>EI</c>.</summary>
+    private int InlineImage(ReadOnlyMemory<byte> content, int position, PdfDictionary? resources)
     {
-        var parser = new PdfObjectParser(content, reader);
-        var dictionary = new PdfDictionary();
-        while (true)
-        {
-            var lexer = new PdfLexer(data, position);
-            var token = lexer.Next();
-            if (token.Kind == PdfTokenKind.EndOfInput)
-                return data.Length;
-            if (lexer.KeywordIs(token, "ID"u8))
-            {
-                position = lexer.Position + 1; // the single whitespace after ID
-                break;
-            }
-
-            var key = parser.Parse(ref position);
-            if (key is not PdfName name)
-                continue;
-            var value = parser.Parse(ref position);
-            dictionary.Set(InlineKeys.GetValueOrDefault(name.Value, name.Value), value);
-        }
-
-        if (position >= data.Length)
-            return data.Length;
-        var length = dictionary["Filter"] is null ? UnencodedLength(dictionary, resources) : -1;
-        int end;
-        int after;
-        if (length >= 0 && position + length <= data.Length)
-        {
-            end = position + length;
-            after = AfterEndImage(data, end);
-        }
-        else
-        {
-            end = EndImage(data, position);
-            after = Math.Min(end + 2, data.Length);
-        }
-
-        var image = new PdfStream(dictionary, content[position..end], reader);
-        DrawImage(image, resources);
+        var after = InlineImageReader.Read(reader, content, position, resources, out var image);
+        if (image is not null)
+            DrawImage(image, resources);
         return after;
-    }
-
-    // The bytes the samples of an unencoded inline image take; -1 when its space or size cannot say.
-    private int UnencodedLength(PdfDictionary dictionary, PdfDictionary? resources)
-    {
-        var width = dictionary["Width"] is PdfNumber w ? (long)w.Value : 0;
-        var height = dictionary["Height"] is PdfNumber h ? (long)h.Value : 0;
-        var mask = dictionary["ImageMask"] is PdfBoolean { Value: true };
-        var bits = mask ? 1 : dictionary["BitsPerComponent"] is PdfNumber b ? (long)b.Value : 8;
-        var components = mask ? 1 : RenderColourSpace.Resolve(reader, dictionary["ColorSpace"], resources)?.Components ?? 0;
-        if (width <= 0 || height <= 0 || bits <= 0 || components <= 0)
-            return -1;
-        var length = (width * components * bits + 7) / 8 * height;
-        return length <= int.MaxValue ? (int)length : -1;
-    }
-
-    // Past the whitespace after the data and the EI that should follow; where the data ended if it does not.
-    private static int AfterEndImage(ReadOnlySpan<byte> data, int end)
-    {
-        var at = end;
-        while (at < data.Length && PdfLexer.IsWhitespace(data[at]))
-            at++;
-        return at + 1 < data.Length && data[at] == (byte)'E' && data[at + 1] == (byte)'I' ? at + 2 : end;
-    }
-
-    // Where an EI standing alone starts: whitespace before it, whitespace, a delimiter or the end after it.
-    private static int EndImage(ReadOnlySpan<byte> data, int from)
-    {
-        for (var at = Math.Max(from, 1); at + 1 < data.Length; at++)
-        {
-            if (data[at] == (byte)'E' && data[at + 1] == (byte)'I' && PdfLexer.IsWhitespace(data[at - 1])
-                && (at + 2 >= data.Length || PdfLexer.IsWhitespace(data[at + 2]) || PdfLexer.IsDelimiter(data[at + 2])))
-                return at;
-        }
-
-        return data.Length;
     }
 }

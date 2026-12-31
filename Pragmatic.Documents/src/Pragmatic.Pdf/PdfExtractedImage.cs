@@ -3,6 +3,7 @@ using Pragmatic.Imaging.Codecs.Jpeg;
 using Pragmatic.Imaging.Codecs.Png;
 using Pragmatic.Pdf.Objects;
 using Pragmatic.Pdf.Reading;
+using Pragmatic.Pdf.Rendering;
 using Pragmatic.Result;
 
 namespace Pragmatic.Pdf;
@@ -16,18 +17,26 @@ public sealed class PdfExtractedImage
     private readonly ReadOnlyMemory<byte>? _softMask;
     private readonly long _maxDecodedLength;
     private readonly bool _softMaskInData;
+    private readonly PdfDocumentReader _reader;
+    private readonly PdfStream _stream;
+    private readonly RenderColourSpace? _space;
 
-    internal PdfExtractedImage(int page, string name, PdfStream stream, PdfDocumentReader reader)
+    internal PdfExtractedImage(int page, string name, PdfStream stream, PdfDocumentReader reader, PdfDictionary? resources, bool inline = false)
     {
         Page = page;
         Name = name;
+        IsInline = inline;
+        _reader = reader;
+        _stream = stream;
         IsMask = stream["ImageMask"] is PdfBoolean { Value: true };
         Width = stream.IntegerOf("Width", 0);
         Height = stream.IntegerOf("Height", 0);
         BitsPerComponent = stream.IntegerOf("BitsPerComponent", IsMask ? 1 : 8);
         Data = stream.Decode();
         Filter = stream.ImageFilter;
-        (ColorSpace, Components) = IsMask ? ("ImageMask", 1) : DescribeColorSpace(reader, reader.Resolve(stream["ColorSpace"]), 0);
+        (ColorSpace, Components) = IsMask ? ("ImageMask", 1) : DescribeColorSpace(reader, ColorSpaceObject(reader, stream, resources), 0);
+        if (!IsMask)
+            _space = RenderColourSpace.Resolve(reader, stream["ColorSpace"], resources);
         if (reader.Resolve(stream["SMask"]) is PdfStream mask && mask.ImageFilter is null
             && mask.IntegerOf("Width", 0) == Width && mask.IntegerOf("Height", 0) == Height && mask.IntegerOf("BitsPerComponent", 8) == 8)
             _softMask = mask.Decode(); // a mask of another size, depth or encoding would need resampling: the PNG stays opaque
@@ -39,8 +48,11 @@ public sealed class PdfExtractedImage
     /// <summary>The page the image is first drawn on, from 1. An image drawn on several pages is listed once.</summary>
     public int Page { get; }
 
-    /// <summary>The resource name the content draws it by.</summary>
+    /// <summary>The resource name the content draws it by; empty for an inline image.</summary>
     public string Name { get; }
+
+    /// <summary>Whether the image is inline in a content stream (<c>BI</c> … <c>ID</c> … <c>EI</c>), not an XObject.</summary>
+    public bool IsInline { get; }
 
     /// <summary>Width in samples, as the image dictionary states it.</summary>
     public int Width { get; }
@@ -80,10 +92,12 @@ public sealed class PdfExtractedImage
     public ReadOnlyMemory<byte>? Jpeg => Filter == "DCTDecode" ? Data : (ReadOnlyMemory<byte>?)null; // a bare null would convert through byte[] to an empty memory
 
     /// <summary>
-    ///     The image as a PNG: 8-bit gray and RGB samples (device, calibrated or ICC-based), 1-bit gray and stencil masks, and
-    ///     JPEG and JPEG 2000 images through the managed decoders, with an 8-bit soft mask of the same size as alpha, or for a
-    ///     JPEG 2000 image with <c>SMaskInData</c> its own opacity. Other colour spaces, depths and filters are an error that
-    ///     says which; <see cref="Data" /> still holds the samples.
+    ///     The image as a PNG, in RGB as the page shows it: raw samples of 1, 2, 4, 8 or 16 bits in any colour space the
+    ///     renderer draws (gray, RGB and CMYK, calibrated, ICC-based through the profile, Lab, Indexed, Separation and DeviceN
+    ///     through their alternate), each mapped through its <c>/Decode</c>, a colour-key <c>/Mask</c> as transparency;
+    ///     stencil masks black where they paint; JPEG and JPEG 2000 images through the managed decoders. An 8-bit soft mask of
+    ///     the same size becomes alpha, or for a JPEG 2000 image with <c>SMaskInData</c> its own opacity. A filter or colour
+    ///     space that cannot be read is an error that says which; <see cref="Data" /> still holds the samples.
     /// </summary>
     public Result<byte[], PdfImageError> ToPng()
     {
@@ -124,63 +138,27 @@ public sealed class PdfExtractedImage
             return new PdfImageError { Reason = "The image has no size." };
         if ((long)Width * Height * 4 > _maxDecodedLength)
             return new PdfImageError { Reason = $"The image is {Width} x {Height}, more than the file's decoded-length limit allows." };
-        if (BitsPerComponent == 8 && Components is 1 or 3 && ColorSpace is "DeviceGray" or "DeviceRGB" or "ICCBased" or "CalGray" or "CalRGB")
-            return EightBit();
-        if (BitsPerComponent == 1 && Components == 1 && ColorSpace is "DeviceGray" or "ImageMask")
-            return OneBit();
-        return new PdfImageError { Reason = $"A {BitsPerComponent}-bit {ColorSpace} image with {Components} components is not converted; read its samples from Data." };
+        if (IsMask)
+            return Stencil();
+        if (_space is null)
+            return new PdfImageError { Reason = $"The {ColorSpace} colour space of the image cannot be read; read its samples from Data." };
+        return ImageSamples.ToRgba(_reader, _stream, Data.Span, _space, Width, Height) is { } converted
+            ? converted
+            : new PdfImageError { Reason = $"A {BitsPerComponent}-bit image is not converted; read its samples from Data." };
     }
 
-    private PixelBuffer EightBit()
+    /// <summary>A stencil mask: black where it paints (a sample of 0 through its decode), white elsewhere and where data lacks.</summary>
+    private PixelBuffer Stencil()
     {
         var buffer = new PixelBuffer(Width, Height);
         var rgba = buffer.Pixels;
-        var data = Data.Span;
-        var stride = Width * Components;
-        for (var y = 0; y < Height; y++)
+        var coverage = ImageSamples.Coverage(_reader, _stream, Data.Span, Width, Height, stencil: true)!;
+        var complete = Data.Length / ((Width + 7) / 8); // rows the data holds; the rest are white
+        for (var i = 0; i < Width * Height; i++)
         {
-            for (var x = 0; x < Width; x++)
-            {
-                var i = y * stride + x * Components;
-                var o = (y * Width + x) * 4;
-                if (i + Components > data.Length)
-                    break; // samples the file lacks stay transparent black
-                if (Components == 1)
-                {
-                    rgba[o] = rgba[o + 1] = rgba[o + 2] = data[i];
-                }
-                else
-                {
-                    rgba[o] = data[i];
-                    rgba[o + 1] = data[i + 1];
-                    rgba[o + 2] = data[i + 2];
-                }
-
-                rgba[o + 3] = 255;
-            }
-        }
-
-        return buffer;
-    }
-
-    /// <summary>1 is white for gray; for a stencil mask 0 is the painted sample, black here, by the default decode.</summary>
-    private PixelBuffer OneBit()
-    {
-        var buffer = new PixelBuffer(Width, Height);
-        var rgba = buffer.Pixels;
-        var data = Data.Span;
-        var stride = (Width + 7) / 8;
-        for (var y = 0; y < Height; y++)
-        {
-            for (var x = 0; x < Width; x++)
-            {
-                var i = y * stride + x / 8;
-                var bit = i < data.Length ? (data[i] >> (7 - x % 8)) & 1 : 1;
-                var value = (byte)(bit == 1 ? 255 : 0);
-                var o = (y * Width + x) * 4;
-                rgba[o] = rgba[o + 1] = rgba[o + 2] = value;
-                rgba[o + 3] = 255;
-            }
+            var value = i / Width < complete ? (byte)(255 - coverage[i]) : (byte)255;
+            rgba[i * 4] = rgba[i * 4 + 1] = rgba[i * 4 + 2] = value;
+            rgba[i * 4 + 3] = 255;
         }
 
         return buffer;
@@ -195,6 +173,15 @@ public sealed class PdfExtractedImage
         var count = Math.Min(alpha.Length, Width * Height);
         for (var i = 0; i < count; i++)
             rgba[i * 4 + 3] = alpha[i];
+    }
+
+    // The colour space object, a name an inline image uses for one of the page's /ColorSpace resources looked up there.
+    private static PdfObject? ColorSpaceObject(PdfDocumentReader reader, PdfStream stream, PdfDictionary? resources)
+    {
+        var value = reader.Resolve(stream["ColorSpace"]);
+        return value is PdfName name && reader.Get<PdfDictionary>(resources, "ColorSpace") is { } spaces && spaces[name.Value] is { } named
+            ? reader.Resolve(named)
+            : value;
     }
 
     private static (string Family, int Components) DescribeColorSpace(PdfDocumentReader reader, PdfObject? colorSpace, int depth)

@@ -1,23 +1,25 @@
 using Pragmatic.Pdf.Objects;
 using Pragmatic.Pdf.Reading;
+using Pragmatic.Pdf.Rendering;
 
 namespace Pragmatic.Pdf.Extraction;
 
 /// <summary>
 ///     Walks a page's content (ISO 32000-1 §8.2, §9.4) keeping the graphics and text state that place text: the
 ///     transformation matrix and its stack, the text and line matrices, font, size, character and word spacing, horizontal
-///     scale, rise. Form XObjects are followed with their matrix and resources; inline images are skipped; everything that
-///     paints is ignored. The content interpreted, forms included each time they are drawn, counts against the decoded-length
-///     limit, and the clock is checked as it goes.
+///     scale, rise, rendering mode, and the fill and stroke colours text is painted with. Form XObjects are followed with
+///     their matrix and resources; inline images are skipped; everything else that paints is ignored. The content
+///     interpreted, forms included each time they are drawn, counts against the decoded-length limit, and the clock is
+///     checked as it goes.
 /// </summary>
-internal sealed class ContentTextCollector(PdfDocumentReader reader, TextAssembler output)
+internal sealed partial class ContentTextCollector(PdfDocumentReader reader, ITextSink output)
 {
     private const int MaxFormDepth = 12;
     private const int MaxStateDepth = 256;
     private const int OperatorsBetweenClockChecks = 4096;
 
-    private readonly Dictionary<PdfDictionary, FontDecoder> _fonts = new(ReferenceEqualityComparer.Instance);
     private readonly List<DecodedCode> _codes = new(64);
+    private readonly List<ContentOperands> _operands = [];
     private readonly HashSet<PdfReference> _forms = [];
     private readonly List<int> _marks = [];
     private long _interpreted;
@@ -37,7 +39,9 @@ internal sealed class ContentTextCollector(PdfDocumentReader reader, TextAssembl
     public void CollectPage(PdfPage page)
     {
         var resources = reader.Resolve(page.Attribute("Resources")) as PdfDictionary;
-        Run(PdfPageContent.Read(reader, page), resources, PdfMatrix.Identity, 0);
+        _paint = PaintState.Initial;
+        using var content = PdfPageContent.ReadPooled(reader, page); // nothing the walk makes keeps a view of the content
+        Run(content.Memory, resources, PdfMatrix.Identity, 0);
     }
 
     private void Run(ReadOnlyMemory<byte> content, PdfDictionary? resources, PdfMatrix initial, int depth)
@@ -47,8 +51,11 @@ internal sealed class ContentTextCollector(PdfDocumentReader reader, TextAssembl
 
         var data = content.Span;
         var parser = new PdfObjectParser(content, reader);
-        var operands = new List<PdfObject>(8);
-        var stack = new Stack<(PdfMatrix Ctm, TextState Text)>();
+        if (depth == _operands.Count)
+            _operands.Add(new ContentOperands()); // one a depth: a form runs while its caller's operands wait for the next operator
+        var operands = _operands[depth];
+        operands.Clear();
+        var stack = new Stack<(PdfMatrix Ctm, TextState Text, PaintState Paint)>();
         var ctm = initial;
         var text = new TextState();
         var position = 0;
@@ -61,9 +68,7 @@ internal sealed class ContentTextCollector(PdfDocumentReader reader, TextAssembl
                 break;
             if (token.Kind != PdfTokenKind.Keyword || lexer.KeywordIs(token, "true"u8) || lexer.KeywordIs(token, "false"u8) || lexer.KeywordIs(token, "null"u8))
             {
-                operands.Add(parser.Parse(ref position));
-                if (operands.Count > 32)
-                    operands.RemoveAt(0);
+                operands.Read(token, ref lexer, parser, ref position);
                 continue;
             }
 
@@ -78,30 +83,37 @@ internal sealed class ContentTextCollector(PdfDocumentReader reader, TextAssembl
                     {
                         case (byte)'q':
                             if (stack.Count < MaxStateDepth)
-                                stack.Push((ctm, text.CloneParameters()));
+                                stack.Push((ctm, text.CloneParameters(), _paint));
                             break;
                         case (byte)'Q':
                             if (stack.Count > 0)
                             {
-                                var (savedCtm, savedText) = stack.Pop();
+                                var (savedCtm, savedText, savedPaint) = stack.Pop();
                                 ctm = savedCtm;
                                 text.RestoreParameters(savedText);
+                                _paint = savedPaint;
                             }
 
+                            break;
+                        case (byte)'g' or (byte)'G':
+                            DeviceColour(op[0] == (byte)'G', RenderColourSpace.DeviceGray, operands);
+                            break;
+                        case (byte)'k' or (byte)'K':
+                            DeviceColour(op[0] == (byte)'K', RenderColourSpace.DeviceCmyk, operands);
                             break;
                         case (byte)'\'':
                             text.NextLine(0, -text.Leading);
-                            Show(text, ctm, operands);
+                            Show(text, ctm, operands, data);
                             break;
                         case (byte)'"':
-                            if (operands.Count >= 3 && operands[^3] is PdfNumber aw && operands[^2] is PdfNumber ac)
+                            if (operands.TryNumber(3, out var aw) && operands.TryNumber(2, out var ac))
                             {
-                                text.WordSpacing = aw.Value;
-                                text.CharSpacing = ac.Value;
+                                text.WordSpacing = aw;
+                                text.CharSpacing = ac;
                             }
 
                             text.NextLine(0, -text.Leading);
-                            Show(text, ctm, operands);
+                            Show(text, ctm, operands, data);
                             break;
                     }
 
@@ -110,7 +122,10 @@ internal sealed class ContentTextCollector(PdfDocumentReader reader, TextAssembl
                     Operator(op, operands, text, ref ctm, resources, depth, data, ref position);
                     break;
                 case 3:
-                    MarkedContent(op, operands, resources);
+                    if (op[0] is (byte)'s' or (byte)'S' && op[1] is (byte)'c' or (byte)'C' && op[2] is (byte)'n' or (byte)'N')
+                        SetComponents(op[0] == (byte)'S', operands);
+                    else
+                        MarkedContent(op, operands, resources);
                     break;
             }
 
@@ -118,62 +133,84 @@ internal sealed class ContentTextCollector(PdfDocumentReader reader, TextAssembl
         }
     }
 
-    private void Operator(ReadOnlySpan<byte> op, List<PdfObject> operands, TextState text, ref PdfMatrix ctm, PdfDictionary? resources, int depth, ReadOnlySpan<byte> data, ref int position)
+    private void Operator(ReadOnlySpan<byte> op, ContentOperands operands, TextState text, ref PdfMatrix ctm, PdfDictionary? resources, int depth, ReadOnlySpan<byte> data, ref int position)
     {
+        Span<double> n = stackalloc double[6];
         switch ((char)op[0], (char)op[1])
         {
-            case ('c', 'm') when Numbers(operands, 6) is { } m:
-                ctm = new PdfMatrix(m[0], m[1], m[2], m[3], m[4], m[5]).Multiply(ctm);
+            case ('c', 'm') when operands.TryNumbers(n):
+                ctm = new PdfMatrix(n[0], n[1], n[2], n[3], n[4], n[5]).Multiply(ctm);
                 break;
             case ('B', 'T'):
                 text.Tm = text.Tlm = PdfMatrix.Identity;
                 break;
             case ('T', 'f'):
-                if (operands.Count >= 2 && operands[^1] is PdfNumber size && operands[^2] is PdfName fontName)
+                if (operands.TryNumber(1, out var size) && operands.Name(2) is { } fontName)
                 {
-                    text.Size = size.Value;
-                    text.Font = FontFor(resources, fontName.Value);
+                    text.Size = size;
+                    text.Font = FontFor(resources, fontName);
                 }
 
                 break;
-            case ('T', 'd') when Numbers(operands, 2) is { } d:
-                text.NextLine(d[0], d[1]);
+            case ('T', 'd') when operands.TryNumbers(n[..2]):
+                text.NextLine(n[0], n[1]);
                 break;
-            case ('T', 'D') when Numbers(operands, 2) is { } d:
-                text.Leading = -d[1];
-                text.NextLine(d[0], d[1]);
+            case ('T', 'D') when operands.TryNumbers(n[..2]):
+                text.Leading = -n[1];
+                text.NextLine(n[0], n[1]);
                 break;
-            case ('T', 'm') when Numbers(operands, 6) is { } m:
-                text.Tm = text.Tlm = new PdfMatrix(m[0], m[1], m[2], m[3], m[4], m[5]);
+            case ('T', 'm') when operands.TryNumbers(n):
+                text.Tm = text.Tlm = new PdfMatrix(n[0], n[1], n[2], n[3], n[4], n[5]);
                 break;
             case ('T', '*'):
                 text.NextLine(0, -text.Leading);
                 break;
-            case ('T', 'L') when Numbers(operands, 1) is { } l:
-                text.Leading = l[0];
+            case ('T', 'L') when operands.TryNumber(1, out var leading):
+                text.Leading = leading;
                 break;
-            case ('T', 'c') when Numbers(operands, 1) is { } c:
-                text.CharSpacing = c[0];
+            case ('T', 'c') when operands.TryNumber(1, out var charSpacing):
+                text.CharSpacing = charSpacing;
                 break;
-            case ('T', 'w') when Numbers(operands, 1) is { } w:
-                text.WordSpacing = w[0];
+            case ('T', 'w') when operands.TryNumber(1, out var wordSpacing):
+                text.WordSpacing = wordSpacing;
                 break;
-            case ('T', 'z') when Numbers(operands, 1) is { } z:
-                text.HorizontalScale = z[0] / 100;
+            case ('T', 'z') when operands.TryNumber(1, out var scale):
+                text.HorizontalScale = scale / 100;
                 break;
-            case ('T', 's') when Numbers(operands, 1) is { } s:
-                text.Rise = s[0];
+            case ('T', 's') when operands.TryNumber(1, out var rise):
+                text.Rise = rise;
+                break;
+            case ('T', 'r') when operands.TryNumber(1, out var mode) && mode is >= 0 and <= 7:
+                text.RenderingMode = (PdfTextRenderingMode)(int)mode;
+                break;
+            case ('r', 'g'):
+                DeviceColour(false, RenderColourSpace.DeviceRgb, operands);
+                break;
+            case ('R', 'G'):
+                DeviceColour(true, RenderColourSpace.DeviceRgb, operands);
+                break;
+            case ('c', 's'):
+                SetSpace(false, operands, resources);
+                break;
+            case ('C', 'S'):
+                SetSpace(true, operands, resources);
+                break;
+            case ('s', 'c'):
+                SetComponents(false, operands);
+                break;
+            case ('S', 'C'):
+                SetComponents(true, operands);
                 break;
             case ('T', 'j'):
-                Show(text, ctm, operands);
+                Show(text, ctm, operands, data);
                 break;
             case ('T', 'J'):
-                if (operands.Count > 0 && operands[^1] is PdfArray array)
-                    ShowArray(text, ctm, array);
+                if (operands.Count > 0 && operands[1].Kind == PdfTokenKind.ArrayOpen)
+                    ShowArray(text, ctm, operands, operands[1], data);
                 break;
             case ('D', 'o'):
-                if (operands.Count > 0 && operands[^1] is PdfName xobject)
-                    DrawForm(resources, xobject.Value, ctm, depth);
+                if (operands.Name(1) is { } xobject)
+                    DrawForm(resources, xobject, ctm, depth);
                 break;
             case ('B', 'I'):
                 position = SkipInlineImage(data, position);
@@ -186,7 +223,7 @@ internal sealed class ContentTextCollector(PdfDocumentReader reader, TextAssembl
     ///     named in the resources' <c>/Properties</c>) give one; an <c>Artifact</c> is no content of the structure. <c>EMC</c>
     ///     closes the innermost.
     /// </summary>
-    private void MarkedContent(ReadOnlySpan<byte> op, List<PdfObject> operands, PdfDictionary? resources)
+    private void MarkedContent(ReadOnlySpan<byte> op, ContentOperands operands, PdfDictionary? resources)
     {
         if (op.SequenceEqual("EMC"u8))
         {
@@ -208,11 +245,11 @@ internal sealed class ContentTextCollector(PdfDocumentReader reader, TextAssembl
 
         var mcid = CurrentMcid;
         var tagAt = bdc ? 2 : 1;
-        if (operands.Count >= tagAt && operands[^tagAt] is PdfName { Value: "Artifact" })
+        if (operands.Name(tagAt) == "Artifact")
             mcid = -1;
         else if (bdc && operands.Count >= 2)
         {
-            var properties = operands[^1] switch
+            var properties = operands.Object(1) switch
             {
                 PdfDictionary inline => inline,
                 PdfName name => reader.Resolve(reader.Get<PdfDictionary>(resources, "Properties")?[name.Value]) as PdfDictionary,
@@ -225,89 +262,17 @@ internal sealed class ContentTextCollector(PdfDocumentReader reader, TextAssembl
         _marks.Add(mcid);
     }
 
-    private static double[]? Numbers(List<PdfObject> operands, int count)
-    {
-        if (operands.Count < count)
-            return null;
-        var values = new double[count];
-        for (var i = 0; i < count; i++)
-        {
-            if (operands[operands.Count - count + i] is not PdfNumber number)
-                return null;
-            values[i] = number.Value;
-        }
-
-        return values;
-    }
-
     private FontDecoder? FontFor(PdfDictionary? resources, string name)
     {
         if (reader.Get<PdfDictionary>(resources, "Font") is not { } fonts || reader.Resolve(fonts[name]) is not PdfDictionary font)
             return null;
-        if (!_fonts.TryGetValue(font, out var decoder))
+        if (!reader.TextFonts.TryGetValue(font, out var decoder))
         {
             decoder = new FontDecoder(reader, font);
-            _fonts[font] = decoder;
+            reader.TextFonts[font] = decoder;
         }
 
         return decoder;
-    }
-
-    private void Show(TextState text, in PdfMatrix ctm, List<PdfObject> operands)
-    {
-        if (operands.Count > 0 && operands[^1] is PdfString s)
-            ShowString(text, ctm, s.Bytes.Span);
-    }
-
-    private void ShowArray(TextState text, in PdfMatrix ctm, PdfArray array)
-    {
-        for (var i = 0; i < array.Count; i++)
-        {
-            switch (array[i])
-            {
-                case PdfString s:
-                    ShowString(text, ctm, s.Bytes.Span);
-                    break;
-                case PdfNumber adjustment:
-                    // A positional adjustment, in thousandths of text space: negative moves right.
-                    var tx = -adjustment.Value / 1000 * text.Size * text.HorizontalScale;
-                    text.Tm = PdfMatrix.Translation(tx, 0).Multiply(text.Tm);
-                    break;
-            }
-        }
-    }
-
-    private void ShowString(TextState text, in PdfMatrix ctm, ReadOnlySpan<byte> bytes)
-    {
-        if (text.Font is null)
-        {
-            // No font set, or one the resources lack: the bytes still take room, read as Latin-1 at half an em each.
-            foreach (var b in bytes)
-                Emit(text, ctm, ((char)b).ToString(), 0.5, b == 32);
-            return;
-        }
-
-        _codes.Clear();
-        text.Font.Decode(bytes, _codes);
-        foreach (var code in _codes)
-            Emit(text, ctm, code.Text, code.Width, code.IsWordSpace);
-    }
-
-    private void Emit(TextState text, in PdfMatrix ctm, string glyphText, double width, bool isWordSpace)
-    {
-        var placed = text.Tm.Multiply(ctm);
-        var trm = new PdfMatrix(text.Size * text.HorizontalScale, 0, 0, text.Size, 0, text.Rise).Multiply(placed);
-        var (x0, y0) = trm.Apply(0, 0);
-        var advance = (width * text.Size + text.CharSpacing + (isWordSpace ? text.WordSpacing : 0)) * text.HorizontalScale;
-        var (x1, y1) = placed.Apply(advance, 0);
-        var (ox, oy) = placed.Apply(0, 0);
-        var size = text.Size * Math.Sqrt(Math.Abs(placed.Determinant));
-        var piece = new PositionedText(glyphText, x0, y0, x0 + (x1 - ox), y0 + (y1 - oy), size, isWordSpace || glyphText == " ");
-        if (Marked is null)
-            output.Add(piece);
-        else if (CurrentMcid >= 0)
-            Marked.Add(CurrentMcid, piece);
-        text.Tm = PdfMatrix.Translation(advance, 0).Multiply(text.Tm);
     }
 
     private void DrawForm(PdfDictionary? resources, string name, in PdfMatrix ctm, int depth)
@@ -329,7 +294,9 @@ internal sealed class ContentTextCollector(PdfDocumentReader reader, TextAssembl
         }
 
         var formResources = reader.Get<PdfDictionary>(form, "Resources") ?? resources;
+        var paint = _paint; // a form runs inside an implicit q and Q (§8.10.1)
         Run(form.Decode(), formResources, matrix.Multiply(ctm), depth + 1);
+        _paint = paint;
         if (reference != default)
             _forms.Remove(reference);
     }

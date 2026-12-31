@@ -46,6 +46,16 @@ public class EmbeddedFontTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void A_composite_font_on_a_predefined_cmap_draws_as_PDFium_draws_it()
+    {
+        // 90ms-RKSJ-H: one-byte codes 0x20-0x7D are CIDs 231-324 and 889f is CID 1125; with CIDToGIDMap Identity each CID is
+        // a glyph of DejaVu. Read as identity, the six bytes would be three two-byte codes, three other glyphs.
+        var font = DejaVuSans;
+        AssertLikePdfium(TextPage(file => Composite(file, "CIDFontType2", "FontFile2", font, 6000, OnPixels(GlyphWidths(font)), encoding: "90ms-RKSJ-H"),
+            "<41426162889f>"), "cid-predefined-cmap");
+    }
+
+    [Fact]
     public void A_bare_CFF_font_draws_as_PDFium_draws_it()
     {
         var widths = OnPixels(WinAnsiWidths(CffOpenType));

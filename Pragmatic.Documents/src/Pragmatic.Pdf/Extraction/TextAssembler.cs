@@ -7,7 +7,7 @@ namespace Pragmatic.Pdf.Extraction;
 ///     than half the size off it, or far back along it), a space where it leaves a gap of more than a fifth of the size along
 ///     it. Spaces the content shows itself are kept as they are. Pieces are not kept: the text grows, nothing else does.
 /// </summary>
-internal sealed class TextAssembler(StringBuilder builder)
+internal sealed class TextAssembler(StringBuilder builder) : ITextSink
 {
     private readonly int _start = builder.Length;
     private PositionedText? _previous;

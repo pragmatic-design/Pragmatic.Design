@@ -54,13 +54,14 @@ public class ImageExtractionTests
     [Fact]
     public void An_image_that_cannot_be_converted_says_so_and_keeps_its_samples()
     {
-        var cmyk = new byte[4 * 4 * 4];
-        Array.Fill(cmyk, (byte)0x40);
+        // Three bits a component is no depth the standard allows (§8.9.5.1).
+        var samples = new byte[4 * 4];
+        Array.Fill(samples, (byte)0x40);
         using var output = new MemoryStream();
         using (var writer = new PdfDocumentWriter(output))
         {
             var image = writer.File.WriteStream(new PdfDictionary().Set("Type", "XObject").Set("Subtype", "Image").Set("Width", 4).Set("Height", 4)
-                .Set("ColorSpace", "DeviceCMYK").Set("BitsPerComponent", 8), cmyk);
+                .Set("ColorSpace", "DeviceGray").Set("BitsPerComponent", 3), samples);
             var huge = writer.File.WriteStream(new PdfDictionary().Set("Type", "XObject").Set("Subtype", "Image").Set("Width", 60000).Set("Height", 60000)
                 .Set("ColorSpace", "DeviceGray").Set("BitsPerComponent", 8), new byte[16]);
             writer.AddPage(new PdfDictionary().Set("MediaBox", PdfArray.OfNumbers(0, 0, 612, 792))
@@ -70,18 +71,59 @@ public class ImageExtractionTests
         }
 
         var images = Ok(Open(output.ToArray()).ExtractImages());
-        var four = Assert.Single(images, i => i.Name == "Im0");
-        Assert.Equal(("DeviceCMYK", 4), (four.ColorSpace, four.Components));
-        Assert.Equal(cmyk, four.Data.ToArray());
-        var refused = four.ToPng();
+        var odd = Assert.Single(images, i => i.Name == "Im0");
+        Assert.Equal(("DeviceGray", 3), (odd.ColorSpace, odd.BitsPerComponent));
+        Assert.Equal(samples, odd.Data.ToArray());
+        var refused = odd.ToPng();
         Assert.True(refused.IsFailure);
         Assert.Equal("PDF_IMAGE_NOT_CONVERTED", refused.Error.Code);
-        Assert.Contains("DeviceCMYK", refused.Error.Reason, StringComparison.Ordinal);
+        Assert.Contains("3-bit", refused.Error.Reason, StringComparison.Ordinal);
 
         // 60,000 × 60,000 is 14.4 GB of pixels: refused by the decoded-length limit, before anything is allocated.
         var tooLarge = Assert.Single(images, i => i.Name == "Im1").ToPng();
         Assert.True(tooLarge.IsFailure);
         Assert.Contains("60000 x 60000", tooLarge.Error.Reason, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Cmyk_indexed_sixteen_bit_stencil_and_inline_images_come_back_as_png()
+    {
+        using var output = new MemoryStream();
+        using (var writer = new PdfDocumentWriter(output))
+        {
+            PdfReference Image(PdfDictionary entries, byte[] data) =>
+                writer.File.WriteStream(entries.Set("Type", "XObject").Set("Subtype", "Image").Set("Width", data.Length > 0 ? 2 : 0).Set("Height", 1), data);
+            var cmyk = Image(new PdfDictionary().Set("ColorSpace", "DeviceCMYK").Set("BitsPerComponent", 8), [0x40, 0x40, 0x40, 0x40, 0, 0, 0, 0]);
+            var palette = new PdfArray().Add(new PdfName("Indexed")).Add(new PdfName("DeviceRGB")).Add(1).Add(new PdfString(new byte[] { 255, 0, 0, 0, 0, 255 }));
+            var indexed = Image(new PdfDictionary().Set("ColorSpace", palette).Set("BitsPerComponent", 8), [0, 1]);
+            var deep = Image(new PdfDictionary().Set("ColorSpace", "DeviceGray").Set("BitsPerComponent", 16), [0xFF, 0xFF, 0x00, 0x00]);
+            // A stencil whose /Decode [1 0] paints where a sample is 1: the first column paints, the second does not.
+            var stencil = Image(new PdfDictionary().Set("ImageMask", PdfBoolean.True).Set("Decode", PdfArray.OfNumbers(1, 0)), [0b1000_0000]);
+            var content = new MemoryStream();
+            content.Write("q /Im0 Do /Im1 Do /Im2 Do /Im3 Do BI /W 2 /H 1 /CS /RGB /BPC 8 ID "u8);
+            content.Write([10, 20, 30, 40, 50, 60]);
+            content.Write(" EI Q"u8);
+            writer.AddPage(new PdfDictionary().Set("MediaBox", PdfArray.OfNumbers(0, 0, 612, 792))
+                .Set("Resources", new PdfDictionary().Set("XObject", new PdfDictionary().Set("Im0", cmyk).Set("Im1", indexed).Set("Im2", deep).Set("Im3", stencil)))
+                .Set("Contents", writer.File.WriteStream(new PdfDictionary(), content.ToArray())));
+            writer.Finish();
+        }
+
+        var images = Ok(Open(output.ToArray()).ExtractImages());
+        // Without a profile the inks are subtracted from white (§10.4.2): (1 - 64/255)² of 255 is 143.
+        Assert.Equal([143, 143, 143, 255, 255, 255, 255, 255], Pixels(images, "Im0"));
+        Assert.Equal([255, 0, 0, 255, 0, 0, 255, 255], Pixels(images, "Im1"));
+        Assert.Equal([255, 255, 255, 255, 0, 0, 0, 255], Pixels(images, "Im2"));
+        Assert.Equal([0, 0, 0, 255, 255, 255, 255, 255], Pixels(images, "Im3"));
+        var inline = Assert.Single(images, i => i.IsInline);
+        Assert.Equal(("", 1, "DeviceRGB"), (inline.Name, inline.Page, inline.ColorSpace));
+        Assert.Equal([10, 20, 30, 255, 40, 50, 60, 255], Pixels(images, ""));
+    }
+
+    private static byte[] Pixels(IReadOnlyList<PdfExtractedImage> images, string name)
+    {
+        using var decoded = PngDecoder.Decode(Assert.Single(images, i => i.Name == name).ToPng().Value);
+        return decoded.Pixels.ToArray();
     }
 
     /// <summary>A 7 × 5 PNG whose every pixel differs in colour and in transparency: the samples and the soft mask both carried.</summary>

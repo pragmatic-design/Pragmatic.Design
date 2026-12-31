@@ -1,9 +1,11 @@
 #!/usr/bin/env node
 /**
- * The manual check of Pragmatic.Pdf's rasterizer on a public corpus (#994): the PDF files of pdf.js's test suite, at a
- * pinned tag, drawn by MuPDF and by Pragmatic.Pdf, and a report of the pages below the stated SSIM, worst first.
+ * The manual checks of Pragmatic.Pdf on a public corpus, the PDF files of pdf.js's test suite at a pinned tag. By default
+ * the rasterizer (#994): pages drawn by MuPDF and by Pragmatic.Pdf, and a report of the pages below the stated SSIM, worst
+ * first. With --text the text extraction (#998): each page's text read by MuPDF, by Pragmatic.Pdf and by PdfPig, and a
+ * report of how alike they are, the pages furthest from MuPDF first.
  *
- *   node scripts/pdf-corpus.mjs <work folder> [--pages N]     N pages a file at most, 2 by default
+ *   node scripts/pdf-corpus.mjs <work folder> [--pages N] [--text]     N pages a file at most, 2 by default
  *
  * Needs git, Docker and the .NET SDK. Nothing it fetches is committed, and nothing runs it in CI: the files come under
  * the licence of each, which the corpus records file by file, and the report is read by hand and its worst pages, with
@@ -50,6 +52,41 @@ tools = f'PyMuPDF {pymupdf.__version__} (MuPDF {pymupdf.mupdf_version}) in the D
 print(f'{sum(len(p) for p in pages.values())} pages of {len(pages)} files drawn; {len(skipped)} files MuPDF did not draw')
 `;
 
+// MuPDF's text of each page, annotations removed first: positioned extraction reads the page's content only.
+const READ = `
+import json
+import sys
+from pathlib import Path
+
+import pymupdf
+
+pdfs, read, limit = Path('/pdfs'), Path('/read'), int(sys.argv[1])
+pages, skipped = {}, {}
+for pdf in sorted(pdfs.glob('*.pdf')):
+    try:
+        document = pymupdf.open(pdf)
+        if document.needs_pass:
+            skipped[pdf.name] = 'needs a password'
+            continue
+        texts = []
+        for number in range(min(limit, document.page_count)):
+            page = document[number]
+            widget = page.first_widget
+            while widget:
+                widget = page.delete_widget(widget)
+            annot = page.first_annot
+            while annot:
+                annot = page.delete_annot(annot)
+            texts.append(page.get_text())
+        if texts:
+            pages[pdf.name] = texts
+    except Exception as error:
+        skipped[pdf.name] = f'{type(error).__name__}: {error}'
+tools = f'PyMuPDF {pymupdf.__version__} (MuPDF {pymupdf.mupdf_version}) in the Docker image ${IMAGE}'
+(read / 'text.json').write_text(json.dumps({'tools': tools, 'corpus': sys.argv[2], 'pages': pages, 'skipped': skipped}))
+print(f'{sum(len(p) for p in pages.values())} pages of {len(pages)} files read; {len(skipped)} files MuPDF did not read')
+`;
+
 function run(command, args, options = {}) {
   console.log(`> ${command} ${args.join(' ')}`);
   const result = spawnSync(command, args, { stdio: 'inherit', ...options });
@@ -62,14 +99,15 @@ function run(command, args, options = {}) {
 function main(argv) {
   const [folder, ...rest] = argv;
   if (!folder) {
-    console.error('usage: node scripts/pdf-corpus.mjs <work folder> [--pages N]');
+    console.error('usage: node scripts/pdf-corpus.mjs <work folder> [--pages N] [--text]');
     process.exit(2);
   }
   const at = rest.indexOf('--pages');
   const limit = at >= 0 ? Number(rest[at + 1]) : 2;
+  const textMode = rest.includes('--text');
   const work = resolve(folder);
   const checkout = join(work, 'pdf.js');
-  const drawn = join(work, 'drawn');
+  const drawn = join(work, textMode ? 'read' : 'drawn');
   mkdirSync(drawn, { recursive: true });
 
   if (!existsSync(checkout)) {
@@ -79,13 +117,16 @@ function main(argv) {
   const pdfs = join(checkout, 'test', 'pdfs');
   console.log(`${readdirSync(pdfs).filter((f) => f.endsWith('.pdf')).length} PDF files in ${CORPUS} at ${CORPUS_TAG}`);
 
-  writeFileSync(join(work, 'draw.py'), DRAW, { encoding: 'ascii' });
-  run('docker', ['run', '--rm', '-v', `${pdfs}:/pdfs:ro`, '-v', `${drawn}:/drawn`, '-v', `${work}:/work:ro`, IMAGE, 'sh', '-c',
-    `pip install -q --root-user-action=ignore ${PACKAGE} && python -I /work/draw.py ${limit} "${CORPUS} at ${CORPUS_TAG}"`]);
+  const script = textMode ? 'read.py' : 'draw.py';
+  const mount = textMode ? '/read' : '/drawn';
+  writeFileSync(join(work, script), textMode ? READ : DRAW, { encoding: 'ascii' });
+  run('docker', ['run', '--rm', '-v', `${pdfs}:/pdfs:ro`, '-v', `${drawn}:${mount}`, '-v', `${work}:/work:ro`, IMAGE, 'sh', '-c',
+    `pip install -q --root-user-action=ignore ${PACKAGE} && python -I /work/${script} ${limit} "${CORPUS} at ${CORPUS_TAG}"`]);
 
   const root = resolve(fileURLToPath(import.meta.url), '..', '..');
   const project = join(root, 'Pragmatic.Documents', 'benchmarks', 'Pragmatic.Pdf.Comparison.Benchmarks', 'Pragmatic.Pdf.Comparison.Benchmarks.csproj');
-  run('dotnet', ['run', '-c', 'Release', '--project', project, '--', 'corpus', pdfs, drawn, join(work, 'report.md')]);
+  run('dotnet', ['run', '-c', 'Release', '--project', project, '--', textMode ? 'text' : 'corpus', pdfs, drawn,
+    join(work, textMode ? 'text-report.md' : 'report.md')]);
 }
 
 main(process.argv.slice(2));

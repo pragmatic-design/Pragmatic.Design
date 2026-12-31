@@ -137,7 +137,7 @@ optional content), are drawn, annotations included, with a two-second timeout; e
 within three seconds. The fuzz harness in `fuzz/Pragmatic.Documents.Fuzz` runs the open under coverage guidance
 (`pdf-open`), and the drawing (`pdf-render`), and keeps each input that found a defect as a regression the suite replays.
 
-## Extract text and images
+## Extract text, images and fonts
 
 ```csharp
 var text = document.ExtractText();          // every page, separated by '\f'
@@ -152,20 +152,72 @@ foreach (var image in document.ExtractImages().Value)
 ```
 
 **Text** comes in the order the page's content shows it: a space where two pieces of text leave a gap on the same
-baseline, a line break where the baseline moves. It is the text for search, indexing and checks, not a layout analysis:
-columns read in the order the producer wrote them. Characters are found through the font's ToUnicode map when it has one,
-else its encoding (the standard ones, Differences, a Type 1 program's own) or, for a composite font, the embedded
-program's character map. A glyph none of those names takes its room and gives no character.
+baseline, a line break where the baseline moves. It is the text for search, indexing and checks. Characters are found
+through the font's ToUnicode map when it has one, else its encoding: the standard ones, Differences, the encoding of the
+embedded program (a Type 1 program's own, a TrueType `cmap`, a CFF charset), or for a composite font the predefined CMap
+it names (the Adobe CJK ones, horizontal and vertical) and the character collection behind it. A glyph none of those
+names takes its room and gives no character.
+
+### Positions, words and lines
+
+```csharp
+var page = document.ExtractPageText(1).Value;
+foreach (var character in page.Characters)
+    Console.WriteLine($"{character.Text} at {character.Box} in {character.FontName} {character.FontSize}pt");
+foreach (var line in page.Lines)
+    Console.WriteLine($"{line.Box}: {line.Text}");
+
+var columns = document.ExtractPageText(1, new PdfTextOptions { ReadingOrder = PdfReadingOrder.Columns }).Value;
+```
+
+`ExtractPageText` gives every character the page shows with its box, the origin on its baseline, the baseline's angle,
+the font and its size as drawn, the colour, the rendering mode (an invisible character is the text layer over a scanned
+page) and whether the font writes vertically. Coordinates are points in the page's default user space, origin at the
+bottom left, before its `/Rotate`. The characters form `Words` and `Lines`, each with its box and the range of what it
+holds, and `Text` is the lines in order.
+
+A box is as wide as the glyph's advance and as tall as the font's ascent and descent, taken from the font descriptor or,
+for a standard font, its metrics. The positions are checked against MuPDF's on files of four producers: origins and left
+and right edges agree within a quarter of a point. Top and bottom depend on where each reader takes a font's ascent from.
+
+`PdfReadingOrder.Content`, the default, keeps the lines in the order the content shows them. `Columns` cuts the page
+along its blank bands (XY-cut): at the gutters between columns first, read left to right, then between blocks, read top
+to bottom. Use it for multi-column pages whose producer wrote the columns interleaved. It orders horizontal text only: a
+page of vertical columns reads in content order.
+
+What annotations and form fields draw is not the page's content and is not in either text: a field's value is read with
+the [form](#forms) API.
+
+### Images
 
 **Images** are the image XObjects the pages hold, directly or inside forms, each listed once, on the first page that holds
-it. `Data` is what the file stores once the standard filters are undone: raw samples, or the encoded image when the file
-keeps it encoded (`Filter` says which: a JPEG is `DCTDecode`, a JPEG 2000 image `JPXDecode`, and `Jpeg` hands a JPEG back
-as a file). A scanned page coded as a fax (`CCITTFaxDecode`, Group 3 or 4) or in JBIG2 (`JBIG2Decode`) is decoded to
-one-bit samples. `ToPng` converts 8-bit gray and RGB, 1-bit gray and stencil masks, JPEGs and JPEG 2000 images, with an
-8-bit soft mask as transparency, or for a JPEG 2000 image with `SMaskInData` its own opacity; anything else returns a
-`PdfImageError` that names it, and the samples are still in `Data`.
+it, then each page's inline images in content order (`IsInline`, with an empty `Name`). `Data` is what the file stores
+once the standard filters are undone: raw samples, or the encoded image when the file keeps it encoded (`Filter` says
+which: a JPEG is `DCTDecode`, a JPEG 2000 image `JPXDecode`, and `Jpeg` hands a JPEG back as a file). A scanned page
+coded as a fax (`CCITTFaxDecode`, Group 3 or 4) or in JBIG2 (`JBIG2Decode`) is decoded to one-bit samples.
 
-Both read the document as edited: a stamp's text and image are in what they return.
+`ToPng` converts what the renderer draws: 1, 2, 4, 8 and 16 bits a component, in gray, RGB, CMYK, ICC-based, indexed,
+Lab, Separation and DeviceN spaces, with a decode array and a colour-key mask applied, stencil masks, JPEGs and JPEG 2000
+images, with a soft mask as transparency. An image it cannot convert returns a `PdfImageError` that names why, and the
+samples are still in `Data`.
+
+### Fonts
+
+```csharp
+foreach (var font in document.ReadFonts().Value)
+{
+    Console.WriteLine($"{font.Name} ({font.Subtype}) on page {font.Page}, embedded: {font.IsEmbedded}");
+    if (font.Program is { } program)
+        File.WriteAllBytes($"{font.Name}.{font.ProgramFormat}", program.ToArray());
+}
+```
+
+`ReadFonts` lists each font the pages use once, on the first page that uses it: those of the pages, of the forms they
+draw, of Type 3 glyphs and of annotation appearances. `Name` drops a subset's tag (`IsSubset` says there was one), and
+`Program` is the embedded font file with its filters undone, in the format `ProgramFormat` names: Type 1, TrueType, CFF,
+CID-keyed CFF or OpenType.
+
+All of these read the document as edited: a stamp's text and image are in what they return.
 
 ## Read the structure of a tagged file
 

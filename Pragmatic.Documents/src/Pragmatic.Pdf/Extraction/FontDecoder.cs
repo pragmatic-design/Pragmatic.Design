@@ -1,4 +1,5 @@
 using Pragmatic.Imaging.Codecs.Fonts;
+using Pragmatic.Pdf.Extraction.Tables;
 using Pragmatic.Pdf.Objects;
 using Pragmatic.Pdf.Reading;
 
@@ -9,12 +10,17 @@ namespace Pragmatic.Pdf.Extraction;
 ///     §9.10): simple fonts through their encoding (base encoding, Differences, ToUnicode), composite fonts through their CMap
 ///     and the descendant's widths and ToUnicode, or the embedded program's cmap when there is no ToUnicode.
 /// </summary>
-internal sealed class FontDecoder
+internal sealed partial class FontDecoder
 {
-    private const double DefaultWidth = 0.5; // what is assumed for a standard-14 font without /Widths
+    // What is assumed for a font that states no widths and is not one of the standard 14, and for a font that states no
+    // ascent and descent and has no metrics to take them from.
+    private const double DefaultWidth = 0.5;
+    public const double AssumedAscent = 0.8;
+    public const double AssumedDescent = -0.2;
 
     private readonly CMap? _encoding; // composite: bytes → code → CID
     private readonly CMap? _toUnicode;
+    private readonly bool _identityText; // ToUnicode named Identity-H/-V: each code is its own UTF-16 unit
     private readonly string?[]? _simpleText; // simple: code → text, from the encoding
     private readonly double[]? _simpleWidths; // simple: code → advance, NaN where missing
     private readonly double _missingWidth;
@@ -23,23 +29,64 @@ internal sealed class FontDecoder
     private readonly bool _composite;
     private readonly TrueTypeFont? _program; // composite without ToUnicode: the embedded font's cmap, read backwards
     private readonly byte[]? _cidToGid;
+    private readonly CMapRuns? _collection; // composite over an Adobe character collection: CID → Unicode
+    private readonly bool _vertical; // composite with a vertical CMap (WMode 1)
+    private readonly CidVerticalMetrics? _verticalMetrics; // W2
+    private readonly (double Vy, double W1) _defaultVertical = (0.88, -1); // DW2, ISO 32000-1 Table 117
+
+    /// <summary>The <c>/BaseFont</c>, or an empty string.</summary>
+    public string Name { get; }
+
+    /// <summary>Whether the font writes vertically: a composite font whose CMap has WMode 1 (§9.7.4.3).</summary>
+    public bool Vertical => _vertical;
+
+    /// <summary>How far the glyphs rise above the baseline, in ems: the descriptor's /Ascent, or the standard font's ascender.</summary>
+    public double Ascent { get; private set; } = AssumedAscent;
+
+    /// <summary>How far they reach below it, in ems, negative: the descriptor's /Descent, or the standard font's descender.</summary>
+    public double Descent { get; private set; } = AssumedDescent;
 
     public FontDecoder(PdfDocumentReader reader, PdfDictionary font)
     {
         var subtype = reader.Get<PdfName>(font, "Subtype")?.Value;
         _composite = subtype == "Type0";
-        if (reader.Get<PdfStream>(font, "ToUnicode") is { } toUnicode)
-            _toUnicode = TryParse(toUnicode);
+        Name = reader.Get<PdfName>(font, "BaseFont")?.Value ?? "";
+        // A ToUnicode named Identity-H or -V, where a stream belongs, says the codes are UTF-16 already: MuPDF and pdf.js
+        // read it so, and producers write it for exactly that.
+        switch (reader.Resolve(font["ToUnicode"]))
+        {
+            case PdfStream toUnicode:
+                _toUnicode = TryParse(toUnicode);
+                break;
+            case PdfName { Value: "Identity-H" or "Identity-V" }:
+                _identityText = true;
+                break;
+        }
 
         if (_composite)
         {
-            // Identity-H/V, a predefined CMap not shipped, or an embedded one too damaged to read: two-byte identity.
-            _encoding = reader.Resolve(font["Encoding"]) is PdfStream stream ? TryParse(stream) ?? CMap.Identity : CMap.Identity;
+            // A predefined CMap by name, or an embedded one; a name not predefined, or a stream too damaged to read: identity.
+            _encoding = reader.Resolve(font["Encoding"]) switch
+            {
+                PdfName name => CMap.Predefined(name.Value) ?? CMap.Identity,
+                PdfStream stream => TryParse(stream) ?? CMap.Identity,
+                _ => CMap.Identity,
+            };
             var descendant = reader.Get<PdfArray>(font, "DescendantFonts") is { Count: > 0 } descendants ? reader.Resolve(descendants[0]) as PdfDictionary : null;
+            _collection = CollectionText(reader, descendant);
+            _vertical = _encoding.Vertical;
+            if (_vertical)
+            {
+                if (reader.Get<PdfArray>(descendant, "DW2") is { Count: 2 } dw2 && reader.Resolve(dw2[0]) is PdfNumber vy && reader.Resolve(dw2[1]) is PdfNumber w1)
+                    _defaultVertical = (vy.Value / 1000, w1.Value / 1000);
+                if (reader.Get<PdfArray>(descendant, "W2") is { } w2)
+                    _verticalMetrics = new CidVerticalMetrics(reader, w2);
+            }
             _defaultCidWidth = (reader.Get<PdfNumber>(descendant, "DW")?.Value ?? 1000) / 1000;
             if (reader.Get<PdfArray>(descendant, "W") is { } w)
                 _cidWidths = new CidWidths(reader, w);
-            if (_toUnicode is null || !_toUnicode.HasText)
+            ReadAscentAndDescent(reader, reader.Get<PdfDictionary>(descendant, "FontDescriptor"), null);
+            if ((_toUnicode is null || !_toUnicode.HasText) && _collection is null && !_identityText)
             {
                 var cidDescriptor = reader.Get<PdfDictionary>(descendant, "FontDescriptor");
                 _program = ParseProgram(reader.Get<PdfStream>(cidDescriptor, "FontFile2") ?? reader.Get<PdfStream>(cidDescriptor, "FontFile3"));
@@ -54,61 +101,12 @@ internal sealed class FontDecoder
         var flags = (int)(reader.Get<PdfNumber>(descriptor, "Flags")?.Value ?? 0);
         var symbolic = (flags & 4) != 0 && (flags & 32) == 0;
         _missingWidth = (reader.Get<PdfNumber>(descriptor, "MissingWidth")?.Value ?? 0) / 1000;
-        _simpleText = SimpleText(reader, font, descriptor, symbolic);
+        var standard = StandardFonts.Find(Name);
+        ReadAscentAndDescent(reader, descriptor, standard);
+        var names = EncodingNames(reader, font, descriptor, symbolic, standard);
+        _simpleText = SimpleText(names, standard);
 
-        var scale = 0.001;
-        if (subtype == "Type3" && reader.Get<PdfArray>(font, "FontMatrix") is { Count: 6 } matrix && reader.Resolve(matrix[0]) is PdfNumber a)
-            scale = a.Value;
-        if (reader.Get<PdfArray>(font, "Widths") is { Count: > 0 } widths)
-        {
-            _simpleWidths = new double[256];
-            Array.Fill(_simpleWidths, double.NaN);
-            var first = (int)(reader.Get<PdfNumber>(font, "FirstChar")?.Value ?? 0);
-            for (var i = 0; i < widths.Count && first + i < 256; i++)
-            {
-                if (first + i >= 0 && reader.Resolve(widths[i]) is PdfNumber width)
-                    _simpleWidths[first + i] = width.Value * scale;
-            }
-        }
-    }
-
-    /// <summary>
-    ///     A simple font's code-to-text table: the base encoding named (or the Type 1 program's own, for a symbolic font or one
-    ///     that names none; Standard otherwise, which also stands in for a symbolic TrueType's built-in encoding), then the
-    ///     Differences over it.
-    /// </summary>
-    private static string?[] SimpleText(PdfDocumentReader reader, PdfDictionary font, PdfDictionary? descriptor, bool symbolic)
-    {
-        var encodingObject = reader.Resolve(font["Encoding"]);
-        var names = (string?[])GlyphNames.Standard.Clone();
-        var baseName = encodingObject as PdfName ?? (encodingObject is PdfDictionary e ? reader.Get<PdfName>(e, "BaseEncoding") : null);
-        if (baseName is null && (symbolic || encodingObject is null) && reader.Get<PdfStream>(descriptor, "FontFile") is { } type1 && Type1Encoding.Read(type1.Decode().Span) is { } builtIn)
-            names = builtIn;
-        if (baseName?.Value == "WinAnsiEncoding")
-            names = (string?[])GlyphNames.WinAnsi.Clone();
-        else if (baseName?.Value == "MacRomanEncoding")
-            names = (string?[])GlyphNames.MacRoman.Clone();
-        if (encodingObject is PdfDictionary encoding && reader.Get<PdfArray>(encoding, "Differences") is { } differences)
-        {
-            var code = 0;
-            for (var i = 0; i < differences.Count; i++)
-            {
-                switch (reader.Resolve(differences[i]))
-                {
-                    case PdfNumber number:
-                        code = (int)number.Value;
-                        break;
-                    case PdfName name when code is >= 0 and < 256:
-                        names[code++] = name.Value;
-                        break;
-                }
-            }
-        }
-
-        var text = new string?[256];
-        for (var c = 0; c < 256; c++)
-            text[c] = names[c] is { } name ? GlyphNames.ToText(name) : null;
-        return text;
+        _simpleWidths = SimpleWidths(reader, font, subtype == "Type3" ? null : standard, names);
     }
 
     /// <summary>
@@ -141,6 +139,23 @@ internal sealed class FontDecoder
         }
     }
 
+    /// <summary>
+    ///     The table of the descendant's character collection when it is one of Adobe's (ISO 32000-1 §9.10.2: Adobe-GB1,
+    ///     -CNS1, -Japan1, -Korea1, and Adobe-KR), whose CIDs mean the same glyph in every font that declares it.
+    /// </summary>
+    private static CMapRuns? CollectionText(PdfDocumentReader reader, PdfDictionary? descendant)
+    {
+        var info = reader.Get<PdfDictionary>(descendant, "CIDSystemInfo");
+        if (reader.Get<PdfString>(info, "Registry") is not { } registry || reader.Get<PdfString>(info, "Ordering") is not { } ordering
+            || !registry.Bytes.Span.SequenceEqual("Adobe"u8))
+            return null;
+        var name = System.Text.Encoding.ASCII.GetString(ordering.Bytes.Span);
+        return name is "GB1" or "CNS1" or "Japan1" or "Korea1" or "KR" ? CMapRuns.Load($"Adobe-{name}-Unicode") : null;
+    }
+
+    private string? TextFromCollection(int cid) =>
+        _collection?.Find(cid) is > 0 and var codepoint and <= 0x10FFFF and not (>= 0xD800 and <= 0xDFFF) ? char.ConvertFromUtf32(codepoint) : null;
+
     /// <summary>The text of a CID through the embedded program: CID to glyph through CIDToGIDMap, glyph to code point through the cmap.</summary>
     private string TextFromProgram(int cid)
     {
@@ -155,6 +170,10 @@ internal sealed class FontDecoder
         return codepoint is < 0 or > 0x10FFFF or (>= 0xD800 and <= 0xDFFF) ? "" : char.ConvertFromUtf32(codepoint);
     }
 
+    /// <summary>The code as a UTF-16 unit, when the ToUnicode is named Identity; a lone surrogate or a control is none.</summary>
+    private string? IdentityText(int code) =>
+        !_identityText || code is < 0x20 or > 0xFFFF or (>= 0xD800 and <= 0xDFFF) ? null : char.ConvertFromUtf32(code);
+
     /// <summary>Decodes a shown string into its codes, in order.</summary>
     public void Decode(ReadOnlySpan<byte> bytes, List<DecodedCode> into)
     {
@@ -165,9 +184,21 @@ internal sealed class FontDecoder
             {
                 var taken = encoding.NextCode(bytes, out var code);
                 var cid = encoding.ToCid(code);
-                var text = _toUnicode?.ToText(code) ?? TextFromProgram(cid);
+                var text = _toUnicode?.ToText(code) ?? IdentityText(code) ?? TextFromCollection(cid) ?? TextFromProgram(cid);
                 var width = _cidWidths?.Of(cid) ?? _defaultCidWidth;
-                into.Add(new DecodedCode(text, width, taken == 1 && code == 32));
+                if (_vertical)
+                {
+                    // Without a W2 entry: half the horizontal width across, DW2 down (§9.7.4.3).
+                    var (w1, vx, vy) = _verticalMetrics?.Of(cid) ?? (_defaultVertical.W1, width / 2, _defaultVertical.Vy);
+                    into.Add(new DecodedCode(text, width, taken == 1 && code == 32)
+                    {
+                        Vertical = true, VerticalAdvance = w1, VerticalOriginX = vx, VerticalOriginY = vy,
+                    });
+                }
+                else
+                {
+                    into.Add(new DecodedCode(text, width, taken == 1 && code == 32));
+                }
                 bytes = bytes[taken..];
             }
 
@@ -176,7 +207,7 @@ internal sealed class FontDecoder
 
         foreach (var code in bytes)
         {
-            var text = _toUnicode?.ToText(code) ?? _simpleText![code] ?? "";
+            var text = _toUnicode?.ToText(code) ?? IdentityText(code) ?? _simpleText![code] ?? "";
             double width;
             if (_simpleWidths is null)
                 width = DefaultWidth;

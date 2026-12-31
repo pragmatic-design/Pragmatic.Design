@@ -13,7 +13,7 @@ namespace Pragmatic.Pdf.Reading;
 ///     is reported.
 ///     Damaged data decodes as far as it goes, as readers do, rather than failing the whole stream.
 /// </summary>
-internal static class PdfFilters
+internal static partial class PdfFilters
 {
     /// <summary>
     ///     The data through <paramref name="filters" />. A <paramref name="budget" /> bounds what each filter may produce and
@@ -65,55 +65,6 @@ internal static class PdfFilters
     }
 
     private static int IntegerOf(PdfDictionary? parms, string key, int fallback) => parms?[key] is PdfNumber number ? (int)number.Value : fallback;
-
-    /// <summary>zlib data, or raw deflate when the header is missing; a corrupt tail keeps what decoded before it.</summary>
-    public static byte[] Flate(ReadOnlyMemory<byte> memory, PdfReadBudget? budget = null)
-    {
-        // Leading whitespace or garbage before the zlib header happens in the wild.
-        var span = memory.Span;
-        var start = 0;
-        while (start < span.Length && PdfLexer.IsWhitespace(span[start]))
-            start++;
-        memory = memory[start..];
-        var data = memory.Span;
-        if (data.Length == 0)
-            return [];
-
-        var hasZlibHeader = data.Length >= 2 && (data[0] & 0x0F) == 8 && ((data[0] << 8) | data[1]) % 31 == 0;
-        // Read in place when the data is an array (the file, or a decrypted copy), and inflated into pooled memory:
-        // the one array left is the result, at its size.
-        using var input = MemoryMarshal.TryGetArray(memory, out var segment)
-            ? new MemoryStream(segment.Array!, segment.Offset, segment.Count, writable: false)
-            : new MemoryStream(memory.ToArray(), writable: false);
-        using var output = new PooledOutputStream();
-        try
-        {
-            using Stream inflater = hasZlibHeader ? new ZLibStream(input, CompressionMode.Decompress) : new DeflateStream(input, CompressionMode.Decompress);
-            var buffer = ArrayPool<byte>.Shared.Rent(64 * 1024);
-            try
-            {
-                int read;
-                while ((read = inflater.Read(buffer, 0, buffer.Length)) > 0)
-                {
-                    budget?.CheckDecodedLength(output.Length + read);
-                    budget?.CheckTime();
-                    output.Write(buffer, 0, read);
-                }
-            }
-            finally
-            {
-                ArrayPool<byte>.Shared.Return(buffer);
-            }
-        }
-        catch (Exception e) when (e is InvalidDataException or IOException)
-        {
-            // Truncated or corrupt: what was inflated so far is what readers show too. Most corrupt data is an
-            // InvalidDataException, but zlib reports some as a ZLibException, an IOException ("an unexpected error code").
-            // The streams here are in memory, so no other IOException can come from them.
-        }
-
-        return output.ToArray();
-    }
 
     /// <summary>Applies a PNG (≥ 10) or TIFF (2) predictor from the decode parameters, if any.</summary>
     public static ReadOnlyMemory<byte> Predictor(byte[] data, PdfDictionary? parms)

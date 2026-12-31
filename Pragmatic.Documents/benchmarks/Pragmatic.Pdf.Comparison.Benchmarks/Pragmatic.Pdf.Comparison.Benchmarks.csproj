@@ -2,7 +2,8 @@
 
   <!-- Pages drawn by Pragmatic.Pdf's managed rasterizer against PDFium, the renderer an application would otherwise call
        (#994). Not in scripts/benchmarks.mjs' SUITES: no pull request runs it and the allocation ratchet never reads it.
-       PDFium is a benchmark comparison only, never a dependency of a shipped package. -->
+       PDFium is a benchmark comparison only, never a dependency of a shipped package. It also holds the manual checks on
+       the pdf.js corpus (scripts/pdf-corpus.mjs): pages against MuPDF's drawings, and text against MuPDF's and PdfPig's. -->
   <PropertyGroup>
     <!-- BenchmarkDotNet requires instance methods. -->
     <NoWarn>$(NoWarn);CA1822</NoWarn>
@@ -22,6 +23,8 @@
 
   <ItemGroup>
     <PackageReference Include="PDFiumCore" />
+    <!-- The second reader the corpus text is compared with (#998), already the PDF tests' oracle. -->
+    <PackageReference Include="PdfPig" />
   </ItemGroup>
 
   <!-- The SSIM the setup checks the two drawings with: the visual tests' metric, not one of the renderers under measure. -->

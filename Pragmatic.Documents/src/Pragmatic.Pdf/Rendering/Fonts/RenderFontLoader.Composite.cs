@@ -10,10 +10,15 @@ internal static partial class RenderFontLoader
 {
     private static CompositeFont LoadComposite(PdfDocumentReader reader, PdfDictionary font, bool embedded)
     {
-        // Identity-H and -V, or an embedded CMap; a predefined CMap other than Identity is not carried, and reads as identity.
+        // A predefined CMap by name, or an embedded one; a name not predefined, or a stream past reading: identity.
         var encodingObject = reader.Resolve(font["Encoding"]);
-        var encoding = encodingObject is PdfStream stream ? TryParseCMap(stream) ?? CMap.Identity : CMap.Identity;
-        var vertical = encodingObject is PdfName { Value: "Identity-V" } || encoding.Vertical;
+        var encoding = encodingObject switch
+        {
+            PdfName name => CMap.Predefined(name.Value) ?? CMap.Identity,
+            PdfStream stream => TryParseCMap(stream) ?? CMap.Identity,
+            _ => CMap.Identity,
+        };
+        var vertical = encoding.Vertical;
 
         var descendant = reader.Get<PdfArray>(font, "DescendantFonts") is { Count: > 0 } descendants ? reader.Resolve(descendants[0]) as PdfDictionary : null;
         var descriptor = reader.Get<PdfDictionary>(descendant, "FontDescriptor");

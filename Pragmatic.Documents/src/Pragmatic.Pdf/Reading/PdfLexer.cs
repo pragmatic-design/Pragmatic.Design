@@ -243,12 +243,20 @@ internal ref struct PdfLexer
     public byte[] StringValue(PdfToken token)
     {
         var raw = _data.Slice(token.Start, token.Length);
-        return token.Kind == PdfTokenKind.HexString ? DecodeHex(raw) : DecodeLiteral(raw);
+        Span<byte> result = raw.Length <= 256 ? stackalloc byte[raw.Length] : new byte[raw.Length];
+        return result[..Decode(token.Kind, raw, result)].ToArray();
     }
 
-    private static byte[] DecodeHex(ReadOnlySpan<byte> raw)
+    /// <summary>
+    ///     Writes the bytes of a string token into <paramref name="destination" />, as <see cref="StringValue" /> gives them,
+    ///     and returns how many: never more than the token is long.
+    /// </summary>
+    public static int Decode(PdfTokenKind kind, ReadOnlySpan<byte> raw, Span<byte> destination)
+        => kind == PdfTokenKind.HexString ? DecodeHex(raw, destination) : DecodeLiteral(raw, destination);
+
+    private static int DecodeHex(ReadOnlySpan<byte> raw, Span<byte> result)
     {
-        var result = new List<byte>(raw.Length / 2);
+        var count = 0;
         var high = -1;
         for (var i = 1; i < raw.Length && raw[i] != (byte)'>'; i++)
         {
@@ -260,19 +268,19 @@ internal ref struct PdfLexer
             }
             else
             {
-                result.Add((byte)((high << 4) | nibble));
+                result[count++] = (byte)((high << 4) | nibble);
                 high = -1;
             }
         }
 
         if (high >= 0)
-            result.Add((byte)(high << 4)); // an odd final digit counts as if followed by 0
-        return [.. result];
+            result[count++] = (byte)(high << 4); // an odd final digit counts as if followed by 0
+        return count;
     }
 
-    private static byte[] DecodeLiteral(ReadOnlySpan<byte> raw)
+    private static int DecodeLiteral(ReadOnlySpan<byte> raw, Span<byte> result)
     {
-        var result = new List<byte>(raw.Length);
+        var count = 0;
         var end = raw.Length - 1; // the closing ')' if present
         if (end < 1 || raw[end] != (byte)')')
             end = raw.Length;
@@ -286,11 +294,11 @@ internal ref struct PdfLexer
                     // An end-of-line in a literal is one LF, whatever form it takes.
                     if (i + 1 < end && raw[i + 1] == (byte)'\n')
                         i++;
-                    result.Add((byte)'\n');
+                    result[count++] = (byte)'\n';
                 }
                 else
                 {
-                    result.Add(b);
+                    result[count++] = b;
                 }
 
                 continue;
@@ -301,11 +309,11 @@ internal ref struct PdfLexer
             b = raw[i];
             switch (b)
             {
-                case (byte)'n': result.Add((byte)'\n'); break;
-                case (byte)'r': result.Add((byte)'\r'); break;
-                case (byte)'t': result.Add((byte)'\t'); break;
-                case (byte)'b': result.Add(0x08); break;
-                case (byte)'f': result.Add(0x0C); break;
+                case (byte)'n': result[count++] = (byte)'\n'; break;
+                case (byte)'r': result[count++] = (byte)'\r'; break;
+                case (byte)'t': result[count++] = (byte)'\t'; break;
+                case (byte)'b': result[count++] = 0x08; break;
+                case (byte)'f': result[count++] = 0x0C; break;
                 case (byte)'\r':
                     if (i + 1 < end && raw[i + 1] == (byte)'\n')
                         i++;
@@ -316,15 +324,15 @@ internal ref struct PdfLexer
                     var value = b - (byte)'0';
                     for (var d = 1; d < 3 && i + 1 < end && raw[i + 1] is >= (byte)'0' and <= (byte)'7'; d++)
                         value = value * 8 + (raw[++i] - (byte)'0');
-                    result.Add((byte)value);
+                    result[count++] = (byte)value;
                     break;
                 default:
-                    result.Add(b); // "\(" "\)" "\\" and any other: the character itself
+                    result[count++] = b; // "\(" "\)" "\\" and any other: the character itself
                     break;
             }
         }
 
-        return [.. result];
+        return count;
     }
 
     public static bool TryHex(byte c, out int value)
