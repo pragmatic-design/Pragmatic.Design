@@ -387,10 +387,36 @@ valid. The signature is a detached CMS over the whole file but its own value (PA
 intermediate certificates. It fills an empty signature field of that name, or adds one on `Page`: visible with the
 signer, the time and the reason drawn in `Bounds` (`AppearanceText` to say something else), invisible without. A
 `Timestamp` authority puts an RFC 3161 token over the signature value into it; `TimestampRoom` is the space kept for that
-token, and a token larger than it is refused rather than truncated. An encrypted file is signed under its key. A field
+token, and a token larger than it is refused rather than truncated. `MeasureTimestampRoom = true` asks the authority for
+one token first and keeps that token's size instead: one request more, and room for an authority whose tokens are large.
+`AppearanceImage` (a PNG or a JPEG) puts an image at the left of a visible signature, with the text beside it, or alone
+in the box when `AppearanceText` is empty. An encrypted file is signed under its key. A field
 signed already (`AlreadySigned`), a field of another type (`NotASignatureField`), and an authority that does not answer,
 refuses, or answers for other bytes (`TimestampFailed`) return a `PdfSignatureError` and leave the document as it was. A
 certificate without a private key, a page the document lacks, and a repaired file (see `SaveIncremental` below) throw.
+
+**A key the process does not hold.** An HSM, a smart card or a key vault that signs a hash when asked is an
+`IPdfSignatureProvider`: its `Certificate`, and `SignHash`, given the 32 bytes of a SHA-256. `document.Sign(provider,
+options)` asks it once. A service that answers later takes two steps:
+
+```csharp
+var prepared = document.PrepareSignature(signerCertificate, options).Value;   // the public certificate is enough
+byte[] value = await service.SignHashAsync(prepared.HashToSign);              // RSA PKCS#1 v1.5, or ECDSA (DER or r ‖ s)
+var embedded = document.EmbedSignature(prepared, value);                       // checked, time-stamped if asked, written
+
+// Or a service that builds the whole CMS itself over the document's digest:
+byte[] cms = await service.SignDigestAsync(prepared.DocumentDigest);
+var embeddedCms = document.EmbedCms(prepared, cms);                            // checked over the covered bytes, written as it came
+```
+
+`PrepareSignature` writes the field and the room and hands out `HashToSign` (the SHA-256 of the signed attributes, which
+carry the document's digest) and `DocumentDigest` (the SHA-256 of the bytes the signature covers). Edits made before it
+are part of what is signed; an edit made after it makes `EmbedSignature` and `EmbedCms` throw, since the hash is no longer
+the document's. Every value is checked with the certificate's public key, and every CMS over the covered bytes, before
+anything is written: one that does not verify returns `SignatureInvalid`, a CMS larger than `prepared.Room` returns
+`SignatureTooLarge`, and the document is left as it was, the prepared signature still waiting for a right answer. A CMS
+from a service is written as it came: its unsigned attributes, such as a time-stamp it added, stay, and the options'
+`Timestamp` is not asked.
 
 **Verifying** reads every signed field of the file as opened or last signed: `DigestMatches` says the covered bytes are
 those signed, `SignatureValid` that the signer's key made the signature, `CoversWholeDocument` that nothing was appended

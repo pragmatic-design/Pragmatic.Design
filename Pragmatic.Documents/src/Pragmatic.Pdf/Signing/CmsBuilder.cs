@@ -8,18 +8,17 @@ namespace Pragmatic.Pdf.Signing;
 ///     A CMS detached signature (RFC 5652) built on <c>System.Formats.Asn1</c>: one signer, SHA-256, RSA PKCS#1 v1.5 or ECDSA,
 ///     the signing certificate and its chain included, the signed attributes content-type and message-digest, plus
 ///     signing-time (PKCS#7, as Adobe reads it) or signing-certificate-v2 (CAdES, which PAdES-B requires). The framework's
-///     PKCS package is not used, so the library ships without it.
+///     PKCS package is not used, so the library ships without it. Built in two halves, so the key that signs the attributes
+///     can live elsewhere: <see cref="SignedAttributes" /> is what gets signed, <see cref="Assemble" /> wraps the value.
 /// </summary>
 internal static class CmsBuilder
 {
     /// <summary>
-    ///     The DER of the signature over <paramref name="digest" />, the SHA-256 of the signed bytes. With a
-    ///     <paramref name="stamp" />, the signature value is time-stamped and the token goes into the unsigned attributes
-    ///     (RFC 3161 appendix A).
+    ///     The DER of the signed attributes, as a SET OF, over <paramref name="digest" />, the SHA-256 of the signed bytes: what
+    ///     the signer's key signs, hashed with SHA-256.
     /// </summary>
-    public static byte[] Sign(byte[] digest, X509Certificate2 certificate, IReadOnlyList<X509Certificate2> chain, PdfSignatureFormat format, DateTimeOffset signingTime, Func<byte[], byte[]>? stamp)
+    public static byte[] SignedAttributes(byte[] digest, X509Certificate2 certificate, PdfSignatureFormat format, DateTimeOffset signingTime)
     {
-        // The signed attributes, as a SET OF: what the signature is computed over.
         var attributes = new AsnWriter(AsnEncodingRules.DER);
         using (attributes.PushSetOf())
         {
@@ -44,10 +43,17 @@ internal static class CmsBuilder
             }
         }
 
-        var signedAttributes = attributes.Encode();
-        var (signature, algorithm) = SignBytes(signedAttributes, certificate);
-        var token = stamp?.Invoke(signature);
+        return attributes.Encode();
+    }
 
+    /// <summary>
+    ///     The DER of the SignedData: the attributes, the <paramref name="signature" /> over them (ECDSA as a DER sequence), the
+    ///     certificates, and, with a <paramref name="token" />, the time-stamp of the signature value among the unsigned
+    ///     attributes (RFC 3161 appendix A).
+    /// </summary>
+    public static byte[] Assemble(byte[] signedAttributes, byte[] signature, X509Certificate2 certificate, IReadOnlyList<X509Certificate2> chain, byte[]? token)
+    {
+        var algorithm = Algorithm(certificate);
         var writer = new AsnWriter(AsnEncodingRules.DER);
         using (writer.PushSequence())
         {
@@ -97,6 +103,32 @@ internal static class CmsBuilder
         return writer.Encode();
     }
 
+    /// <summary>
+    ///     The longest signature value the certificate's key gives: the modulus for RSA, the DER sequence of two integers one
+    ///     byte longer than the field for ECDSA. Room is measured with it, before any key is asked.
+    /// </summary>
+    /// <exception cref="ArgumentException">The certificate's key is neither RSA nor ECDSA.</exception>
+    public static int LongestSignature(X509Certificate2 certificate)
+    {
+        using var rsa = certificate.GetRSAPublicKey();
+        if (rsa is not null)
+            return (rsa.KeySize + 7) / 8;
+        using var ecdsa = certificate.GetECDsaPublicKey()
+            ?? throw new ArgumentException("The certificate's key is neither RSA nor ECDSA.", nameof(certificate));
+        var field = (ecdsa.KeySize + 7) / 8;
+        return 2 * (field + 3) + 3;
+    }
+
+    /// <summary>Whether the certificate's public key is one this builder writes a signature for.</summary>
+    public static bool CanVerify(X509Certificate2 certificate)
+    {
+        using var rsa = certificate.GetRSAPublicKey();
+        if (rsa is not null)
+            return true;
+        using var ecdsa = certificate.GetECDsaPublicKey();
+        return ecdsa is not null;
+    }
+
     /// <summary>Whether the certificate carries a private key this builder signs with.</summary>
     public static bool CanSign(X509Certificate2 certificate)
     {
@@ -109,14 +141,21 @@ internal static class CmsBuilder
         return ecdsa is not null;
     }
 
-    private static (byte[] Signature, string Algorithm) SignBytes(byte[] data, X509Certificate2 certificate)
+    /// <summary><paramref name="hash" />, a SHA-256, signed with the certificate's private key, ECDSA as a DER sequence.</summary>
+    public static byte[] SignWithPrivateKey(X509Certificate2 certificate, byte[] hash)
     {
         using var rsa = certificate.GetRSAPrivateKey();
         if (rsa is not null)
-            return (rsa.SignData(data, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1), CmsOids.Sha256WithRsa);
+            return rsa.SignHash(hash, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
         using var ecdsa = certificate.GetECDsaPrivateKey()
             ?? throw new ArgumentException("The certificate has no RSA or ECDSA private key.", nameof(certificate));
-        return (ecdsa.SignData(data, HashAlgorithmName.SHA256, DSASignatureFormat.Rfc3279DerSequence), CmsOids.EcdsaWithSha256);
+        return ecdsa.SignHash(hash, DSASignatureFormat.Rfc3279DerSequence);
+    }
+
+    private static string Algorithm(X509Certificate2 certificate)
+    {
+        using var rsa = certificate.GetRSAPublicKey();
+        return rsa is not null ? CmsOids.Sha256WithRsa : CmsOids.EcdsaWithSha256;
     }
 
     private static void WriteAttribute(AsnWriter writer, string oid, Action<AsnWriter> value)

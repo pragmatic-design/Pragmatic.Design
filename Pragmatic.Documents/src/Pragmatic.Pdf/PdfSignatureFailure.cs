@@ -11,4 +11,10 @@ public enum PdfSignatureFailure
 
     /// <summary>The time-stamping authority could not be reached, refused the request, or answered with a token that does not cover the signature.</summary>
     TimestampFailed,
+
+    /// <summary>A signature made outside the process does not verify: a value over another hash or with another key, or a CMS over other bytes.</summary>
+    SignatureInvalid,
+
+    /// <summary>A CMS made outside the process is larger than the room the prepared file kept for it.</summary>
+    SignatureTooLarge,
 }

@@ -3,8 +3,8 @@ using Pragmatic.Result;
 namespace Pragmatic.Pdf;
 
 /// <summary>
-///     A signature that could not be made: the field is taken, or the time-stamping authority failed. The document is left
-///     as it was before the signing.
+///     A signature that could not be made: the field is taken, the time-stamping authority failed, or a signature made
+///     elsewhere does not verify or does not fit. The document is left as it was before the signing.
 /// </summary>
 public sealed record PdfSignatureError : Error
 {
@@ -22,6 +22,8 @@ public sealed record PdfSignatureError : Error
     {
         PdfSignatureFailure.AlreadySigned => "PDF_SIGNATURE_FIELD_SIGNED",
         PdfSignatureFailure.NotASignatureField => "PDF_SIGNATURE_NOT_A_SIGNATURE_FIELD",
+        PdfSignatureFailure.SignatureInvalid => "PDF_SIGNATURE_INVALID",
+        PdfSignatureFailure.SignatureTooLarge => "PDF_SIGNATURE_TOO_LARGE",
         _ => "PDF_SIGNATURE_TIMESTAMP_FAILED",
     };
 
@@ -29,7 +31,7 @@ public sealed record PdfSignatureError : Error
     public override int StatusCode => Failure switch
     {
         PdfSignatureFailure.AlreadySigned => 409,
-        PdfSignatureFailure.NotASignatureField => 422,
+        PdfSignatureFailure.NotASignatureField or PdfSignatureFailure.SignatureInvalid or PdfSignatureFailure.SignatureTooLarge => 422,
         _ => 502,
     };
 

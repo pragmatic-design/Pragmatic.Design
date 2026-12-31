@@ -1,17 +1,19 @@
 using Pragmatic.Pdf.Editing;
 using Pragmatic.Pdf.Forms;
+using Pragmatic.Pdf.Graphics;
 using Pragmatic.Pdf.Objects;
 
 namespace Pragmatic.Pdf.Signing;
 
 /// <summary>
-///     The field a signature fills: an empty signature field the form has, its value set and its widget drawn; or a new field
-///     merged with its widget on the page named, visible or not. The form gets the flags that say it holds signatures and
-///     that the file is to be updated by appending (ISO 32000-1 §12.7.2, SigFlags 3).
+///     The field a signature fills: an empty signature field the form has, its value set and its widget drawn, with an image
+///     beside the text when one is given; or a new field merged with its widget on the page named, visible or not. The form
+///     gets the flags that say it holds signatures and that the file is to be updated by appending (ISO 32000-1 §12.7.2,
+///     SigFlags 3).
 /// </summary>
 internal static class SignatureField
 {
-    public static void Place(PdfEditSession session, FormTree tree, FormFieldNode? existing, PdfSignatureOptions options, PdfReference signature, string appearance)
+    public static void Place(PdfEditSession session, FormTree tree, FormFieldNode? existing, PdfSignatureOptions options, PdfReference signature, string appearance, PdfImage? image)
     {
         var roots = new PdfArray();
         if (session.Get<PdfArray>(tree.Form, "Fields") is { } fields)
@@ -65,7 +67,10 @@ internal static class SignatureField
             var appearances = new FieldAppearances(session, options.FontFamily);
             widget.Set("MK", new PdfDictionary().Set("BC", PdfArray.OfNumbers(0.6, 0.6, 0.6)));
             var size = Math.Clamp(visible.Height / 5, 6, 11);
-            widget.Set("AP", new PdfDictionary().Set("N", appearances.Text(widget, visible, appearance, new DefaultAppearance(size, 0, 0, 0), 0, multiline: true)));
+            var da = new DefaultAppearance(size, 0, 0, 0);
+            widget.Set("AP", new PdfDictionary().Set("N", image is null
+                ? appearances.Text(widget, visible, appearance, da, 0, multiline: true)
+                : appearances.Signature(widget, visible, appearance, image, da)));
             appearances.Finish();
         }
 
