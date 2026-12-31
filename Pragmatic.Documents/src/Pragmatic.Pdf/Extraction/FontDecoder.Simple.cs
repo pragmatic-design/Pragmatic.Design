@@ -34,6 +34,11 @@ internal sealed partial class FontDecoder
                     case PdfNumber number:
                         code = (int)number.Value;
                         break;
+                    // A .notdef over the space code keeps the space: producers write it there meaning "no change", and
+                    // MuPDF, PdfPig and pdf.js all read the words apart (pdf.js issue 4304).
+                    case PdfName { Value: ".notdef" } when code == 32 && names[32] == "space":
+                        code++;
+                        break;
                     case PdfName name when code is >= 0 and < 256:
                         names[code++] = name.Value;
                         break;
@@ -61,6 +66,24 @@ internal sealed partial class FontDecoder
         return names;
     }
 
+    private static readonly System.Buffers.SearchValues<char> Letters =
+        System.Buffers.SearchValues.Create("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz");
+
+    /// <summary>
+    ///     The text of a glyph named for its own code, letters then that code in decimal (<c>a49</c>, <c>g224</c>), as TeX's
+    ///     bitmap Type 3 fonts name them: the code read as Latin-1, as MuPDF reads it. A number other than the code, or a
+    ///     control code, says nothing about the character.
+    /// </summary>
+    private static string? NamedForItsCode(string name, int code)
+    {
+        var digits = name.AsSpan().IndexOfAnyInRange('0', '9');
+        if (digits <= 0 || name.AsSpan(0, digits).ContainsAnyExcept(Letters)
+            || !int.TryParse(name.AsSpan(digits), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var number)
+            || number != code || code is < 0x20 or (>= 0x7F and < 0xA0))
+            return null;
+        return ((char)code).ToString();
+    }
+
     /// <summary>The text of each code's glyph name; ZapfDingbats names (<c>a1</c>…) read through their own list.</summary>
     private static string?[] SimpleText(string?[] names, StandardFontMetrics? standard)
     {
@@ -69,7 +92,7 @@ internal sealed partial class FontDecoder
         for (var c = 0; c < 256; c++)
         {
             if (names[c] is { } name)
-                text[c] = (dingbats ? AdobeGlyphList.DingbatToText(name) : null) ?? GlyphNames.ToText(name);
+                text[c] = (dingbats ? AdobeGlyphList.DingbatToText(name) : null) ?? GlyphNames.ToText(name) ?? NamedForItsCode(name, c);
         }
 
         return text;

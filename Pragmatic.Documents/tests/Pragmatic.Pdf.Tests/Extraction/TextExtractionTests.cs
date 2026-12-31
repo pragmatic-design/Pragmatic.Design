@@ -76,6 +76,64 @@ public class TextExtractionTests
     }
 
     [Fact]
+    public void A_notdef_at_the_space_code_of_a_differences_array_is_still_a_space()
+    {
+        // pdf.js's issue4304.pdf: /Differences [32 /.notdef ...] over a standard font. MuPDF, PdfPig and pdf.js read the
+        // words apart; dropping the code dropped the space and its advance with it, and the words ran together.
+        var pdf = OnePage(file =>
+        {
+            var times = file.Write(new PdfDictionary().Set("Type", "Font").Set("Subtype", "Type1").Set("BaseFont", "Times-Roman")
+                .Set("Encoding", new PdfDictionary().Set("Differences", new PdfArray().Add(32).Add(new PdfName(".notdef")).Add(39).Add(new PdfName("quotesingle")))));
+            return (new PdfDictionary().Set("F1", times), "BT /F1 10 Tf 10 20 Td (two words) Tj ET");
+        });
+
+        var document = Open(pdf);
+        Assert.Equal("two words", Ok(document.ExtractText()));
+        var characters = Ok(document.ExtractPageText(1)).Characters;
+        Assert.Equal(" ", characters[3].Text);
+        Assert.Equal(2.5, characters[4].OriginX - characters[3].OriginX, 3); // Times-Roman's space, 250 units at 10 pt
+    }
+
+    [Fact]
+    public void A_tounicode_named_identity_reads_each_code_as_its_utf16_unit()
+    {
+        // pdf.js's bug1650302_reduced.pdf: /ToUnicode /Identity-H, a name where a CMap stream belongs, over codes that are
+        // UTF-16 already. MuPDF and pdf.js read it so; taken for no ToUnicode at all, the page gave no text.
+        var pdf = OnePage(file =>
+        {
+            var cidFont = file.Write(new PdfDictionary().Set("Type", "Font").Set("Subtype", "CIDFontType2").Set("BaseFont", "DejaVuSans")
+                .Set("CIDSystemInfo", new PdfDictionary().SetText("Registry", "Adobe").SetText("Ordering", "Identity").Set("Supplement", 0))
+                .Set("DW", 600));
+            var composite = file.Write(new PdfDictionary().Set("Type", "Font").Set("Subtype", "Type0").Set("BaseFont", "DejaVuSans")
+                .Set("Encoding", "Identity-H").Set("ToUnicode", "Identity-H").Set("DescendantFonts", new PdfArray().Add(cidFont)));
+            return (new PdfDictionary().Set("F1", composite), "BT /F1 12 Tf 72 700 Td <005600FD0159> Tj ET");
+        });
+
+        Assert.Equal("Výř", Ok(Open(pdf).ExtractText()));
+    }
+
+    [Fact]
+    public void A_glyph_named_for_its_own_code_reads_as_that_code()
+    {
+        // pdf.js's french_diacritics.pdf: a bitmap Type 3 font, as TeX writes them, with no ToUnicode and glyphs named
+        // a49, a224... for their codes. MuPDF reads "1 à"; names outside the glyph list gave no text. A name whose number
+        // is not its code is not read: it says nothing about the character.
+        var pdf = OnePage(file =>
+        {
+            var glyph = file.WriteStream(new PdfDictionary(), "1000 0 d0"u8.ToArray(), PdfCompression.None);
+            var type3 = file.Write(new PdfDictionary().Set("Type", "Font").Set("Subtype", "Type3")
+                .Set("FontMatrix", PdfArray.OfNumbers(0.001, 0, 0, 0.001, 0, 0)).Set("FontBBox", PdfArray.OfNumbers(0, 0, 1000, 1000))
+                .Set("FirstChar", 49).Set("LastChar", 224).Set("Widths", PdfArray.OfNumbers([.. Enumerable.Repeat(500.0, 176)]))
+                .Set("Encoding", new PdfDictionary().Set("Differences", new PdfArray()
+                    .Add(49).Add(new PdfName("a49")).Add(50).Add(new PdfName("a7")).Add(224).Add(new PdfName("a224"))))
+                .Set("CharProcs", new PdfDictionary().Set("a49", glyph).Set("a7", glyph).Set("a224", glyph)));
+            return (new PdfDictionary().Set("F1", type3), "BT /F1 12 Tf 72 700 Td (1\\3402) Tj ET");
+        });
+
+        Assert.Equal("1à", Ok(Open(pdf).ExtractText()));
+    }
+
+    [Fact]
     public void Fonts_without_tounicode_are_read_through_their_programs()
     {
         // A symbolic Type 1 font whose encoding is in the program's clear text; a CID-keyed TrueType font with no ToUnicode,

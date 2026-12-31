@@ -20,6 +20,7 @@ internal sealed partial class FontDecoder
 
     private readonly CMap? _encoding; // composite: bytes → code → CID
     private readonly CMap? _toUnicode;
+    private readonly bool _identityText; // ToUnicode named Identity-H/-V: each code is its own UTF-16 unit
     private readonly string?[]? _simpleText; // simple: code → text, from the encoding
     private readonly double[]? _simpleWidths; // simple: code → advance, NaN where missing
     private readonly double _missingWidth;
@@ -50,8 +51,17 @@ internal sealed partial class FontDecoder
         var subtype = reader.Get<PdfName>(font, "Subtype")?.Value;
         _composite = subtype == "Type0";
         Name = reader.Get<PdfName>(font, "BaseFont")?.Value ?? "";
-        if (reader.Get<PdfStream>(font, "ToUnicode") is { } toUnicode)
-            _toUnicode = TryParse(toUnicode);
+        // A ToUnicode named Identity-H or -V, where a stream belongs, says the codes are UTF-16 already: MuPDF and pdf.js
+        // read it so, and producers write it for exactly that.
+        switch (reader.Resolve(font["ToUnicode"]))
+        {
+            case PdfStream toUnicode:
+                _toUnicode = TryParse(toUnicode);
+                break;
+            case PdfName { Value: "Identity-H" or "Identity-V" }:
+                _identityText = true;
+                break;
+        }
 
         if (_composite)
         {
@@ -76,7 +86,7 @@ internal sealed partial class FontDecoder
             if (reader.Get<PdfArray>(descendant, "W") is { } w)
                 _cidWidths = new CidWidths(reader, w);
             ReadAscentAndDescent(reader, reader.Get<PdfDictionary>(descendant, "FontDescriptor"), null);
-            if ((_toUnicode is null || !_toUnicode.HasText) && _collection is null)
+            if ((_toUnicode is null || !_toUnicode.HasText) && _collection is null && !_identityText)
             {
                 var cidDescriptor = reader.Get<PdfDictionary>(descendant, "FontDescriptor");
                 _program = ParseProgram(reader.Get<PdfStream>(cidDescriptor, "FontFile2") ?? reader.Get<PdfStream>(cidDescriptor, "FontFile3"));
@@ -160,6 +170,10 @@ internal sealed partial class FontDecoder
         return codepoint is < 0 or > 0x10FFFF or (>= 0xD800 and <= 0xDFFF) ? "" : char.ConvertFromUtf32(codepoint);
     }
 
+    /// <summary>The code as a UTF-16 unit, when the ToUnicode is named Identity; a lone surrogate or a control is none.</summary>
+    private string? IdentityText(int code) =>
+        !_identityText || code is < 0x20 or > 0xFFFF or (>= 0xD800 and <= 0xDFFF) ? null : char.ConvertFromUtf32(code);
+
     /// <summary>Decodes a shown string into its codes, in order.</summary>
     public void Decode(ReadOnlySpan<byte> bytes, List<DecodedCode> into)
     {
@@ -170,7 +184,7 @@ internal sealed partial class FontDecoder
             {
                 var taken = encoding.NextCode(bytes, out var code);
                 var cid = encoding.ToCid(code);
-                var text = _toUnicode?.ToText(code) ?? TextFromCollection(cid) ?? TextFromProgram(cid);
+                var text = _toUnicode?.ToText(code) ?? IdentityText(code) ?? TextFromCollection(cid) ?? TextFromProgram(cid);
                 var width = _cidWidths?.Of(cid) ?? _defaultCidWidth;
                 if (_vertical)
                 {
@@ -193,7 +207,7 @@ internal sealed partial class FontDecoder
 
         foreach (var code in bytes)
         {
-            var text = _toUnicode?.ToText(code) ?? _simpleText![code] ?? "";
+            var text = _toUnicode?.ToText(code) ?? IdentityText(code) ?? _simpleText![code] ?? "";
             double width;
             if (_simpleWidths is null)
                 width = DefaultWidth;
