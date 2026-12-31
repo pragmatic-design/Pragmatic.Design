@@ -68,7 +68,7 @@ public sealed partial class PdfDocument
 
     /// <summary>
     ///     The images the pages hold, directly or inside form XObjects, each listed once, on the first page that holds it, the
-    ///     edits made counted (a stamp's image is one of them).
+    ///     edits made counted (a stamp's image is one of them); then the inline images of each page, in content order.
     /// </summary>
     /// <param name="page">Only the images of this page, from 1; null for every page.</param>
     /// <returns>The images, or the part of the file that could not be read.</returns>
@@ -78,6 +78,20 @@ public sealed partial class PdfDocument
         if (page is { } only)
             CheckPage(only);
         return Guarded<IReadOnlyList<PdfExtractedImage>>(() => PdfImageCollector.Collect(Current(), page));
+    }
+
+    /// <summary>
+    ///     The fonts the pages use, directly, inside form XObjects and Type 3 glyphs, or in their annotations' appearances, each
+    ///     listed once, on the first page that holds it, with its embedded program when the file carries one.
+    /// </summary>
+    /// <param name="page">Only the fonts of this page, from 1; null for every page.</param>
+    /// <returns>The fonts, or the part of the file that could not be read.</returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="page" /> is not a page of the document.</exception>
+    public Result<IReadOnlyList<PdfFontInfo>, PdfReadError> ReadFonts(int? page = null)
+    {
+        if (page is { } only)
+            CheckPage(only);
+        return Guarded<IReadOnlyList<PdfFontInfo>>(() => PdfFontCollector.Collect(Current(), page));
     }
 
     private static void AppendText(PdfDocumentReader reader, PdfPage page, StringBuilder builder)
