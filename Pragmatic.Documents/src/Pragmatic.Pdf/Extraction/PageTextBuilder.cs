@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.Text;
 
 namespace Pragmatic.Pdf.Extraction;
@@ -13,8 +14,11 @@ internal sealed class PageTextBuilder : ITextSink
     private const double WordGap = 0.2;
     private const double LineGap = 1.0;
 
-    private readonly List<PdfTextCharacter> _characters = [];
-    private readonly List<(double X, double Y, double Ux, double Uy)> _ends = [];
+    // Gathered in pooled arrays and copied once, at their count, into the result: a growing list would leave every step
+    // of its growth behind, and at a page's thousand characters those steps are large objects.
+    private PdfTextCharacter[] _characters = ArrayPool<PdfTextCharacter>.Shared.Rent(256);
+    private (double X, double Y, double Ux, double Uy)[] _ends = ArrayPool<(double, double, double, double)>.Shared.Rent(256);
+    private int _count;
     private readonly StringBuilder _contentText = new();
     private readonly TextAssembler _assembler;
 
@@ -43,8 +47,13 @@ internal sealed class PageTextBuilder : ITextSink
         var dy = piece.EndY - piece.StartY;
         var length = Math.Sqrt(dx * dx + dy * dy);
         var (ux, uy) = length > 1e-9 ? (dx / length, dy / length) : (1.0, 0.0);
-        _ends.Add((piece.EndX, piece.EndY, ux, uy));
-        _characters.Add(new PdfTextCharacter
+        if (_count == _characters.Length)
+            _characters = Grow(_characters, _count);
+        if (_count == _ends.Length)
+            _ends = Grow(_ends, _count);
+
+        _ends[_count] = (piece.EndX, piece.EndY, ux, uy);
+        _characters[_count++] = new PdfTextCharacter
         {
             Text = piece.Text,
             Box = new PdfRectangle(left, bottom, right, top),
@@ -56,7 +65,7 @@ internal sealed class PageTextBuilder : ITextSink
             Color = piece.Color,
             RenderingMode = piece.Mode,
             Vertical = piece.Vertical,
-        });
+        };
     }
 
     /// <summary>The page's text, its characters grouped and the lines in <paramref name="order" />.</summary>
@@ -92,7 +101,20 @@ internal sealed class PageTextBuilder : ITextSink
             }
         }
 
-        return new PdfPageText(page, _characters, words, built, order == PdfReadingOrder.Columns ? text.ToString() : _contentText.ToString());
+        var characters = _characters.AsSpan(0, _count).ToArray();
+        ArrayPool<PdfTextCharacter>.Shared.Return(_characters, clearArray: true); // its strings are not kept alive by the pool
+        ArrayPool<(double, double, double, double)>.Shared.Return(_ends);
+        _characters = [];
+        _ends = [];
+        return new PdfPageText(page, characters, words, built, order == PdfReadingOrder.Columns ? text.ToString() : _contentText.ToString());
+    }
+
+    private static T[] Grow<T>(T[] array, int count)
+    {
+        var larger = ArrayPool<T>.Shared.Rent(array.Length * 2);
+        array.AsSpan(0, count).CopyTo(larger);
+        ArrayPool<T>.Shared.Return(array, clearArray: true);
+        return larger;
     }
 
     private PdfTextWord Word(int start, int count)
@@ -117,7 +139,7 @@ internal sealed class PageTextBuilder : ITextSink
         var lines = new List<LineGroup>();
         LineGroup? line = null;
         var wordStart = -1;
-        for (var i = 0; i < _characters.Count; i++)
+        for (var i = 0; i < _count; i++)
         {
             var character = _characters[i];
             var blank = string.IsNullOrWhiteSpace(character.Text);
@@ -152,7 +174,7 @@ internal sealed class PageTextBuilder : ITextSink
             line!.Include(character.Box);
         }
 
-        CloseWord(line, ref wordStart, _characters.Count);
+        CloseWord(line, ref wordStart, _count);
         lines.RemoveAll(l => l.Words.Count == 0);
         return lines;
     }

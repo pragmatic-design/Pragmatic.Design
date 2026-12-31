@@ -7,30 +7,30 @@ namespace Pragmatic.Pdf.Extraction;
 // The text-showing operators: each shown code becomes a positioned piece, horizontally or down a column.
 internal sealed partial class ContentTextCollector
 {
-    private void Show(TextState text, in PdfMatrix ctm, List<PdfObject> operands)
+    private void Show(TextState text, in PdfMatrix ctm, ContentOperands operands, ReadOnlySpan<byte> content)
     {
-        if (operands.Count > 0 && operands[^1] is PdfString s)
-            ShowString(text, ctm, s.Bytes.Span);
+        if (operands.Count > 0 && operands[1].IsString)
+            ShowString(text, ctm, operands.Bytes(operands[1], content));
     }
 
-    private void ShowArray(TextState text, in PdfMatrix ctm, PdfArray array)
+    private void ShowArray(TextState text, in PdfMatrix ctm, ContentOperands operands, in ContentOperand array, ReadOnlySpan<byte> content)
     {
-        for (var i = 0; i < array.Count; i++)
+        foreach (ref readonly var item in operands.Items(array))
         {
-            switch (array[i])
+            if (item.IsString)
             {
-                case PdfString s:
-                    ShowString(text, ctm, s.Bytes.Span);
-                    break;
-                case PdfNumber adjustment when text.Font is { Vertical: true }:
-                    // In vertical writing the adjustment moves along the column: positive moves down (§9.4.3).
-                    text.Tm = PdfMatrix.Translation(0, -adjustment.Value / 1000 * text.Size).Multiply(text.Tm);
-                    break;
-                case PdfNumber adjustment:
-                    // A positional adjustment, in thousandths of text space: negative moves right.
-                    var tx = -adjustment.Value / 1000 * text.Size * text.HorizontalScale;
-                    text.Tm = PdfMatrix.Translation(tx, 0).Multiply(text.Tm);
-                    break;
+                ShowString(text, ctm, operands.Bytes(item, content));
+            }
+            else if (text.Font is { Vertical: true })
+            {
+                // In vertical writing the adjustment moves along the column: positive moves down (§9.4.3).
+                text.Tm = PdfMatrix.Translation(0, -item.Number / 1000 * text.Size).Multiply(text.Tm);
+            }
+            else
+            {
+                // A positional adjustment, in thousandths of text space: negative moves right.
+                var tx = -item.Number / 1000 * text.Size * text.HorizontalScale;
+                text.Tm = PdfMatrix.Translation(tx, 0).Multiply(text.Tm);
             }
         }
     }

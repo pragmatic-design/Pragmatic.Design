@@ -54,6 +54,22 @@ internal sealed class PdfStream : PdfDictionary
         return result;
     }
 
+    /// <summary>
+    ///     The data as <see cref="Decode" /> gives it, for a caller that reads it once and lets it go: a stream deflated and
+    ///     nothing else, the common content stream, is inflated into a rented array and not kept; any other is decoded and
+    ///     kept as <see cref="Decode" /> keeps it.
+    /// </summary>
+    public PooledBytes DecodePooled()
+    {
+        if (_decoded is { } decoded)
+            return new PooledBytes(decoded, null);
+        var filters = FilterNames();
+        if (filters is not ["FlateDecode" or "Fl"] || DecodeParameters() is [{ } parms] && parms["Predictor"] is PdfNumber { Value: > 1 })
+            return new PooledBytes(Decode(), null);
+        var rented = PdfFilters.FlatePooled(Raw, _document?.Budget, out var length);
+        return new PooledBytes(new ReadOnlyMemory<byte>(rented, 0, length), rented);
+    }
+
     private List<string> FilterNames()
     {
         var names = new List<string>(2);

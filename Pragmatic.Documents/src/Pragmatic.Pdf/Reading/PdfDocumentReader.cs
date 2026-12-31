@@ -247,6 +247,12 @@ internal sealed class PdfDocumentReader
         }
     }
 
+    /// <summary>
+    ///     The text decoders of the fonts read so far, by font dictionary, kept with the objects they were made from: a font
+    ///     its ToUnicode CMap, widths and program parsed once for the document, not once a page.
+    /// </summary>
+    public Dictionary<PdfDictionary, Extraction.FontDecoder> TextFonts { get; } = new(ReferenceEqualityComparer.Instance);
+
     // Pages
 
     public int PageCount => Pages.Count;

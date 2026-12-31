@@ -8,7 +8,8 @@ if (args is ["verify"])
     new TemplateRenderBenchmarks().Setup();
     new SpreadsheetRenderBenchmarks().Setup();
     new PageOperationBenchmarks().Setup();
-    Console.WriteLine("Both data paths resolve the same document, both writers the same sheet, and the page operations the pages expected.");
+    new ReaderBenchmarks().Setup();
+    Console.WriteLine("Both data paths resolve the same document, both writers the same sheet, the page operations the pages expected, and the reader text on every page.");
     return;
 }
 

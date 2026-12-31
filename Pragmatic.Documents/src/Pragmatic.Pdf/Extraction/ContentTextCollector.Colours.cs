@@ -11,16 +11,16 @@ internal sealed partial class ContentTextCollector
     private PaintState _paint = PaintState.Initial;
 
     /// <summary><c>g</c>, <c>rg</c>, <c>k</c> and their stroking forms: the space set and the colour given in one operator.</summary>
-    private void DeviceColour(bool stroke, RenderColourSpace space, List<PdfObject> operands)
+    private void DeviceColour(bool stroke, RenderColourSpace space, ContentOperands operands)
     {
         var colour = Colour(space, operands);
         _paint = stroke ? _paint with { StrokeSpace = space, Stroke = colour } : _paint with { FillSpace = space, Fill = colour };
     }
 
     /// <summary><c>cs</c> and <c>CS</c>: the space named, at its initial colour; a space that cannot be read is left as it was.</summary>
-    private void SetSpace(bool stroke, List<PdfObject> operands, PdfDictionary? resources)
+    private void SetSpace(bool stroke, ContentOperands operands, PdfDictionary? resources)
     {
-        if (operands.Count == 0 || RenderColourSpace.Resolve(reader, operands[^1], resources) is not { } space)
+        if (operands.Count == 0 || RenderColourSpace.Resolve(reader, operands.Object(1), resources) is not { } space)
             return;
         var initial = space.Initial;
         var colour = new PdfColor(initial.R, initial.G, initial.B);
@@ -28,7 +28,7 @@ internal sealed partial class ContentTextCollector
     }
 
     /// <summary><c>sc</c>, <c>scn</c> and their stroking forms: the components of the current space; a pattern's name is not a colour.</summary>
-    private void SetComponents(bool stroke, List<PdfObject> operands)
+    private void SetComponents(bool stroke, ContentOperands operands)
     {
         var space = stroke ? _paint.StrokeSpace : _paint.FillSpace;
         if (space.Kind == RenderColourSpaceKind.Pattern)
@@ -38,13 +38,12 @@ internal sealed partial class ContentTextCollector
     }
 
     /// <summary>The colour of the numbers at the end of the operands, as many as the space has components.</summary>
-    private static PdfColor Colour(RenderColourSpace space, List<PdfObject> operands)
+    private static PdfColor Colour(RenderColourSpace space, ContentOperands operands)
     {
         var count = Math.Min(space.Components, MaxComponents);
         Span<float> components = stackalloc float[count];
-        var start = operands.Count - count;
         for (var i = 0; i < count; i++)
-            components[i] = start + i >= 0 && operands[start + i] is PdfNumber number ? (float)number.Value : 0f;
+            components[i] = operands.TryNumber(count - i, out var number) ? (float)number : 0f;
         var rgba = space.ToRgba(components);
         return new PdfColor(rgba.R, rgba.G, rgba.B);
     }
