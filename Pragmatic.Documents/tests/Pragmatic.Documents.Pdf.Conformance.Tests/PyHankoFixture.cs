@@ -51,6 +51,38 @@ public sealed class PyHankoFixture : IAsyncLifetime
         return [.. result.Stdout.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(Parse)];
     }
 
+    /// <summary>
+    ///     Copies <paramref name="files" /> into the container, runs <c>encryption.py</c> in <paramref name="mode" /> with
+    ///     <paramref name="arguments" />, where <c>{name}</c> stands for the container path of the file of that name, and returns
+    ///     the JSON it prints.
+    /// </summary>
+    public async Task<JsonElement> EncryptionAsync(string mode, IReadOnlyList<string> arguments, params (string Name, byte[] Content)[] files)
+    {
+        var container = _container ?? throw new InvalidOperationException("The pyHanko container did not start.");
+        var folder = "/data/run-" + Interlocked.Increment(ref _files).ToString(CultureInfo.InvariantCulture) + "/";
+        foreach (var (name, content) in files)
+            await container.CopyAsync(content, folder + name);
+        var resolved = arguments.Select(a => a.StartsWith('{') && a.EndsWith('}') ? folder + a[1..^1] : a);
+        var result = await container.ExecAsync(["python", "/opt/pragmatic/encryption.py", mode, .. resolved]);
+        if (result.ExitCode != 0)
+            throw new InvalidOperationException($"encryption.py {mode} failed (exit {result.ExitCode}): {result.Stderr}{result.Stdout}");
+        return Parse(result.Stdout.Trim());
+    }
+
+    /// <summary>A file the container wrote, by its path there.</summary>
+    public Task<byte[]> ReadAsync(string path)
+        => (_container ?? throw new InvalidOperationException("The pyHanko container did not start.")).ReadFileAsync(path);
+
+    /// <summary>What a script under <c>/opt/pragmatic</c> prints, run with no arguments.</summary>
+    public async Task<string> PrintAsync(string script)
+    {
+        var container = _container ?? throw new InvalidOperationException("The pyHanko container did not start.");
+        var result = await container.ExecAsync(["python", "-I", "/opt/pragmatic/" + script]);
+        if (result.ExitCode != 0)
+            throw new InvalidOperationException($"{script} failed (exit {result.ExitCode}): {result.Stderr}");
+        return result.Stdout;
+    }
+
     private static JsonElement Parse(string line)
     {
         using var document = JsonDocument.Parse(line);

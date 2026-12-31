@@ -194,7 +194,7 @@ public class ReaderTests
     public void Rc4_matches_a_known_vector()
     {
         // Key "Key", plaintext "Plaintext" (Wikipedia's test vector): BBF316E8D940AF0AD3.
-        var cipher = StandardSecurityHandler.Rc4(Encoding.ASCII.GetBytes("Key"), Encoding.ASCII.GetBytes("Plaintext"));
+        var cipher = PdfCryptor.Rc4(Encoding.ASCII.GetBytes("Key"), Encoding.ASCII.GetBytes("Plaintext"));
         Assert.Equal("BBF316E8D940AF0AD3", Convert.ToHexString(cipher));
     }
 }

@@ -14,12 +14,15 @@
     <None Include="..\Pragmatic.Pdf.Tests\Fixtures\interlaced.png" Link="Fixtures\interlaced.png" CopyToOutputDirectory="PreserveNewest" />
     <!-- The pyHanko image's Dockerfile and the script it validates with, built by PyHankoFixture. -->
     <None Include="PyHanko\**" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The committed SASLprep tables, compared with what saslprep_tables.py builds from Python's stringprep. -->
+    <None Include="..\..\src\Pragmatic.Pdf\Security\SaslPrepTables.cs" Link="Expected\SaslPrepTables.cs" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <!-- The test authority and time-stamping authority the signature tests sign under: one copy, kept by Pragmatic.Pdf.Tests. -->
   <ItemGroup>
     <Compile Include="..\Pragmatic.Pdf.Tests\Signing\TestPki.cs" Link="Signing\TestPki.cs" />
     <Compile Include="..\Pragmatic.Pdf.Tests\Signing\InProcessAuthority.cs" Link="Signing\InProcessAuthority.cs" />
+    <Compile Include="..\Pragmatic.Pdf.Tests\Security\TestRecipients.cs" Link="Security\TestRecipients.cs" />
   </ItemGroup>
 
   <ItemGroup>

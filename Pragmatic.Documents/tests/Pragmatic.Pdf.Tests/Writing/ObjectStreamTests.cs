@@ -168,7 +168,7 @@ public class ObjectStreamTests
         using var output = new MemoryStream();
         using (var writer = new PdfDocumentWriter(output, PdfCompression.Flate))
         {
-            writer.File.UseStandardEncryption("user", "owner", -4);
+            writer.File.UseStandardEncryption(new PdfEncryption { UserPassword = "user", OwnerPassword = "owner" });
             writer.AddPage(new PdfDictionary().Set("MediaBox", PdfArray.OfNumbers(0, 0, 595, 842)).SetText("Note", "Inside"));
             writer.Finish(new PdfDictionary().SetText("Title", "Sealed"));
         }

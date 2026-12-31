@@ -1,27 +1,26 @@
 using System.Security.Cryptography;
-using System.Text;
 using Pragmatic.Pdf.Objects;
 
 namespace Pragmatic.Pdf.Security;
 
-internal sealed partial class StandardSecurityHandler
+internal static partial class StandardSecurityHandler
 {
-    // Writing: a new AES-256 (revision 6) handler, and the encryption of strings and streams for any handler.
+    // Writing: a new handler from passwords, and the /Encrypt dictionary that goes into the file, unencrypted.
 
     /// <summary>
-    ///     A handler for a new file, AES-256 revision 6 (ISO 32000-2 algorithms 8, 9 and 10): a random
-    ///     file key, the user and owner entries from the passwords, the permissions sealed in /Perms.
-    ///     Returns the handler and the /Encrypt dictionary to write, unencrypted, into the file.
+    ///     A handler for a new file, with a random file key: AES-256 revision 6 (ISO 32000-2 algorithms 8 to 10), AES-128
+    ///     revision 4 or RC4-128 revision 3 (ISO 32000-1 algorithms 2, 3 and 5). The older revisions mix the file's first
+    ///     identifier into the key, so it is given here and the writer puts it in the trailer.
     /// </summary>
-    public static (StandardSecurityHandler Handler, PdfDictionary Encrypt) CreateAes256(string userPassword, string ownerPassword, int permissions)
+    public static (PdfCryptor Cryptor, PdfDictionary Encrypt) Create(PdfEncryption encryption, byte[] firstId)
+        => encryption.Algorithm == PdfEncryptionAlgorithm.Aes256 ? CreateAes256(encryption) : CreateLegacy(encryption, firstId);
+
+    private static (PdfCryptor, PdfDictionary) CreateAes256(PdfEncryption encryption)
     {
+        var permissions = encryption.PValue;
         var key = RandomNumberGenerator.GetBytes(32);
-        var user = Encoding.UTF8.GetBytes(userPassword.Normalize(NormalizationForm.FormKC));
-        var owner = Encoding.UTF8.GetBytes(ownerPassword.Normalize(NormalizationForm.FormKC));
-        if (user.Length > 127)
-            user = user[..127];
-        if (owner.Length > 127)
-            owner = owner[..127];
+        var user = R6PasswordBytes(SaslPrep.TryPrepare(encryption.UserPassword) ?? encryption.UserPassword);
+        var owner = R6PasswordBytes(SaslPrep.TryPrepare(encryption.OwnerPassword) ?? encryption.OwnerPassword);
 
         // U: hash(password + validation salt) + validation salt + key salt; UE: the file key under hash(password + key salt).
         var userValidation = RandomNumberGenerator.GetBytes(8);
@@ -47,7 +46,7 @@ internal sealed partial class StandardSecurityHandler
         perms[2] = (byte)(permissions >> 16);
         perms[3] = (byte)(permissions >> 24);
         perms[4] = perms[5] = perms[6] = perms[7] = 0xFF;
-        perms[8] = (byte)'T';
+        perms[8] = encryption.EncryptMetadata ? (byte)'T' : (byte)'F';
         perms[9] = (byte)'a';
         perms[10] = (byte)'d';
         perms[11] = (byte)'b';
@@ -58,22 +57,67 @@ internal sealed partial class StandardSecurityHandler
             perms = aes.EncryptEcb(perms, PaddingMode.None);
         }
 
-        var encrypt = new PdfDictionary()
-            .Set("Filter", "Standard")
-            .Set("V", 5)
-            .Set("R", 6)
-            .Set("Length", 256)
-            .Set("CF", new PdfDictionary().Set("StdCF", new PdfDictionary().Set("CFM", "AESV3").Set("AuthEvent", "DocOpen").Set("Length", 32)))
-            .Set("StmF", "StdCF")
-            .Set("StrF", "StdCF")
+        var encrypt = Filtered(encryption, version: 5, revision: 6, lengthBits: 256, "AESV3", filterLength: 32)
             .Set("O", new PdfString(o))
             .Set("U", new PdfString(u))
             .Set("OE", new PdfString(oe))
             .Set("UE", new PdfString(ue))
             .Set("P", permissions)
-            .Set("Perms", new PdfString(perms))
-            .Set("EncryptMetadata", PdfBoolean.True);
-        return (new StandardSecurityHandler(key, CryptMethod.AesV3, CryptMethod.AesV3) { Permissions = permissions }, encrypt);
+            .Set("Perms", new PdfString(perms));
+        return (Cryptor(key, CryptMethod.AesV3, encryption.EncryptMetadata, encryption.EmbeddedFilesOnly, permissions), encrypt);
+    }
+
+    private static (PdfCryptor, PdfDictionary) CreateLegacy(PdfEncryption encryption, byte[] firstId)
+    {
+        const int length = 16;
+        var permissions = encryption.PValue;
+        var aes = encryption.Algorithm == PdfEncryptionAlgorithm.Aes128;
+        var revision = aes ? 4 : 3;
+        var user = PasswordBytes(encryption.UserPassword);
+
+        // Algorithm 3: the user password padded, RC4 under the owner key and nineteen variations of it.
+        var ownerKey = OwnerKey(revision, length, PasswordBytes(encryption.OwnerPassword));
+        var o = PdfCryptor.Rc4(ownerKey, user);
+        for (var i = 1; i <= 19; i++)
+            o = PdfCryptor.Rc4(XorKey(ownerKey, i), o);
+
+        // Algorithm 2 for the key, algorithm 5 for /U: its 16 bytes, then 16 arbitrary ones.
+        var key = ComputeKeyAlgorithm2(revision, length, user, o, permissions, firstId, encryption.EncryptMetadata);
+        var u = new byte[32];
+        UserCheckValue(key, firstId).AsSpan(0, 16).CopyTo(u);
+        RandomNumberGenerator.Fill(u.AsSpan(16));
+
+        var encrypt = aes
+            ? Filtered(encryption, version: 4, revision: 4, lengthBits: 128, "AESV2", filterLength: 16)
+            : new PdfDictionary().Set("Filter", "Standard").Set("V", 2).Set("R", 3).Set("Length", 128);
+        encrypt.Set("O", new PdfString(o)).Set("U", new PdfString(u)).Set("P", permissions);
+        return (Cryptor(key, aes ? CryptMethod.AesV2 : CryptMethod.Rc4, encryption.EncryptMetadata, encryption.EmbeddedFilesOnly, permissions), encrypt);
+    }
+
+    /// <summary>The dictionary of a handler with crypt filters: one filter, StdCF, for everything, or for the embedded files only.</summary>
+    private static PdfDictionary Filtered(PdfEncryption encryption, int version, int revision, int lengthBits, string method, int filterLength)
+    {
+        var onlyFiles = encryption.EmbeddedFilesOnly;
+        var filter = new PdfDictionary().Set("CFM", method).Set("AuthEvent", onlyFiles ? "EFOpen" : "DocOpen").Set("Length", filterLength);
+        var encrypt = new PdfDictionary()
+            .Set("Filter", "Standard")
+            .Set("V", version)
+            .Set("R", revision)
+            .Set("Length", lengthBits)
+            .Set("CF", new PdfDictionary().Set("StdCF", filter))
+            .Set("StmF", onlyFiles ? "Identity" : "StdCF")
+            .Set("StrF", onlyFiles ? "Identity" : "StdCF")
+            .Set("EncryptMetadata", encryption.EncryptMetadata ? PdfBoolean.True : PdfBoolean.False);
+        if (onlyFiles)
+            encrypt.Set("EFF", "StdCF");
+        return encrypt;
+    }
+
+    /// <summary>The cryptor a new file is written with: everything under <paramref name="method" />, or the embedded files only.</summary>
+    internal static PdfCryptor Cryptor(byte[] key, CryptMethod method, bool encryptMetadata, bool embeddedFilesOnly, int permissions)
+    {
+        var everything = embeddedFilesOnly ? CryptMethod.None : method;
+        return new PdfCryptor(key, everything, everything, method, encryptMetadata) { Permissions = permissions, OpenedAsOwner = true };
     }
 
     private static byte[] AesNoPaddingEncrypt(byte[] key, byte[] data)
@@ -81,37 +125,5 @@ internal sealed partial class StandardSecurityHandler
         using var aes = Aes.Create();
         aes.Key = key;
         return aes.EncryptCbc(data, new byte[16], PaddingMode.None);
-    }
-
-    public byte[] EncryptString(byte[] data, PdfReference owner) => Encrypt(data, owner, _strings);
-
-    public byte[] EncryptStream(ReadOnlySpan<byte> data, PdfReference owner) => Encrypt(data.ToArray(), owner, _streams);
-
-    private byte[] Encrypt(byte[] data, PdfReference owner, CryptMethod method)
-    {
-        switch (method)
-        {
-            case CryptMethod.None:
-                return data;
-            case CryptMethod.Rc4:
-                return Rc4(ObjectKey(owner, aes: false), data);
-            case CryptMethod.AesV2:
-                return AesCbcEncrypt(ObjectKey(owner, aes: true), data);
-            default:
-                return AesCbcEncrypt(_key, data);
-        }
-    }
-
-    /// <summary>AES-CBC with a fresh random IV in front and PKCS#5 padding, as the crypt filters define it.</summary>
-    private static byte[] AesCbcEncrypt(byte[] key, byte[] data)
-    {
-        using var aes = Aes.Create();
-        aes.Key = key;
-        var iv = RandomNumberGenerator.GetBytes(16);
-        var body = aes.EncryptCbc(data, iv, PaddingMode.PKCS7);
-        var output = new byte[16 + body.Length];
-        iv.CopyTo(output, 0);
-        body.CopyTo(output, 16);
-        return output;
     }
 }

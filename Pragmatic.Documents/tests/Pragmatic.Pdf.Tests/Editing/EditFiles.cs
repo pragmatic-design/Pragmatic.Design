@@ -9,8 +9,11 @@ namespace Pragmatic.Pdf.Tests.Editing;
 /// <summary>Files for the editing tests, written through the object writer: pages that say which they are.</summary>
 internal static class EditFiles
 {
-    /// <summary>An A4 document of <paramref name="pages" /> pages, page n saying "Sheet n of" and the prefix, 72 points in and down.</summary>
-    public static byte[] Sheets(int pages, string prefix = "A")
+    /// <summary>
+    ///     An A4 document of <paramref name="pages" /> pages, page n saying "Sheet n of" and the prefix, 72 points in and down;
+    ///     with <paramref name="xmp" />, an uncompressed XMP stream in the catalog.
+    /// </summary>
+    public static byte[] Sheets(int pages, string prefix = "A", byte[]? xmp = null)
     {
         using var output = new MemoryStream();
         using (var writer = new PdfDocumentWriter(output))
@@ -36,6 +39,8 @@ internal static class EditFiles
             }
 
             font.Write(writer.File);
+            if (xmp is not null)
+                writer.Catalog.Set("Metadata", writer.File.WriteStream(new PdfDictionary().Set("Type", "Metadata").Set("Subtype", "XML"), xmp, PdfCompression.None));
             writer.Finish(new PdfDictionary().SetText("Title", prefix + " sheets"));
         }
 

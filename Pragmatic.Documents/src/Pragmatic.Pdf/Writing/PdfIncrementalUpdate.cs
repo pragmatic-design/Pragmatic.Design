@@ -113,7 +113,7 @@ internal sealed class PdfIncrementalUpdate : IPdfObjectWriter
             var reference = new PdfReference(number);
             var encryptString = security is null ? null : new Func<byte[], byte[]>(bytes => security.EncryptString(bytes, reference));
             if (value is PdfStream stream)
-                WriteStream(buffer, stream, compression, encryptString, security is null ? null : data => security.EncryptStream(data, reference));
+                WriteStream(buffer, stream, compression, encryptString, security is null ? null : data => security.EncryptStream(data, reference, stream));
             else
                 value.WriteTo(buffer, encryptString);
             buffer.Write("\nendobj\n"u8);

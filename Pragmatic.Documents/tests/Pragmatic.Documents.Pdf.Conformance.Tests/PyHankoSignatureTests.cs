@@ -14,7 +14,8 @@ namespace Pragmatic.Documents.Pdf.Conformance.Tests;
 ///     long-term validation with its document time-stamp as the evidence record; and a signature made in two steps verifies
 ///     as any other. Each check has its control, the same file without the data. The authority is the test's own, at today's date.
 /// </summary>
-public class PyHankoSignatureTests(PyHankoFixture pyHanko) : IClassFixture<PyHankoFixture>
+[Collection(PyHankoCollection.Name)]
+public class PyHankoSignatureTests(PyHankoFixture pyHanko)
 {
     private static readonly DateTimeOffset Now = DateTimeOffset.UtcNow;
     private static readonly Uri Responder = new("http://ocsp.test/root");

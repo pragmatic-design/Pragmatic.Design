@@ -62,7 +62,7 @@ public class EncryptionWritingTests
         using var writer = new PdfDocumentWriter(output);
         writer.File.Write(new PdfDictionary());
 
-        Assert.Throws<InvalidOperationException>(() => writer.File.UseStandardEncryption("user", "owner", -4));
+        Assert.Throws<InvalidOperationException>(() => writer.File.UseStandardEncryption(new PdfEncryption { UserPassword = "user", OwnerPassword = "owner" }));
     }
 
     private static byte[] WriteEncrypted()
@@ -70,7 +70,7 @@ public class EncryptionWritingTests
         using var output = new MemoryStream();
         using (var writer = new PdfDocumentWriter(output))
         {
-            writer.File.UseStandardEncryption("user", "owner", -4);
+            writer.File.UseStandardEncryption(new PdfEncryption { UserPassword = "user", OwnerPassword = "owner" });
             var stream = writer.File.WriteStream(new PdfDictionary(), Encoding.ASCII.GetBytes(Content));
             writer.AddPage(new PdfDictionary()
                 .Set("MediaBox", PdfArray.OfNumbers(0, 0, 595.276, 841.89))

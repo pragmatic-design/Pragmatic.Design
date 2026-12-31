@@ -44,7 +44,7 @@ internal sealed partial class DocumentLayout : IDisposable
         if (options.Encryption is { } encryption)
         {
             encryption.Check();
-            _document.File.UseStandardEncryption(encryption.UserPassword, encryption.OwnerPassword, encryption.PValue);
+            _document.File.UseStandardEncryption(encryption);
         }
 
         _fonts = new DocumentFonts(options.Fonts ?? MachineFonts.WithPackaged, _document.File, options.PreferPackagedFonts);

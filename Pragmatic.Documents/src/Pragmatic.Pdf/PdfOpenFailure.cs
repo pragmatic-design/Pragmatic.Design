@@ -15,8 +15,20 @@ public enum PdfOpenFailure
     /// <summary>The file is encrypted, and the password given is neither its user nor its owner password.</summary>
     WrongPassword,
 
-    /// <summary>The file is encrypted by a security handler other than the standard one (a certificate, a plug-in).</summary>
+    /// <summary>
+    ///     The file is encrypted by a security handler this library does not implement (a plug-in), or by a form of one it does
+    ///     not read: an elliptic-curve recipient, a cipher it does not know.
+    /// </summary>
     UnsupportedSecurity,
+
+    /// <summary>The file is encrypted for certificates, and opening it needs a recipient's certificate that was not given.</summary>
+    CertificateRequired,
+
+    /// <summary>
+    ///     The file is encrypted for certificates, and the certificate given is not one of its recipients, or comes without the
+    ///     private key that unwraps the file key.
+    /// </summary>
+    NotARecipient,
 
     /// <summary>The file went past one of the <see cref="PdfReadLimits" />, named by <see cref="PdfOpenError.Limit" />.</summary>
     LimitExceeded,

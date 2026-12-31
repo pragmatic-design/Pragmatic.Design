@@ -13,6 +13,7 @@ the spike it was written in (#851), where they were generated.
 | `sample-ascii.pdf` | PyMuPDF `ascii=True`: ASCIIHex-encoded streams. |
 | `sample-rc4-40.pdf`, `sample-rc4-128.pdf`, `sample-aes-128.pdf`, `sample-aes-256.pdf` | PyMuPDF standard encryption, empty user password, owner password `owner`. |
 | `sample-aes-128-user.pdf`, `sample-aes-256-user.pdf` | As above with user password `secret`. |
+| `saslprep-aes-256.pdf` | pyHanko 0.38.3, AES-256 revision 6, empty user password, owner password `pass` U+1680 `wo` U+0301 `rd` U+00AD, which SASLprep prepares to `pass wórd`; written by `make-saslprep-fixture.py` (`python -I make-saslprep-fixture.py <out>` in the pyHanko image of `Pragmatic.Documents.Pdf.Conformance.Tests`). |
 | `sample-incremental.pdf` | `sample-managed.pdf` with its subject changed and saved incrementally by PyMuPDF: two cross-reference sections linked by `/Prev`. |
 | `sample-shifted.pdf` | `sample-managed.pdf` with seven bytes of comment inserted after the header: every cross-reference offset is wrong. |
 | `sample-no-xref.pdf` | `sample-managed.pdf` cut before its cross-reference table: no table, no trailer. |
