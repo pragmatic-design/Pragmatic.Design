@@ -6,6 +6,8 @@
   "Pragmatic.Documents.Benchmarks.PageOperationBenchmarks.Managed_Count": 67664,
   "Pragmatic.Documents.Benchmarks.PageOperationBenchmarks.Managed_Merge": 915631,
   "Pragmatic.Documents.Benchmarks.PageOperationBenchmarks.Managed_Split": 268361,
+  "Pragmatic.Documents.Benchmarks.ReaderBenchmarks.ExtractPageText": 40193745,
+  "Pragmatic.Documents.Benchmarks.ReaderBenchmarks.ExtractText": 2434094,
   "Pragmatic.Documents.Benchmarks.SpreadsheetRenderBenchmarks.Xlsx_ClosedXml": 11616643,
   "Pragmatic.Documents.Benchmarks.SpreadsheetRenderBenchmarks.Xlsx_Pragmatic": 2891407,
   "Pragmatic.Documents.Benchmarks.TemplateRenderBenchmarks.Pdf_MigraDoc": 176393496,
