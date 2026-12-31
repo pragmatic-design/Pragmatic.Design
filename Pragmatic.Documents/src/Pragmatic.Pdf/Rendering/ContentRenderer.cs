@@ -92,7 +92,7 @@ internal sealed partial class ContentRenderer(PdfDocumentReader reader, PixelBuf
                 }
                 else if (op.SequenceEqual("BI"u8))
                 {
-                    position = InlineImage(data, content, position, resources);
+                    position = InlineImage(content, position, resources);
                 }
                 else
                 {
