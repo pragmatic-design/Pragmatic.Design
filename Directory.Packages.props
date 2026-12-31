@@ -242,6 +242,8 @@
   <ItemGroup>
     <PackageVersion Include="BCrypt.Net-Next" Version="4.0.3" />
     <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="9.0.21" />
+    <!-- Test-only: an independent producer of OCSP responses for the PDF signature verifier, which .NET cannot build. -->
+    <PackageVersion Include="BouncyCastle.Cryptography" Version="2.7.0" />
   </ItemGroup>
 
   <!-- ══════════════════════════════════════════════════════

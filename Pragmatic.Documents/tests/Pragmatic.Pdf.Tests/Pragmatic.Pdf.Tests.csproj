@@ -38,6 +38,8 @@
   <!-- The signature oracle: the framework's CMS and RFC 3161 types read and build what the library writes by hand. Test-only. -->
   <ItemGroup>
     <PackageReference Include="System.Security.Cryptography.Pkcs" />
+    <!-- OCSP responses a test CA's responder would give, built by a library other than the one that reads them. -->
+    <PackageReference Include="BouncyCastle.Cryptography" />
   </ItemGroup>
 
 </Project>

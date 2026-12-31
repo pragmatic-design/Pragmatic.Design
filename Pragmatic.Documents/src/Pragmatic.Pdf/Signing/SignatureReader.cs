@@ -9,16 +9,17 @@ namespace Pragmatic.Pdf.Signing;
 ///     The signatures of a file: each signed signature field's value, its byte range checked against the file's length and its
 ///     CMS against the bytes the range covers. A range that does not fit the file, or a value that is not a CMS, is a problem
 ///     reported on the signature. What the signature permits is read from its references, and what changed after it is judged
-///     against that.
+///     against that. With trust options, its signer is judged too.
 /// </summary>
 internal static class SignatureReader
 {
-    public static List<PdfSignature> Read(PdfDocumentReader reader)
+    public static List<PdfSignature> Read(PdfDocumentReader reader, PdfTrustOptions? trust)
     {
         var session = new PdfEditSession(reader);
         var data = reader.Data;
         var signatures = new List<PdfSignature>();
         RevisionState? current = null;
+        var verifier = trust is null ? null : new TrustVerifier(trust);
         foreach (var node in FormTree.Read(session).Nodes)
         {
             if (node.Field.Type != PdfFieldType.Signature || session.Get<PdfDictionary>(session.Lookup(node.Reference) as PdfDictionary, "V") is not { } value)
@@ -63,6 +64,7 @@ internal static class SignatureReader
                 Certification = certification,
                 FieldLock = fieldLock,
                 Changes = changes,
+                Trust = verifier is not null && check.Signer is { } signer ? verifier.Judge(signer, check.Certificates, check.Timestamp) : null,
             });
         }
 

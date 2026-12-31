@@ -74,7 +74,9 @@ internal static class CmsVerifier
         if (withTimestamp && signerInfo.HasData && signerInfo.PeekTag() == One)
             timestampToken = TimestampTokenOf(signerInfo.ReadSetOf(One));
 
-        var signer = certificates.Find(c => c.IssuerName.RawData.AsSpan().SequenceEqual(issuer.Span) && c.SerialNumberBytes.Span.SequenceEqual(TrimLeadingZero(serial.Span)))
+        // Serial numbers compared as numbers: the certificate keeps the sign byte DER writes before a high first byte.
+        var serialNumber = X509Values.Serial(serial.Span);
+        var signer = certificates.Find(c => c.IssuerName.RawData.AsSpan().SequenceEqual(issuer.Span) && X509Values.Serial(c) == serialNumber)
             ?? (certificates.Count > 0 ? certificates[0] : null);
         if (signer is null)
             return CmsCheck.Failed("The signature carries no certificate.");
@@ -111,7 +113,7 @@ internal static class CmsVerifier
         var problem = !digestMatches ? "The digest of the covered bytes differs from the one signed: the file changed after it was signed."
             : !signatureValid ? "The signature does not verify with the signer's public key."
             : null;
-        var check = new CmsCheck(digestMatches, signatureValid, signer, signingTime, problem);
+        var check = new CmsCheck(digestMatches, signatureValid, signer, signingTime, problem) { Certificates = certificates };
         return timestampToken is null ? check : check with { Timestamp = TimestampCheck(timestampToken, signature) };
     }
 
@@ -177,7 +179,7 @@ internal static class CmsVerifier
             var own = Verify(token, a => CmsOids.Hash(a, info.SignedContent), withTimestamp: false);
             return new PdfSignatureTimestamp
             {
-                Time = info.Time, CoversSignature = true, Authority = own.SignatureValid ? own.Signer : null,
+                Time = info.Time, CoversSignature = true, Authority = own.SignatureValid ? own.Signer : null, Certificates = own.Certificates,
                 Problem = own.DigestMatches && own.SignatureValid ? null : "The token's own signature does not verify: " + own.Problem,
             };
         }
@@ -186,6 +188,4 @@ internal static class CmsVerifier
             return new PdfSignatureTimestamp { Problem = "The time-stamp token cannot be decoded: " + e.Message };
         }
     }
-
-    private static ReadOnlySpan<byte> TrimLeadingZero(ReadOnlySpan<byte> integer) => integer.Length > 1 && integer[0] == 0 ? integer[1..] : integer;
 }
