@@ -12,6 +12,7 @@ namespace Pragmatic.Pdf.Reading;
 internal sealed class PdfDocumentReader
 {
     private readonly ReadOnlyMemory<byte> _data;
+    private readonly string? _password;
     private readonly PdfObjectParser _parser;
     private readonly CrossReference _xref;
     private readonly Dictionary<int, PdfObject> _cache = [];
@@ -22,6 +23,7 @@ internal sealed class PdfDocumentReader
     private PdfDocumentReader(ReadOnlyMemory<byte> data, string? password, PdfReadBudget budget)
     {
         _data = data;
+        _password = password;
         Budget = budget;
         _parser = new PdfObjectParser(data, this);
         _xref = CrossReference.Read(_parser);
@@ -50,6 +52,12 @@ internal sealed class PdfDocumentReader
             throw new PdfReadException(PdfOpenFailure.NotAPdf, "Not a PDF: no %PDF header in the first kilobyte.");
         return new PdfDocumentReader(data, password, budget);
     }
+
+    /// <summary>
+    ///     The file as its first <paramref name="length" /> bytes left it: an earlier revision, which ends where an incremental
+    ///     update begins. Opened with this file's password, within its budget, so the operation's clock still runs.
+    /// </summary>
+    internal PdfDocumentReader Revision(int length) => Open(_data[..length], _password, Budget);
 
     /// <summary>The limits this file is read within, checked by the parser, the filters and the page walk.</summary>
     internal PdfReadBudget Budget { get; }

@@ -43,6 +43,26 @@ public class HostileSignatureTests
         Assert.NotNull(signature.Problem);
     }
 
+    [Theory]
+    [InlineData(40)] // inside the trailer
+    [InlineData(200)] // inside the update's objects
+    public void A_byte_range_ending_inside_the_update_is_judged_not_a_crash(long shorter)
+    {
+        var signed = SignedFile();
+        var range = ByteRange(signed);
+        var at = signed.AsSpan().IndexOf(Encoding.ASCII.GetBytes($"{range[3]:D10}"));
+        var cut = (byte[])signed.Clone();
+        Encoding.ASCII.GetBytes($"{range[3] - shorter:D10}").CopyTo(cut, at);
+
+        // No revision ends where the range now does: what is there is read, or found unreadable, and either way the result
+        // says the signature does not hold and something after it is not permitted.
+        var signature = Assert.Single(Ok(Open(cut).ReadSignatures()));
+        Assert.False(signature.IsValid);
+        Assert.False(signature.CoversWholeDocument);
+        var change = Assert.Single(signature.Changes);
+        Assert.Equal((PdfChangeKind.DocumentChanged, false), (change.Kind, change.Permitted));
+    }
+
     [Fact]
     public void A_signature_value_that_is_not_a_cms_is_a_problem_not_a_crash()
     {

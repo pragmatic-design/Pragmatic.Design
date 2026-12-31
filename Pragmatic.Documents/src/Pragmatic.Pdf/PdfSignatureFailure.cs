@@ -17,4 +17,10 @@ public enum PdfSignatureFailure
 
     /// <summary>A CMS made outside the process is larger than the room the prepared file kept for it.</summary>
     SignatureTooLarge,
+
+    /// <summary>The document cannot be certified: it is certified already, or signed, and a certification must be its first signature.</summary>
+    CertificationRefused,
+
+    /// <summary>The document's certification permits no change, another signature included.</summary>
+    ChangesNotPermitted,
 }

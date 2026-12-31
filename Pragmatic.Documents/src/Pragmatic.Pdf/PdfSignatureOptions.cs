@@ -38,6 +38,17 @@ public sealed record PdfSignatureOptions
     /// <summary>Certificates written with the signer's, its issuers up to the root, for a validator that builds the chain from the file.</summary>
     public IReadOnlyList<X509Certificate2> Chain { get; init; } = [];
 
+    /// <summary>
+    ///     Certifies the document at this level: the signature is its certification (DocMDP), and what changes later is checked
+    ///     against the level. A document can be certified once, by its first signature; null for an approval signature.
+    /// </summary>
+    public PdfCertification? Certification { get; init; }
+
+    /// <summary>
+    ///     The fields the signature locks (FieldMDP); null for none, or for the lock an existing signature field already states.
+    /// </summary>
+    public PdfFieldLock? FieldLock { get; init; }
+
     /// <summary>The lines of a visible signature, separated by line feeds; the signer, the time and the reason when null.</summary>
     public string? AppearanceText { get; init; }
 

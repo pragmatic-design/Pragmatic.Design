@@ -42,6 +42,11 @@ internal static class PdfSigner
                 return (null, Refused(options, PdfSignatureFailure.AlreadySigned, $"The signature field '{options.FieldName}' is signed already."));
         }
 
+        if (Forbidden(session, tree, options) is { } forbidden)
+            return (null, forbidden);
+        var fieldLock = options.FieldLock
+                        ?? (existing is null ? null : SignaturePermissions.ReadLock(session, session.Get<PdfDictionary>(session.Lookup(existing.Reference) as PdfDictionary, "Lock")));
+
         var time = options.SigningTime ?? DateTimeOffset.UtcNow;
         var name = options.SignerName ?? certificate.GetNameInfo(X509NameType.SimpleName, forIssuer: false);
         var longest = CmsBuilder.LongestSignature(certificate);
@@ -72,8 +77,17 @@ internal static class PdfSigner
             dictionary.SetText("Location", location);
         if (options.ContactInfo is { } contact)
             dictionary.SetText("ContactInfo", contact);
+        if (SignaturePermissions.References(options.Certification, fieldLock, reader.Trailer["Root"]) is { } references)
+            dictionary.Set("Reference", references);
         var signature = session.Update.Add(dictionary, PdfCompression.None);
         SignatureField.Place(session, tree, existing, options, signature, options.AppearanceText ?? Appearance(name, time, options.Reason), image);
+        if (options.Certification is not null)
+        {
+            // The catalog as the field's placing left it: its /Perms names the certification (§12.8.4).
+            var catalog = FormObjects.Copy(session.Catalog);
+            catalog.Set("Perms", FormObjects.Copy(session.Get<PdfDictionary>(catalog, "Perms")).Set("DocMDP", signature));
+            session.ReplaceCatalog(catalog);
+        }
 
         byte[] bytes;
         using (var buffer = new MemoryStream(reader.Data.Length + room * 2 + 8192))
@@ -161,6 +175,22 @@ internal static class PdfSigner
         if (!options.MeasureTimestampRoom)
             return options.TimestampRoom;
         return Rfc3161.RequestToken(authority, RandomNumberGenerator.GetBytes(signatureLength)).Length + MeasuredTokenMargin;
+    }
+
+    /// <summary>
+    ///     Why the document's permissions refuse this signature: a certification of a document certified or signed already
+    ///     (it must be the first signature, §12.8.2.2.1), or any signature on one certified to permit no change.
+    /// </summary>
+    private static PdfSignatureError? Forbidden(PdfEditSession session, FormTree tree, PdfSignatureOptions options)
+    {
+        var certified = SignaturePermissions.DocumentCertification(session);
+        if (options.Certification is not null && certified is not null)
+            return Refused(options, PdfSignatureFailure.CertificationRefused, "The document is certified already, and a document has one certification.");
+        if (options.Certification is not null && SignaturePermissions.AnySigned(session, tree))
+            return Refused(options, PdfSignatureFailure.CertificationRefused, "The document is signed already, and a certification must be its first signature.");
+        return certified == PdfCertification.NoChanges
+            ? Refused(options, PdfSignatureFailure.ChangesNotPermitted, "The document's certification permits no change, and another signature is one.")
+            : null;
     }
 
     /// <summary>The appearance image, opened before anything is written.</summary>

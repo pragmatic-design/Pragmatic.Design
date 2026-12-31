@@ -51,6 +51,21 @@ public sealed record PdfSignature
     /// <summary>What is wrong with the signature; null when it is valid.</summary>
     public string? Problem { get; init; }
 
+    /// <summary>The level the signature certifies the document at; null for an approval signature.</summary>
+    public PdfCertification? Certification { get; init; }
+
+    /// <summary>The fields the signature locks; null when it locks none.</summary>
+    public PdfFieldLock? FieldLock { get; init; }
+
+    /// <summary>
+    ///     The changes made after the signature, each judged against the document's certification and this signature's field
+    ///     lock; empty when the signature covers the whole document. Without either, every change is permitted, and listed.
+    /// </summary>
+    public IReadOnlyList<PdfDocumentChange> Changes { get; init; } = [];
+
     /// <summary>Whether the covered bytes are the ones signed and the signature verifies.</summary>
     public bool IsValid => DigestMatches && SignatureValid;
+
+    /// <summary>Whether every change made after the signature is one its permissions allow.</summary>
+    public bool ChangesPermitted => Changes.All(static c => c.Permitted);
 }

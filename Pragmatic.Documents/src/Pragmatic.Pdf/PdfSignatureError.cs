@@ -24,13 +24,15 @@ public sealed record PdfSignatureError : Error
         PdfSignatureFailure.NotASignatureField => "PDF_SIGNATURE_NOT_A_SIGNATURE_FIELD",
         PdfSignatureFailure.SignatureInvalid => "PDF_SIGNATURE_INVALID",
         PdfSignatureFailure.SignatureTooLarge => "PDF_SIGNATURE_TOO_LARGE",
+        PdfSignatureFailure.CertificationRefused => "PDF_SIGNATURE_CERTIFICATION_REFUSED",
+        PdfSignatureFailure.ChangesNotPermitted => "PDF_SIGNATURE_CHANGES_NOT_PERMITTED",
         _ => "PDF_SIGNATURE_TIMESTAMP_FAILED",
     };
 
     /// <inheritdoc />
     public override int StatusCode => Failure switch
     {
-        PdfSignatureFailure.AlreadySigned => 409,
+        PdfSignatureFailure.AlreadySigned or PdfSignatureFailure.CertificationRefused or PdfSignatureFailure.ChangesNotPermitted => 409,
         PdfSignatureFailure.NotASignatureField or PdfSignatureFailure.SignatureInvalid or PdfSignatureFailure.SignatureTooLarge => 422,
         _ => 502,
     };

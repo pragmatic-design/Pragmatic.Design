@@ -61,6 +61,8 @@ internal static class SignatureField
         }
 
         field.Set("V", signature);
+        if (options.FieldLock is { } fieldLock)
+            field.Set("Lock", SignaturePermissions.LockDictionary(fieldLock));
         var widget = widgetReference.Number == fieldReference.Number ? field : FormObjects.Copy(session.Lookup(widgetReference) as PdfDictionary);
         if (bounds is { } visible)
         {
