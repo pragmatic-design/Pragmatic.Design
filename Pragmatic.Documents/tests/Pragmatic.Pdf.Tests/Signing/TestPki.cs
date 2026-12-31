@@ -31,6 +31,18 @@ internal static class TestPki
 
     /// <summary>A certificate as the other overload issues it, with the serial number given, big-endian; nine random positive bytes when null.</summary>
     public static X509Certificate2 Issue(string subject, X509Certificate2? issuer, byte[]? serial, bool ca = false, DateTimeOffset? notBefore = null, DateTimeOffset? notAfter = null, params string[] usages)
+        => Issue(subject, issuer, serial, ca, notBefore, notAfter, extensions: [], usages);
+
+    /// <summary>
+    ///     A certificate that names where its revocation data is: the OCSP responder in its authority information access, the
+    ///     revocation list in its distribution points.
+    /// </summary>
+    public static X509Certificate2 IssueWithEndpoints(string subject, X509Certificate2 issuer, Uri ocsp, Uri crl, params string[] usages)
+        => Issue(subject, issuer, serial: null, ca: false, notBefore: null, notAfter: null,
+            [new X509AuthorityInformationAccessExtension([ocsp.AbsoluteUri], null), CertificateRevocationListBuilder.BuildCrlDistributionPointExtension([crl.AbsoluteUri])],
+            usages);
+
+    private static X509Certificate2 Issue(string subject, X509Certificate2? issuer, byte[]? serial, bool ca, DateTimeOffset? notBefore, DateTimeOffset? notAfter, X509Extension[] extensions, string[] usages)
     {
         using var key = RSA.Create(2048);
         var request = new CertificateRequest(subject, key, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
@@ -42,6 +54,8 @@ internal static class TestPki
         request.CertificateExtensions.Add(new X509SubjectKeyIdentifierExtension(request.PublicKey, false));
         if (usages.Length > 0)
             request.CertificateExtensions.Add(new X509EnhancedKeyUsageExtension([.. usages.Select(u => new Oid(u))], critical: true));
+        foreach (var extension in extensions)
+            request.CertificateExtensions.Add(extension);
         var from = notBefore ?? LongAgo.AddDays(1);
         var to = notAfter ?? FarAhead.AddDays(-1);
         if (issuer is null)

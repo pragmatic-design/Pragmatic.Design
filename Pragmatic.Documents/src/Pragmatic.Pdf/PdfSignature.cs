@@ -13,8 +13,14 @@ public sealed record PdfSignature
     /// <summary>The signature field's full name.</summary>
     public required string FieldName { get; init; }
 
-    /// <summary>The signature's kind as the file names it: <c>ETSI.CAdES.detached</c>, <c>adbe.pkcs7.detached</c>, or another.</summary>
+    /// <summary>The signature's kind as the file names it: <c>ETSI.CAdES.detached</c>, <c>adbe.pkcs7.detached</c>, <c>ETSI.RFC3161</c>, or another.</summary>
     public required string SubFilter { get; init; }
+
+    /// <summary>
+    ///     Whether this is a document time-stamp (<c>ETSI.RFC3161</c>): a token over the file up to it, whose authority is
+    ///     <see cref="Signer" /> and whose time is <see cref="Timestamp" />'s. Nobody signs it.
+    /// </summary>
+    public bool IsDocumentTimestamp { get; init; }
 
     /// <summary>The signer's name, as the signature dictionary gives it.</summary>
     public string? SignerName { get; init; }

@@ -63,13 +63,11 @@ internal static class PdfSigner
         // Room for the CMS: one over a zero digest with the longest value the key gives, a margin, and the token's room.
         var probe = CmsBuilder.Assemble(CmsBuilder.SignedAttributes(new byte[32], certificate, options.Format, time), new byte[longest], certificate, options.Chain, token: null);
         var room = probe.Length + 1024 + tokenRoom;
-        var dictionary = new PdfDictionary()
-            .Set("Type", "Sig")
-            .Set("Filter", "Adobe.PPKLite")
-            .Set("SubFilter", options.Format == PdfSignatureFormat.Pades ? "ETSI.CAdES.detached" : "adbe.pkcs7.detached")
-            .Set("ByteRange", new PdfRaw(Encoding.ASCII.GetBytes(ByteRangePlaceholder)))
-            .Set("Contents", new PdfRaw(Encoding.ASCII.GetBytes("<" + new string('0', room * 2) + ">")))
-            .Set("M", new PdfString(Encoding.ASCII.GetBytes(time.UtcDateTime.ToString("'D:'yyyyMMddHHmmss'Z'", CultureInfo.InvariantCulture))))
+        var dictionary = WithRoom(new PdfDictionary()
+                .Set("Type", "Sig")
+                .Set("Filter", "Adobe.PPKLite")
+                .Set("SubFilter", options.Format == PdfSignatureFormat.Pades ? "ETSI.CAdES.detached" : "adbe.pkcs7.detached"), room)
+            .Set("M",new PdfString(Encoding.ASCII.GetBytes(time.UtcDateTime.ToString("'D:'yyyyMMddHHmmss'Z'", CultureInfo.InvariantCulture))))
             .SetText("Name", name);
         if (options.Reason is { } reason)
             dictionary.SetText("Reason", reason);
@@ -89,20 +87,7 @@ internal static class PdfSigner
             session.ReplaceCatalog(catalog);
         }
 
-        byte[] bytes;
-        using (var buffer = new MemoryStream(reader.Data.Length + room * 2 + 8192))
-        {
-            session.WriteTo(buffer);
-            bytes = buffer.ToArray();
-        }
-
-        // Where the placeholders landed: the byte range after the original file, the signature value after it.
-        var byteRangeAt = IndexOf(bytes, Encoding.ASCII.GetBytes(ByteRangePlaceholder), reader.Data.Length);
-        var contentsAt = IndexOf(bytes, "/Contents <"u8, byteRangeAt) + "/Contents ".Length;
-        var contentsEnd = contentsAt + 2 + room * 2; // '<', the hex digits, '>'
-        var byteRange = string.Create(CultureInfo.InvariantCulture, $"[0 {contentsAt:D10} {contentsEnd:D10} {bytes.Length - contentsEnd:D10}]");
-        Encoding.ASCII.GetBytes(byteRange).CopyTo(bytes, byteRangeAt);
-
+        var (bytes, contentsAt, contentsEnd) = WriteWithRoom(session, reader, room);
         var digest = CmsOids.Hash(HashAlgorithmName.SHA256, bytes.AsMemory(0, contentsAt), bytes.AsMemory(contentsEnd));
         var signedAttributes = CmsBuilder.SignedAttributes(digest, certificate, options.Format, time);
         return (new PreparedFile(bytes, contentsAt, room, digest, signedAttributes, SHA256.HashData(signedAttributes), certificate, options), null);
@@ -159,6 +144,34 @@ internal static class PdfSigner
         return (bytes, null);
     }
 
+    /// <summary>The dictionary with the placeholders of a value <paramref name="room" /> bytes long and of the byte range that covers the rest.</summary>
+    public static PdfDictionary WithRoom(PdfDictionary dictionary, int room)
+        => dictionary
+            .Set("ByteRange", new PdfRaw(Encoding.ASCII.GetBytes(ByteRangePlaceholder)))
+            .Set("Contents", new PdfRaw(Encoding.ASCII.GetBytes("<" + new string('0', room * 2) + ">")));
+
+    /// <summary>
+    ///     The session's update written after the file, with the byte range patched in: everything but the value, which starts at
+    ///     <c>ContentsAt</c> (its '&lt;') and ends before <c>ContentsEnd</c>.
+    /// </summary>
+    public static (byte[] Bytes, int ContentsAt, int ContentsEnd) WriteWithRoom(PdfEditSession session, PdfDocumentReader reader, int room)
+    {
+        byte[] bytes;
+        using (var buffer = new MemoryStream(reader.Data.Length + room * 2 + 8192))
+        {
+            session.WriteTo(buffer);
+            bytes = buffer.ToArray();
+        }
+
+        // Where the placeholders landed: the byte range after the original file, the value after it.
+        var byteRangeAt = IndexOf(bytes, Encoding.ASCII.GetBytes(ByteRangePlaceholder), reader.Data.Length);
+        var contentsAt = IndexOf(bytes, "/Contents <"u8, byteRangeAt) + "/Contents ".Length;
+        var contentsEnd = contentsAt + 2 + room * 2; // '<', the hex digits, '>'
+        var byteRange = string.Create(CultureInfo.InvariantCulture, $"[0 {contentsAt:D10} {contentsEnd:D10} {bytes.Length - contentsEnd:D10}]");
+        Encoding.ASCII.GetBytes(byteRange).CopyTo(bytes, byteRangeAt);
+        return (bytes, contentsAt, contentsEnd);
+    }
+
     /// <summary>A CMS made elsewhere, checked over the bytes the prepared file covers: the digest it signed, and its signature.</summary>
     public static CmsCheck Check(PreparedFile file, byte[] cms)
         => CmsVerifier.Verify(cms, a => CmsOids.Hash(a, file.Bytes.AsMemory(0, file.ContentsAt), file.Bytes.AsMemory(file.ContentsEnd)));
@@ -174,7 +187,7 @@ internal static class PdfSigner
             return 0;
         if (!options.MeasureTimestampRoom)
             return options.TimestampRoom;
-        return Rfc3161.RequestToken(authority, RandomNumberGenerator.GetBytes(signatureLength)).Length + MeasuredTokenMargin;
+        return MeasuredRoom(Rfc3161.RequestToken(authority, RandomNumberGenerator.GetBytes(signatureLength)).Length);
     }
 
     /// <summary>
@@ -214,6 +227,9 @@ internal static class PdfSigner
 
     private static PdfSignatureError Refused(PdfSignatureOptions options, PdfSignatureFailure failure, string reason)
         => new() { Field = options.FieldName, Failure = failure, Reason = reason };
+
+    /// <summary>The token room a measured probe asks for: the token's size and a margin for the next one's.</summary>
+    public static int MeasuredRoom(int tokenLength) => tokenLength + MeasuredTokenMargin;
 
     private static int IndexOf(byte[] haystack, ReadOnlySpan<byte> needle, int from)
     {

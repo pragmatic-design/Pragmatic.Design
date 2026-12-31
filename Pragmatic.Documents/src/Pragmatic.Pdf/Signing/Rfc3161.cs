@@ -17,9 +17,15 @@ internal static class Rfc3161
     ///     CMS ContentInfo.
     /// </summary>
     /// <exception cref="TimestampFailedException">The authority failed, refused, or answered with a token that does not cover the signature.</exception>
-    public static byte[] RequestToken(IPdfTimestampAuthority authority, byte[] signature)
+    public static byte[] RequestToken(IPdfTimestampAuthority authority, byte[] signature) => RequestTokenOver(authority, SHA256.HashData(signature));
+
+    /// <summary>
+    ///     Asks <paramref name="authority" /> for a token over the SHA-256 <paramref name="imprint" /> given: for a document
+    ///     time-stamp, the digest of the bytes its range covers.
+    /// </summary>
+    /// <exception cref="TimestampFailedException">As for a signature's token.</exception>
+    public static byte[] RequestTokenOver(IPdfTimestampAuthority authority, byte[] imprint)
     {
-        var imprint = SHA256.HashData(signature);
         var nonce = new BigInteger(RandomNumberGenerator.GetBytes(8), isUnsigned: true, isBigEndian: true);
         byte[] response;
         try
@@ -36,7 +42,7 @@ internal static class Rfc3161
             var token = ReadResponse(response);
             var info = ReadToken(token);
             if (info.HashAlgorithm != HashAlgorithmName.SHA256 || !info.Imprint.AsSpan().SequenceEqual(imprint))
-                throw new TimestampFailedException("The time-stamp token does not cover the signature: its imprint differs from the one requested.");
+                throw new TimestampFailedException("The time-stamp token does not cover what was stamped: its imprint differs from the one requested.");
             if (info.Nonce is { } echoed && echoed != nonce)
                 throw new TimestampFailedException("The time-stamp token echoes another request's nonce.");
             return token;

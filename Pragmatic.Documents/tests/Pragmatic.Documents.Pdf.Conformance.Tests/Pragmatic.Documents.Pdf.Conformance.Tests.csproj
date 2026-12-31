@@ -12,10 +12,21 @@
 
   <ItemGroup>
     <None Include="..\Pragmatic.Pdf.Tests\Fixtures\interlaced.png" Link="Fixtures\interlaced.png" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The pyHanko image's Dockerfile and the script it validates with, built by PyHankoFixture. -->
+    <None Include="PyHanko\**" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!-- The test authority and time-stamping authority the signature tests sign under: one copy, kept by Pragmatic.Pdf.Tests. -->
+  <ItemGroup>
+    <Compile Include="..\Pragmatic.Pdf.Tests\Signing\TestPki.cs" Link="Signing\TestPki.cs" />
+    <Compile Include="..\Pragmatic.Pdf.Tests\Signing\InProcessAuthority.cs" Link="Signing\InProcessAuthority.cs" />
   </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="Testcontainers" />
+    <!-- What the linked test authority is built with: the framework's CMS and RFC 3161 types, and BouncyCastle. Test-only. -->
+    <PackageReference Include="System.Security.Cryptography.Pkcs" />
+    <PackageReference Include="BouncyCastle.Cryptography" />
   </ItemGroup>
 
   <ItemGroup>

@@ -37,6 +37,9 @@ internal sealed class OcspResponse
         _certificates = certificates;
     }
 
+    /// <summary>The certificates the response carries: a delegated responder's, and what links it to its issuer.</summary>
+    public IReadOnlyList<X509Certificate2> Certificates => _certificates;
+
     /// <summary>The response in <paramref name="der" />; null when the bytes are not a successful basic response.</summary>
     public static OcspResponse? Read(byte[] der)
     {

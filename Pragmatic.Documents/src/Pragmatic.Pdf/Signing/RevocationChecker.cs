@@ -7,10 +7,23 @@ namespace Pragmatic.Pdf.Signing;
 ///     at or before the validation time revokes it, whatever the data's age. Otherwise it is good when data speaks for that time:
 ///     data issued at or after it, which would list a revocation made before, or data whose period still covers it.
 /// </summary>
-internal sealed class RevocationChecker(IReadOnlyList<RevocationList> lists, IReadOnlyList<OcspResponse> responses)
+internal sealed class RevocationChecker(List<RevocationList> lists, List<OcspResponse> responses)
 {
     public static RevocationChecker From(PdfTrustOptions options)
         => new([.. options.Crls.Select(RevocationList.Read).OfType<RevocationList>()], [.. options.OcspResponses.Select(OcspResponse.Read).OfType<OcspResponse>()]);
+
+    /// <summary>Data fetched later, read like the data given; bytes that do not decode are dropped.</summary>
+    public void Add(byte[] data, bool ocsp)
+    {
+        if (ocsp && OcspResponse.Read(data) is { } response)
+            responses.Add(response);
+        else if (!ocsp && RevocationList.Read(data) is { } list)
+            lists.Add(list);
+    }
+
+    /// <summary>Whether any data speaks for <paramref name="certificate" /> at the time, or revokes it.</summary>
+    public bool Speaks(X509Certificate2 certificate, X509Certificate2 issuer, DateTimeOffset time)
+        => Examine(certificate, issuer, time) is var (spoken, revokedAt) && (spoken || revokedAt is not null);
 
     /// <param name="chain">From the signer's certificate to the root.</param>
     /// <param name="time">The validation time.</param>

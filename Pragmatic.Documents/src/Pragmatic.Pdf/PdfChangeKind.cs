@@ -35,4 +35,7 @@ public enum PdfChangeKind
 
     /// <summary>Something else the document's catalog holds changed: its outline, names, actions or metadata.</summary>
     DocumentChanged,
+
+    /// <summary>A document time-stamp was added: permitted at every level of certification, as validation data is.</summary>
+    TimestampAdded,
 }

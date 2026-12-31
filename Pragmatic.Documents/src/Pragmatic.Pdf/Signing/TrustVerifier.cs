@@ -7,7 +7,7 @@ namespace Pragmatic.Pdf.Signing;
 ///     Judges a signer: the time first, the time-stamp's when its authority chains to a trusted root at that time, now
 ///     otherwise; then the signer's chain at that time, built from the certificates the signature carries and the options'
 ///     intermediates to the options' roots (the machine's when none), with no certificate fetched; then, for a trusted chain,
-///     the revocation data.
+///     the revocation data, fetched from the source the options name for a certificate nothing given speaks for.
 /// </summary>
 internal sealed class TrustVerifier(PdfTrustOptions options)
 {
@@ -20,12 +20,30 @@ internal sealed class TrustVerifier(PdfTrustOptions options)
         var (trusted, chain, problem) = Build(signer, carried, time, usage: null);
         if (!trusted)
             return new PdfSignatureTrust { ValidationTime = time, TimeFromTimestamp = fromTimestamp, Chain = chain, Problem = problem };
+        if (options.RevocationSource is { } source)
+            FetchMissing(source, chain, time);
         var revocation = _revocation.Check(chain, time);
         return new PdfSignatureTrust
         {
             ValidationTime = time, TimeFromTimestamp = fromTimestamp, ChainTrusted = true, Chain = chain,
             Revocation = revocation.Status, RevokedAt = revocation.RevokedAt, RevokedCertificate = revocation.RevokedCertificate, Problem = revocation.Problem,
         };
+    }
+
+    /// <summary>
+    ///     Fetches revocation data for each certificate but the root nothing speaks for yet; what is fetched serves the later
+    ///     signatures of the file too. A certificate whose endpoints all fail stays unknown.
+    /// </summary>
+    private void FetchMissing(IPdfRevocationSource source, IReadOnlyList<X509Certificate2> chain, DateTimeOffset time)
+    {
+        for (var i = 0; i + 1 < chain.Count; i++)
+        {
+            if (_revocation.Speaks(chain[i], chain[i + 1], time))
+                continue;
+            var (data, ocsp, _) = RevocationFetcher.Fetch(source, chain[i], chain[i + 1]);
+            if (data is not null)
+                _revocation.Add(data, ocsp);
+        }
     }
 
     private (DateTimeOffset Time, bool FromTimestamp) TimeOf(PdfSignatureTimestamp? timestamp)

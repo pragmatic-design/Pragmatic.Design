@@ -443,8 +443,9 @@ anything else in the catalog. Each is `Permitted` or not by the certification th
 the signature locks, and `ChangesPermitted` says whether all of them are; without either, every change is permitted and
 still listed. A byte range that ends inside an update, where no revision can be read, is one forbidden change.
 
-**Trusting the signer.** `ReadSignatures(trust)` also judges each signer, in `Trust`. Nothing is fetched from the
-network: the roots, any intermediates the signature does not carry, and the revocation data come from the options.
+**Trusting the signer.** `ReadSignatures(trust)` also judges each signer, in `Trust`. The roots, any intermediates the
+signature does not carry, and the revocation data come from the options and from the file's validation data (its DSS,
+see below). Nothing is fetched unless the options name a `RevocationSource`.
 
 ```csharp
 var signatures = document.ReadSignatures(new PdfTrustOptions
@@ -469,6 +470,52 @@ signed it, or a responder the issuer certified for OCSP signing. Data that does 
 names another certificate is ignored. `RevokedAt` and `RevokedCertificate` report a revocation even when it came after the
 validation time and leaves the signature good. `IsTrusted` needs both a trusted chain and `Good`. Indirect revocation
 lists and delegated list signers are not read.
+
+With `RevocationSource`, a certificate of a trusted chain that nothing given speaks for gets its revocation data fetched:
+from the OCSP responder its certificate names, then from its CRL distribution points. `new HttpRevocationSource()` does it
+over HTTP (an `HttpClient` of yours, and a timeout, 10 seconds by default); a source of your own implements
+`IPdfRevocationSource`. What one signature fetched serves the later signatures of the same call.
+
+## Long-term validation (PAdES B-LT and B-LTA)
+
+A signature verifies as long as its signer's certificate and the revocation data for it can be found. Both expire:
+certificates run out, responders go away. A long-term signature carries them inside the file.
+
+```csharp
+document.Sign(signer, new PdfSignatureOptions { Timestamp = tsa });            // B-T: signed and time-stamped
+
+document.AddValidationData(new PdfValidationDataOptions                       // B-LT: what verifying it needs, stored
+{
+    Certificates = [companyRoot],                                             // besides what the signature carries
+    Crls = [crlBytes], OcspResponses = [ocspBytes],                           // given, or ...
+    Source = new HttpRevocationSource(),                                      // ... fetched for what is missing
+}).Value;
+
+document.AddDocumentTimestamp(tsa).Value;                                     // B-LTA: a token over all of it
+document.AddValidationData(new PdfValidationDataOptions { Certificates = [tsaRoot], Source = source }).Value;
+byte[] archived = document.SaveIncremental().Value;
+```
+
+`AddValidationData` builds, for every signature and document time-stamp in the file, the chain of its signer and of its
+time-stamp's authority, from the certificates the signature carries and those the options give, up to a self-signed
+root. It then stores, for each certificate but the root, revocation data from its issuer: the lists and responses given
+first, and what `Source` fetches when nothing given speaks for it. Everything goes into the catalog's DSS (ISO 32000-2
+§12.8.4.3), with a VRI entry for each signature naming its own data, in an incremental update. Every signature stays
+valid and every certification level permits the update. What the DSS held already is kept. A chain that misses an issuer,
+or a certificate left without revocation data, returns `ValidationDataMissing` with the certificate's subject, and the
+document is left as it was.
+
+`AddDocumentTimestamp` adds an invisible field whose value is an RFC 3161 token over the whole file as it stands
+(`/SubFilter /ETSI.RFC3161`, `/Type /DocTimeStamp`). It is named `DocumentTimestamp1`, `DocumentTimestamp2`… or
+`FieldName`, and has `TimestampRoom` and `MeasureTimestampRoom` as signing has. It proves that the file, validation data
+included, existed at that time. Before the last authority's certificate expires, `AddValidationData` for that authority
+and a new `AddDocumentTimestamp` extend the proof again. Every certification level permits a document time-stamp. Reading
+it back, the time-stamp is a signature with `IsDocumentTimestamp`, its authority as `Signer` and its time as `Timestamp`.
+A signature made before it lists it as a `TimestampAdded` change, permitted.
+
+pyHanko, at a pinned version and with no network, checks what these methods write. It validates a B-LT file with
+revocation required from its DSS alone. A B-LTA file passes its ETSI EN 319 102-1 long-term validation, with the document
+time-stamp as the evidence record. A signature made in two steps verifies there as it does here.
 
 ## Encryption
 

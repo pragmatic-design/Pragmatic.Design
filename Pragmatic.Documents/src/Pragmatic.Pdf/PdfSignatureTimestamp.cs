@@ -8,7 +8,7 @@ public sealed record PdfSignatureTimestamp
     /// <summary>The time the authority attests; null when the token cannot be read.</summary>
     public DateTimeOffset? Time { get; init; }
 
-    /// <summary>Whether the token's imprint is the hash of this signature's value.</summary>
+    /// <summary>Whether the token's imprint is the hash of this signature's value; for a document time-stamp, of the bytes its range covers.</summary>
     public bool CoversSignature { get; init; }
 
     /// <summary>The authority's certificate, as the token carries it, when the token's own signature verifies with it.</summary>
