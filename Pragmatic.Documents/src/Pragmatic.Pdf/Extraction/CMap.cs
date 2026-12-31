@@ -5,30 +5,60 @@ using Pragmatic.Pdf.Reading;
 namespace Pragmatic.Pdf.Extraction;
 
 /// <summary>
-///     A CMap (ISO 32000-1 §9.7.5, §9.10.3) read from an embedded stream: the codespace ranges that say
-///     how many bytes a code takes, and what codes map to, CIDs (an encoding CMap) or text (a ToUnicode
-///     CMap). The predefined Identity-H and Identity-V are built in; other predefined CMaps are not
-///     shipped, and a font that needs one decodes as two-byte identity.
+///     A CMap (ISO 32000-1 §9.7.5, §9.10.3): the codespace ranges that say how many bytes a code takes, and what codes map
+///     to, CIDs (an encoding CMap) or text (a ToUnicode CMap). Read from an embedded stream, or one of the predefined CMaps
+///     of Table 118, which the assembly ships (<see cref="Predefined" />); an embedded one may build on a predefined one
+///     through <c>usecmap</c>.
 /// </summary>
 internal sealed class CMap
 {
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, CMap?> PredefinedMaps = new(StringComparer.Ordinal);
+
     private readonly List<(int Bytes, uint Low, uint High)> _codespaces = [];
     private readonly Dictionary<int, int> _cids = [];
     private readonly List<(int Low, int High, int Cid)> _cidRanges = [];
     private readonly Dictionary<int, string> _text = [];
     private readonly List<(int Low, int High, string Text)> _textRanges = [];
+    private CMapRuns? _runs; // a predefined CMap's own mappings
+    private CMap? _parent; // the CMap this one uses
 
     public static CMap Identity { get; } = CreateIdentity();
+
+    public static CMap IdentityVertical { get; } = CreateIdentity(vertical: true);
 
     public bool Vertical { get; private set; }
 
     public bool HasText => _text.Count > 0 || _textRanges.Count > 0;
 
-    private static CMap CreateIdentity()
+    private static CMap CreateIdentity(bool vertical = false)
     {
-        var map = new CMap();
+        var map = new CMap { Vertical = vertical };
         map._codespaces.Add((2, 0, 0xFFFF));
         map._cidRanges.Add((0, 0xFFFF, 0));
+        return map;
+    }
+
+    /// <summary>
+    ///     A predefined CMap by name (Identity-H and -V, and the CMaps of ISO 32000-1 Table 118), or null when the name is
+    ///     not one of them. A code such a CMap does not map is CID 0, the notdef glyph.
+    /// </summary>
+    public static CMap? Predefined(string name) => name switch
+    {
+        "Identity-H" => Identity,
+        "Identity-V" => IdentityVertical,
+        _ => PredefinedMaps.GetOrAdd(name, LoadPredefined),
+    };
+
+    private static CMap? LoadPredefined(string name)
+    {
+        if (CMapRuns.Load(name) is not { } runs)
+            return null;
+        var map = new CMap { _runs = runs, Vertical = runs.Vertical };
+        map._codespaces.AddRange(runs.Codespaces);
+        if (runs.Uses is { } uses && uses != name)
+            map._parent = Predefined(uses);
+        if (map._codespaces.Count == 0 && map._parent is { } parent)
+            map._codespaces.AddRange(parent._codespaces); // a -V CMap states only what it overrides
         return map;
     }
 
@@ -62,6 +92,8 @@ internal sealed class CMap
                     break;
                 else if (lexer.KeywordIs(token, "def"u8) && operands.Count >= 2 && operands[^2] is PdfName { Value: "WMode" } && operands[^1] is PdfNumber mode)
                     map.Vertical = mode.Value == 1;
+                else if (lexer.KeywordIs(token, "usecmap"u8) && operands.Count >= 1 && operands[^1] is PdfName used)
+                    map._parent = Predefined(used.Value);
                 operands.Clear();
                 continue;
             }
@@ -71,6 +103,8 @@ internal sealed class CMap
                 operands.RemoveAt(0);
         }
 
+        if (map._codespaces.Count == 0 && map._parent is { } parent)
+            map._codespaces.AddRange(parent._codespaces);
         if (map._codespaces.Count == 0)
             map._codespaces.Add((map.LongestCode() > 0xFF ? 2 : 1, 0, map.LongestCode() > 0xFF ? 0xFFFFu : 0xFFu));
         return map;
@@ -212,8 +246,13 @@ internal sealed class CMap
         return Math.Max(taken, 1);
     }
 
-    /// <summary>The CID a code maps to; the code itself when the CMap says nothing (identity).</summary>
-    public int ToCid(int code)
+    /// <summary>
+    ///     The CID a code maps to; when the CMap says nothing, what the CMap it uses says, then CID 0 for a predefined CMap
+    ///     and the code itself (identity) for an embedded one.
+    /// </summary>
+    public int ToCid(int code) => Lookup(code) ?? (_runs is null && _parent is null ? code : 0);
+
+    private int? Lookup(int code)
     {
         if (_cids.TryGetValue(code, out var cid))
             return cid;
@@ -223,7 +262,9 @@ internal sealed class CMap
                 return start + (code - low);
         }
 
-        return code;
+        if (_runs?.Find(code) is >= 0 and var found)
+            return found;
+        return _parent?.Lookup(code);
     }
 
     /// <summary>The text a code maps to, or null when the CMap has none for it.</summary>

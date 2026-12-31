@@ -10,8 +10,8 @@ internal sealed partial class FontDecoder
 {
     /// <summary>
     ///     A simple font's code-to-glyph-name table: the base encoding named; with none, the program's own encoding for a
-    ///     symbolic font or one that names no encoding (a Type 1 program's, or the AFM built-in of Symbol and ZapfDingbats),
-    ///     Standard otherwise, which also stands in for a symbolic TrueType's built-in encoding; then the Differences over it.
+    ///     symbolic font or one that names no encoding (a Type 1, CFF or TrueType program's, or the AFM built-in of Symbol
+    ///     and ZapfDingbats), Standard otherwise and where the program names nothing; then the Differences over it.
     /// </summary>
     private static string?[] EncodingNames(PdfDocumentReader reader, PdfDictionary font, PdfDictionary? descriptor, bool symbolic, StandardFontMetrics? standard)
     {
@@ -48,9 +48,17 @@ internal sealed partial class FontDecoder
     {
         if (ownEncoding && reader.Get<PdfStream>(descriptor, "FontFile") is { } type1 && Type1Encoding.Read(type1.Decode().Span) is { } builtIn)
             return builtIn;
+        var names = (string?[])GlyphNames.Standard.Clone();
+        if (ownEncoding && FontProgramNames.Read(reader, descriptor) is { } program)
+        {
+            for (var code = 0; code < 256; code++)
+                names[code] = program[code] ?? names[code];
+            return names;
+        }
+
         if (standard is { Name: "Symbol" or "ZapfDingbats" })
             return (string?[])standard.BuiltInEncoding().Clone();
-        return (string?[])GlyphNames.Standard.Clone();
+        return names;
     }
 
     /// <summary>The text of each code's glyph name; ZapfDingbats names (<c>a1</c>…) read through their own list.</summary>
