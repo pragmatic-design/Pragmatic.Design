@@ -6,13 +6,13 @@ namespace Pragmatic.Pdf.Reading;
 /// <summary>
 ///     An existing PDF: its objects on demand, by number, through the cross-reference data or a
 ///     rebuilt table when that fails; the catalog, the information dictionary, the pages with their
-///     inherited attributes. Encrypted files are decrypted with the standard security handler. The
-///     whole file stays in memory; objects are parsed once and cached.
+///     inherited attributes. Encrypted files are decrypted with the standard security handler or the
+///     public-key one. The whole file stays in memory; objects are parsed once and cached.
 /// </summary>
 internal sealed class PdfDocumentReader
 {
     private readonly ReadOnlyMemory<byte> _data;
-    private readonly string? _password;
+    private readonly PdfCredentials _credentials;
     private readonly PdfObjectParser _parser;
     private readonly CrossReference _xref;
     private readonly Dictionary<int, PdfObject> _cache = [];
@@ -20,10 +20,10 @@ internal sealed class PdfDocumentReader
     private readonly HashSet<int> _parsing = [];
     private List<PdfPage>? _pages;
 
-    private PdfDocumentReader(ReadOnlyMemory<byte> data, string? password, PdfReadBudget budget)
+    private PdfDocumentReader(ReadOnlyMemory<byte> data, PdfCredentials credentials, PdfReadBudget budget)
     {
         _data = data;
-        _password = password;
+        _credentials = credentials;
         Budget = budget;
         _parser = new PdfObjectParser(data, this);
         _xref = CrossReference.Read(_parser);
@@ -31,9 +31,12 @@ internal sealed class PdfDocumentReader
         {
             EncryptReference = (encrypt as PdfIndirect)?.Reference;
             var dictionary = Resolve(encrypt) as PdfDictionary ?? throw new PdfReadException("The /Encrypt entry is not a dictionary.");
-            var ids = Resolve(_xref.Trailer["ID"]) as PdfArray;
-            var firstId = ids is { Count: > 0 } && Resolve(ids[0]) is PdfString id ? id.Bytes.ToArray() : [];
-            Security = StandardSecurityHandler.Open(this, dictionary, firstId, password ?? "");
+            Security = Get<PdfName>(dictionary, "Filter")?.Value switch
+            {
+                "Standard" => StandardSecurityHandler.Open(this, dictionary, FirstId(), credentials.Password ?? ""),
+                "Adobe.PubSec" => PublicKeySecurityHandler.Open(this, dictionary, credentials.Certificate),
+                var filter => throw new PdfReadException(PdfOpenFailure.UnsupportedSecurity, $"Encrypted with the /{filter} security handler, a plug-in this library does not have: only /Standard and /Adobe.PubSec are read."),
+            };
             _cache.Clear(); // what was parsed before the handler was ready was not decrypted
         }
 
@@ -43,21 +46,34 @@ internal sealed class PdfDocumentReader
     }
 
     /// <summary>Opens a file within <paramref name="budget" />; without one, within <see cref="PdfReadLimits.Default" /> and no clock.</summary>
-    public static PdfDocumentReader Open(ReadOnlyMemory<byte> data, string? password = null, PdfReadBudget? budget = null)
+    public static PdfDocumentReader Open(ReadOnlyMemory<byte> data, PdfCredentials? credentials = null, PdfReadBudget? budget = null)
     {
         budget ??= new PdfReadBudget(PdfReadLimits.Default);
         if (data.Length > budget.Limits.MaxFileSize)
             throw new PdfLimitException(PdfReadLimit.FileSize, $"A file of {data.Length} bytes, larger than {budget.Limits.MaxFileSize}.");
         if (data.Length < 8 || data.Span.IndexOf("%PDF"u8) is var header && (header < 0 || header > 1024))
             throw new PdfReadException(PdfOpenFailure.NotAPdf, "Not a PDF: no %PDF header in the first kilobyte.");
-        return new PdfDocumentReader(data, password, budget);
+        return new PdfDocumentReader(data, credentials ?? new PdfCredentials(), budget);
     }
+
+    /// <summary>Opens a file with a password, within <paramref name="budget" />.</summary>
+    public static PdfDocumentReader Open(ReadOnlyMemory<byte> data, string? password, PdfReadBudget? budget = null)
+        => Open(data, new PdfCredentials(password), budget);
 
     /// <summary>
     ///     The file as its first <paramref name="length" /> bytes left it: an earlier revision, which ends where an incremental
-    ///     update begins. Opened with this file's password, within its budget, so the operation's clock still runs.
+    ///     update begins. Opened with this file's credentials, within its budget, so the operation's clock still runs.
     /// </summary>
-    internal PdfDocumentReader Revision(int length) => Open(_data[..length], _password, Budget);
+    internal PdfDocumentReader Revision(int length) => Open(_data[..length], _credentials, Budget);
+
+    /// <summary>The credentials the file was opened with, for a reader of the same file after an edit.</summary>
+    internal PdfCredentials Credentials => _credentials;
+
+    private byte[] FirstId()
+    {
+        var ids = Resolve(_xref.Trailer["ID"]) as PdfArray;
+        return ids is { Count: > 0 } && Resolve(ids[0]) is PdfString id ? id.Bytes.ToArray() : [];
+    }
 
     /// <summary>The limits this file is read within, checked by the parser, the filters and the page walk.</summary>
     internal PdfReadBudget Budget { get; }
@@ -71,7 +87,7 @@ internal sealed class PdfDocumentReader
     public PdfDictionary? Info => Resolve(Trailer["Info"]) as PdfDictionary;
 
     /// <summary>The security handler when the file is encrypted; null otherwise.</summary>
-    internal StandardSecurityHandler? Security { get; }
+    internal PdfCryptor? Security { get; }
 
     public bool IsEncrypted => Security is not null;
 

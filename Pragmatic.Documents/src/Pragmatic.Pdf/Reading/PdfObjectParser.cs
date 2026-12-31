@@ -160,7 +160,7 @@ internal sealed partial class PdfObjectParser
         _document?.Budget.CheckStreamLength(end - start);
         var raw = _data.Slice(start, end - start);
         if (SecurityFor(owner) is { } security && !IsExemptFromEncryption(dictionary))
-            raw = security.DecryptStream(raw.Span, owner!.Value);
+            raw = security.DecryptStream(raw.Span, owner!.Value, dictionary);
 
         // Past "endstream".
         var tail = data[end..].IndexOf("endstream"u8);
@@ -171,7 +171,7 @@ internal sealed partial class PdfObjectParser
     private static bool IsExemptFromEncryption(PdfDictionary dictionary) => dictionary["Type"] is PdfName { Value: "XRef" };
 
     /// <summary>The handler to decrypt <paramref name="owner" />'s strings and streams with: none for a direct object, an open file, or the /Encrypt dictionary itself.</summary>
-    private StandardSecurityHandler? SecurityFor(PdfReference? owner)
+    private PdfCryptor? SecurityFor(PdfReference? owner)
     {
         if (owner is not { } reference || _document?.Security is not { } security)
             return null;

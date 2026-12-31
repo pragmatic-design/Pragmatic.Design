@@ -16,15 +16,20 @@ public sealed record PdfSaveOptions
     public bool StripMetadata { get; init; }
 
     /// <summary>
-    ///     Encrypt the file written, under a new key. An encrypted document is written encrypted only when this is given:
-    ///     a rewrite does not carry the old key over, since its passwords are not all known.
+    ///     Encrypt the file written with passwords, under a new key. An encrypted document is written encrypted only when this
+    ///     or <see cref="CertificateEncryption" /> is given: a rewrite does not carry the old key over, since its passwords are
+    ///     not all known.
     /// </summary>
     public PdfEncryption? Encryption { get; init; }
 
+    /// <summary>Encrypt the file written for certificates, under a new key. Not together with <see cref="Encryption" />.</summary>
+    public PdfCertificateEncryption? CertificateEncryption { get; init; }
+
     /// <summary>
-    ///     Write an encrypted document without encryption. Saving an encrypted document with neither this nor
-    ///     <see cref="Encryption" /> is refused, so a plain copy is never written by accident;
-    ///     <see cref="PdfDocument.SaveIncremental()" /> keeps the encryption the file has.
+    ///     Write an encrypted document without encryption. Saving an encrypted document with neither this nor an encryption is
+    ///     refused, so a plain copy is never written by accident; <see cref="PdfDocument.SaveIncremental()" /> keeps the
+    ///     encryption the file has. Allowed only when <see cref="PdfDocument.CanRemoveEncryption" /> is true, and so is
+    ///     writing an encrypted document under a new key.
     /// </summary>
     public bool RemoveEncryption { get; init; }
 }

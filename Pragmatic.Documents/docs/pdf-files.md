@@ -57,7 +57,11 @@ What opening does:
   a reader shows, which may not be all the writer meant.
 - **Encrypted files are decrypted** with the standard security handler: RC4 (40 and 128 bit), AES-128 and AES-256. A
   file encrypted only to carry permissions, with an empty user password, opens without one; otherwise pass the user or
-  the owner password in `PdfOpenOptions.Password`.
+  the owner password in `PdfOpenOptions.Password`. An AES-256 password is prepared with SASLprep (RFC 4013), as ISO
+  32000-2 asks, so a password with a non-ASCII space or a decomposed accent opens a file another implementation wrote.
+  A file encrypted for certificates (the public-key handler, `/Adobe.PubSec`) opens with a recipient's certificate and
+  its RSA private key in `PdfOpenOptions.Certificate`. A file whose embedded files alone are encrypted asks for the
+  password when it is opened, not when an attachment is read.
 - **Pages carry what they inherit** from the page tree. `MediaBox` is US Letter when the file names none; `CropBox` is
   the media box when the file names none, and is clipped to it; `Rotation` is 0, 90, 180 or 270.
 - **Metadata** is the document information dictionary, its text decoded from PDFDocEncoding or UTF-16, its dates with
@@ -77,7 +81,9 @@ once.
 | `Damaged` | `PDF_DAMAGED` | A PDF too damaged to read even after repair: no catalog, no page tree |
 | `PasswordRequired` | `PDF_PASSWORD_REQUIRED` | Encrypted, and no password was given |
 | `WrongPassword` | `PDF_WRONG_PASSWORD` | The password given is neither the user nor the owner password |
-| `UnsupportedSecurity` | `PDF_UNSUPPORTED_SECURITY` | Encrypted by a handler other than the standard one (a certificate, a plug-in) |
+| `UnsupportedSecurity` | `PDF_UNSUPPORTED_SECURITY` | Encrypted by a handler this library does not have (a plug-in), or with a method it does not implement |
+| `CertificateRequired` | `PDF_CERTIFICATE_REQUIRED` | Encrypted for certificates, and no certificate was given |
+| `NotARecipient` | `PDF_NOT_A_RECIPIENT` | The certificate given is not one the file is encrypted for, or comes without its private key |
 | `LimitExceeded` | `PDF_LIMIT_EXCEEDED` | The file went past one of the limits below; `Limit` names which |
 
 `Reason` says what was found, for a person. The status code is 422.
@@ -532,6 +538,55 @@ permissions given) or the owner's. The permissions are what a viewer is asked to
 cipher. A file encrypted with RC4, AES-128 or AES-256 opens with its password, and `SaveIncremental` keeps it under its
 own key. `Pragmatic.Documents.Pdf` takes the same `PdfEncryption` in `PdfRenderOptions.Encryption`.
 
+`PdfEncryption` also chooses:
+
+- **`Algorithm`**: `Aes256` (the default), or `Aes128` (revision 4) and `Rc4` (revision 3, 128 bit) for a reader that
+  predates PDF 2.0. RC4 is broken as a cipher; it is there for the readers that need it, not as a choice. The older
+  revisions take passwords of Latin-1 characters only, and refuse any other.
+- **`EncryptMetadata = false`**: the XMP metadata stream stays in the clear, so a search index reads it, while everything
+  else is encrypted. Not with RC4, which has no crypt filters to say so.
+- **`EmbeddedFilesOnly`**: only the attachments are encrypted; the pages and metadata open without a password. Not
+  with RC4.
+
+An AES-256 password is prepared with SASLprep, and one SASLprep refuses (a control character, a private-use or
+non-character code point, a mix of directions) is refused with `ArgumentException`.
+
+### Encrypting for certificates
+
+```csharp
+document.Save(stream, new PdfSaveOptions
+{
+    CertificateEncryption = new PdfCertificateEncryption
+    {
+        Recipients =
+        [
+            new PdfEncryptionRecipient { Certificate = legal },                                    // every permission
+            new PdfEncryptionRecipient { Certificate = auditor, Permissions = PdfPermissions.Print },
+        ],
+    },
+});
+var opened = PdfDocument.Open(bytes, new PdfOpenOptions { Certificate = legalWithKey });
+```
+
+`CertificateEncryption` writes the public-key handler (`adbe.pkcs7.s5`, AES-256 or AES-128): no password, and each
+recipient opens the file with the private key of its certificate, with the permissions given to it. Each recipient gets
+its own CMS envelope, RSA key transport with PKCS#1 v1.5, as Acrobat and pyHanko write it. Recipients must have RSA keys;
+an elliptic-curve certificate is refused. A file written this way records no ISO 32004 MAC, and the MAC of a file that
+has one is not checked when it is read. The renderer in `Pragmatic.Documents.Pdf` encrypts with passwords only.
+
+### Removing encryption
+
+`Save` with `RemoveEncryption` writes the document without its encryption, the same pages, text and fields. Since that
+copy grants every permission, it is allowed only when `document.CanRemoveEncryption` is true: the file was opened with
+its owner password, or its permissions already grant everything (for a certificate, those of the recipient who opened
+it). The same holds for writing it under a new key with `Encryption` or `CertificateEncryption`. Otherwise `Save`
+throws `InvalidOperationException`; `SaveIncremental` still keeps the file under its own key.
+
+pyHanko and PyMuPDF, at pinned versions, check what these options write. A file encrypted here for a certificate opens
+in pyHanko with the recipient's key, with that recipient's permissions, and one pyHanko encrypts opens here. AES-128,
+RC4 and AES-256 files open in MuPDF with the permissions they were given. MuPDF has no public-key handler, so it opens no
+certificate-encrypted file, ours or pyHanko's. A password prepared with SASLprep opens in pyHanko.
+
 ## Attachments
 
 ```csharp
@@ -592,7 +647,8 @@ document.Save(stream, new PdfSaveOptions { StripMetadata = true });
   annotations), uncompressed streams compressed (`RecompressStreams`), identical streams written once
   (`DeduplicateStreams`), metadata left out on request (`StripMetadata`). A signature does not survive, since what it
   signed were the old bytes. An encrypted document is written again only when told how: under a new key with
-  `Encryption`, or plain with `RemoveEncryption`; without either, `Save` throws.
+  `Encryption` or `CertificateEncryption`, or plain with `RemoveEncryption`, and only when `CanRemoveEncryption`
+  allows it; otherwise `Save` throws.
 
 ## When a part of the file does not read
 

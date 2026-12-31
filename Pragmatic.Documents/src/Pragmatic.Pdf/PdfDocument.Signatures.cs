@@ -125,7 +125,7 @@ public sealed partial class PdfDocument
     /// <summary>Makes the signed file the document: what is saved, and what a later edit or signature follows.</summary>
     private void Adopt(byte[] signed)
     {
-        var adopted = PdfDocumentReader.Open(signed, Reader.IsEncrypted ? _options.Password : null, Reader.Budget);
+        var adopted = PdfDocumentReader.Open(signed, Reader.Credentials, Reader.Budget);
         var pages = PdfPageInfoReader.Read(adopted);
         Reader = adopted;
         _openedPages = pages;

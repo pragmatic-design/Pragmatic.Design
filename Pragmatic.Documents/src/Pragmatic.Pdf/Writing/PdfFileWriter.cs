@@ -35,8 +35,9 @@ internal sealed partial class PdfFileWriter : IPdfObjectWriter, IDisposable
     private readonly OffsetTable _offsets = new(); // index: object number; 0 is the free-list head
     private long _position;
     private bool _finished;
-    private StandardSecurityHandler? _security;
+    private PdfCryptor? _security;
     private PdfReference? _encryptDictionary;
+    private byte[]? _firstId; // set when the encryption mixed an identifier into its key, which the trailer must then carry
     private PdfReference? _direct;
 
     /// <param name="output">Where the file goes; it need not be seekable.</param>
@@ -58,31 +59,6 @@ internal sealed partial class PdfFileWriter : IPdfObjectWriter, IDisposable
 
         Emit(Header);
     }
-
-    /// <summary>
-    ///     Encrypts everything written from here on with AES-256 (revision 6): strings and streams under
-    ///     the file key, the /Encrypt dictionary itself written plain and named in the trailer. Call before
-    ///     the first object.
-    /// </summary>
-    public void UseStandardEncryption(string userPassword, string ownerPassword, int permissions)
-    {
-        if (_security is not null)
-            throw new InvalidOperationException("Encryption is already set up.");
-        for (var i = 1; i < _offsets.Count; i++)
-        {
-            if (_offsets[i] != Unwritten)
-                throw new InvalidOperationException("Encryption must be set up before any object is written.");
-        }
-
-        var (handler, dictionary) = StandardSecurityHandler.CreateAes256(userPassword, ownerPassword, permissions);
-        _encryptDictionary = Allocate();
-        BeginObject(_encryptDictionary.Value);
-        dictionary.WriteTo(_buffer); // its strings are the keys to the rest: never encrypted
-        EndObject();
-        _security = handler;
-    }
-
-    public bool IsEncrypted => _security is not null;
 
     /// <summary>How many objects have been allocated so far.</summary>
     public int ObjectCount => _offsets.Count - 1;
@@ -161,14 +137,6 @@ internal sealed partial class PdfFileWriter : IPdfObjectWriter, IDisposable
             EndObject();
     }
 
-    // The closure is made only when the file is encrypted: one capturing the parameter here would be allocated on
-    // every call, encrypted or not, since the compiler builds it at the method's entry.
-    private Func<byte[], byte[]>? StringEncryptor(PdfReference reference)
-        => _security is { } security ? Encryptor(security, reference) : null;
-
-    private static Func<byte[], byte[]> Encryptor(StandardSecurityHandler security, PdfReference reference)
-        => bytes => security.EncryptString(bytes, reference);
-
     /// <summary>Allocates and writes an object in one step.</summary>
     public PdfReference Write(PdfObject value)
     {
@@ -209,7 +177,7 @@ internal sealed partial class PdfFileWriter : IPdfObjectWriter, IDisposable
         }
 
         // Encrypted after compression: the reader decrypts, then inflates.
-        byte[]? sealedBody = _security?.EncryptStream(body, reference);
+        byte[]? sealedBody = _security?.EncryptStream(body, reference, dictionary);
         if (sealedBody is not null)
             body = sealedBody;
         dictionary.Set("Length", body.Length);
@@ -283,7 +251,7 @@ internal sealed partial class PdfFileWriter : IPdfObjectWriter, IDisposable
         var trailer = new PdfDictionary()
             .Set("Size", _offsets.Count)
             .Set("Root", catalog)
-            .Set("ID", new PdfArray(id, id));
+            .Set("ID", new PdfArray(_firstId is { } first ? new PdfString(first) : id, id));
         if (info is { } infoReference)
             trailer.Set("Info", infoReference);
         if (_encryptDictionary is { } encrypt)

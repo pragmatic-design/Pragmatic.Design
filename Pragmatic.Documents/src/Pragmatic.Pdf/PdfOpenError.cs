@@ -32,6 +32,8 @@ public sealed record PdfOpenError : Error
         PdfOpenFailure.PasswordRequired => "PDF_PASSWORD_REQUIRED",
         PdfOpenFailure.WrongPassword => "PDF_WRONG_PASSWORD",
         PdfOpenFailure.UnsupportedSecurity => "PDF_UNSUPPORTED_SECURITY",
+        PdfOpenFailure.CertificateRequired => "PDF_CERTIFICATE_REQUIRED",
+        PdfOpenFailure.NotARecipient => "PDF_NOT_A_RECIPIENT",
         _ => "PDF_LIMIT_EXCEEDED",
     };
 

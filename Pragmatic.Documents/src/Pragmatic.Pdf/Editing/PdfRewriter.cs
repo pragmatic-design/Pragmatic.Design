@@ -16,7 +16,9 @@ internal static class PdfRewriter
     {
         using var writer = new PdfDocumentWriter(output);
         if (options.Encryption is { } encryption)
-            writer.File.UseStandardEncryption(encryption.UserPassword, encryption.OwnerPassword, encryption.PValue);
+            writer.File.UseStandardEncryption(encryption);
+        else if (options.CertificateEncryption is { } certificates)
+            writer.File.UseCertificateEncryption(certificates);
         var copier = new PdfObjectCopier(writer.File) { RecompressStreams = options.RecompressStreams, DeduplicateStreams = options.DeduplicateStreams };
         copier.Reserve(reader.HighestObjectNumber);
 

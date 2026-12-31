@@ -69,6 +69,13 @@ public sealed partial class PdfDocument
     public PdfPermissions Permissions => Reader.Security is { } security ? (PdfPermissions)security.Permissions & PdfPermissions.All : PdfPermissions.All;
 
     /// <summary>
+    ///     Whether <see cref="Save(PdfSaveOptions?)" /> may write the file without its encryption, or under a new key: a copy
+    ///     like that grants every permission, so it is allowed to whoever opened the file with its owner password, and to anyone
+    ///     else only when <see cref="Permissions" /> already grants them all. Always true for a file that is not encrypted.
+    /// </summary>
+    public bool CanRemoveEncryption => Reader.Security?.AllowsEverything ?? true;
+
+    /// <summary>
     ///     Whether the cross-reference data was damaged and rebuilt by scanning the file for its objects. The document is then
     ///     what a reader shows, which may not be all the writer meant.
     /// </summary>
@@ -88,7 +95,7 @@ public sealed partial class PdfDocument
         budget.BeginOperation();
         try
         {
-            var reader = PdfDocumentReader.Open(data, options.Password, budget);
+            var reader = PdfDocumentReader.Open(data, new PdfCredentials(options.Password, options.Certificate), budget);
             return new PdfDocument(reader, PdfPageInfoReader.Read(reader), PdfMetadataReader.Read(reader), options);
         }
         catch (PdfReadException e)
