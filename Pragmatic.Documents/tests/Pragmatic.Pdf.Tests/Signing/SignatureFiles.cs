@@ -80,6 +80,14 @@ internal static partial class SignatureFiles
         Assert.False(result.TryGetError2(out var read), read?.Reason);
     }
 
+    public static PdfPreparedSignature Prepared(Result<PdfPreparedSignature, PdfSignatureError, PdfReadError> result)
+    {
+        Assert.False(result.TryGetError1(out var signature), signature?.Reason);
+        Assert.False(result.TryGetError2(out var read), read?.Reason);
+        Assert.True(result.TryGetValue(out var prepared));
+        return prepared;
+    }
+
     public static PdfSignatureError Refused(VoidResult<PdfSignatureError, PdfReadError> result)
     {
         Assert.False(result.TryGetError2(out var read), read?.Reason);

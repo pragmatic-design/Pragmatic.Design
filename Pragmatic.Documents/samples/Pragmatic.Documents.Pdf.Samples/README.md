@@ -37,6 +37,9 @@ _None by default._ Samples that require external infrastructure (RabbitMQ, Kafka
 - `SignedInvoiceSample` — an invoice rendered as PDF/A-3b with its data embedded as XML, then opened with
   `Pragmatic.Pdf.PdfDocument`: an approval form added and filled, a visible signature, and the file read back
   (signature verified against the bytes, fields, attachment). The certificate is self-signed on the spot.
+- `ExternalSigningSample` — signing with a key the process does not hold: an `IPdfSignatureProvider` that is handed a
+  hash, as a PKCS#11 token or a key vault is, then `PrepareSignature` and `EmbedSignature` for a service that answers
+  later. The "remote" key is a software key behind a class that never gives it out.
 
 ## Related
 

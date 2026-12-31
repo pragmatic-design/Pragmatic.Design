@@ -76,6 +76,56 @@ internal sealed class FieldAppearances(PdfEditSession session, string? fontFamil
         return Write(content, width, height, StampText.Resources(lines));
     }
 
+    /// <summary>
+    ///     A signature's appearance with an image: the image at the left, as tall as the box allows and at most two fifths of
+    ///     its width, its proportions kept; the lines wrapped in the rest. With no text the image is centred in the whole box.
+    /// </summary>
+    public PdfReference Signature(PdfDictionary widget, PdfRectangle rect, string text, PdfImage image, DefaultAppearance da)
+    {
+        var width = Math.Max(1, rect.Width);
+        var height = Math.Max(1, rect.Height);
+        using var content = new ContentStreamBuilder(512);
+        var border = Frame(content, widget, width, height, background: null);
+        var padding = border + Padding;
+        var innerWidth = Math.Max(1, width - 2 * padding);
+        var innerHeight = Math.Max(1, height - 2 * padding);
+        var hasText = text.Length > 0;
+        var ratio = image.Width / (double)image.Height;
+        var imageHeight = Math.Min(innerHeight, (hasText ? innerWidth * 0.4 : innerWidth) / ratio);
+        var imageWidth = imageHeight * ratio;
+        var imageX = hasText ? padding : (width - imageWidth) / 2;
+        content.DrawImage("Im0", imageX, (height - imageHeight) / 2, imageWidth, imageHeight);
+
+        List<StampLine> lines = [];
+        if (hasText)
+        {
+            var textX = padding + imageWidth + Padding;
+            lines = Wrap(text, da.Size, Math.Max(1, width - padding - textX));
+            content.SaveState();
+            content.Rectangle(border, border, width - 2 * border, height - 2 * border);
+            content.Clip();
+            content.SetFillColor(da.R, da.G, da.B);
+            content.BeginText();
+            for (var i = 0; i < lines.Count; i++)
+            {
+                content.SetTextPosition(textX, height - padding - (Ascent + i * LineHeight) * da.Size);
+                Show(content, lines[i], da.Size);
+            }
+
+            content.EndText();
+            content.RestoreState();
+        }
+
+        var resources = new PdfDictionary().Set("XObject", new PdfDictionary().Set("Im0", image.Write(session.Update)));
+        if (lines.Count > 0)
+            resources.Set("Font", StampText.Resources(lines));
+        return session.Update.AddStream(new PdfDictionary()
+            .Set("Type", "XObject")
+            .Set("Subtype", "Form")
+            .Set("BBox", PdfArray.OfNumbers(0, 0, width, height))
+            .Set("Resources", resources), content.Written.ToArray());
+    }
+
     /// <summary>A list box's appearance: its options from the top, the one chosen on a highlight.</summary>
     public PdfReference List(PdfDictionary widget, PdfRectangle rect, IReadOnlyList<string> options, string? chosen, DefaultAppearance da)
     {

@@ -173,6 +173,7 @@ public class SigningTests
         Assert.Throws<ArgumentException>(() => document.Sign(withoutKey));
         Assert.Throws<ArgumentOutOfRangeException>(() => document.Sign(withKey, new PdfSignatureOptions { Page = 2 }));
         Assert.Throws<ArgumentException>(() => document.Sign(withKey, new PdfSignatureOptions { FieldName = "" }));
-        Assert.Throws<ArgumentNullException>(() => document.Sign(null!));
+        Assert.Throws<ArgumentNullException>(() => document.Sign((System.Security.Cryptography.X509Certificates.X509Certificate2)null!));
+        Assert.Throws<ArgumentNullException>(() => document.Sign((IPdfSignatureProvider)null!));
     }
 }

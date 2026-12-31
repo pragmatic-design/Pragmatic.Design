@@ -19,6 +19,9 @@ internal sealed class InProcessAuthority(X509Certificate2 certificate, DateTimeO
 
     public bool Unreachable { get; init; }
 
+    /// <summary>Bytes of an unsigned attribute of the test's own added to every token, to make it as large as a test needs.</summary>
+    public int Padding { get; init; }
+
     public byte[] RequestTimestamp(byte[] request)
     {
         Requests++;
@@ -78,6 +81,13 @@ internal sealed class InProcessAuthority(X509Certificate2 certificate, DateTimeO
             IncludeOption = X509IncludeOption.EndCertOnly, DigestAlgorithm = new Oid("2.16.840.1.101.3.4.2.1"),
         };
         signer.SignedAttributes.Add(new AsnEncodedData(new Oid("1.2.840.113549.1.9.16.2.47"), signingCertificate.Encode()));
+        if (Padding > 0)
+        {
+            var padding = new AsnWriter(AsnEncodingRules.DER);
+            padding.WriteOctetString(new byte[Padding]);
+            signer.UnsignedAttributes.Add(new AsnEncodedData(new Oid("1.2.3.4.6"), padding.Encode()));
+        }
+
         cms.ComputeSignature(signer);
         return cms.Encode();
     }

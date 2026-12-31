@@ -20,44 +20,43 @@ public sealed partial class PdfDocument
     ///     authority failed); or the part of the file that could not be read. On a failure the document is as it was.
     /// </returns>
     /// <exception cref="ArgumentNullException"><paramref name="certificate" /> is null.</exception>
-    /// <exception cref="ArgumentException">The certificate has no RSA or ECDSA private key, or the options name no field.</exception>
+    /// <exception cref="ArgumentException">
+    ///     The certificate has no RSA or ECDSA private key, the options name no field, or their appearance image is neither a
+    ///     PNG nor a JPEG.
+    /// </exception>
     /// <exception cref="ArgumentOutOfRangeException">The options name a page the document lacks, or a negative <see cref="PdfSignatureOptions.TimestampRoom" />.</exception>
     /// <exception cref="InvalidOperationException"><see cref="CanSaveIncrementally" /> is false: a signature can only be an update of the signed bytes.</exception>
     public VoidResult<PdfSignatureError, PdfReadError> Sign(X509Certificate2 certificate, PdfSignatureOptions? options = null)
     {
         ArgumentNullException.ThrowIfNull(certificate);
-        options ??= new PdfSignatureOptions();
-        ArgumentException.ThrowIfNullOrEmpty(options.FieldName, nameof(options));
-        ArgumentNullException.ThrowIfNull(options.Chain, nameof(options));
-        ArgumentOutOfRangeException.ThrowIfLessThan(options.Page, 1, nameof(options));
-        ArgumentOutOfRangeException.ThrowIfGreaterThan(options.Page, PageCount, nameof(options));
-        ArgumentOutOfRangeException.ThrowIfNegative(options.TimestampRoom, nameof(options));
         if (!CmsBuilder.CanSign(certificate))
             throw new ArgumentException("The certificate has no RSA or ECDSA private key to sign with.", nameof(certificate));
-        if (!CanSaveIncrementally)
-        {
-            throw new InvalidOperationException(WasRepaired
-                ? "The file was repaired: a signature cannot follow its damaged cross-reference data. Save it, open the saved file and sign that."
-                : "Pages of another document were inserted, which wrote the document again. Save it, open the saved file and sign that.");
-        }
+        return SignWith(certificate, CheckSigning(options), hash => CmsBuilder.SignWithPrivateKey(certificate, hash));
+    }
 
-        // Built in full before the document changes, so a failure leaves it as it was.
-        var outcome = Guarded(() =>
-        {
-            var reader = Current();
-            var (signed, error) = PdfSigner.Sign(reader, certificate, options);
-            if (error is not null)
-                return ValueTuple.Create<PdfSignatureError?>(error);
-            var adopted = PdfDocumentReader.Open(signed!, Reader.IsEncrypted ? _options.Password : null, Reader.Budget);
-            var pages = PdfPageInfoReader.Read(adopted);
-            Reader = adopted;
-            _openedPages = pages;
-            _session = null;
-            return ValueTuple.Create<PdfSignatureError?>(null);
-        });
-        if (outcome.TryGetError(out var read))
-            return read;
-        return outcome.Value.Item1 is { } refused ? refused : VoidResult<PdfSignatureError, PdfReadError>.Success();
+    /// <summary>
+    ///     Signs the document as <see cref="Sign(X509Certificate2, PdfSignatureOptions?)" /> does, with a key the process does
+    ///     not hold: the provider is asked once, for the signature of a SHA-256 hash, and its answer is checked with the
+    ///     certificate's public key before it is written.
+    /// </summary>
+    /// <param name="provider">The key: an HSM, a smart card, a key vault.</param>
+    /// <param name="options">As for the certificate's own key.</param>
+    /// <returns>
+    ///     As for the certificate's own key; and <see cref="PdfSignatureFailure.SignatureInvalid" /> when the provider's value
+    ///     does not verify.
+    /// </returns>
+    /// <exception cref="ArgumentNullException"><paramref name="provider" /> or its certificate is null.</exception>
+    /// <exception cref="ArgumentException">The provider's certificate has neither an RSA nor an ECDSA key, or the options are wrong as for the other overload.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">As for the certificate's own key.</exception>
+    /// <exception cref="InvalidOperationException">As for the certificate's own key.</exception>
+    public VoidResult<PdfSignatureError, PdfReadError> Sign(IPdfSignatureProvider provider, PdfSignatureOptions? options = null)
+    {
+        ArgumentNullException.ThrowIfNull(provider);
+        var certificate = provider.Certificate;
+        ArgumentNullException.ThrowIfNull(certificate, nameof(provider));
+        if (!CmsBuilder.CanVerify(certificate))
+            throw new ArgumentException("The provider's certificate has neither an RSA nor an ECDSA key.", nameof(provider));
+        return SignWith(certificate, CheckSigning(options), provider.SignHash);
     }
 
     /// <summary>
@@ -67,4 +66,57 @@ public sealed partial class PdfDocument
     /// <returns>The signatures, in the order of the field tree, none when the file has none; or the part of the file that could not be read.</returns>
     public Result<IReadOnlyList<PdfSignature>, PdfReadError> ReadSignatures()
         => Guarded<IReadOnlyList<PdfSignature>>(() => SignatureReader.Read(Reader));
+
+    private VoidResult<PdfSignatureError, PdfReadError> SignWith(X509Certificate2 certificate, PdfSignatureOptions options, Func<byte[], byte[]> signHash)
+    {
+        // Built in full before the document changes, so a failure leaves it as it was.
+        var outcome = Guarded(() =>
+        {
+            var (file, refused) = PdfSigner.Prepare(Current(), certificate, options);
+            if (refused is not null)
+                return ValueTuple.Create<PdfSignatureError?>(refused);
+            var (signed, error) = PdfSigner.Complete(file!, signHash(file!.HashToSign));
+            if (error is not null)
+                return ValueTuple.Create<PdfSignatureError?>(error);
+            Adopt(signed!);
+            return ValueTuple.Create<PdfSignatureError?>(null);
+        });
+        return Outcome(outcome);
+    }
+
+    /// <summary>The options checked as every signing checks them; the defaults when null.</summary>
+    private PdfSignatureOptions CheckSigning(PdfSignatureOptions? options)
+    {
+        options ??= new PdfSignatureOptions();
+        ArgumentException.ThrowIfNullOrEmpty(options.FieldName, nameof(options));
+        ArgumentNullException.ThrowIfNull(options.Chain, nameof(options));
+        ArgumentOutOfRangeException.ThrowIfLessThan(options.Page, 1, nameof(options));
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(options.Page, PageCount, nameof(options));
+        ArgumentOutOfRangeException.ThrowIfNegative(options.TimestampRoom, nameof(options));
+        if (!CanSaveIncrementally)
+        {
+            throw new InvalidOperationException(WasRepaired
+                ? "The file was repaired: a signature cannot follow its damaged cross-reference data. Save it, open the saved file and sign that."
+                : "Pages of another document were inserted, which wrote the document again. Save it, open the saved file and sign that.");
+        }
+
+        return options;
+    }
+
+    /// <summary>Makes the signed file the document: what is saved, and what a later edit or signature follows.</summary>
+    private void Adopt(byte[] signed)
+    {
+        var adopted = PdfDocumentReader.Open(signed, Reader.IsEncrypted ? _options.Password : null, Reader.Budget);
+        var pages = PdfPageInfoReader.Read(adopted);
+        Reader = adopted;
+        _openedPages = pages;
+        _session = null;
+    }
+
+    private static VoidResult<PdfSignatureError, PdfReadError> Outcome(Result<ValueTuple<PdfSignatureError?>, PdfReadError> outcome)
+    {
+        if (outcome.TryGetError(out var read))
+            return read;
+        return outcome.Value.Item1 is { } refused ? refused : VoidResult<PdfSignatureError, PdfReadError>.Success();
+    }
 }

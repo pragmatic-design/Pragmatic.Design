@@ -21,5 +21,6 @@ PdfPageSetupSample.Run(outputDir);
 await PdfBatchSample.Run(outputDir);
 PdfOperationsSample.Run(outputDir);
 SignedInvoiceSample.Run(outputDir);
+ExternalSigningSample.Run(outputDir);
 
 Console.WriteLine("\n=== All samples completed. Inspect the .pdf files in the output directory. ===");

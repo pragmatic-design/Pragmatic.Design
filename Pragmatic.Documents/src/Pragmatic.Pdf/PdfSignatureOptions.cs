@@ -2,7 +2,7 @@ using System.Security.Cryptography.X509Certificates;
 
 namespace Pragmatic.Pdf;
 
-/// <summary>How and where <see cref="PdfDocument.Sign" /> signs a document.</summary>
+/// <summary>How and where <see cref="PdfDocument.Sign(X509Certificate2, PdfSignatureOptions?)" /> and the other ways of signing sign a document.</summary>
 public sealed record PdfSignatureOptions
 {
     /// <summary>The signature field to fill: an empty one the form already has by this name, or a new one.</summary>
@@ -42,6 +42,13 @@ public sealed record PdfSignatureOptions
     public string? AppearanceText { get; init; }
 
     /// <summary>
+    ///     A PNG or JPEG shown in a visible signature: at the left of the box, as tall as it allows and at most two fifths of
+    ///     its width, with the text beside it; centred in the whole box when <see cref="AppearanceText" /> is empty. Ignored
+    ///     for an invisible signature.
+    /// </summary>
+    public ReadOnlyMemory<byte>? AppearanceImage { get; init; }
+
+    /// <summary>
     ///     The font family of a visible signature's text, looked up among the machine's fonts; null, or a family the machine
     ///     lacks, for the packaged Noto Sans.
     /// </summary>
@@ -59,4 +66,12 @@ public sealed record PdfSignatureOptions
     ///     <see cref="PdfSignatureFailure.TimestampFailed" />.
     /// </summary>
     public int TimestampRoom { get; init; } = 8 * 1024;
+
+    /// <summary>
+    ///     Whether the room for the time-stamp token is measured instead of <see cref="TimestampRoom" />: the authority is
+    ///     asked for one token over a value as long as the signature's before the file is written, and the room is that
+    ///     token's size and a small margin. One request more, and a file that holds an authority's large token, or no more
+    ///     than the usual one. Ignored without <see cref="Timestamp" />.
+    /// </summary>
+    public bool MeasureTimestampRoom { get; init; }
 }
