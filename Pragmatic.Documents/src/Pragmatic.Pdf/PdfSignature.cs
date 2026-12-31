@@ -5,7 +5,8 @@ namespace Pragmatic.Pdf;
 /// <summary>
 ///     A signature found in a document, and what checking it against the bytes it covers gave. The check is cryptographic:
 ///     the bytes are the ones signed, and the signature verifies with the certificate it carries. Whether that certificate is
-///     one to trust, and was valid when it signed, is the caller's to establish.
+///     one to trust, and was valid when it signed, is in <see cref="Trust" /> when the signatures are read with
+///     <see cref="PdfDocument.ReadSignatures(PdfTrustOptions)" />.
 /// </summary>
 public sealed record PdfSignature
 {
@@ -62,6 +63,9 @@ public sealed record PdfSignature
     ///     lock; empty when the signature covers the whole document. Without either, every change is permitted, and listed.
     /// </summary>
     public IReadOnlyList<PdfDocumentChange> Changes { get; init; } = [];
+
+    /// <summary>Whether the signer is trusted and not revoked; null when the signatures were read without trust options, or the signature carries no certificate.</summary>
+    public PdfSignatureTrust? Trust { get; init; }
 
     /// <summary>Whether the covered bytes are the ones signed and the signature verifies.</summary>
     public bool IsValid => DigestMatches && SignatureValid;

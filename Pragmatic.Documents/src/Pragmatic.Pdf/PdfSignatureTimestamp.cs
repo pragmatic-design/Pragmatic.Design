@@ -17,6 +17,9 @@ public sealed record PdfSignatureTimestamp
     /// <summary>What is wrong with the token; null when it covers the signature and its own signature verifies.</summary>
     public string? Problem { get; init; }
 
-    /// <summary>Whether the token covers the signature and its own signature verifies. Trust in the authority is the caller's to establish.</summary>
+    /// <summary>Whether the token covers the signature and its own signature verifies. Whether the authority is trusted is judged by <see cref="PdfDocument.ReadSignatures(PdfTrustOptions)" />.</summary>
     public bool IsValid => CoversSignature && Problem is null;
+
+    /// <summary>Every certificate the token carries: what the authority's chain may be built from.</summary>
+    internal IReadOnlyList<X509Certificate2> Certificates { get; init; } = [];
 }

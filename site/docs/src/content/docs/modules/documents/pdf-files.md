@@ -446,9 +446,34 @@ signature that does not cover the whole file, found by comparing the revision it
 filled, removed or added, a signature added, an annotation added, changed or removed, a page added, removed or changed,
 anything else in the catalog. Each is `Permitted` or not by the certification the signed revision carries and the fields
 the signature locks, and `ChangesPermitted` says whether all of them are; without either, every change is permitted and
-still listed. A byte range that ends inside an update, where no revision can be read, is one forbidden change. Whether
-the signer and the authority are to be trusted is the caller's to decide: `Signer` and `Timestamp.Authority` are the
-certificates, and no chain is built here.
+still listed. A byte range that ends inside an update, where no revision can be read, is one forbidden change.
+
+**Trusting the signer.** `ReadSignatures(trust)` also judges each signer, in `Trust`. Nothing is fetched from the
+network: the roots, any intermediates the signature does not carry, and the revocation data come from the options.
+
+```csharp
+var signatures = document.ReadSignatures(new PdfTrustOptions
+{
+    TrustedRoots = [companyRoot],              // empty: the machine's trusted roots
+    Intermediates = [issuingCa],               // besides the certificates the signature carries
+    Crls = [crlBytes],                         // DER revocation lists
+    OcspResponses = [ocspBytes],               // DER OCSP responses
+}).Value;
+var trust = signatures[0].Trust!;
+Console.WriteLine($"{trust.IsTrusted} {trust.Revocation} at {trust.ValidationTime} {trust.Problem}");
+```
+
+The time a signature is judged at is the time-stamp's when its token is valid and its authority chains to a trusted
+root (`TimeFromTimestamp`), so a signer whose certificate expired or was revoked after it signed stays trusted; otherwise
+it is now (`Now` to choose it). `ChainTrusted` says the signer's certificate chains to a trusted root with every
+certificate valid at that time; `Chain` is the chain. `Revocation` is `Revoked` when a certificate of the chain was revoked
+at or before that time, `Good` when each certificate but the root has revocation data from its issuer that speaks for that
+time, and `Unknown` otherwise. Revocation data speaks for a time when it was issued at or after it, or when its validity
+period (up to its next update) covers it. A list counts when its issuer signed it; an OCSP response counts when the issuer
+signed it, or a responder the issuer certified for OCSP signing. Data that does not decode, is signed by anybody else, or
+names another certificate is ignored. `RevokedAt` and `RevokedCertificate` report a revocation even when it came after the
+validation time and leaves the signature good. `IsTrusted` needs both a trusted chain and `Good`. Indirect revocation
+lists and delegated list signers are not read.
 
 ## Encryption
 

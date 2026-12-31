@@ -65,7 +65,25 @@ public sealed partial class PdfDocument
     /// </summary>
     /// <returns>The signatures, in the order of the field tree, none when the file has none; or the part of the file that could not be read.</returns>
     public Result<IReadOnlyList<PdfSignature>, PdfReadError> ReadSignatures()
-        => Guarded<IReadOnlyList<PdfSignature>>(() => SignatureReader.Read(Reader));
+        => Guarded<IReadOnlyList<PdfSignature>>(() => SignatureReader.Read(Reader, trust: null));
+
+    /// <summary>
+    ///     Every signature in the file, checked as <see cref="ReadSignatures()" /> checks it, and its signer judged: the chain to
+    ///     the trusted roots and the revocation data the options give, at the time a trusted time-stamp attests or now
+    ///     (<see cref="PdfSignature.Trust" />). Nothing is fetched from the network.
+    /// </summary>
+    /// <param name="trust">The roots, the intermediates and the revocation data.</param>
+    /// <returns>The signatures, each with its trust; or the part of the file that could not be read.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="trust" /> or one of its lists is null.</exception>
+    public Result<IReadOnlyList<PdfSignature>, PdfReadError> ReadSignatures(PdfTrustOptions trust)
+    {
+        ArgumentNullException.ThrowIfNull(trust);
+        ArgumentNullException.ThrowIfNull(trust.TrustedRoots, nameof(trust));
+        ArgumentNullException.ThrowIfNull(trust.Intermediates, nameof(trust));
+        ArgumentNullException.ThrowIfNull(trust.Crls, nameof(trust));
+        ArgumentNullException.ThrowIfNull(trust.OcspResponses, nameof(trust));
+        return Guarded<IReadOnlyList<PdfSignature>>(() => SignatureReader.Read(Reader, trust));
+    }
 
     private VoidResult<PdfSignatureError, PdfReadError> SignWith(X509Certificate2 certificate, PdfSignatureOptions options, Func<byte[], byte[]> signHash)
     {
