@@ -192,12 +192,12 @@ internal sealed partial class FontDecoder
                     var (w1, vx, vy) = _verticalMetrics?.Of(cid) ?? (_defaultVertical.W1, width / 2, _defaultVertical.Vy);
                     into.Add(new DecodedCode(text, width, taken == 1 && code == 32)
                     {
-                        Vertical = true, VerticalAdvance = w1, VerticalOriginX = vx, VerticalOriginY = vy,
+                        Length = taken, Vertical = true, VerticalAdvance = w1, VerticalOriginX = vx, VerticalOriginY = vy,
                     });
                 }
                 else
                 {
-                    into.Add(new DecodedCode(text, width, taken == 1 && code == 32));
+                    into.Add(new DecodedCode(text, width, taken == 1 && code == 32) { Length = taken });
                 }
                 bytes = bytes[taken..];
             }

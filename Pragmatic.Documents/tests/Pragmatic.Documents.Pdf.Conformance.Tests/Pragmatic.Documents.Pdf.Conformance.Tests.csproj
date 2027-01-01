@@ -17,6 +17,8 @@
     <None Include="..\Pragmatic.Pdf.Tests\Fixtures\migradoc-1000.pdf" Link="Fixtures\migradoc-1000.pdf" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\Pragmatic.Pdf.Tests\Fixtures\sample-ascii.pdf" Link="Fixtures\sample-ascii.pdf" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\Pragmatic.Pdf.Tests\Fixtures\form-pymupdf.pdf" Link="Fixtures\form-pymupdf.pdf" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The file redaction is accepted on, redacted here for PyMuPDF to read back. -->
+    <None Include="..\Pragmatic.Pdf.Tests\Fixtures\redaction-acceptance.pdf" Link="Fixtures\redaction-acceptance.pdf" CopyToOutputDirectory="PreserveNewest" />
     <!-- The pyHanko image's Dockerfile and the script it validates with, built by PyHankoFixture. -->
     <None Include="PyHanko\**" CopyToOutputDirectory="PreserveNewest" />
     <!-- The committed SASLprep tables, compared with what saslprep_tables.py builds from Python's stringprep. -->

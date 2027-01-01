@@ -8,6 +8,9 @@ namespace Pragmatic.Pdf.Extraction;
 /// </summary>
 internal readonly record struct DecodedCode(string Text, double Width, bool IsWordSpace)
 {
+    /// <summary>The bytes of the shown string the code took: one for a simple font, one to four through a CMap.</summary>
+    public int Length { get; init; } = 1;
+
     public bool Vertical { get; init; }
 
     public double VerticalAdvance { get; init; }

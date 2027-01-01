@@ -414,6 +414,62 @@ in a viewer is set in Helvetica, which the form names as `/Helv` as viewers expe
 **Flattening** paints each visible widget's appearance into its page where the widget was, drops hidden ones, and removes
 the widgets and the form. The page's own content is wrapped so that no state it leaves behind moves the fields.
 
+## Redaction
+
+```csharp
+var areas = document.FindRedactions(new PdfRedactionSearch { Preset = PdfRedactionPattern.Iban }).Value;
+document.MarkRedactions([
+    .. areas,
+    new PdfRedactionArea(1, new PdfRectangle(72, 600, 300, 640)) { OverlayText = "Removed" },
+]);
+
+var applied = document.ApplyRedactions(new PdfRedactionOptions { RemoveMetadata = true, RemoveJavaScript = true });
+if (applied.TryGetError(out var error))
+    return string.Join("\n", error.Leftovers);   // what the read-back check still found under an area
+var bytes = document.Save().Value;
+```
+
+Redaction takes content out of the file, not out of view: a black box drawn over text leaves the text for any reader to
+copy. It goes in three steps.
+
+**Finding** reads each page's text as extraction does, line by line, and gives an area for every match: of text as it is
+(`Text`, optionally ignoring case), of a regular expression (`Pattern`), or of a preset. `Email` finds addresses; `Iban`
+finds IBANs, written compact or in groups of four, and accepts one only when its check digits are right (ISO 7064 mod
+97-10); `ItalianFiscalCode` finds codici fiscali and accepts one only when its check letter is right. An area is the box
+around the characters matched, in the page's default user space, before `/Rotate`. A match does not run across lines.
+
+**Marking** writes each area as a redaction annotation (`/Redact`), which viewers show and other tools can apply. Marks
+another tool made are applied the same way, each quadrilateral an area.
+
+**Applying** removes what lies under the marks:
+
+- a glyph an area covers more than a fifth of (so a neighbour that kerning pushes slightly under it stays), with the
+  replacement text and alternate descriptions that marked content and the structure tree give for it; the text after it
+  keeps its place;
+- the pixels of an image under an area, overwritten with the area's fill (white without one) and the image written
+  again: a JPEG stays a JPEG, anything else is written as RGB samples, with a soft mask where it has transparency; inline
+  images too; an image whose samples cannot be decoded goes whole;
+- a subpath wholly inside an area; a path crossing an area's edge is painted through a clip that leaves the areas out,
+  and so is a shading; a clipping path stays, since what it hides would show without it;
+- annotations over an area, form fields' widgets included, with a field's value when its last widget goes, the
+  annotations that point at a removed one, and an XFA form, whose data would keep every value.
+
+A form XObject that changes is copied for the page being redacted, so a page that draws it too keeps it as it was. Each
+area is then filled with its colour, and given its `OverlayText` in Helvetica, upright as the page is shown. The document
+is written again as a new file, holding only what it reaches, so no earlier revision survives; then it is read back and
+checked with the same rule: anything still under an area returns a `PdfRedactionError` listing it, and the document is
+left as it was. After a redaction `CanSaveIncrementally` is false. An encrypted document is written without its
+encryption, which needs `CanRemoveEncryption`; give `PdfSaveOptions.Encryption` to `Save` to encrypt it again.
+
+`PdfRedactionOptions` removes more on request: the document information, XMP metadata and pages' private data
+(`RemoveMetadata`); document-level JavaScript and every JavaScript action (`RemoveJavaScript`); embedded files and file
+attachment annotations (`RemoveAttachments`); the content and annotations of layers hidden when the document opens
+(`RemoveHiddenLayers`).
+
+What applying does not look inside: the cells of tiling patterns and the glyph procedures of Type 3 fonts (the glyphs
+themselves are removed like any other); a subpath that starts without a move of its own is kept, since it needs the
+point the one before ends at. A text field's value stays when the field keeps a widget outside the areas.
+
 ## Signatures
 
 ```csharp
