@@ -58,6 +58,11 @@ internal sealed partial class DocumentLayout : IDisposable
 
     public void Render(DocumentModel model)
     {
+        _title = model.Title;
+        _author = model.Author;
+        _documentWatermark = model.Watermark;
+        CheckWatermarks(model);
+
         // The headings, in order, before anything is laid out: a table of contents lists them before they
         // are reached, and a heading's page is a late field like a page number.
         foreach (var section in model.Pages)
@@ -65,18 +70,21 @@ internal sealed partial class DocumentLayout : IDisposable
 
         foreach (var section in model.Pages)
         {
+            // The open page belongs to the section before: it closes with that section's header, footer and watermark.
+            ClosePage();
             _section = section;
             StartPage(model, section, firstOfSection: true);
-            foreach (var node in section.Content)
-                Block(node, TextStyle.Default);
+            Blocks(section.Content, TextStyle.Default);
         }
 
         if (_page is null)
             StartPage(model, new DocumentPage(), firstOfSection: true);
         ClosePage();
         FinishLatePages();
-        _fonts.Finish(_images);
+        _fonts.Finish(_images, GraphicsStates());
         FinishNavigation();
+        if (_labelRanges.Count > 0)
+            _document.Catalog.Set("PageLabels", PageLabels());
         // Tagged (§14.8): the structure tree, and the statement that the file follows the tagged PDF conventions.
         _document.Catalog.Set("StructTreeRoot", _tree.Finish());
         _document.Catalog.Set("MarkInfo", new PdfDictionary().Set("Marked", PdfBoolean.True));
@@ -172,6 +180,9 @@ internal sealed partial class DocumentLayout : IDisposable
         _pageCount++;
         _page = new PageComposer(geometry, _pageCount, _document.File.Allocate(), _tree);
         _firstPageOfSection = firstOfSection;
+        if (firstOfSection)
+            BeginSection(section, _pageCount);
+        DrawWatermarkBehind();
     }
 
     /// <summary>
@@ -185,6 +196,7 @@ internal sealed partial class DocumentLayout : IDisposable
         _pageCount++;
         _page = new PageComposer(geometry, _pageCount, _document.File.Allocate(), _tree);
         _firstPageOfSection = false;
+        DrawWatermarkBehind();
     }
 
     /// <summary>Where the flow is now, as a destination: the current page and the height above its bottom edge.</summary>
@@ -207,7 +219,8 @@ internal sealed partial class DocumentLayout : IDisposable
         _latePages.Add(new LatePage(late, _page.Reference, _page.Geometry,
             useFirst ? _section.FirstPageHeader : _section.Header,
             useFirst ? _section.FirstPageFooter : _section.Footer,
-            _page.LateFields));
+            _page.LateFields,
+            WatermarkOf(_section) is { Layer: WatermarkLayer.OverContent } over ? over : null));
         _page.Close(_document, _fonts.Resources, late, _options.Compression);
         _page.Dispose();
         _page = null;
@@ -233,12 +246,10 @@ internal sealed partial class DocumentLayout : IDisposable
                 break;
             case BookmarkNode bookmark:
                 _destinations[bookmark.Name] = Here;
-                foreach (var child in bookmark.Children)
-                    Block(child, inherited);
+                Blocks(bookmark.Children, inherited);
                 break;
             case ContainerNode container:
-                foreach (var child in container.Children)
-                    Block(child, inherited.Apply(container.Style));
+                Blocks(container.Children, inherited.Apply(container.Style));
                 break;
             case TableNode table:
                 _tree.Open("Table");

@@ -29,4 +29,10 @@ public sealed record DocumentTemplate
 
     /// <summary>Item variable name when using PageDataSource. Default: <c>"item"</c>.</summary>
     public string PageItemName { get; init; } = "item";
+
+    /// <summary>The watermark on every page whose section sets none; its text and image can contain <c>{{expressions}}</c>.</summary>
+    public Watermark? Watermark { get; init; }
+
+    /// <summary>Files attached to the document.</summary>
+    public IReadOnlyList<AttachmentTemplate> Attachments { get; init; } = [];
 }

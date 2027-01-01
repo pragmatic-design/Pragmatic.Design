@@ -10,7 +10,7 @@ namespace Pragmatic.Documents.Markup;
 /// <summary>
 /// Parses PDX-Doc markup (XML-like) into <see cref="DocumentTemplate"/>.
 /// </summary>
-public static class PdxDocParser
+public static partial class PdxDocParser
 {
     // XXE-safe reader settings: DTD forbidden (blocks billion-laughs internal entity expansion)
     // and no external resolver (blocks external entity fetches). MaxCharactersInDocument bounds total
@@ -45,7 +45,9 @@ public static class PdxDocParser
             Margins = ParseMargins(Attr(root, "margin")),
             PageDataSource = Attr(root, "page-data-source"),
             PageItemName = Attr(root, "page-item") ?? "item",
-            Pages = ParsePages(root)
+            Pages = ParsePages(root),
+            Watermark = ParseWatermark(root),
+            Attachments = ParseAttachments(root)
         };
     }
 
@@ -62,13 +64,13 @@ public static class PdxDocParser
         }
 
         // With explicit pages, content beside them belongs to none of them.
-        if (pages.Count > 0 && root.Elements().FirstOrDefault(e => e.Name.LocalName != "page") is { } stray)
+        if (pages.Count > 0 && root.Elements().FirstOrDefault(e => e.Name.LocalName != "page" && !IsDocumentItem(e)) is { } stray)
             throw MarkupVocabulary.UnknownElement(stray, "<document> beside its <page> elements");
 
         // If no explicit <page> tags, treat all children as content of a single page
         if (pages.Count == 0)
         {
-            var content = ParseContentNodes(root);
+            var content = ParseContentNodes(root.Elements().Where(e => !IsDocumentItem(e)));
             if (content.Count > 0)
                 pages.Add(new DocumentPageTemplate { Content = content });
         }
@@ -81,12 +83,14 @@ public static class PdxDocParser
         List<DocumentNodeTemplate>? header = null;
         List<DocumentNodeTemplate>? footer = null;
         var content = new List<DocumentNodeTemplate>();
-        MarkupVocabulary.RequireKnownAttributes(pageEl);
+        MarkupVocabulary.RequireKnownAttributes(pageEl, PageAttributes);
 
         foreach (var child in pageEl.Elements())
         {
             switch (child.Name.LocalName)
             {
+                case "watermark":
+                    break; // Read by ParseWatermark below.
                 case "header":
                     MarkupVocabulary.RequireKnownAttributes(child);
                     header = ParseContentNodes(child);
@@ -106,14 +110,18 @@ public static class PdxDocParser
         {
             Header = header,
             Footer = footer,
-            Content = content
+            Content = content,
+            Watermark = ParseWatermark(pageEl),
+            PageLabel = ParsePageLabel(pageEl)
         };
     }
 
-    private static List<DocumentNodeTemplate> ParseContentNodes(XElement parent)
+    private static List<DocumentNodeTemplate> ParseContentNodes(XElement parent) => ParseContentNodes(parent.Elements());
+
+    private static List<DocumentNodeTemplate> ParseContentNodes(IEnumerable<XElement> elements)
     {
         var nodes = new List<DocumentNodeTemplate>();
-        foreach (var el in parent.Elements())
+        foreach (var el in elements)
         {
             // <import> is mapped to a PartialTemplate by ParseNode (include-by-src semantics).
             nodes.Add(ParseNode(el));
@@ -123,9 +131,14 @@ public static class PdxDocParser
 
     private static DocumentNodeTemplate ParseNode(XElement el)
     {
-        MarkupVocabulary.RequireKnownAttributes(el, [.. MarkupVocabulary.Directives, .. NodeAttributes(el)]);
-        var directives = ParseDirectives(el);
+        MarkupVocabulary.RequireKnownAttributes(el,
+            [.. MarkupVocabulary.Directives, .. NodeAttributes(el), .. TakesPagination(el.Name.LocalName) ? PaginationAttributes : []]);
+        var node = ParseNodeWithoutStyle(el, ParseDirectives(el));
+        return ParsePagination(el) is { } style ? node with { Style = style } : node;
+    }
 
+    private static DocumentNodeTemplate ParseNodeWithoutStyle(XElement el, TemplateDirectives? directives)
+    {
         return el.Name.LocalName switch
         {
             "text" => ParseText(el, directives),
@@ -166,6 +179,7 @@ public static class PdxDocParser
                 Directives = directives
             },
             "pagebreak" => new PageBreakTemplate { Directives = directives },
+            "field" => ParseField(el, directives),
             "barcode" => new BarcodeTemplate
             {
                 Value = Attr(el, "value") ?? "",
@@ -210,6 +224,7 @@ public static class PdxDocParser
         "for-each" => ["source", "item"],
         "partial" => ["name"],
         "import" => ["src"],
+        "field" => ["type", "format"],
         _ => []
     };
 
@@ -355,83 +370,4 @@ public static class PdxDocParser
             Directives = directives
         };
     }
-
-    // --- Helpers ---
-
-    private static TemplateDirectives? ParseDirectives(XElement el)
-    {
-        var ifExpr = Attr(el, "if");
-        var forExpr = Attr(el, "for");
-        if (ifExpr is null && forExpr is null) return null;
-        return new TemplateDirectives { If = ifExpr, For = forExpr };
-    }
-
-    private static string? Attr(XElement el, string name) => el.Attribute(name)?.Value;
-
-    private static int IntAttr(XElement el, string name, int defaultValue)
-        => int.TryParse(el.Attribute(name)?.Value, out var v) ? v : defaultValue;
-
-    private static double? DoubleAttr(XElement el, string name)
-        => double.TryParse(el.Attribute(name)?.Value, System.Globalization.CultureInfo.InvariantCulture, out var v) ? v : null;
-
-    private static bool BoolAttr(XElement el, string name, bool defaultValue)
-        => el.Attribute(name)?.Value?.ToLowerInvariant() switch
-        {
-            "true" or "1" => true,
-            "false" or "0" => false,
-            _ => defaultValue
-        };
-
-    private static PageSize ParsePageSize(string? value) => value?.ToUpperInvariant() switch
-    {
-        "A3" => PageSize.A3,
-        "A5" => PageSize.A5,
-        "LETTER" => PageSize.Letter,
-        "LEGAL" => PageSize.Legal,
-        _ => PageSize.A4
-    };
-
-    private static PageOrientation ParseOrientation(string? value) => value?.ToLowerInvariant() switch
-    {
-        "landscape" => PageOrientation.Landscape,
-        _ => PageOrientation.Portrait
-    };
-
-    private static Margins ParseMargins(string? value)
-    {
-        if (value is null) return Margins.Default;
-        var parts = value.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        return parts.Length switch
-        {
-            1 when double.TryParse(parts[0], System.Globalization.CultureInfo.InvariantCulture, out var u)
-                => new Margins { Top = u, Right = u, Bottom = u, Left = u },
-            2 when double.TryParse(parts[0], System.Globalization.CultureInfo.InvariantCulture, out var v) &&
-                   double.TryParse(parts[1], System.Globalization.CultureInfo.InvariantCulture, out var h)
-                => new Margins { Top = v, Right = h, Bottom = v, Left = h },
-            4 when double.TryParse(parts[0], System.Globalization.CultureInfo.InvariantCulture, out var t) &&
-                   double.TryParse(parts[1], System.Globalization.CultureInfo.InvariantCulture, out var r) &&
-                   double.TryParse(parts[2], System.Globalization.CultureInfo.InvariantCulture, out var b) &&
-                   double.TryParse(parts[3], System.Globalization.CultureInfo.InvariantCulture, out var l)
-                => new Margins { Top = t, Right = r, Bottom = b, Left = l },
-            _ => Margins.Default
-        };
-    }
-
-    private static TextAlign? ParseTextAlign(string? value) => value?.ToLowerInvariant() switch
-    {
-        "center" => TextAlign.Center,
-        "right" => TextAlign.Right,
-        "justify" => TextAlign.Justify,
-        "left" => TextAlign.Left,
-        _ => null
-    };
-
-    private static BarcodeType ParseBarcodeType(string? value) => value?.ToLowerInvariant() switch
-    {
-        "code128" => BarcodeType.Code128,
-        "code39" => BarcodeType.Code39,
-        "ean13" => BarcodeType.Ean13,
-        "ean8" => BarcodeType.Ean8,
-        _ => BarcodeType.QrCode
-    };
 }

@@ -21,8 +21,15 @@ namespace Pragmatic.Documents.Templates.Nodes;
 [JsonDerivedType(typeof(BarcodeTemplate), "barcode")]
 [JsonDerivedType(typeof(ForEachTemplate), "foreach")]
 [JsonDerivedType(typeof(PartialTemplate), "partial")]
+[JsonDerivedType(typeof(FieldTemplate), "field")]
 public abstract record DocumentNodeTemplate
 {
     /// <summary>Structural directives ($if, $for).</summary>
     public TemplateDirectives? Directives { get; init; }
+
+    /// <summary>
+    ///     The style of the node the template resolves to. A template that resolves to several nodes, or to none of its own
+    ///     (<see cref="ForEachTemplate" />, <see cref="PartialTemplate" />), takes none.
+    /// </summary>
+    public Model.NodeStyle? Style { get; init; }
 }

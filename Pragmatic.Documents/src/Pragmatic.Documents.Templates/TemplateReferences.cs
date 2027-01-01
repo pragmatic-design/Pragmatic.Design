@@ -84,6 +84,9 @@ internal sealed class TemplateReferences
             case PartialTemplate pt:
                 Partials.Add(pt.Name);
                 break;
+            case FieldTemplate { Format: { } format }:
+                AddText(format);
+                break;
         }
     }
 

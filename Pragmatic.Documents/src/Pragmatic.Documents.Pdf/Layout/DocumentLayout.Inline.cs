@@ -18,16 +18,9 @@ internal sealed partial class DocumentLayout
                 _shaper.Shape(text.Content, inherited.Apply(text.Style), items);
                 break;
             case FieldNode field:
-                if (field.FieldType is FieldType.Page or FieldType.NumPages && fields.NumPages is null)
+                if (field.FieldType is FieldType.Page or FieldType.NumPages or FieldType.SectionPage or FieldType.SectionPages && fields.NumPages is null)
                 {
-                    // In the body the line is not placed yet: the page number is this page's or the next's
-                    // (room for the wider of the two, the value right-aligned at the end); the page count is
-                    // unknown until the end, so it gets room for three digits, the value at the left of it.
-                    var late = field.FieldType == FieldType.Page
-                        ? new LateField(LateFieldKind.Page)
-                        : new LateField(LateFieldKind.PageCount, AlignLeft: true);
-                    var room = field.FieldType == FieldType.Page ? new string('9', (_page!.PageNumber + 1).ToString(CultureInfo.InvariantCulture).Length) : "999";
-                    items.Add(_shaper.ShapeLate(late, room, inherited.Apply(field.Style)));
+                    items.Add(LateFieldItem(field.FieldType, fields, inherited.Apply(field.Style)));
                     break;
                 }
 

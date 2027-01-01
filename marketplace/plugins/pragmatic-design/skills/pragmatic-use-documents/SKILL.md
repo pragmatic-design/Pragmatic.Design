@@ -257,8 +257,17 @@ since "it rendered" is true of both. The Casework example is this shape end to e
 
 ## What the markup cannot express: use the builder
 
-Styling per node (`NodeStyle`: bold, colour, font, size), page-number and date fields, hyperlinks,
-bookmarks, footnotes, a table of contents, and layouts decided by code:
+Styling per node (`NodeStyle`: bold, colour, font, size), hyperlinks, bookmarks, footnotes, a table of
+contents, and layouts decided by code. (In 1.0.0-alpha.7 page-number and date fields are builder-only too; after it,
+`<field type="page" />` and the pagination attributes are markup.)
+
+**Pagination, labels, watermarks, attachments (not in 1.0.0-alpha.7).** `NodeStyle.KeepTogether`,
+`KeepWithNext`, `PageBreakBefore`, `Orphans`, `Widows`; a `PageLabel` per `DocumentPage` (`i, ii` before
+`1, 2`, `Annex B`); a `Watermark` on the document or a page; `DocumentModel.Attachments` (an e-invoice's
+XML in the PDF). The PDF renderer does all of them. The DOCX renderer refuses a watermark or an attachment
+with a `DocxRenderException` unless `DocxRenderOptions.IgnoreWatermarks` / `IgnoreAttachments`, and
+pagination on a block that is not one paragraph (a table, a list): a model shared by both outputs sets
+those options. `KeepTogether` still splits a block taller than a page.
 
 ```csharp
 var doc = new DocumentBuilder()

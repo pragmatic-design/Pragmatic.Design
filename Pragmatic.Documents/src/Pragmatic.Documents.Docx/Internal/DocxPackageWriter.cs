@@ -23,6 +23,7 @@ internal static class DocxPackageWriter
     /// </summary>
     internal static void BuildTo(Stream output, DocumentModel model, DocxResources? resources, DocxRenderOptions options)
     {
+        DocxModelCheck.Check(model, options);
         var ctx = new DocxRenderContext { Resources = resources, Options = options };
 
         // Pre-register fixed relationships for document.xml.rels

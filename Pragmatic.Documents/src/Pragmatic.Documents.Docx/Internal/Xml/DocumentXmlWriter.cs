@@ -14,6 +14,9 @@ internal static class DocumentXmlWriter
         var estimation = PageEstimator.EstimatePageNumbers(model);
         ctx.EstimatedPageNumbers = estimation.PageNumbers;
         ctx.TocTitlePage = estimation.TocTitlePage;
+        ctx.Title = model.Title;
+        ctx.Author = model.Author;
+        (ctx.Labels, ctx.Restarts) = Numbering(model);
 
         using var w = XmlWriter.Create(stream, XmlSettings.Default);
         w.WriteStartDocument(true);
@@ -31,6 +34,7 @@ internal static class DocumentXmlWriter
             var isLast = i == model.Pages.Count - 1;
 
             // Register headers/footers for this section
+            ctx.Section = i;
             RegisterHeaderFooter(page, ctx, i);
 
             // Render page content
@@ -114,6 +118,24 @@ internal static class DocumentXmlWriter
         w.WriteAttributeString("w", "footer", Ns.W, "708");
         w.WriteEndElement();
 
+        // Page numbering: the label's format in every section it is in force, restarted where a section sets its own.
+        if (ctx.Labels.Count > pageIndex && ctx.Labels[pageIndex] is { } label)
+        {
+            w.WriteStartElement("w", "pgNumType", Ns.W);
+            w.WriteAttributeString("w", "fmt", Ns.W, label.Style switch
+            {
+                PageLabelStyle.LowerRoman => "lowerRoman",
+                PageLabelStyle.UpperRoman => "upperRoman",
+                PageLabelStyle.LowerAlpha => "lowerLetter",
+                PageLabelStyle.UpperAlpha => "upperLetter",
+                PageLabelStyle.None => "none",
+                _ => "decimal",
+            });
+            if (page.PageLabel is not null)
+                w.WriteAttributeString("w", "start", Ns.W, label.Start.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            w.WriteEndElement();
+        }
+
         // Different first page
         if (page.DifferentFirstPage)
         {
@@ -122,6 +144,26 @@ internal static class DocumentXmlWriter
         }
 
         w.WriteEndElement(); // sectPr
+    }
+
+    /// <summary>
+    /// The page label in force in each section (its own, or the one before it continues), and the first page number of each
+    /// section that starts its numbering again: the first always does, at 1 when it sets no label.
+    /// </summary>
+    private static (PageLabel?[] Labels, int?[] Restarts) Numbering(DocumentModel model)
+    {
+        var labels = new PageLabel?[model.Pages.Count];
+        var restarts = new int?[model.Pages.Count];
+        PageLabel? current = null;
+        for (var i = 0; i < model.Pages.Count; i++)
+        {
+            if (model.Pages[i].PageLabel is { } own)
+                current = own;
+            labels[i] = current;
+            restarts[i] = model.Pages[i].PageLabel is { } set ? set.Start : i == 0 ? 1 : null;
+        }
+
+        return (labels, restarts);
     }
 
     /// <summary>

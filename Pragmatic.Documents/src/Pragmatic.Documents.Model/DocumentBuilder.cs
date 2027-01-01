@@ -16,6 +16,8 @@ public sealed class DocumentBuilder
     private DateTimeOffset? _createdDate;
     private readonly List<DocumentPage> _pages = [];
     private Dictionary<string, string>? _metadata;
+    private Watermark? _watermark;
+    private List<DocumentAttachment>? _attachments;
 
     public DocumentBuilder Title(string title) { _title = title; return this; }
     public DocumentBuilder Author(string author) { _author = author; return this; }
@@ -34,6 +36,17 @@ public sealed class DocumentBuilder
     {
         _metadata ??= [];
         _metadata[key] = value;
+        return this;
+    }
+
+    /// <summary>Set the watermark on every page whose section sets none of its own.</summary>
+    public DocumentBuilder Watermark(Watermark watermark) { _watermark = watermark; return this; }
+
+    /// <summary>Attach a file to the document.</summary>
+    public DocumentBuilder Attach(DocumentAttachment attachment)
+    {
+        ArgumentNullException.ThrowIfNull(attachment);
+        (_attachments ??= []).Add(attachment);
         return this;
     }
 
@@ -67,6 +80,8 @@ public sealed class DocumentBuilder
         CreatedDate = _createdDate,
         // Defensive copies: the returned model must not alias the builder's mutable state.
         Pages = [.._pages],
-        Metadata = _metadata is null ? null : new Dictionary<string, string>(_metadata)
+        Metadata = _metadata is null ? null : new Dictionary<string, string>(_metadata),
+        Watermark = _watermark,
+        Attachments = _attachments is null ? null : [.._attachments]
     };
 }

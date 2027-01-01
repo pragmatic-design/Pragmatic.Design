@@ -6,6 +6,7 @@ Usage:
                                    origin on its baseline, in the page's default user space (points, origin at the bottom
                                    left, before /Rotate), as Pragmatic.Pdf reports them; spaces MuPDF would make up for a
                                    gap are not made up, and annotations are removed first
+  extraction.py labels FILE        the label MuPDF shows for every page, in order, read from the /PageLabels tree
 """
 
 import json
@@ -38,7 +39,12 @@ def chars(path, page_number):
     return {'chars': found}
 
 
+def labels(path):
+    document = pymupdf.open(path)
+    return {'labels': [page.get_label() for page in document]}
+
+
 if __name__ == '__main__':
     mode, args = sys.argv[1], sys.argv[2:]
-    handlers = {'chars': chars}
+    handlers = {'chars': chars, 'labels': labels}
     print(json.dumps(handlers[mode](*args)))

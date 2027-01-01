@@ -53,6 +53,20 @@ internal sealed class DocxRenderContext
     internal DateTimeOffset RenderTimestamp => _renderTimestamp ??= Options.RenderTimestamp ?? DateTimeOffset.Now;
     private DateTimeOffset? _renderTimestamp;
 
+    /// <summary>The index of the section being written, body or header and footer: what a page field is numbered against.</summary>
+    internal int Section { get; set; }
+
+    /// <summary>The page label in force in each section, its own or the one it continues; null where none is.</summary>
+    internal IReadOnlyList<PageLabel?> Labels { get; set; } = [];
+
+    /// <summary>The first page number of each section that starts its numbering again; null for one that continues it.</summary>
+    internal IReadOnlyList<int?> Restarts { get; set; } = [];
+
+    /// <summary>The document's title and author, shown by TITLE and AUTHOR fields until Word updates them.</summary>
+    internal string? Title { get; set; }
+
+    internal string? Author { get; set; }
+
     /// <summary>Whether the document contains at least one TocNode.</summary>
     internal bool HasToc { get; set; }
 

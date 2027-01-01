@@ -77,7 +77,16 @@ PdfRenderer.RenderTo(fs, doc);
 | `BookmarkNode` | Named anchor for internal navigation |
 | `FootnoteNode` | Footnote marker + footer entry on the same page |
 
-Fields (`FieldType.Page`, `FieldType.NumPages`, `FieldType.Date`) are resolved during rendering; you don't supply current-page information.
+Fields are resolved during rendering; you don't supply current-page information:
+
+| `FieldType` | Shows |
+|---|---|
+| `Page` | The page's number, or its label when its section sets one (see *Page labels*) |
+| `NumPages` | The document's page count |
+| `SectionPage`, `SectionPages` | The page's number within its `DocumentPage`, and that section's page count |
+| `Date`, `Time` | `PdfRenderOptions.Now`, in `Format` when set |
+| `FileName` | The file name, when there is one |
+| `Title`, `Author` | The document's `Title` and `Author` |
 
 ---
 
@@ -116,6 +125,22 @@ paragraph; margins, padding, borders and background on a block or a container; a
 border style, width and colour, a cell's own borders, shading and vertical alignment. Border widths and
 a `HorizontalRule`'s thickness are in millimetres, like every other dimension of the model.
 
+### Pagination
+
+Five properties of `NodeStyle` decide where a block breaks, and the engine honours them:
+
+| Property | Effect |
+|---|---|
+| `PageBreakBefore` | The block starts a new page, unless it is already at the top of one |
+| `KeepTogether` | A block that would break across pages moves whole to the next one. A block taller than a page still breaks: it starts where it is |
+| `KeepWithNext` | The block goes on the page where the next block starts: with a chain of them, all move together with the start of the block they lead to (its first line, a table's header and first row) |
+| `Orphans` | At least this many of a paragraph's lines stay at the foot of a page when it breaks; otherwise it starts on the next page |
+| `Widows` | At least this many lines go to the next page when a paragraph breaks; the page gives up lines to make them |
+
+Headings already keep with what follows them. `KeepTogether` and `KeepWithNext` apply to every block
+(paragraphs, tables, lists, containers, images); `Orphans` and `Widows` to text blocks, which break by
+line. A paragraph with fewer lines than the two together does not break.
+
 **Fonts** come from three places, searched in this order for a family:
 
 1. `PdfRenderOptions.CustomFonts`: TrueType or OpenType files (CFF outlines included) the document can
@@ -144,7 +169,7 @@ compare byte for byte.
 | `PreferPackagedFonts` | Resolve every family through the packaged Noto Sans first |
 | `Encryption` | Writes the file under AES-256 with the passwords and permissions given (a `PdfEncryption` from `Pragmatic.Pdf`); plain when null |
 | `Conformance` | `PdfA2b`, `PdfA2u`, `PdfA2a` or their PDF/A-3 forms for an archival file: an sRGB output intent, the `pdfaid` schema in XMP, a CIDSet in every font, printable annotations. A CMYK image or an `Encryption` then fails the render ([Archival files](pdf-files.md#archival-files-pdfa)). `PdfUA1` for an accessible file: the `pdfuaid` schema, and a render that fails on a document without a title or a language, or an image without `Alt` ([Accessible files](#accessible-files-pdfua)) |
-| `Attachments` | Files embedded in the document and associated with it (`PdfAttachment` from `Pragmatic.Pdf`), such as an invoice's XML; refused under PDF/A-2, which allows none |
+| `Attachments` | Files embedded in the document and associated with it (`PdfAttachment` from `Pragmatic.Pdf`), such as an invoice's XML, after the model's own `DocumentModel.Attachments` (a name given twice is listed once, with the later file, and both stay associated); refused under PDF/A-2, which allows none |
 
 ---
 
@@ -180,6 +205,56 @@ document's applies to the rest.
 ```
 
 Header and footer nodes repeat on every page of the same `Page` block.
+
+### Page labels
+
+A `DocumentPage` can number its pages its own way: front matter in roman numerals, annexes with a
+prefix. The file carries the labels (`/PageLabels`), so a reader shows them in its page box, and a
+`Page` field shows the label instead of the number.
+
+```csharp
+.Page(p => p.Label(PageLabelStyle.LowerRoman).Paragraph(...))             // i, ii, iii
+.Page(p => p.Label(PageLabelStyle.Decimal).Paragraph(...))                // 1, 2, 3 …
+.Page(p => p.Label(PageLabelStyle.UpperAlpha, "Annex ", start: 2).Paragraph(...))   // Annex B, Annex C
+```
+
+A section without a label continues the labels of the one before; with none anywhere, pages are plain
+numbers and the file carries no labels. `PageLabelStyle.None` shows the prefix alone.
+
+A table of contents lists the page **numbers** of its headings, not their labels.
+
+### Watermarks
+
+`DocumentModel.Watermark` marks every page; a `DocumentPage`'s own replaces it on that section's pages.
+
+```csharp
+new DocumentBuilder()
+    .Watermark(new Watermark { Text = "DRAFT" })                                       // grey, 72 pt, at 45°, under the content
+    .Page(p => p.Watermark(new Watermark { Image = "resource:logo", Size = 80, Opacity = 0.1, Rotation = 0 }))
+```
+
+A watermark is text or an image (`Image` takes the same sources as an `ImageNode`), drawn at `Opacity`
+(0.15 by default), turned `Rotation` degrees counter-clockwise about its centre, placed at `Anchor`
+inside the margins, under the content or over it (`Layer`). `Size` is the text's size in points, or the
+image's width in millimetres. It is an artifact of pagination: a screen reader skips it. A watermark
+that sets both text and image, or neither, or an opacity outside 0 to 1, fails the render with a
+`PdfRenderException`.
+
+### Attachments
+
+`DocumentModel.Attachments` embeds files in the PDF, each associated with the document with a
+relationship (`Source`, `Data`, `Alternative`, `Supplement`, or `Unspecified` by default): the XML of an e-invoice, the data behind a
+report. Under PDF/A-3 they are the associated files the standard defines; PDF/A-2 allows none, and the
+render fails before writing anything.
+
+```csharp
+new DocumentBuilder()
+    .Attach(new DocumentAttachment
+    {
+        FileName = "invoice.xml", MimeType = "text/xml", Content = Encoding.UTF8.GetBytes(xml),
+        Relationship = AttachmentRelationship.Data, Description = "The invoice as data",
+    })
+```
 
 ---
 
@@ -217,6 +292,7 @@ The TOC is generated during rendering by walking the heading bookmarks that appe
 Limitations:
 - `TocNode` must appear **before** the headings it references in document order
 - Page numbers are resolved after layout, so very long headings that wrap differently than expected may shift page numbers
+- Entries show page numbers, not page labels
 
 ---
 

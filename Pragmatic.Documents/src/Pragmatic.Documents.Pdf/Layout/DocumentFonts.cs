@@ -97,12 +97,17 @@ internal sealed class DocumentFonts
         return fonts;
     }
 
-    /// <summary>Writes every embedded font and the shared resources, with the images' XObjects when there are any.</summary>
-    public void Finish(DocumentImages images)
+    /// <summary>
+    ///     Writes every embedded font and the shared resources, with the images' XObjects and the graphics states (the
+    ///     watermarks' opacities) when there are any.
+    /// </summary>
+    public void Finish(DocumentImages images, PdfDictionary? graphicsStates)
     {
         var resources = new PdfDictionary().Set("Font", WriteFonts());
         if (images.Count > 0)
             resources.Set("XObject", images.Resources());
+        if (graphicsStates is not null)
+            resources.Set("ExtGState", graphicsStates);
         _file.Write(Resources, resources);
     }
 }

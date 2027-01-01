@@ -12,6 +12,8 @@ public sealed class PageBuilder
     private bool _differentFirstPage;
     private List<DocumentNode>? _firstPageHeader;
     private List<DocumentNode>? _firstPageFooter;
+    private Watermark? _watermark;
+    private PageLabel? _pageLabel;
 
     public PageBuilder Header(params DocumentNode[] nodes)
     {
@@ -50,6 +52,16 @@ public sealed class PageBuilder
     {
         _firstPageFooter = [..nodes];
         _differentFirstPage = true;
+        return this;
+    }
+
+    /// <summary>Set the watermark on every page of this section, in place of the document's.</summary>
+    public PageBuilder Watermark(Watermark watermark) { _watermark = watermark; return this; }
+
+    /// <summary>Label this section's pages, numbering from its first page: <c>Label(PageLabelStyle.LowerRoman)</c> for a preface.</summary>
+    public PageBuilder Label(PageLabelStyle style, string? prefix = null, int start = 1)
+    {
+        _pageLabel = new PageLabel { Style = style, Prefix = prefix, Start = start };
         return this;
     }
 
@@ -93,6 +105,8 @@ public sealed class PageBuilder
         Footer = _footer is null ? null : [.._footer],
         DifferentFirstPage = _differentFirstPage,
         FirstPageHeader = _firstPageHeader is null ? null : [.._firstPageHeader],
-        FirstPageFooter = _firstPageFooter is null ? null : [.._firstPageFooter]
+        FirstPageFooter = _firstPageFooter is null ? null : [.._firstPageFooter],
+        Watermark = _watermark,
+        PageLabel = _pageLabel
     };
 }

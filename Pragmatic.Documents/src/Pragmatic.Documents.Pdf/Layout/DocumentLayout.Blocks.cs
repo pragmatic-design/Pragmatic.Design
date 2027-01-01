@@ -112,40 +112,60 @@ internal sealed partial class DocumentLayout
     {
         var style = inherited.Apply(blockStyle);
         var box = BlockBox.From(blockStyle);
-        var items = _pool.RentItems();
-        for (var i = 0; i < children.Count; i++)
-            Inline(children[i], style, items, Fields);
-
         var (x, width) = Extent(box);
-        var indent = Units.Pt(blockStyle?.FirstLineIndent ?? 0);
-        var lines = _pool.RentLines();
-        LineBreaker.Break(items, Math.Max(1, width - box.Left - box.Right), indent, align, _shaper, _pool, lines);
-        _pool.Return(items);
+        var lines = BreakParagraph(children, style, blockStyle, box, align);
         BeforeBlock(style.FontSize * LayoutDefaults.ParagraphSpacing, box);
         _tree.Open("P");
-        FlowBlock(lines, style, box, x, width, indent);
+        FlowBlock(lines, style, box, x, width, Units.Pt(blockStyle?.FirstLineIndent ?? 0), blockStyle?.Orphans ?? 1, blockStyle?.Widows ?? 1);
         _tree.Close();
         AfterBlock(box);
         _pool.Return(lines);
     }
 
+    /// <summary>A text block's inline content, shaped and broken into lines inside its box; the lines are rented from the pool.</summary>
+    private List<Line> BreakParagraph(IReadOnlyList<DocumentNode> children, TextStyle style, NodeStyle? blockStyle, in BlockBox box, TextAlign? align = null)
+    {
+        var items = _pool.RentItems();
+        for (var i = 0; i < children.Count; i++)
+            Inline(children[i], style, items, Fields);
+
+        var (_, width) = Extent(box);
+        var lines = _pool.RentLines();
+        LineBreaker.Break(items, Math.Max(1, width - box.Left - box.Right), Units.Pt(blockStyle?.FirstLineIndent ?? 0), align ?? blockStyle?.TextAlign ?? TextAlign.Left, _shaper, _pool, lines);
+        _pool.Return(items);
+        return lines;
+    }
+
     /// <summary>
     ///     Draws a text block's lines down the page, in fragments: as many lines as fit, framed when the
     ///     block has a frame, then the rest on the next page. Lines are the unit of breaking; a line whose
-    ///     footnotes do not fit under it moves with them.
+    ///     footnotes do not fit under it moves with them. A break leaves at least <paramref name="orphans" />
+    ///     lines at the foot of a page and carries at least <paramref name="widows" /> to the next: the block
+    ///     starts on the next page when its first lines cannot stay, and a page gives up lines to the next
+    ///     when its last would be too few; a block with fewer lines than both together does not break.
     /// </summary>
-    private void FlowBlock(List<Line> lines, TextStyle style, in BlockBox box, double x, double width, double firstLineIndent = 0)
+    private void FlowBlock(List<Line> lines, TextStyle style, in BlockBox box, double x, double width, double firstLineIndent = 0, int orphans = 1, int widows = 1)
     {
         var top = box.Top;
         var bottom = box.Bottom;
+        orphans = Math.Max(1, orphans);
+        widows = Math.Max(1, widows);
         var i = 0;
         while (i < lines.Count)
         {
             var notes = _page!.Footnotes.Count;
             if (i == 0)
             {
-                // The block's first line, with the headings waiting for it.
-                EnsureRoom(top + lines[0].Ascent + FootnoteNeed(lines[0], ref notes) + bottom);
+                // The block's first lines, with the headings waiting for them: as many as may end a page, or
+                // all of them when the block is too short to break at all.
+                var first = lines.Count < orphans + widows ? lines.Count : orphans;
+                var room = top + bottom;
+                for (var k = 0; k < first; k++)
+                    room += lines[k].Ascent + (k > 0 ? style.GapBefore(lines[k].Ascent) : 0) + FootnoteNeed(lines[k], ref notes);
+                if (room <= PageContentHeight)
+                    EnsureRoom(room);
+                else
+                    EnsureRoom(top + lines[0].Ascent + FootnoteNeed(lines[0], ref notes) + bottom);
                 notes = _page.Footnotes.Count;
             }
 
@@ -169,6 +189,20 @@ internal sealed partial class DocumentLayout
                 continue;
             }
 
+            // A break that would carry too few lines to the next page gives it some of this page's, as long as
+            // what stays is not too few itself.
+            if (j < lines.Count && lines.Count - j < widows)
+            {
+                var keep = lines.Count - widows;
+                if (keep - i >= (i == 0 ? orphans : 1))
+                {
+                    j = keep;
+                    height = top;
+                    for (var k = i; k < j; k++)
+                        height += lines[k].Ascent + (k > i ? style.GapBefore(lines[k].Ascent) : 0);
+                }
+            }
+
             height += bottom;
             if (box.HasFrame)
                 _page.DrawFrame(box, x, _page.Y, width, height);
@@ -181,6 +215,9 @@ internal sealed partial class DocumentLayout
 
             _page.Y += bottom;
             i = j;
+            // A fragment that is not the last ends its page, even when it stopped short to leave lines for the next.
+            if (i < lines.Count)
+                NewPage();
         }
     }
 
@@ -191,10 +228,31 @@ internal sealed partial class DocumentLayout
     /// </summary>
     private void Image(ImageNode node, TextStyle inherited)
     {
-        var (name, image) = _images.Get(node.Source);
-        var geometry = _page!.Geometry;
         var box = BlockBox.From(node.Style);
         var (x, width) = Extent(box);
+        var maxWidth = Math.Max(1, width - box.Left - box.Right);
+        var (name, imageWidth, imageHeight) = ImageSize(node, box);
+
+        var style = inherited.Apply(node.Style);
+        BeforeBlock(style.FontSize * LayoutDefaults.ParagraphSpacing, box);
+        var height = box.Top + imageHeight + box.Bottom;
+        EnsureRoom(height);
+        if (box.HasFrame)
+            _page!.DrawFrame(box, x, _page.Y, width, height);
+        var imageX = Aligned(node.Style?.TextAlign, x + box.Left, maxWidth, imageWidth);
+        _tree.Open("Figure", node.Alt);
+        _page!.DrawImage(name, imageX, _page.Y + box.Top, imageWidth, imageHeight);
+        _tree.Close();
+        _page.Y += height;
+        AfterBlock(box);
+    }
+
+    /// <summary>The resource name of an image block and the size it is drawn at, in points.</summary>
+    private (string Name, double Width, double Height) ImageSize(ImageNode node, in BlockBox box)
+    {
+        var (name, image) = _images.Get(node.Source);
+        var geometry = _page!.Geometry;
+        var (_, width) = Extent(box);
         var maxWidth = Math.Max(1, width - box.Left - box.Right);
         var maxHeight = Math.Max(1, geometry.ContentBottom - geometry.Top - box.Top - box.Bottom);
 
@@ -213,19 +271,14 @@ internal sealed partial class DocumentLayout
             (imageWidth, imageHeight) = (maxWidth, imageHeight * maxWidth / imageWidth);
         if (imageHeight > maxHeight)
             (imageWidth, imageHeight) = (imageWidth * maxHeight / imageHeight, maxHeight);
+        return (name, imageWidth, imageHeight);
+    }
 
-        var style = inherited.Apply(node.Style);
-        BeforeBlock(style.FontSize * LayoutDefaults.ParagraphSpacing, box);
-        var height = box.Top + imageHeight + box.Bottom;
-        EnsureRoom(height);
-        if (box.HasFrame)
-            _page!.DrawFrame(box, x, _page.Y, width, height);
-        var imageX = Aligned(node.Style?.TextAlign, x + box.Left, maxWidth, imageWidth);
-        _tree.Open("Figure", node.Alt);
-        _page!.DrawImage(name, imageX, _page.Y + box.Top, imageWidth, imageHeight);
-        _tree.Close();
-        _page.Y += height;
-        AfterBlock(box);
+    /// <summary>The height an image block takes, its frame included.</summary>
+    private double ImageBlockHeight(ImageNode node)
+    {
+        var box = BlockBox.From(node.Style);
+        return box.Top + ImageSize(node, box).Height + box.Bottom;
     }
 
     /// <summary>Where a block of <paramref name="width" /> starts inside <paramref name="available" /> from <paramref name="left" />, by the alignment.</summary>
