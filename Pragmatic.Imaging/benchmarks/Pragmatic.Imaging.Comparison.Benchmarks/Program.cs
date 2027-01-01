@@ -20,6 +20,14 @@ if (args is ["memory-one", var library, var stage, var concurrency, var operatio
     return;
 }
 
+// `jpeg2000-memory` counts one JPEG 2000 decode's native and managed memory, the managed decoder against OpenJPEG, under
+// the counting allocator of Memory/CountingAllocator (Jpeg2000Memory): run it in that image, with this output at /app.
+if (args is ["jpeg2000-memory"])
+{
+    Jpeg2000Memory.Run();
+    return;
+}
+
 // `verify [report.md]` runs every library's every stage once and checks its output, without timing anything: it throws,
 // and exits non-zero, when one is wrong. It prints the sizes and quality, and the drawing scenes' agreement with
 // SkiaSharp, and writes them to the file when one is named. Any other arguments go to BenchmarkDotNet, after the same

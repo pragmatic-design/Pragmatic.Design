@@ -9,7 +9,8 @@ Image processing for .NET: a managed engine for PNG, JPEG, WebP, AVIF, BMP, GIF,
 - Decode and encode: PNG, JPEG, WebP, AVIF (8-bit still pictures, alpha included), GIF, BMP, TIFF, ICO (and CUR,
   read), TGA, PBM/PGM/PPM, QOI
 - Decode: JPEG 2000, a J2K codestream or a JP2 file; on the benchmark's 4 MP photograph as fast as OpenJPEG lossless,
-  faster lossy, with a lower peak of memory (`Jpeg2000DecodeBenchmarks`)
+  faster lossy (`Jpeg2000DecodeBenchmarks`), holding less memory than OpenJPEG
+  ([measured](#jpeg-2000-memory-against-openjpeg))
 - SVG drawn to pixels at the size it asks for or any other (`ImagePipeline.LoadSvg`): shapes and paths, fills and
   strokes in a colour or a gradient, opacity, clip paths and masks, `use` and `symbol`, nested viewports, CSS, text in
   Noto Sans, Gaussian blur, images from data URIs; nothing outside the file is ever read
@@ -493,6 +494,33 @@ and the consumer has not chosen an instruction set. Without it, ILC compiles for
 path drops out at compile time and `Vector<T>` is 128 bits wide: the spike measured the same upload
 path at 32.6 ms on v2 and 27.4 ms on v3 (one run each, 2026-10-17). To target older processors, set
 `IlcInstructionSet` in your project: the package keeps your choice.
+
+### JPEG 2000 memory against OpenJPEG
+
+One decode of `Jpeg2000DecodeBenchmarks`' files, the workload's 2448 × 1632 photograph coded by OpenJPEG, measured on
+2027-01-01 with `jpeg2000-memory` (`benchmarks/Pragmatic.Imaging.Comparison.Benchmarks/Memory/Jpeg2000Memory.cs`, run in
+the image of `Memory/CountingAllocator/Dockerfile`; the command is at the top of that file). BenchmarkDotNet's
+*Allocated* sees the managed heap only, and gave OpenJPEG 3.25 KB; here every decoder is counted the same way:
+
+| File | Decoder | Allocated | Held at most |
+|---|---|---:|---:|
+| Lossy, quality 50 | Managed | 49.6 MB | 49.6 MB |
+| | OpenJPEG 2.5.4 alone | 53.2 MB | 51.7 MB |
+| | OpenJPEG through Magick.NET 15.1.1 | 65.5 MB | 62.7 MB |
+| Lossless | Managed | 49.8 MB | 49.8 MB |
+| | OpenJPEG 2.5.4 alone | 54.1 MB | 52.6 MB |
+| | OpenJPEG through Magick.NET 15.1.1 | 66.4 MB | 63.6 MB |
+
+- **Native memory is exact.** An allocator preloaded into the process counts every block the decoding thread asks
+  for, with its size, and which of them are still held, so the most held at once is not a sample. It counts OpenJPEG's
+  blocks, ImageMagick's, and the managed decoder's planes, which are native. The managed decoder allocates three
+  blocks, the three 16 MB component planes; OpenJPEG about 9,400 to 10,500.
+- **The managed heap is an upper bound.** Its bytes (1.6 MB lossy, 1.8 MB lossless: the tile, precinct and code-block
+  layout and the packet headers) are counted as held from the start of the decode to its end. Even so the managed
+  decoder holds 4 to 5% less than OpenJPEG alone, and 21 to 22% less than OpenJPEG through Magick.NET, whose pixel
+  cache is the difference.
+- Each figure is the same in three decodes, after three decodes of warm-up, on one thread, with no garbage
+  collection inside the measure and nothing native left held after the image is disposed.
 
 ## Operational notes
 
