@@ -6,15 +6,29 @@ namespace Pragmatic.Composition.HostWiring.Tests;
 
 /// <summary>
 ///     A module and its generated host, written beside the suite's assemblies and run as a child process: the child process, and
-///     the files it runs from, removed once it is gone.
+///     its working directory, removed once it is gone.
 /// </summary>
 /// <remarks>
 ///     For the cases whose difference exists only on a runtime the suite does not run on, or only in a process of its own. Without a
 ///     deps file the runtime takes every assembly in the application's directory, which is how the host finds the Pragmatic packages
 ///     and the module. Every name starts with one of the prefixes <see cref="HostWiringFixture.BuildReferenceSet" /> leaves out.
+///     <para>
+///         The two assemblies stay until the next run: Windows can hold an image a process ran from for a moment after the process
+///         has exited, and deleting it then failed the test that had just passed. The first probe of a run removes the ones an
+///         earlier run left, whose processes are long gone.
+///     </para>
 /// </remarks>
 internal sealed class ProbeHost : IAsyncDisposable
 {
+    static ProbeHost()
+    {
+        foreach (var file in Directory.EnumerateFiles(AppContext.BaseDirectory, "*.dll"))
+        {
+            if (HostWiringFixture.IsRunProbe(Path.GetFileName(file)))
+                File.Delete(file);
+        }
+    }
+
     private ProbeHost(string modulePath, string hostPath, string workingDirectory)
     {
         ModulePath = modulePath;
@@ -87,8 +101,6 @@ internal sealed class ProbeHost : IAsyncDisposable
             Process.Dispose();
         }
 
-        File.Delete(HostPath);
-        File.Delete(ModulePath);
         Directory.Delete(WorkingDirectory, recursive: true);
     }
 }

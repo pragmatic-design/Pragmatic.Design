@@ -239,7 +239,7 @@ public sealed class PackageBoundaryAtTheImportTests
             foreach (var file in Directory.EnumerateFiles(directory, "*.dll"))
             {
                 var name = Path.GetFileName(file);
-                if (byFileName.ContainsKey(name) || IsToolingAssembly(name))
+                if (byFileName.ContainsKey(name) || IsToolingAssembly(name) || HostWiringFixture.IsRunProbe(name))
                     continue;
 
                 try

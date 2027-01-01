@@ -530,12 +530,12 @@ public sealed class HostWiringFixture
            || fileName.StartsWith("Pragmatic.Authorization.Management", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
-    ///     A host a test wrote into the output directory to run it as a process, and deletes afterwards
+    ///     A host a test wrote into the output directory to run it as a process, which the next run deletes
     ///     (<see cref="ProbeHost" />). Out of the set by name, before the
     ///     file is opened: the suite's cases run in parallel, and one that listed the directory while the file was
     ///     there would otherwise open it after it was deleted, or compile against another test's host.
     /// </summary>
-    private static bool IsRunProbe(string fileName)
+    internal static bool IsRunProbe(string fileName)
         => fileName.StartsWith(AWorkerThatFailsAfterStartIsNotAStartupFailureTests.RunProbePrefix, StringComparison.Ordinal)
            || fileName.StartsWith(TheInvokeEndpointReadsTypedMetadataOnElevenTests.RunProbePrefix, StringComparison.Ordinal);
 
