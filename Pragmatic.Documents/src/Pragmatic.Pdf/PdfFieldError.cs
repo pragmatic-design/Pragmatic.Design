@@ -23,6 +23,7 @@ public sealed record PdfFieldError : Error
         PdfFieldFailure.NotFound => "PDF_FIELD_NOT_FOUND",
         PdfFieldFailure.TakesNoValue => "PDF_FIELD_TAKES_NO_VALUE",
         PdfFieldFailure.ValueNotAllowed => "PDF_FIELD_VALUE_NOT_ALLOWED",
+        PdfFieldFailure.MalformedData => "PDF_FIELD_DATA_MALFORMED",
         _ => "PDF_FIELD_EXISTS",
     };
 

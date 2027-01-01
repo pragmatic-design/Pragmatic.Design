@@ -157,6 +157,17 @@ internal sealed class ContentStreamBuilder : IDisposable
         Op("l"u8);
     }
 
+    public void CurveTo(double x1, double y1, double x2, double y2, double x3, double y3)
+    {
+        Number(x1);
+        Number(y1);
+        Number(x2);
+        Number(y2);
+        Number(x3);
+        Number(y3);
+        Op("c"u8);
+    }
+
     public void Rectangle(double x, double y, double width, double height)
     {
         Number(x);

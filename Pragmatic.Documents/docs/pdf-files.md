@@ -380,6 +380,8 @@ var filled = document.FillFields(new Dictionary<string, string?>
     ["name"] = "Grace Hopper",
     ["country"] = "Spain",   // one of the combo box's choices
     ["agree"] = "Yes",       // a check box: its on-state, or Yes/true/On/1; Off/No/false/0 to clear
+    ["payment"] = "cash",    // a radio group: a button's export value or state
+    ["amount"] = "1234.5",   // held as given, shown as its format says: € 1,234.50
 });
 if (filled.TryGetError1(out var field))   // a name the form lacks, a value the field does not offer
     return field.Reason;
@@ -387,29 +389,59 @@ if (filled.TryGetError1(out var field))   // a name the form lacks, a value the 
 document.AddFields([
     new PdfFieldDefinition { Name = "customer", Type = PdfFieldType.Text, Page = 1, Bounds = new PdfRectangle(72, 680, 300, 704) },
     new PdfFieldDefinition { Name = "tier", Type = PdfFieldType.ComboBox, Page = 1, Bounds = new PdfRectangle(72, 640, 200, 664), Options = ["Basic", "Pro"] },
+    new PdfFieldDefinition { Name = "size", Type = PdfFieldType.RadioButton, Page = 1, Options = ["S", "M", "L"],
+        Buttons = [new(72, 600, 88, 616), new(112, 600, 128, 616), new(152, 600, 168, 616)], Value = "M" },
+    new PdfFieldDefinition { Name = "code", Type = PdfFieldType.Text, Page = 1, Bounds = new PdfRectangle(72, 560, 252, 584), MaxLength = 6, Comb = true },
     new PdfFieldDefinition { Name = "signature", Type = PdfFieldType.Signature, Page = 1, Bounds = new PdfRectangle(300, 100, 500, 160) },
 ]);
+
+byte[] xfdf = document.ExportFieldValues(PdfFieldDataFormat.Xfdf).Value;   // or Fdf
+PdfDocument.Open(blankForm).Value.ImportFieldValues(xfdf);                  // filled as FillFields fills
 
 document.FlattenFields();   // the values become page content, and the form goes
 ```
 
 **Reading** lists the terminal fields of the field tree with their full names (`address.city`), what they inherit from
 their parents, and where their first widget is. A field the tree names more than once, even among its own kids, is read
-once.
+once. A check box or radio group reads as the export value of the button that is on, and lists its buttons' export values
+as `Options`. A text field tells its maximum length, whether it is a comb, a password or rich text (with the rich value as
+the file holds it), and the format, range and place in the calculation order its Acrobat scripts declare: the scripts are
+recognised by their text (`AFNumber_Format`, `AFPercent_Format`, `AFDate_FormatEx`, `AFRange_Validate`), never run.
+`Actions` lists what the field and its widgets do on each trigger: a script's text, a link's address, a reset.
 
 **Filling** sets each value and draws every widget of the field again: the text in an embedded font (Noto Sans, or the
 family given when the machine has it), at the size the field's default appearance asks for or sized to the box, aligned as
-the field says, wrapped at the box's width when the field takes several lines; a list box with its choice highlighted. A
-check box or radio group is switched to the state named. Every value is checked first: a name the form lacks
-(`NotFound`), a push button or signature field (`TakesNoValue`), a choice not offered or a state the box lacks
-(`ValueNotAllowed`) returns a `PdfFieldError` and changes no field. A read-only field is filled: the flag is for the
-person in the viewer, not for the document's author.
+the field says, wrapped at the box's width when the field takes several lines; a list box with its choice highlighted; a
+comb with a character in each cell; a password as asterisks. A field with a format holds the value given and shows it
+formatted, in red for a negative number when the format asks; a number may use the format's own decimal comma, a date
+ISO 8601 or the format's pattern. A check box or radio group is switched to the state named, or to the button exporting the
+value. A rich-text field gets a plain rich value in step with the new value. Every value is checked first: a name the form
+lacks (`NotFound`), a push button or signature field (`TakesNoValue`), a choice not offered, a state the box lacks, a text
+longer than the field's maximum, a number or date the format cannot read, a number outside the range
+(`ValueNotAllowed`) returns a `PdfFieldError` and changes no field. A read-only field is filled: the flag is for the person
+in the viewer, not for the document's author. Calculated fields are filled only when a `PdfFieldCalculator` is passed: it
+is called for each in the form's calculation order, with the values so far, and its results are checked like the rest.
+The library never runs a form's JavaScript, so a format written another way (`AFDate_Format` by index, `AFTime_*`,
+`AFSpecial_*`, a script of the form's own) is not recognised and the value is shown as given; rich text is drawn as its
+plain value, without the styling.
 
-**Adding** creates the form when the document has none and adds text, check box, combo box, list box, push button and
-signature fields, each with an appearance of its first value; a signature field is left empty for a signer. A name the
-form already holds returns `PdfFieldError` with `AlreadyExists`; definitions a caller got wrong (two fields of one name, a
-page the document lacks, a choice field without options, a radio group, which is not added) throw. The text a person types
-in a viewer is set in Helvetica, which the form names as `/Helv` as viewers expect.
+**Adding** creates the form when the document has none and adds text, check box, radio group, combo box, list box, push
+button and signature fields, each with an appearance of its first value; a signature field is left empty for a signer. A
+radio group is one field with a widget for each box in `Buttons`, whose export values are its `Options`; a text field can
+be a comb (a maximum length is then required), a password or rich text. A name the form already holds returns
+`PdfFieldError` with `AlreadyExists`; definitions a caller got wrong (two fields of one name, a page the document lacks, a
+choice field without options, a radio group without a box for each export value) throw. The text a person types in a
+viewer is set in Helvetica, which the form names as `/Helv` as viewers expect.
+
+**Exporting and importing** values write the form as FDF or XFDF, the fields nested as the tree nests them, a button as
+the state that is on. Import reads either format, nested or with dotted full names, and fills as `FillFields` does:
+malformed data (a DTD included) returns `MalformedData`, an unknown name `NotFound`. Annotations in an FDF file are not
+read.
+
+**XFA**: `ReadXfa` tells whether the document has an XFA form, whether it is dynamic (`/NeedsRendering`) and whether
+AcroForm fields stand behind it, and returns its packet names and its data. The XFA form is never laid out: a static
+one is filled through its AcroForm fields, and `RemoveXfa` drops the XFA so viewers show those fields and the values
+just filled rather than the XFA data. A dynamic form has no fields to fill.
 
 **Flattening** paints each visible widget's appearance into its page where the widget was, drops hidden ones, and removes
 the widgets and the form. The page's own content is wrapped so that no state it leaves behind moves the fields.

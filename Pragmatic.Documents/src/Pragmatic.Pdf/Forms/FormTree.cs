@@ -9,7 +9,7 @@ namespace Pragmatic.Pdf.Forms;
 ///     their inherited attributes and widgets. Each field dictionary is visited once, so a tree that names a field among its own
 ///     kids, however often, costs what the file holds.
 /// </summary>
-internal sealed class FormTree
+internal sealed partial class FormTree
 {
     private const int MaxDepth = 32;
 
@@ -129,90 +129,6 @@ internal sealed class FormTree
         }
 
         Nodes.Add(Node(reference, name, widgets));
-    }
-
-    private FormFieldNode Node(PdfReference reference, string name, List<PdfReference> widgets)
-    {
-        var flags = InheritedInteger(reference, "Ff", 0);
-        var type = (Inherited(reference, "FT") as PdfName)?.Value switch
-        {
-            "Tx" => PdfFieldType.Text,
-            "Btn" when (flags & FieldFlags.PushButton) != 0 => PdfFieldType.PushButton,
-            "Btn" when (flags & FieldFlags.Radio) != 0 => PdfFieldType.RadioButton,
-            "Btn" => PdfFieldType.CheckBox,
-            "Ch" when (flags & FieldFlags.Combo) != 0 => PdfFieldType.ComboBox,
-            "Ch" => PdfFieldType.ListBox,
-            "Sig" => PdfFieldType.Signature,
-            _ => PdfFieldType.Unknown,
-        };
-
-        var options = new List<string>();
-        string? value = null;
-        switch (type)
-        {
-            case PdfFieldType.CheckBox or PdfFieldType.RadioButton:
-                foreach (var widget in widgets)
-                {
-                    foreach (var state in StatesOf(widget))
-                    {
-                        if (state != "Off" && !options.Contains(state))
-                            options.Add(state);
-                    }
-                }
-
-                value = Inherited(reference, "V") is PdfName on && on.Value != "Off" ? on.Value : null;
-                break;
-            case PdfFieldType.ComboBox or PdfFieldType.ListBox:
-                if (Inherited(reference, "Opt") is PdfArray opt)
-                {
-                    for (var i = 0; i < opt.Count; i++)
-                    {
-                        // An option is its text, or a pair of the value exported and the text shown.
-                        var item = _session.Resolve(opt[i]);
-                        if (item is PdfString s)
-                            options.Add(PdfTextString.Decode(s.Bytes.Span));
-                        else if (item is PdfArray { Count: > 1 } pair && _session.Resolve(pair[1]) is PdfString shown)
-                            options.Add(PdfTextString.Decode(shown.Bytes.Span));
-                    }
-                }
-
-                value = Inherited(reference, "V") switch
-                {
-                    PdfString s => PdfTextString.Decode(s.Bytes.Span),
-                    PdfArray { Count: > 0 } a when _session.Resolve(a[0]) is PdfString first => PdfTextString.Decode(first.Bytes.Span),
-                    _ => null,
-                };
-                break;
-            case PdfFieldType.Text:
-                value = Inherited(reference, "V") is PdfString text ? PdfTextString.Decode(text.Bytes.Span) : null;
-                break;
-        }
-
-        PdfRectangle? bounds = null;
-        var page = 0;
-        foreach (var widget in widgets)
-        {
-            if (_session.Lookup(widget) is PdfDictionary w && _session.Get<PdfArray>(w, "Rect") is { Count: 4 } rect)
-            {
-                bounds ??= Bounds(rect);
-                if (page == 0)
-                    page = _pageOfWidget.GetValueOrDefault(widget.Number);
-            }
-        }
-
-        var field = new PdfFormField
-        {
-            Name = name,
-            Type = type,
-            Value = value,
-            Options = options,
-            Page = page,
-            Bounds = bounds,
-            ReadOnly = (flags & FieldFlags.ReadOnly) != 0,
-            Required = (flags & FieldFlags.Required) != 0,
-            Multiline = type == PdfFieldType.Text && (flags & FieldFlags.Multiline) != 0,
-        };
-        return new FormFieldNode(field, reference, widgets, flags);
     }
 
     internal PdfRectangle Bounds(PdfArray rect)

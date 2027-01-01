@@ -10,7 +10,7 @@ namespace Pragmatic.Pdf.Forms;
 ///     or sized to the box when it asks for 0. A multi-line field wraps at the box's width; a single line too wide for an
 ///     auto-sized box shrinks. A check box gets a vector check mark. The fonts are written once, by <see cref="Finish" />.
 /// </summary>
-internal sealed class FieldAppearances(PdfEditSession session, string? fontFamily)
+internal sealed partial class FieldAppearances(PdfEditSession session, string? fontFamily)
 {
     private const double Padding = 2;
     private const double LineHeight = 1.2;
@@ -74,6 +74,52 @@ internal sealed class FieldAppearances(PdfEditSession session, string? fontFamil
         content.RestoreState();
         content.EndMarkedContent();
         return Write(content, width, height, StampText.Resources(lines));
+    }
+
+    /// <summary>
+    ///     A comb field's appearance: the box split into <paramref name="cells" /> equal cells, a character centred in each from
+    ///     the left, and the lines between the cells in the border's colour when the widget has a border.
+    /// </summary>
+    public PdfReference Comb(PdfDictionary widget, PdfRectangle rect, string value, DefaultAppearance da, int cells)
+    {
+        var width = Math.Max(1, rect.Width);
+        var height = Math.Max(1, rect.Height);
+        var cell = width / cells;
+        using var content = new ContentStreamBuilder(512);
+        var border = Frame(content, widget, width, height, background: null);
+        if (border > 0)
+        {
+            // The frame left the stroke colour and width of the border set.
+            for (var i = 1; i < cells; i++)
+            {
+                content.MoveTo(cell * i, 0);
+                content.LineTo(cell * i, height);
+            }
+
+            content.Stroke();
+        }
+
+        var size = da.Size > 0 ? da.Size : Math.Clamp(Math.Min((height - 2 * (border + Padding)) / LineHeight, cell - 2 * Padding), 4, 48);
+        var all = new List<StampLine>();
+        content.BeginMarkedContent("Tx");
+        content.SaveState();
+        content.Rectangle(border, border, width - 2 * border, height - 2 * border);
+        content.Clip();
+        content.SetFillColor(da.R, da.G, da.B);
+        content.BeginText();
+        var characters = System.Globalization.StringInfo.GetTextElementEnumerator(value.ReplaceLineEndings(" "));
+        for (var i = 0; i < cells && characters.MoveNext(); i++)
+        {
+            var line = _text.Shape(characters.GetTextElement(), fontFamily, size)[0];
+            all.Add(line);
+            content.SetTextPosition(cell * i + (cell - line.Width) / 2, (height - CapHeight * size) / 2);
+            Show(content, line, size);
+        }
+
+        content.EndText();
+        content.RestoreState();
+        content.EndMarkedContent();
+        return Write(content, width, height, StampText.Resources(all));
     }
 
     /// <summary>
@@ -167,40 +213,6 @@ internal sealed class FieldAppearances(PdfEditSession session, string? fontFamil
         content.RestoreState();
         content.EndMarkedContent();
         return Write(content, width, height, StampText.Resources(all));
-    }
-
-    /// <summary>A check box's appearance in one state: the frame, and the check mark when it is on.</summary>
-    public PdfReference CheckBox(PdfDictionary widget, PdfRectangle rect, bool on, DefaultAppearance da)
-    {
-        var width = Math.Max(1, rect.Width);
-        var height = Math.Max(1, rect.Height);
-        using var content = new ContentStreamBuilder(256);
-        Frame(content, widget, width, height, background: null);
-        if (on)
-        {
-            // Two strokes, a sixth of the side thick, from the left middle down and up to the top right.
-            var side = Math.Min(width, height);
-            var x0 = width / 2 - side * 0.3;
-            var y0 = height / 2;
-            content.SetStrokeColor(da.R, da.G, da.B);
-            content.SetLineWidth(side / 6);
-            content.MoveTo(x0, y0);
-            content.LineTo(x0 + side * 0.22, y0 - side * 0.25);
-            content.LineTo(x0 + side * 0.6, y0 + side * 0.3);
-            content.Stroke();
-        }
-
-        return Write(content, width, height, null);
-    }
-
-    /// <summary>A push button's appearance: the frame on a light gray face.</summary>
-    public PdfReference PushButton(PdfDictionary widget, PdfRectangle rect)
-    {
-        var width = Math.Max(1, rect.Width);
-        var height = Math.Max(1, rect.Height);
-        using var content = new ContentStreamBuilder(128);
-        Frame(content, widget, width, height, background: 0.85);
-        return Write(content, width, height, null);
     }
 
     /// <summary>Writes the fonts the appearances used, subset to the glyphs drawn; call once, after the last appearance.</summary>
