@@ -511,7 +511,10 @@ certificate without a private key, a page the document lacks, and a repaired fil
 
 **A key the process does not hold.** An HSM, a smart card or a key vault that signs a hash when asked is an
 `IPdfSignatureProvider`: its `Certificate`, and `SignHash`, given the 32 bytes of a SHA-256. `document.Sign(provider,
-options)` asks it once. A service that answers later takes two steps:
+options)` asks it once. `samples/Pragmatic.Documents.Pdf.Pkcs11.Samples` is one over PKCS#11 (with Pkcs11Interop, which
+no Pragmatic package references): it logs in to a token, finds the key and the certificate by label, and signs with the
+key where it is; `Pragmatic.Documents.Pdf.Conformance.Tests` runs it against SoftHSM in a container. A service that
+answers later takes two steps:
 
 ```csharp
 var prepared = document.PrepareSignature(signerCertificate, options).Value;   // the public certificate is enough

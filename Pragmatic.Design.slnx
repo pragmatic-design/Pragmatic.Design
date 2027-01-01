@@ -818,6 +818,7 @@
     <Project Path="Pragmatic.Documents/samples/Pragmatic.Documents.Docx.Samples/Pragmatic.Documents.Docx.Samples.csproj" />
     <Project Path="Pragmatic.Documents/samples/Pragmatic.Documents.Email.Samples/Pragmatic.Documents.Email.Samples.csproj" />
     <Project Path="Pragmatic.Documents/samples/Pragmatic.Documents.Markup.Samples/Pragmatic.Documents.Markup.Samples.csproj" />
+    <Project Path="Pragmatic.Documents/samples/Pragmatic.Documents.Pdf.Pkcs11.Samples/Pragmatic.Documents.Pdf.Pkcs11.Samples.csproj" />
     <Project Path="Pragmatic.Documents/samples/Pragmatic.Documents.Pdf.Samples/Pragmatic.Documents.Pdf.Samples.csproj" />
     <Project Path="Pragmatic.Documents/samples/Pragmatic.Documents.Templating.Spreadsheet.Samples/Pragmatic.Documents.Templating.Spreadsheet.Samples.csproj" />
     <Project Path="Pragmatic.Documents/samples/Pragmatic.Documents.Xlsx.Samples/Pragmatic.Documents.Xlsx.Samples.csproj" />

@@ -21,6 +21,8 @@
     <None Include="..\Pragmatic.Pdf.Tests\Fixtures\redaction-acceptance.pdf" Link="Fixtures\redaction-acceptance.pdf" CopyToOutputDirectory="PreserveNewest" />
     <!-- The pyHanko image's Dockerfile and the script it validates with, built by PyHankoFixture. -->
     <None Include="PyHanko\**" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The SoftHSM image the PKCS#11 signing sample runs in, built by SoftHsmFixture. -->
+    <None Include="SoftHsm\**" CopyToOutputDirectory="PreserveNewest" />
     <!-- The committed SASLprep tables, compared with what saslprep_tables.py builds from Python's stringprep. -->
     <None Include="..\..\src\Pragmatic.Pdf\Security\SaslPrepTables.cs" Link="Expected\SaslPrepTables.cs" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
@@ -41,6 +43,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Pragmatic.Documents.Pdf\Pragmatic.Documents.Pdf.csproj" />
+    <!-- Run inside the SoftHSM container from this suite's output, with Pkcs11Interop beside it. -->
+    <ProjectReference Include="..\..\samples\Pragmatic.Documents.Pdf.Pkcs11.Samples\Pragmatic.Documents.Pdf.Pkcs11.Samples.csproj" />
   </ItemGroup>
 
 </Project>
