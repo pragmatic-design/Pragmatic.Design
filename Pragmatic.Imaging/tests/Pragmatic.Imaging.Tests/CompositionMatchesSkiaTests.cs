@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.Runtime.InteropServices;
 using Pragmatic.Imaging.Codecs;
 using Pragmatic.Imaging.Codecs.Png;
@@ -206,12 +207,27 @@ public class CompositionMatchesSkiaTests
         ImageComposition.Watermark(image, overlay, WatermarkPosition.Tiled, 4, 0.5f);
 
         GC.Collect();
+        // The shared pool's trim runs on the finalizer thread after a full collection, and under memory pressure it
+        // releases every row it holds: the runtime taking memory back, not an allocation of the composition's. Waiting
+        // for it and refilling the pool with the rows the calls rent, without calling them, keeps the cache above cold.
+        GC.WaitForPendingFinalizers();
+        RefillPool(overlay.Width * 4);
+        RefillPool(image.Width * 4);
         var before = GC.GetAllocatedBytesForCurrentThread();
         ImageComposition.Composite(image, overlay, 0, 0, 0.5f, BlendMode.Screen);
         ImageComposition.Mask(image, mask);
         ImageComposition.Watermark(image, overlay, WatermarkPosition.Tiled, 4, 0.5f);
 
         (GC.GetAllocatedBytesForCurrentThread() - before).Should().Be(0);
+    }
+
+    // Each call rents two rows of a length at once, so the pool is given two back.
+    private static void RefillPool(int length)
+    {
+        var first = ArrayPool<float>.Shared.Rent(length);
+        var second = ArrayPool<float>.Shared.Rent(length);
+        ArrayPool<float>.Shared.Return(first);
+        ArrayPool<float>.Shared.Return(second);
     }
 
     [Fact]
