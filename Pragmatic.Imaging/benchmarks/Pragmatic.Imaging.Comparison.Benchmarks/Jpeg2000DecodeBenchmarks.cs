@@ -27,16 +27,19 @@ public class Jpeg2000DecodeBenchmarks
     public void Setup()
     {
         ResourceLimits.Thread = 1;
-        using (var photo = new MagickImage(Fixtures.Rgba4Mp,
-                   new PixelReadSettings((uint)Fixtures.JpegWidth, (uint)Fixtures.JpegHeight, StorageType.Char, PixelMapping.RGBA)))
-        {
-            photo.HasAlpha = false;
-            // ImageMagick's JPEG 2000 coder writes the reversible wavelet at quality 100 and a rate for the quality otherwise.
-            photo.Quality = Coding == "lossless" ? 100u : 50u;
-            _file = photo.ToByteArray(MagickFormat.Jp2);
-        }
-
+        _file = Encode(Fixtures.Rgba4Mp, Coding);
         Verify();
+    }
+
+    /// <summary>The workload's photo, <paramref name="rgba" />, coded by OpenJPEG through Magick.NET as <paramref name="coding" /> names.</summary>
+    internal static byte[] Encode(byte[] rgba, string coding)
+    {
+        using var photo = new MagickImage(rgba,
+            new PixelReadSettings((uint)Fixtures.JpegWidth, (uint)Fixtures.JpegHeight, StorageType.Char, PixelMapping.RGBA));
+        photo.HasAlpha = false;
+        // ImageMagick's JPEG 2000 coder writes the reversible wavelet at quality 100 and a rate for the quality otherwise.
+        photo.Quality = coding == "lossless" ? 100u : 50u;
+        return photo.ToByteArray(MagickFormat.Jp2);
     }
 
     [Benchmark(Baseline = true)]

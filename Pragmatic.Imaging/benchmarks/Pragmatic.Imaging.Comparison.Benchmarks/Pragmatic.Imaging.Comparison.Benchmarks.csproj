@@ -30,4 +30,10 @@
     <Compile Include="$(PragmaticRoot)shared\VisualTesting\RgbaImage.cs" Link="Shared\VisualTesting\RgbaImage.cs" />
   </ItemGroup>
 
+  <!-- The shared array pool's rentals, counted as the PDF page operations' memory measure counts them (#851), for the
+       JPEG 2000 memory measure: one copy, kept by the Documents benchmarks. -->
+  <ItemGroup>
+    <Compile Include="$(PragmaticRoot)Pragmatic.Documents\benchmarks\Pragmatic.Documents.Benchmarks\ArrayPoolRentals.cs" Link="Memory\ArrayPoolRentals.cs" />
+  </ItemGroup>
+
 </Project>
