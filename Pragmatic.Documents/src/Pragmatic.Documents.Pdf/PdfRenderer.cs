@@ -23,7 +23,7 @@ public static class PdfRenderer
         ArgumentNullException.ThrowIfNull(model);
         options ??= PdfRenderOptions.Default;
         CheckAccessible(model, options);
-        return ManagedPdfRenderer.Render(model, Layout(options), resources);
+        return ManagedPdfRenderer.Render(model, Layout(model, options), resources);
     }
 
     /// <summary>Render and write to a stream, page by page as each is laid out; the stream need not be seekable.</summary>
@@ -34,12 +34,13 @@ public static class PdfRenderer
         ArgumentNullException.ThrowIfNull(model);
         options ??= PdfRenderOptions.Default;
         CheckAccessible(model, options);
-        ManagedPdfRenderer.RenderTo(output, model, Layout(options), resources);
+        ManagedPdfRenderer.RenderTo(output, model, Layout(model, options), resources);
     }
 
-    private static ManagedPdfRenderOptions Layout(PdfRenderOptions options)
+    private static ManagedPdfRenderOptions Layout(DocumentModel model, PdfRenderOptions options)
     {
-        CheckArchive(options);
+        var attachments = DocumentAttachments.Of(model, options);
+        CheckArchive(options, attachments);
         return new ManagedPdfRenderOptions
         {
             Now = options.Now,
@@ -51,24 +52,15 @@ public static class PdfRenderer
             ImageQuality = options.ImageQuality,
             Encryption = options.Encryption,
             Conformance = options.Conformance,
-            Attachments = options.Attachments ?? [],
+            Attachments = attachments,
         };
     }
 
-    /// <summary>The conformance and the attachments asked for, checked together before anything is laid out.</summary>
-    private static void CheckArchive(PdfRenderOptions options)
+    /// <summary>The conformance and the attachments to embed, the model's and the options', checked together before anything is laid out.</summary>
+    private static void CheckArchive(PdfRenderOptions options, IReadOnlyList<Pragmatic.Pdf.PdfAttachment> attachments)
     {
         if (!Enum.IsDefined(options.Conformance))
             throw new PdfRenderException($"PdfRenderOptions.Conformance {(int)options.Conformance} is not a conformance.");
-        var attachments = options.Attachments ?? [];
-        for (var i = 0; i < attachments.Count; i++)
-        {
-            var attachment = attachments[i] ?? throw new PdfRenderException($"PdfRenderOptions.Attachments[{i}] is null.");
-            if (string.IsNullOrEmpty(attachment.FileName))
-                throw new PdfRenderException($"PdfRenderOptions.Attachments[{i}] has no file name.");
-            if (string.IsNullOrEmpty(attachment.MimeType))
-                throw new PdfRenderException($"PdfRenderOptions.Attachments[{i}] ('{attachment.FileName}') has no MIME type.");
-        }
 
         if (!ConformanceLevel.IsPdfA(options.Conformance))
             return;

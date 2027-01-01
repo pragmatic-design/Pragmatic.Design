@@ -78,7 +78,7 @@ var mail = await templates.EmailAsync("reminder.pdxemail", customer.Language, da
 
 The language is the **reader's**, and it governs the `t:` translations and the `date` / `currency` /
 `percent` pipes alike. Use `DocumentBuilder` / `EmailBuilder` when code decides the layout, or for what
-the markup cannot express (styling, page-number fields, hyperlinks); see
+the markup cannot express (styling other than pagination, hyperlinks); see
 [Templating](docs/templating.md), [Markup](docs/markup-parser.md) and
 [Getting Started](docs/getting-started.md).
 

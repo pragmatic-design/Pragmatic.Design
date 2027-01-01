@@ -169,7 +169,7 @@ internal sealed partial class TableLayout
 
             var cellStyle = rowStyle.Apply(cell.Style);
             var align = cell.Style?.TextAlign ?? aligns[column];
-            var lines = _layout.ParagraphLines(cell.Content, cellStyle, Math.Max(1, width - 2 * LayoutDefaults.TableInset), new FieldContext(_layout.Page.PageNumber, null), align);
+            var lines = _layout.ParagraphLines(cell.Content, cellStyle, Math.Max(1, width - 2 * LayoutDefaults.TableInset), _layout.Fields, align);
             var background = cell.Style?.BackgroundColor is { } fill ? Rgb.Parse(fill) : rowBackground;
             var border = CellBorder.Resolve(cell.Style, rowBorder, null);
             var contentHeight = 0.0;

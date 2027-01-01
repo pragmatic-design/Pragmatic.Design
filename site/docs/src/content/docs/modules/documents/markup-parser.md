@@ -77,13 +77,56 @@ Inside `<page>` (or `<header>` / `<footer>` inside a page) you place nodes:
 | `<pagebreak />` | `PageBreakNode` | n/a |
 | `<table>` | `TableNode` | see below |
 | `<list>` | `ListNode` | `ordered`, `data-source`; `<list-item>`, `<item-template>` |
+| `<field />` | `FieldNode` | `type` (required: `page`, `num-pages`, `section-page`, `section-pages`, `date`, `time`, `file-name`, `title`, `author`), `format` |
 | `<for-each>` | repeats its children | `source` (required), `item` (default `item`) |
 | `<import src="…" />` / `<partial name="…" />` | a partial; see [Partials](#partials) | |
 
 An element not in this table is refused with a `MarkupParseException` that names it, and so is an
-attribute the table does not list: `<text>` takes no `align`, `style` or `color`. Hyperlinks, page-number fields, bookmarks,
-footnotes, a table of contents and per-node styling exist in the model but not in the markup: build
+attribute the table does not list: `<text>` takes no `align`, `style` or `color`. Hyperlinks, bookmarks,
+footnotes, a table of contents and per-node styling other than pagination exist in the model but not in the markup: build
 those parts with `DocumentBuilder`.
+
+### Pagination
+
+`<text>`, `<heading>`, `<paragraph>`, `<image>`, `<table>`, `<list>`, `<hr>`, `<container>`, `<barcode>`
+and `<field>` take the pagination attributes of `NodeStyle`:
+
+```xml
+<heading level="2" page-break-before="true">Annex</heading>
+<table keep-together="true" data-source="invoice.items">…</table>
+<paragraph orphans="2" widows="2">…</paragraph>
+```
+
+`keep-together`, `keep-with-next` and `page-break-before` take `true` or `false`; `orphans` and `widows`
+a whole number of at least 1. Any other value is refused, not read as the default. What each does, and
+what a renderer refuses, is in [pdf-rendering.md](/modules/documents/pdf-rendering/#pagination) and
+[docx-rendering.md](/modules/documents/docx-rendering/#pagination).
+
+### Watermarks, page labels and attachments
+
+```xml
+<document title="Report">
+  <watermark text="DRAFT" opacity="0.1" />
+  <attachment name="data.xml" mime="text/xml" source="exportXml" relationship="data" />
+
+  <page label-style="lower-roman">…</page>
+  <page label-style="decimal">…</page>
+  <page label-style="upper-alpha" label-prefix="Annex " label-start="2">
+    <watermark image="resource:stamp" size="60" anchor="bottom-right" rotation="0" layer="over" />
+    …
+  </page>
+</document>
+```
+
+- `<watermark>` goes in `<document>` or in a `<page>`, at most one in each: `text` or `image` (exactly one),
+  `opacity`, `rotation`, `size`, `color`, `anchor` (`center`, `top`, `bottom`, `left`, `right`, `top-left`,
+  `top-right`, `bottom-left`, `bottom-right`) and `layer` (`behind`, `over`).
+- `<page>` takes `label-style` (`decimal`, `lower-roman`, `upper-roman`, `lower-alpha`, `upper-alpha`,
+  `none`), `label-prefix` and `label-start`.
+- `<attachment>` goes in `<document>`: `name` (required), `mime`, `description`, `relationship`
+  (`unspecified`, `source`, `data`, `alternative`, `supplement`), and exactly one of `source`, a data path
+  whose value is bytes or text, and `content`, the text itself. A value of another type, or none, is
+  refused when the template is resolved.
 
 ### Directives
 
@@ -153,8 +196,7 @@ Any attribute or text content can include `{{ expression }}` interpolation. See 
 </page>
 ```
 
-A page number is a `FieldNode`, which the markup does not produce: add it to the resolved model, or
-build that document with `DocumentBuilder`.
+A page number is a `<field>`: `<paragraph><text>Page </text><field type="page" /></paragraph>`.
 
 ### Full data-bound example
 

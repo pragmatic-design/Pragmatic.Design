@@ -11,8 +11,11 @@ namespace Pragmatic.Documents.Pdf.Layout;
 /// <summary>What is painted once the page count is known: headers, footers, and the fields whose room was reserved in the body.</summary>
 internal sealed partial class DocumentLayout
 {
-    /// <summary>A page whose header, footer and late fields wait for the page count: what to paint and where, at the end.</summary>
-    private sealed record LatePage(PdfReference Content, PdfReference Page, PageGeometry Geometry, IReadOnlyList<DocumentNode>? Header, IReadOnlyList<DocumentNode>? Footer, List<(LateField Field, double Left, double Right, double Baseline, TextStyle Style, string Tag, int Mcid)> Fields);
+    /// <summary>
+    ///     A page whose header, footer and late fields wait for the page count: what to paint and where, at the end; and the
+    ///     watermark that goes over all of it, when its section has one over the content.
+    /// </summary>
+    private sealed record LatePage(PdfReference Content, PdfReference Page, PageGeometry Geometry, IReadOnlyList<DocumentNode>? Header, IReadOnlyList<DocumentNode>? Footer, List<(LateField Field, double Left, double Right, double Baseline, TextStyle Style, string Tag, int Mcid)> Fields, Watermark? Over);
 
     private readonly List<LatePage> _latePages = [];
 
@@ -31,18 +34,22 @@ internal sealed partial class DocumentLayout
             var size = -1.0;
             Rgb? fill = null;
             var pageNumber = _document.PageNumberOf(late.Page);
-            var fields = new FieldContext(pageNumber, _pageCount);
+            var (sectionPage, sectionPages) = SectionPosition(pageNumber);
+            var fields = new FieldContext(pageNumber, _pageCount, sectionPage, sectionPages);
+            var culture = _options.Culture ?? CultureInfo.InvariantCulture;
 
             foreach (var (field, left, right, baseline, style, tag, mcid) in late.Fields)
             {
                 var value = field.Kind switch
                 {
-                    LateFieldKind.Page => pageNumber,
-                    LateFieldKind.PageCount => _pageCount,
-                    _ => field.HeadingIndex < _outline.Count ? _document.PageNumberOf(_outline[field.HeadingIndex].Page) : 0,
+                    LateFieldKind.Page => PageText(pageNumber),
+                    LateFieldKind.PageCount => _pageCount.ToString(culture),
+                    LateFieldKind.SectionPage => sectionPage.ToString(culture),
+                    LateFieldKind.SectionPageCount => sectionPages.ToString(culture),
+                    _ => (field.HeadingIndex < _outline.Count ? _document.PageNumberOf(_outline[field.HeadingIndex].Page) : 0).ToString(culture),
                 };
                 items.Clear();
-                _shaper.Shape(value.ToString(_options.Culture ?? CultureInfo.InvariantCulture), style, items);
+                _shaper.Shape(value, style, items);
                 var line = _pool.RentLine();
                 var width = 0.0;
                 foreach (var item in items)
@@ -83,6 +90,9 @@ internal sealed partial class DocumentLayout
                 DrawRunning(content, blocks, late.Geometry, ref y, ref font, ref size, ref fill);
                 content.EndMarkedContent();
             }
+
+            if (late.Over is { } watermark)
+                DrawWatermark(content, late.Geometry, watermark);
 
             _document.File.WriteStream(late.Content, new PdfDictionary(), content.Written, _options.Compression);
         }
@@ -141,15 +151,19 @@ internal sealed partial class DocumentLayout
         var now = _options.Now ?? DateTimeOffset.Now;
         return field.FieldType switch
         {
-            FieldType.Page => fields.Page.ToString(culture),
+            FieldType.Page => PageText(fields.Page),
             FieldType.NumPages => (fields.NumPages ?? 0).ToString(culture),
             FieldType.Date => now.ToString(field.Format ?? "d", culture),
             FieldType.Time => now.ToString(field.Format ?? "t", culture),
             FieldType.FileName => _fileName,
+            FieldType.SectionPage => fields.SectionPage.ToString(culture),
+            FieldType.SectionPages => (fields.SectionPages ?? 0).ToString(culture),
+            FieldType.Title => _title ?? "",
+            FieldType.Author => _author ?? "",
             _ => throw new PdfRenderException($"Unknown field type {field.FieldType}."),
         };
     }
 
-    /// <summary>The page the body is on: known while laying it out; the total is not.</summary>
-    private FieldContext Fields => new(_page!.PageNumber, null);
+    /// <summary>The page the body is on, and its number in its section: known while laying it out; the totals are not.</summary>
+    internal FieldContext Fields => new(_page!.PageNumber, null, _page.PageNumber - _sectionFirstPages[^1] + 1, null);
 }

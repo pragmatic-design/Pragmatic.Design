@@ -39,4 +39,10 @@ public sealed record DocumentModel
 
     /// <summary>Custom metadata key-value pairs.</summary>
     public IReadOnlyDictionary<string, string>? Metadata { get; init; }
+
+    /// <summary>The watermark on every page whose section sets none of its own; null for none.</summary>
+    public Watermark? Watermark { get; init; }
+
+    /// <summary>The files that belong to the document, such as a Factur-X invoice's XML; embedded by the PDF renderer.</summary>
+    public IReadOnlyList<DocumentAttachment>? Attachments { get; init; }
 }

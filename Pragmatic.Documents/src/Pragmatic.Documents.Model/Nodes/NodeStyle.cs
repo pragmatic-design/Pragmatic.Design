@@ -62,4 +62,24 @@ public sealed record NodeStyle
 
     // --- Table cell ---
     public CellVerticalAlign? CellVerticalAlign { get; init; }
+
+    // --- Pagination ---
+
+    /// <summary>
+    ///     The block is not split across pages: when it does not fit in what is left of the page, it starts on the next.
+    ///     A block taller than a whole page still splits, since no page could hold it.
+    /// </summary>
+    public bool? KeepTogether { get; init; }
+
+    /// <summary>The block stays on the same page as the start of the block after it, as a heading does.</summary>
+    public bool? KeepWithNext { get; init; }
+
+    /// <summary>The block starts a new page, unless it is already at the top of one.</summary>
+    public bool? PageBreakBefore { get; init; }
+
+    /// <summary>The fewest lines of a paragraph left at the foot of a page when it splits. Default: 1, any split.</summary>
+    public int? Orphans { get; init; }
+
+    /// <summary>The fewest lines of a paragraph carried to the top of the next page when it splits. Default: 1, any split.</summary>
+    public int? Widows { get; init; }
 }

@@ -88,7 +88,9 @@ public sealed partial class DocumentTemplateResolver(PipeRegistry? pipes = null)
             PageSize = template.PageSize,
             Orientation = template.Orientation,
             Margins = template.Margins,
-            Pages = pages
+            Pages = pages,
+            Watermark = await ResolveWatermarkAsync(template.Watermark, data, ct),
+            Attachments = template.Attachments.Count > 0 ? await ResolveAttachmentsAsync(template.Attachments, data, ct) : null
         };
     }
 
@@ -127,7 +129,9 @@ public sealed partial class DocumentTemplateResolver(PipeRegistry? pipes = null)
         {
             Header = header,
             Footer = footer,
-            Content = content
+            Content = content,
+            Watermark = await ResolveWatermarkAsync(pageTemplate.Watermark, data, ct),
+            PageLabel = await ResolvePageLabelAsync(pageTemplate.PageLabel, data, ct)
         };
     }
 
@@ -187,6 +191,10 @@ public sealed partial class DocumentTemplateResolver(PipeRegistry? pipes = null)
 
     private async ValueTask<IReadOnlyList<DocumentNode>?> ResolveNodeAsync(
         DocumentNodeTemplate template, TemplateDataContext data, CancellationToken ct, int partialDepth)
+        => Styled(template, await ResolveUnstyledAsync(template, data, ct, partialDepth));
+
+    private async ValueTask<IReadOnlyList<DocumentNode>?> ResolveUnstyledAsync(
+        DocumentNodeTemplate template, TemplateDataContext data, CancellationToken ct, int partialDepth)
     {
         return template switch
         {
@@ -212,6 +220,7 @@ public sealed partial class DocumentTemplateResolver(PipeRegistry? pipes = null)
             HorizontalRuleTemplate hr => [new HorizontalRuleNode { Thickness = hr.Thickness }],
             SpacerTemplate sp => [new SpacerNode { Height = sp.Height }],
             PageBreakTemplate => [new PageBreakNode()],
+            FieldTemplate field => [await ResolveFieldAsync(field, data, ct)],
             // An unrecognized template type is a misconfiguration, not "render nothing".
             // Returning null silently would drop content with no signal; surface it loudly.
             _ => throw new TemplateParseException(

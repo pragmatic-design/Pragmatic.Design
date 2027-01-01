@@ -80,7 +80,7 @@ Not every node maps identically; see the "Node mapping" section below.
 | `PageBreakNode` | `<w:br w:type="page"/>` |
 | `Spacer` | Empty paragraph with height |
 | `HorizontalRule` | Paragraph with a bottom border |
-| `FieldNode` with `FieldType.Page / NumPages / Date` | Field codes (`PAGE`, `NUMPAGES`, `DATE`) |
+| `FieldNode` | Field codes: `PAGE`, `NUMPAGES`, `SECTIONPAGES`, `DATE`, `TIME`, `FILENAME`, `TITLE`, `AUTHOR`; `SectionPage` as below |
 | `BookmarkNode` | `<w:bookmarkStart>` / `<w:bookmarkEnd>` pair |
 | `FootnoteNode` | `<w:footnoteReference>` + footnote content |
 | `BarcodeNode` | Rendered as an image (the renderer rasterises barcodes so they survive copy/paste) |
@@ -102,6 +102,27 @@ Not every node maps identically; see the "Node mapping" section below.
 - **Paragraph formatting** is written on the paragraph (`w:pPr`) and does not cascade: `TextAlign`,
   `MarginTop`/`MarginBottom` (spacing), `LineHeight`, `MarginLeft`/`MarginRight` and `FirstLineIndent`
   (indents).
+
+### Pagination
+
+Word paginates paragraphs, so the pagination properties of `NodeStyle` become paragraph properties, on
+the blocks the renderer writes as one paragraph (a `TextNode` on its own, `ParagraphNode`, `HeadingNode`,
+`HyperlinkNode`, `ImageNode`, `FieldNode`):
+
+| `NodeStyle` | `w:pPr` |
+|---|---|
+| `KeepWithNext` | `w:keepNext` |
+| `KeepTogether` | `w:keepLines` |
+| `PageBreakBefore` | `w:pageBreakBefore` |
+| `Orphans` and `Widows`, both 2 | `w:widowControl` |
+| `Orphans` and `Widows`, both 1 | `w:widowControl w:val="0"` |
+
+A `false` is written too, so it turns off what a Word style turns on. Two cases fail the render with a
+`DocxRenderException` instead of being dropped:
+
+- A pagination property on a table, a list, a container or another block that is not one paragraph:
+  set it on the paragraphs inside.
+- Orphans and widows Word cannot say: its widow control is one switch, two lines at both ends or none.
 
 ---
 
@@ -166,7 +187,7 @@ DocxRenderer.RenderTo(fs, doc, options: options);
 
 ## Headers, footers, page numbers
 
-Headers and footers are per-document (not per-page) in DOCX. If the `DocumentModel` has `Header(...)` / `Footer(...)` on a page, the renderer uses them for the whole document.
+Each `DocumentPage` is a Word section, with its own headers and footers: `Header(...)` / `Footer(...)` on a page apply to that section's pages.
 
 ```csharp
 .Page(p => p
@@ -178,6 +199,25 @@ Headers and footers are per-document (not per-page) in DOCX. If the `DocumentMod
         new FieldNode { FieldType = FieldType.NumPages }))
 ```
 
+### Page labels
+
+Each `DocumentPage` is a Word section. Its `PageLabel` becomes the section's page number format
+(`w:pgNumType`): decimal, roman, letters or none, restarted at `Start`. A section without a label
+continues the numbering, and the format, of the one before. A `Page` field shows the label's prefix as
+text before the number, and the prefix alone with `PageLabelStyle.None`.
+
+`SectionPage` is the page within its section. Word has no field for it, so the renderer writes
+`PAGE \* Arabic`, less the section's starting number when it is not 1: this needs the section to restart
+its numbering. In a section after the first that has no label of its own, the render fails with a
+`DocxRenderException` that names the section.
+
+### Watermarks and attachments
+
+Neither is written to DOCX, and neither is dropped in silence: a document with a watermark (its own or a
+section's) or with attachments fails the render with a `DocxRenderException`. Set
+`DocxRenderOptions.IgnoreWatermarks` or `IgnoreAttachments` to render it without them, for example when
+the same model goes to both PDF and DOCX.
+
 ---
 
 ## Limitations
@@ -186,6 +226,7 @@ Headers and footers are per-document (not per-page) in DOCX. If the `DocumentMod
 - No advanced drawing shapes (tables and images are supported; SmartArt / charts are not).
 - Custom paragraph styling is limited to `NodeStyle` properties; if you need complex styled paragraphs, use a designer template instead.
 - Track-changes and comments are out of scope.
+- No watermarks or attachments, and pagination rules on paragraphs only (see above).
 
 ---
 

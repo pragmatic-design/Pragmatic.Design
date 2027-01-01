@@ -128,6 +128,17 @@ internal static class DocxStyleMap
         w.WriteEndElement(); // rPr
     }
 
+    /// <summary>An on/off property: the bare element when on, <c>w:val="0"</c> when off, nothing when unset.</summary>
+    private static void WriteToggle(XmlWriter w, string element, bool? value)
+    {
+        if (value is null)
+            return;
+        w.WriteStartElement("w", element, Ns.W);
+        if (value == false)
+            w.WriteAttributeString("w", "val", Ns.W, "0");
+        w.WriteEndElement();
+    }
+
     /// <summary>Write w:pPr (paragraph properties) from NodeStyle, optionally with a style ID.</summary>
     internal static void WriteParagraphProperties(XmlWriter w, NodeStyle? style, string? styleId = null)
     {
@@ -141,6 +152,14 @@ internal static class DocxStyleMap
             w.WriteAttributeString("w", "val", Ns.W, styleId);
             w.WriteEndElement();
         }
+
+        // Pagination, in the order CT_PPrBase gives it. A false is written too: it overrides a paragraph style that sets
+        // the rule, as Word's heading styles set keepNext. DocxModelCheck has refused the orphans and widows Word cannot say.
+        WriteToggle(w, "keepNext", style?.KeepWithNext);
+        WriteToggle(w, "keepLines", style?.KeepTogether);
+        WriteToggle(w, "pageBreakBefore", style?.PageBreakBefore);
+        if (style?.Orphans is not null || style?.Widows is not null)
+            WriteToggle(w, "widowControl", (style.Orphans ?? 1) > 1);
 
         if (style?.TextAlign is not null)
         {
