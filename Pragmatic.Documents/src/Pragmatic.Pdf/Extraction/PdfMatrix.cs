@@ -19,4 +19,20 @@ internal readonly record struct PdfMatrix(double A, double B, double C, double D
     public (double X, double Y) Apply(double x, double y) => (A * x + C * y + E, B * x + D * y + F);
 
     public static PdfMatrix Translation(double x, double y) => new(1, 0, 0, 1, x, y);
+
+    /// <summary>The matrix that undoes this one; false for one that flattens the plane, which has none.</summary>
+    public bool TryInvert(out PdfMatrix inverse)
+    {
+        var determinant = Determinant;
+        if (Math.Abs(determinant) < 1e-12 || !double.IsFinite(determinant))
+        {
+            inverse = Identity;
+            return false;
+        }
+
+        inverse = new PdfMatrix(
+            D / determinant, -B / determinant, -C / determinant, A / determinant,
+            (C * F - D * E) / determinant, (B * E - A * F) / determinant);
+        return true;
+    }
 }

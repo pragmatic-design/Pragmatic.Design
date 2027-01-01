@@ -20,6 +20,7 @@ the spike it was written in (#851), where they were generated.
 | `form-pymupdf.pdf` | A one-page form made by PyMuPDF: text, multiline text, two check boxes, a combo box, some with values. |
 | `interlaced.png` | A 64×48 RGBA Adam7-interlaced PNG written by a script (pixel (x, y) = (4x, 5y, 128), alpha 0 in the 16×16 top-left corner), since Pillow does not interlace on save. |
 | `big.jpg` | A 1600×1200 gradient from Pillow at quality 92. |
+| `redaction-acceptance.pdf` | Written by `RedactionFixture.File()` (`Redaction/RedactionFixture.cs`): secrets in digits, in three fonts and encodings, a kerned array, a form another page draws, a JPEG and a Flate image, a text field, a turned page. `RedactionAcceptanceTests.The_committed_fixture_is_the_file_the_fixture_writes` fails when the two drift, and writes the new file beside the test binaries to copy over. The container suite redacts it for PyMuPDF to read. |
 
 Every PDF here is opened by `ReaderTests.Every_fixture_opens_with_the_page_count_pdfpig_finds`: a file added to this
 folder is tested against PdfPig with no other change.

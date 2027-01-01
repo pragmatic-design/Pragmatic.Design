@@ -113,7 +113,11 @@ public sealed class PdfExtractedImage
         }
     }
 
-    private Result<PixelBuffer, PdfImageError> ToPixels()
+    /// <summary>Whether <see cref="ApplySoftMask" /> gives the pixels the soft mask's alpha: a mask of the image's size, depth 8, unencoded.</summary>
+    internal bool SoftMaskApplies => _softMask is not null;
+
+    /// <summary>The image in RGBA, opaque: what <see cref="ToPng" /> encodes before the soft mask is applied.</summary>
+    internal Result<PixelBuffer, PdfImageError> ToPixels()
     {
         if (Filter == "DCTDecode")
         {
@@ -164,7 +168,7 @@ public sealed class PdfExtractedImage
         return buffer;
     }
 
-    private void ApplySoftMask(PixelBuffer pixels)
+    internal void ApplySoftMask(PixelBuffer pixels)
     {
         if (_softMask is not { } mask || pixels.Width != Width || pixels.Height != Height)
             return;
