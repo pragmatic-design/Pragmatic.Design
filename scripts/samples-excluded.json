@@ -6,6 +6,7 @@
     "Pragmatic.Ensure.Consumer": "Builds against the published packages (PackageReference to the local feed), not the repository; the gate's build does not produce it.",
     "Pragmatic.Jobs.Consumer": "Builds against the published packages (PackageReference to the local feed), not the repository; the gate's build does not produce it.",
     "Pragmatic.Logging.Consumer": "Builds against the published packages (PackageReference to the local feed), not the repository; the gate's build does not produce it.",
+    "Pragmatic.Documents.Pdf.Pkcs11.Samples": "Needs a PKCS#11 token, its module, a key and a PIN, which the hermetic run does not have; Pragmatic.Documents.Pdf.Conformance.Tests runs it against SoftHSM in a container.",
     "Pragmatic.Persistence.Documents.Samples": "Needs a MongoDB or Cosmos DB server named in the environment, which the hermetic run does not start; Pragmatic.Persistence.Documents.Samples.Tests runs it on both, in containers."
   }
 }

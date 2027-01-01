@@ -244,6 +244,8 @@
     <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="9.0.21" />
     <!-- Test-only: an independent producer of OCSP responses for the PDF signature verifier, which .NET cannot build. -->
     <PackageVersion Include="BouncyCastle.Cryptography" Version="2.7.0" />
+    <!-- Sample-only: the PKCS#11 signing sample and its container test. No shipped package references it. -->
+    <PackageVersion Include="Pkcs11Interop" Version="5.3.0" />
   </ItemGroup>
 
   <!-- ══════════════════════════════════════════════════════
