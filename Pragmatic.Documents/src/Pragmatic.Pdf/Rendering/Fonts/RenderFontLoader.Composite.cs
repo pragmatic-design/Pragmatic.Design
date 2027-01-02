@@ -35,12 +35,19 @@ internal static partial class RenderFontLoader
             case CffProgram cff:
                 glyphOfCid = (cid, _) => cff.Font.GlyphByCid(cid);
                 break;
+            // A map stream is the file's own word on which glyph a CID is, whatever program the descendant embeds: §9.7.4.2
+            // defines it for CIDFontType2, and a CIDFontType0 with an OpenType program that carries one is drawn through it
+            // as MuPDF draws it.
+            case TrueTypeProgram { Font.IsCff: true } when reader.Get<PdfStream>(descendant, "CIDToGIDMap") is { } mapStream:
+                var openTypeMap = mapStream.Decode().ToArray();
+                glyphOfCid = (cid, _) => GlyphInMap(openTypeMap, cid);
+                break;
             case TrueTypeProgram { Font.IsCff: true } openType:
                 glyphOfCid = (cid, _) => openType.Font.Cff.IsCidKeyed ? openType.Font.Cff.GlyphByCid(cid) : cid;
                 break;
             case TrueTypeProgram:
                 var map = reader.Get<PdfStream>(descendant, "CIDToGIDMap")?.Decode().ToArray();
-                glyphOfCid = (cid, _) => map is null ? cid : cid >= 0 && cid * 2 + 1 < map.Length ? (map[cid * 2] << 8) | map[cid * 2 + 1] : 0;
+                glyphOfCid = (cid, _) => map is null ? cid : GlyphInMap(map, cid);
                 break;
             default:
                 // Not embedded, or past reading: a substitute face, each code drawn as the text ToUnicode gives it.
@@ -55,6 +62,9 @@ internal static partial class RenderFontLoader
 
         return new CompositeFont(program, encoding, glyphOfCid, widths, defaultWidth, (verticalOriginY, verticalAdvance)) { IsVertical = vertical };
     }
+
+    // The glyph a CIDToGIDMap stream gives a CID, two big-endian bytes each; a CID past its end is glyph 0.
+    private static int GlyphInMap(byte[] map, int cid) => cid >= 0 && cid * 2 + 1 < map.Length ? (map[cid * 2] << 8) | map[cid * 2 + 1] : 0;
 
     /// <summary>A CMap stream read, or null when it is damaged past reading. A limit is not damage, and goes up to the caller.</summary>
     private static CMap? TryParseCMap(PdfStream stream)

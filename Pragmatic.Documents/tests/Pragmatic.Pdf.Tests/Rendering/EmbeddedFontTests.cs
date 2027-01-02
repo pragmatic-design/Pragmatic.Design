@@ -94,6 +94,28 @@ public class EmbeddedFontTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void A_CID_to_glyph_map_on_an_OpenType_CIDFontType0_picks_the_glyphs()
+    {
+        // CIDs 1 to n through the map are the word's glyphs: the page draws as the same font shown by glyph id directly.
+        var font = TrueTypeFont.Parse(CffOpenType);
+        var glyphs = "Hamburg".Select(c => font.GlyphId(c)).ToArray();
+        var map = new byte[(glyphs.Length + 1) * 2];
+        for (var cid = 1; cid <= glyphs.Length; cid++)
+            (map[cid * 2], map[cid * 2 + 1]) = ((byte)(glyphs[cid - 1] >> 8), (byte)glyphs[cid - 1]);
+        var byCid = "<" + string.Concat(Enumerable.Range(1, glyphs.Length).Select(cid => cid.ToString("X4", CultureInfo.InvariantCulture))) + ">";
+        var byGlyph = "<" + string.Concat(glyphs.Select(glyph => glyph.ToString("X4", CultureInfo.InvariantCulture))) + ">";
+
+        byte[] Pdf(string shown, byte[]? cidToGid) => TextPage(file => Composite(file, "CIDFontType0", "FontFile3", CffOpenType, font.GlyphCount,
+            _ => 600, d => d.Set("Subtype", "OpenType"), cidToGidMap: cidToGid), shown);
+
+        using var mapped = Render(Pdf(byCid, map));
+        using var direct = Render(Pdf(byGlyph, null));
+        Assert.Equal(direct.Height, mapped.Height);
+        for (var y = 0; y < direct.Height; y++)
+            Assert.True(direct.Row(y).SequenceEqual(mapped.Row(y)), $"row {y} differs");
+    }
+
+    [Fact]
     public void A_Type1_font_draws_as_PDFium_draws_it()
     {
         var program = Type1Program;

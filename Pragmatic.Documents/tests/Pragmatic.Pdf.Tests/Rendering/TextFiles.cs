@@ -166,7 +166,7 @@ internal static class TextFiles
     ///     <paramref name="widthOf" /> giving each CID from 0 to <paramref name="lastCid" /> its width.
     /// </summary>
     public static PdfReference Composite(PdfFileWriter file, string cidSubtype, string fileKey, byte[] program, int lastCid, Func<int, double> widthOf,
-        Action<PdfDictionary>? fileEntries = null, string encoding = "Identity-H")
+        Action<PdfDictionary>? fileEntries = null, string encoding = "Identity-H", byte[]? cidToGidMap = null)
     {
         var fileDictionary = new PdfDictionary();
         fileEntries?.Invoke(fileDictionary);
@@ -180,7 +180,9 @@ internal static class TextFiles
         var cidFont = new PdfDictionary().Set("Type", "Font").Set("Subtype", cidSubtype).Set("BaseFont", "TestFont")
             .Set("CIDSystemInfo", new PdfDictionary().SetText("Registry", "Adobe").SetText("Ordering", "Identity").Set("Supplement", 0))
             .Set("FontDescriptor", descriptor).Set("W", new PdfArray().Add(0).Add(PdfArray.OfNumbers(widths)));
-        if (cidSubtype == "CIDFontType2")
+        if (cidToGidMap is not null)
+            cidFont.Set("CIDToGIDMap", file.WriteStream(new PdfDictionary(), cidToGidMap));
+        else if (cidSubtype == "CIDFontType2")
             cidFont.Set("CIDToGIDMap", "Identity");
         return file.Write(new PdfDictionary().Set("Type", "Font").Set("Subtype", "Type0").Set("BaseFont", "TestFont").Set("Encoding", encoding)
             .Set("DescendantFonts", new PdfArray().Add(file.Write(cidFont))));

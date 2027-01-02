@@ -42,6 +42,30 @@ public class CmapSubtableTests
         Assert.Equal(-1, font.GlyphIdInSubtable(1, 0, 'A'));
     }
 
+    [Fact]
+    public void A_font_whose_only_unicode_subtable_is_in_format_zero_maps_its_characters()
+    {
+        var data = File.ReadAllBytes(FontFiles.Regular);
+        var glyph = TrueTypeFont.Parse(data).GlyphId('A');
+        Assert.InRange(glyph, 1, 255);
+        Assert.True(TrueTypeFont.Parse(data).TryGetTableRange("cmap", out var cmap, out var length));
+        Assert.True(length >= 12 + 262);
+
+        // The table rewritten in place: one record, (0, 0), and its byte-per-code subtable mapping 'A' alone.
+        var table = data.AsSpan(cmap, length);
+        table.Clear();
+        BinaryPrimitives.WriteUInt16BigEndian(table[2..], 1);
+        BinaryPrimitives.WriteUInt32BigEndian(table[8..], 12);
+        BinaryPrimitives.WriteUInt16BigEndian(table[14..], 262);
+        table[12 + 6 + 'A'] = (byte)glyph;
+
+        var font = TrueTypeFont.Parse(data);
+
+        Assert.True(font.HasUnicodeCmap);
+        Assert.Equal(glyph, font.GlyphId('A'));
+        Assert.Equal(0, font.GlyphId('B'));
+    }
+
     /// <summary>The position in the file of the cmap encoding record of (<paramref name="platform" />, <paramref name="encoding" />).</summary>
     private static int RecordOf(byte[] data, int platform, int encoding)
     {
