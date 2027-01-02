@@ -103,6 +103,31 @@ public class ImageRenderingTests
     }
 
     [Fact]
+    public void A_soft_mask_coded_as_a_jpeg_makes_the_image_transparent_where_it_is_black()
+    {
+        // The mask is black on its left half and white on its right: the image shows only on the right.
+        using var grey = new PixelBuffer(16, 16);
+        for (var i = 0; i < grey.Pixels.Length; i += 4)
+        {
+            var level = (byte)(i / 4 % 16 < 8 ? 0 : 255);
+            (grey.Pixels[i], grey.Pixels[i + 1], grey.Pixels[i + 2], grey.Pixels[i + 3]) = (level, level, level, 255);
+        }
+
+        using var jpeg = new MemoryStream();
+        JpegEncoder.Write(grey, jpeg, 95);
+
+        using var image = Render(WithImage(file =>
+        {
+            var mask = file.WriteStream(new PdfDictionary().Set("Type", "XObject").Set("Subtype", "Image").Set("Width", 16).Set("Height", 16)
+                .Set("ColorSpace", "DeviceGray").Set("BitsPerComponent", 8).Set("Filter", "DCTDecode"), jpeg.ToArray(), PdfCompression.None);
+            return Image(file, 2, 1, PdfNames.Of("DeviceRGB"), 8, [255, 0, 0, 255, 0, 0], d => d.Set("SMask", mask));
+        }));
+
+        AssertWhite(image, 65, 50);
+        AssertPixel(image, 135, 50, 255, 0, 0, 8);
+    }
+
+    [Fact]
     public void An_inline_image_is_drawn_and_the_content_after_it_goes_on()
     {
         var content = new List<byte>();

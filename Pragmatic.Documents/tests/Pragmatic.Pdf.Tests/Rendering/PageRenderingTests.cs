@@ -159,6 +159,24 @@ public class PageRenderingTests
     }
 
     [Fact]
+    public void A_user_unit_makes_each_unit_of_the_page_that_many_points()
+    {
+        // §14.11.2.1: UserUnit 3 makes the 200 x 100 box 600 x 300 points, drawn at 72 dpi as 600 x 300 pixels.
+        var pdf = Page("1 0 0 rg 20 10 60 30 re f", page: p => p.Set("UserUnit", 3));
+
+        using (var image = Render(pdf))
+        {
+            Assert.Equal((600, 300), (image.Width, image.Height));
+            AssertPixel(image, 150, 225, 255, 0, 0);
+            AssertWhite(image, 50, 225);
+        }
+
+        using var sized = Render(pdf, new PdfPageRenderOptions { Width = 300 });
+        Assert.Equal((300, 150), (sized.Width, sized.Height));
+        AssertPixel(sized, 75, 112, 255, 0, 0);
+    }
+
+    [Fact]
     public void A_rotated_page_is_drawn_turned_clockwise()
     {
         var pdf = Page("1 0 0 rg 0 0 50 50 re f", page: p => p.Set("Rotate", 90));

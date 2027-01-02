@@ -110,9 +110,12 @@ internal static class RenderImage
 
         var width = mask.IntegerOf("Width", 0);
         var height = mask.IntegerOf("Height", 0);
-        if (width <= 0 || height <= 0 || (long)width * height > limit || mask.ImageFilter is not null)
+        if (width <= 0 || height <= 0 || (long)width * height > limit)
             return;
-        if (ImageSamples.Coverage(reader, mask, mask.Decode().Span, width, height, stencil) is not { } coverage)
+        var coverage = mask.ImageFilter is null
+            ? ImageSamples.Coverage(reader, mask, mask.Decode().Span, width, height, stencil)
+            : stencil ? null : DecodedCoverage(reader, mask, ref width, ref height, limit);
+        if (coverage is null)
             return;
 
         for (var y = 0; y < pixels.Height; y++)
@@ -126,5 +129,24 @@ internal static class RenderImage
                 row[x * 4 + 3] = (byte)((alpha + 127) / 255);
             }
         }
+    }
+
+    // A soft mask coded as a JPEG or JPEG 2000 (§11.6.5.2 allows any image filter): its grey, through the mask's /Decode,
+    // at the size the codec gives, which the caller then samples as it samples a mask of any other size.
+    private static byte[]? DecodedCoverage(PdfDocumentReader reader, PdfStream mask, ref int width, ref int height, long limit)
+    {
+        using var decoded = Colours(reader, mask, null, width, height, limit);
+        if (decoded is null)
+            return null;
+        var (low, high) = (0f, 1f);
+        if (reader.Get<PdfArray>(mask, "Decode") is { Count: >= 2 } d && reader.Resolve(d[0]) is PdfNumber d0 && reader.Resolve(d[1]) is PdfNumber d1)
+            (low, high) = ((float)d0.Value, (float)d1.Value);
+
+        (width, height) = (decoded.Width, decoded.Height);
+        var coverage = new byte[width * height];
+        var pixels = decoded.Pixels;
+        for (var i = 0; i < coverage.Length; i++)
+            coverage[i] = (byte)Math.Clamp((int)MathF.Round((low + pixels[i * 4] / 255f * (high - low)) * 255f), 0, 255);
+        return coverage;
     }
 }

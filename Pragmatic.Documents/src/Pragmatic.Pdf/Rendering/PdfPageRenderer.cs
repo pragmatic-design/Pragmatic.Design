@@ -17,7 +17,9 @@ internal static class PdfPageRenderer
         var crop = info.CropBox;
         var turned = info.Rotation is 90 or 270;
         var (shownWidth, shownHeight) = turned ? (crop.Height, crop.Width) : (crop.Width, crop.Height);
-        var scale = Scale(options, shownWidth, shownHeight);
+        // §14.11.2.1: a unit of user space is UserUnit points, 1 by default; the scale is in pixels a unit.
+        var unit = reader.Resolve(page.Dictionary["UserUnit"]) is PdfNumber { Value: > 0 and < 75_000 } userUnit ? userUnit.Value : 1;
+        var scale = Scale(options, shownWidth * unit, shownHeight * unit) * unit;
         var width = Pixels(shownWidth * scale);
         var height = Pixels(shownHeight * scale);
         if ((long)width * height * 4 > reader.Budget.Limits.MaxDecodedLength)

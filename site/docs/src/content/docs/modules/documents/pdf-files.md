@@ -67,8 +67,10 @@ What opening does:
   A file encrypted for certificates (the public-key handler, `/Adobe.PubSec`) opens with a recipient's certificate and
   its RSA private key in `PdfOpenOptions.Certificate`. A file whose embedded files alone are encrypted asks for the
   password when it is opened, not when an attachment is read.
-- **Pages carry what they inherit** from the page tree. `MediaBox` is US Letter when the file names none; `CropBox` is
-  the media box when the file names none, and is clipped to it; `Rotation` is 0, 90, 180 or 270.
+- **Pages carry what they inherit** from the page tree. `MediaBox` is US Letter when the file names none or one with
+  no area; `CropBox` is the media box when the file names none, one with no area, or one outside the media box, and is
+  clipped to it; `Rotation` is 0, 90, 180 or 270. A crop box with no area is a damage the standard leaves to the
+  reader: the media box follows pdf.js, where MuPDF takes US Letter.
 - **Metadata** is the document information dictionary, its text decoded from PDFDocEncoding or UTF-16, its dates with
   their offsets, and the XMP packet of the catalog as text.
 
@@ -256,10 +258,11 @@ var signed = document.RenderPageToPng(1, new PdfPageRenderOptions { Dpi = 150, A
 var thumbnails = document.RenderThumbnails(200);   // a PNG of every page, each fitted within 200 x 200
 ```
 
-A page is drawn as a viewer shows it: its crop box, turned by its rotation, on white. Its size is `Dpi` (72 by default,
-one pixel to a point), or `Width`, `Height` or both, which the page fits within with its proportions kept. A page that
-would need more pixels than `MaxDecodedLength` allows returns a `PdfReadError` with `Limit` `DecodedLength`; the content
-drawn counts against that limit and the timeout like the text read.
+A page is drawn as a viewer shows it: its crop box, turned by its rotation, on white, each unit of its space as many
+points as its `UserUnit` says (1 when it has none). Its size is `Dpi` (72 by default, one pixel to a point), or
+`Width`, `Height` or both, which the page fits within with its proportions kept. A page that would need more pixels
+than `MaxDecodedLength` allows returns a `PdfReadError` with `Limit` `DecodedLength`; the content drawn counts against
+that limit and the timeout like the text read.
 
 What is drawn now: paths filled, stroked (caps, joins, dashes, hairlines) and used as clips; colours in every space: the
 device ones, ICC-based ones converted to sRGB through the profile (grey, RGB and CMYK, for colours and images alike),
@@ -269,7 +272,8 @@ coloured and uncoloured, for fills, strokes and text; constant opacity, line set
 masks (luminosity and alpha, with a transfer function) from an `ExtGState`; forms that are transparency groups put on the
 page as a whole; optional content, shown or hidden as the document's default configuration says, in marked content and
 in the `/OC` entry of a form or an image; images in every filter the reader decodes (raw samples at any depth, JPEG,
-JPEG 2000, CCITT, JBIG2), with their decode arrays, stencil masks, soft masks and colour-key masks; inline images; forms,
+JPEG 2000, CCITT, JBIG2), with their decode arrays, stencil masks, soft masks in any of those filters and colour-key
+masks; inline images; forms,
 through their matrix and bounding box. An image that cannot be drawn is left out, and the rest of the page is drawn.
 
 Text is drawn in the font the file embeds: TrueType, OpenType, bare CFF (simple or CID-keyed) and Type 1 programs, and

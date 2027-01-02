@@ -6,7 +6,10 @@ namespace Pragmatic.Imaging.Codecs.Fonts;
 // The character map and the names, read once when the font is parsed.
 internal sealed partial class TrueTypeFont
 {
-    /// <summary>The best Unicode subtable: format 12 (full range) when there is one, format 4 otherwise.</summary>
+    /// <summary>
+    ///     The best Unicode subtable: format 12 (full range) when there is one, format 4 otherwise, and failing both the
+    ///     first in format 0 or 6, which a small subset font may carry as its only Unicode map.
+    /// </summary>
     private Dictionary<int, ushort> ReadCmap()
     {
         var map = new Dictionary<int, ushort>();
@@ -16,6 +19,7 @@ internal sealed partial class TrueTypeFont
         var count = U16(cmap, 2);
         var format4 = -1;
         var format12 = -1;
+        var small = -1;
         for (var i = 0; i < count; i++)
         {
             var record = 4 + i * 8;
@@ -33,12 +37,16 @@ internal sealed partial class TrueTypeFont
                 format12 = offset;
             else if (format == 4 && format4 < 0)
                 format4 = offset;
+            else if (format is 0 or 6 && small < 0 && (long)subtable + 6 <= cmap.Length)
+                small = offset;
         }
 
         if (format12 >= 0)
             ReadCmapFormat12(cmap, format12, map);
         else if (format4 >= 0)
             ReadCmapFormat4(cmap, format4, map);
+        else if (small >= 0)
+            ReadSubtableAt(cmap, small, map);
         return map;
     }
 
@@ -75,39 +83,43 @@ internal sealed partial class TrueTypeFont
             var subtable = U32(cmap, record + 4);
             if ((long)subtable + 6 > cmap.Length)
                 return null;
-            var offset = (int)subtable;
             var map = new Dictionary<int, ushort>();
-            switch (U16(cmap, offset))
-            {
-                case 0:
-                    for (var c = 0; c < 256 && offset + 6 + c < cmap.Length; c++)
-                    {
-                        if (cmap[offset + 6 + c] != 0)
-                            map[c] = cmap[offset + 6 + c];
-                    }
-
-                    break;
-                case 4:
-                    ReadCmapFormat4(cmap, offset, map);
-                    break;
-                case 6:
-                    int first = U16(cmap, offset + 6), entries = U16(cmap, offset + 8);
-                    for (var e = 0; e < entries && offset + 10 + e * 2 + 2 <= cmap.Length; e++)
-                    {
-                        if (U16(cmap, offset + 10 + e * 2) is var glyph and not 0)
-                            map[first + e] = glyph;
-                    }
-
-                    break;
-                case 12:
-                    ReadCmapFormat12(cmap, offset, map);
-                    break;
-            }
-
+            ReadSubtableAt(cmap, (int)subtable, map);
             return map;
         }
 
         return null;
+    }
+
+    // The subtable at `offset`, in format 0, 4, 6 or 12; another format leaves the map empty.
+    private static void ReadSubtableAt(ReadOnlySpan<byte> cmap, int offset, Dictionary<int, ushort> map)
+    {
+        switch (U16(cmap, offset))
+        {
+            case 0:
+                for (var c = 0; c < 256 && offset + 6 + c < cmap.Length; c++)
+                {
+                    if (cmap[offset + 6 + c] != 0)
+                        map[c] = cmap[offset + 6 + c];
+                }
+
+                break;
+            case 4:
+                ReadCmapFormat4(cmap, offset, map);
+                break;
+            case 6:
+                int first = U16(cmap, offset + 6), entries = U16(cmap, offset + 8);
+                for (var e = 0; e < entries && offset + 10 + e * 2 + 2 <= cmap.Length; e++)
+                {
+                    if (U16(cmap, offset + 10 + e * 2) is var glyph and not 0)
+                        map[first + e] = glyph;
+                }
+
+                break;
+            case 12:
+                ReadCmapFormat12(cmap, offset, map);
+                break;
+        }
     }
 
     private static void ReadCmapFormat4(ReadOnlySpan<byte> cmap, int offset, Dictionary<int, ushort> map)
