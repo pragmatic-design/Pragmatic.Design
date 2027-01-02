@@ -93,7 +93,10 @@ public class PartialEncryptionTests
             zlib.CopyTo(output);
             return output.ToArray();
         }
-        catch (InvalidDataException)
+        // Encrypted bytes are new on every save. Most fail the zlib header check; about one save in a thousand has a header that
+        // passes by chance, and the inflater then fails on the data instead, with an IOException (the runtime's internal
+        // ZLibException); from a MemoryStream nothing else throws one.
+        catch (Exception e) when (e is InvalidDataException or IOException)
         {
             return null;
         }
