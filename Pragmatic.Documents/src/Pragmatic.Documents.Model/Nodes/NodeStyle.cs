@@ -37,8 +37,9 @@ public sealed record NodeStyle
     public bool? Underline { get; init; }
     public bool? Strikethrough { get; init; }
     public VerticalPosition? VerticalPosition { get; init; }
+    /// <summary>The text's colour, in a form <see cref="DocumentColor" /> reads: RGB, <c>cmyk(…)</c> or <c>spot(…)</c>.</summary>
     public string? Color { get; init; }
-    /// <summary>Highlight/background color for text runs (OOXML highlight color name or hex).</summary>
+    /// <summary>Highlight/background color for text runs (OOXML highlight color name, or any form <see cref="DocumentColor" /> reads).</summary>
     public string? HighlightColor { get; init; }
     /// <summary>Letter spacing in mm.</summary>
     public double? LetterSpacing { get; init; }
@@ -53,11 +54,13 @@ public sealed record NodeStyle
     public double? FirstLineIndent { get; init; }
 
     // --- Border ---
+    /// <summary>The border's colour, in a form <see cref="DocumentColor" /> reads.</summary>
     public string? BorderColor { get; init; }
     public double? BorderWidth { get; init; }
     public BorderStyle? BorderStyle { get; init; }
 
     // --- Background ---
+    /// <summary>The background's colour, in a form <see cref="DocumentColor" /> reads.</summary>
     public string? BackgroundColor { get; init; }
 
     // --- Table cell ---

@@ -35,6 +35,12 @@ internal sealed record ManagedPdfRenderOptions
     /// <summary>The archival profile the file conforms to.</summary>
     public Pragmatic.Pdf.PdfConformance Conformance { get; init; }
 
-    /// <summary>The files embedded in the document.</summary>
+    /// <summary>The files embedded in the document, the Factur-X invoice's XML among them.</summary>
     public IReadOnlyList<Pragmatic.Pdf.PdfAttachment> Attachments { get; init; } = [];
+
+    /// <summary>The printing condition of a PDF/X file; null otherwise.</summary>
+    public Pragmatic.Pdf.PdfOutputIntent? OutputIntent { get; init; }
+
+    /// <summary>The Factur-X profile the XMP metadata declares, with the attached XML's name; null when the file is not an invoice.</summary>
+    public (Pragmatic.Pdf.PdfFacturXProfile Profile, string FileName)? FacturX { get; init; }
 }

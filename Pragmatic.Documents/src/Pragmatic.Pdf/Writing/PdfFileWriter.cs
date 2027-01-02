@@ -24,6 +24,9 @@ internal sealed partial class PdfFileWriter : IPdfObjectWriter, IDisposable
     // "%PDF-1.7", then a comment of four bytes above 127 so transfer tools treat the file as binary (§7.5.2).
     private static readonly byte[] Header = [(byte)'%', (byte)'P', (byte)'D', (byte)'F', (byte)'-', (byte)'1', (byte)'.', (byte)'7', (byte)'\n', (byte)'%', 0xE2, 0xE3, 0xCF, 0xD3, (byte)'\n'];
 
+    // Where the header's version is: "1.7" after "%PDF-".
+    private const int VersionAt = 5;
+
     // What _offsets holds for an object that has a number but is not written yet, and for one written into an object stream.
     private const long Unwritten = -1;
     private const long InObjectStream = -2;
@@ -45,8 +48,16 @@ internal sealed partial class PdfFileWriter : IPdfObjectWriter, IDisposable
     ///     How to compress the object streams that every object but a stream then goes into, with a cross-reference
     ///     stream; null for a classic file, every object on its own and a cross-reference table.
     /// </param>
-    public PdfFileWriter(Stream output, PdfCompression? objectStreams = null)
+    /// <param name="version">
+    ///     The version the header declares, three characters: <c>1.7</c> by default, <c>1.4</c> for PDF/A-1, <c>2.0</c> for
+    ///     PDF/A-4. A version before 1.5 is written without object streams, which came with 1.5.
+    /// </param>
+    public PdfFileWriter(Stream output, PdfCompression? objectStreams = null, string version = "1.7")
     {
+        if (version is not { Length: 3 } || !char.IsAsciiDigit(version[0]) || version[1] != '.' || !char.IsAsciiDigit(version[2]))
+            throw new ArgumentException($"'{version}' is not a PDF version such as 1.7.", nameof(version));
+        if (string.CompareOrdinal(version, "1.5") < 0)
+            objectStreams = null;
         _output = output;
         _offsets.Add(Unwritten);
         _objectStreams = objectStreams;
@@ -57,7 +68,10 @@ internal sealed partial class PdfFileWriter : IPdfObjectWriter, IDisposable
             _batchHead = new PooledByteWriter(1024);
         }
 
-        Emit(Header);
+        var header = (byte[])Header.Clone();
+        header[VersionAt] = (byte)version[0];
+        header[VersionAt + 2] = (byte)version[2];
+        Emit(header);
     }
 
     /// <summary>How many objects have been allocated so far.</summary>
@@ -320,7 +334,13 @@ internal sealed partial class PdfFileWriter : IPdfObjectWriter, IDisposable
         using var zlib = new ZLibStream(new BufferWriterStream(_compressed), Level(compression), leaveOpen: true);
         zlib.Write(head);
         zlib.Write(data);
+        // Given no bytes, the compressor writes none, and a FlateDecode stream of no bytes is not zlib: one empty block
+        // after the header is what a reader inflates to nothing.
+        if (head.IsEmpty && data.IsEmpty)
+            _compressed.Write(EmptyZlib);
     }
+
+    internal static ReadOnlySpan<byte> EmptyZlib => [0x78, 0x9C, 0x03, 0x00, 0x00, 0x00, 0x00, 0x01];
 
     /// <summary>A write-only stream over a buffer writer, for the compressor to write into.</summary>
     private sealed class BufferWriterStream(ArrayBufferWriter<byte> writer) : Stream

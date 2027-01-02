@@ -25,6 +25,13 @@ public sealed record DocumentModel
     /// <summary>Page margins in mm.</summary>
     public Margins Margins { get; init; } = Margins.Default;
 
+    /// <summary>
+    ///     The bleed, in millimetres: how far the printed sheet runs past the trimmed page on every side, for colour that
+    ///     reaches the edge. A PDF renders the page as the trim box and the bleed around it as the bleed box; null, the
+    ///     default, for none. Formats without a trim ignore it.
+    /// </summary>
+    public double? Bleed { get; init; }
+
     /// <summary>The document pages.</summary>
     public IReadOnlyList<DocumentPage> Pages { get; init; } = [];
 

@@ -99,15 +99,17 @@ internal sealed class DocumentFonts
 
     /// <summary>
     ///     Writes every embedded font and the shared resources, with the images' XObjects and the graphics states (the
-    ///     watermarks' opacities) when there are any.
+    ///     watermarks' opacities) and the colour spaces (spot colours, the ICC-based RGB) when there are any.
     /// </summary>
-    public void Finish(DocumentImages images, PdfDictionary? graphicsStates)
+    public void Finish(DocumentImages images, PdfDictionary? graphicsStates, PdfDictionary? colourSpaces = null)
     {
         var resources = new PdfDictionary().Set("Font", WriteFonts());
         if (images.Count > 0)
             resources.Set("XObject", images.Resources());
         if (graphicsStates is not null)
             resources.Set("ExtGState", graphicsStates);
+        if (colourSpaces is not null)
+            resources.Set("ColorSpace", colourSpaces);
         _file.Write(Resources, resources);
     }
 }

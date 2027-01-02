@@ -18,10 +18,10 @@ internal readonly record struct BlockBox(
     double PaddingRight,
     double BorderWidth,
     BorderStyle BorderStyle,
-    Rgb BorderColor,
-    Rgb? Background)
+    Paint BorderColor,
+    Paint? Background)
 {
-    public static readonly BlockBox None = new(null, null, 0, 0, 0, 0, 0, 0, 0, BorderStyle.None, Rgb.Black, null);
+    public static readonly BlockBox None = new(null, null, 0, 0, 0, 0, 0, 0, 0, BorderStyle.None, Paint.Black, null);
 
     public static BlockBox From(NodeStyle? style)
     {
@@ -35,8 +35,8 @@ internal readonly record struct BlockBox(
             Mm(style.MarginTop), Mm(style.MarginBottom), Mm(style.MarginLeft) ?? 0, Mm(style.MarginRight) ?? 0,
             Mm(style.PaddingTop) ?? 0, Mm(style.PaddingBottom) ?? 0, Mm(style.PaddingLeft) ?? 0, Mm(style.PaddingRight) ?? 0,
             borderWidth, borderStyle,
-            style.BorderColor is { } color ? Rgb.Parse(color) : Rgb.Black,
-            style.BackgroundColor is { } background ? Rgb.Parse(background) : null);
+            style.BorderColor is { } color ? Paint.Parse(color) : Paint.Black,
+            style.BackgroundColor is { } background ? Paint.Parse(background) : null);
 
         static double? Mm(double? value) => value is { } mm && double.IsFinite(mm) ? Units.Pt(mm) : null;
     }

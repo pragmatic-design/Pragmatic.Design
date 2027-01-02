@@ -196,7 +196,7 @@ internal static class TableNodeRenderer
             {
                 w.WriteStartElement("w", "shd", Ns.W);
                 w.WriteAttributeString("w", "val", Ns.W, "clear");
-                w.WriteAttributeString("w", "fill", Ns.W, cell.Style.BackgroundColor.TrimStart('#'));
+                w.WriteAttributeString("w", "fill", Ns.W, DocxColors.Value(cell.Style.BackgroundColor));
                 w.WriteEndElement();
             }
 

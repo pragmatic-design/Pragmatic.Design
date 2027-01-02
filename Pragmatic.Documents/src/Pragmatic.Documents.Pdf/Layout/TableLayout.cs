@@ -141,7 +141,7 @@ internal sealed partial class TableLayout
     private void Measure(TableRow row, double[] widths, TextAlign[] aligns, TextStyle style, CellBorder tableBorder, MeasuredRow measured)
     {
         var rowStyle = style.Apply(row.Style);
-        var rowBackground = row.Style?.BackgroundColor is { } rowFill ? Rgb.Parse(rowFill) : (Rgb?)null;
+        var rowBackground = row.Style?.BackgroundColor is { } rowFill ? Paint.Parse(rowFill) : (Paint?)null;
         var rowBorder = CellBorder.Resolve(row.Style, tableBorder, null);
         var cells = measured.Cells;
         var column = 0;
@@ -170,7 +170,7 @@ internal sealed partial class TableLayout
             var cellStyle = rowStyle.Apply(cell.Style);
             var align = cell.Style?.TextAlign ?? aligns[column];
             var lines = _layout.ParagraphLines(cell.Content, cellStyle, Math.Max(1, width - 2 * LayoutDefaults.TableInset), _layout.Fields, align);
-            var background = cell.Style?.BackgroundColor is { } fill ? Rgb.Parse(fill) : rowBackground;
+            var background = cell.Style?.BackgroundColor is { } fill ? Paint.Parse(fill) : rowBackground;
             var border = CellBorder.Resolve(cell.Style, rowBorder, null);
             var contentHeight = 0.0;
             for (var j = 0; j < lines.Count; j++)
@@ -238,9 +238,9 @@ internal sealed partial class TableLayout
 
 
     /// <summary>A cell's border, resolved property by property: its own, else the row's, else the table's, else a point of solid black.</summary>
-    private readonly record struct CellBorder(double Width, BorderStyle Style, Rgb Color)
+    private readonly record struct CellBorder(double Width, BorderStyle Style, Paint Color)
     {
-        public static readonly CellBorder Default = new(LayoutDefaults.TableStroke, BorderStyle.Solid, Rgb.Black);
+        public static readonly CellBorder Default = new(LayoutDefaults.TableStroke, BorderStyle.Solid, Paint.Black);
 
         public static CellBorder Resolve(NodeStyle? style, CellBorder? inherited, object? _)
         {
@@ -249,19 +249,19 @@ internal sealed partial class TableLayout
                 return parent;
             var width = style.BorderWidth is { } w && w >= 0 ? Units.Pt(w) : parent.Width;
             var borderStyle = style.BorderStyle ?? parent.Style;
-            var color = style.BorderColor is { } c ? Rgb.Parse(c) : parent.Color;
+            var color = style.BorderColor is { } c ? Paint.Parse(c) : parent.Color;
             return new CellBorder(width, borderStyle, color);
         }
     }
 
-    private readonly record struct MeasuredCell(int Column, int Span, double Width, List<Line> Lines, TextStyle Style, Rgb? Background, CellBorder Border, CellVerticalAlign VerticalAlign, int RowSpan, double ContentHeight)
+    private readonly record struct MeasuredCell(int Column, int Span, double Width, List<Line> Lines, TextStyle Style, Paint? Background, CellBorder Border, CellVerticalAlign VerticalAlign, int RowSpan, double ContentHeight)
     {
         /// <summary>Whether the cell runs down the rows below.</summary>
         public bool SpansDown => RowSpan > 1;
     }
 
     /// <summary>The look of a row span, kept for the rows it runs down.</summary>
-    private sealed record SpanInfo(double Width, Rgb? Background, CellBorder Border);
+    private sealed record SpanInfo(double Width, Paint? Background, CellBorder Border);
 
     /// <summary>A row's part of a row span from above: which column it starts at, its look, whether this row closes it.</summary>
     private readonly record struct Continuation(int Column, SpanInfo Info, bool Last);

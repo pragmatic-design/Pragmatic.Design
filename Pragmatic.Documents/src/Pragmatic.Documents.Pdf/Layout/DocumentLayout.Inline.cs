@@ -131,7 +131,7 @@ internal sealed partial class DocumentLayout
         var geometry = page.Geometry;
         var em = LayoutDefaults.FontSize;
         var y = geometry.ContentBottom - page.FootnoteHeight + em * LayoutDefaults.FootnoteClearance;
-        page.DrawRule(geometry.Left, y, geometry.ContentWidth * LayoutDefaults.FootnoteSeparatorLength, LayoutDefaults.FootnoteSeparatorStroke, Rgb.Black);
+        page.DrawRule(geometry.Left, y, geometry.ContentWidth * LayoutDefaults.FootnoteSeparatorLength, LayoutDefaults.FootnoteSeparatorStroke, Paint.Black);
         y += LayoutDefaults.FootnoteSeparatorStroke;
         foreach (var note in page.Footnotes)
         {

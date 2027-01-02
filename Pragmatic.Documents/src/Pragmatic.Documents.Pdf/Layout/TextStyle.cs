@@ -26,9 +26,9 @@ internal sealed record TextStyle
 
     public VerticalPosition VerticalPosition { get; init; }
 
-    public Rgb Color { get; init; } = Rgb.Black;
+    public Paint Color { get; init; } = Paint.Black;
 
-    public Rgb? Highlight { get; init; }
+    public Paint? Highlight { get; init; }
 
     /// <summary>Extra space after every glyph, in points.</summary>
     public double LetterSpacing { get; init; }
@@ -67,9 +67,9 @@ internal sealed record TextStyle
         if (style.VerticalPosition is { } position)
             result = result with { VerticalPosition = position };
         if (style.Color is { } color)
-            result = result with { Color = Rgb.Parse(color) };
+            result = result with { Color = Paint.Parse(color) };
         if (style.HighlightColor is { } highlight)
-            result = result with { Highlight = highlight.Equals("none", StringComparison.OrdinalIgnoreCase) ? null : Rgb.Parse(highlight) };
+            result = result with { Highlight = highlight.Equals("none", StringComparison.OrdinalIgnoreCase) ? null : Paint.Parse(highlight) };
         if (style.LetterSpacing is { } spacing)
             result = result with { LetterSpacing = Units.Pt(spacing) };
         if (style.LineHeight is { } lineHeight && lineHeight > 0 && double.IsFinite(lineHeight))

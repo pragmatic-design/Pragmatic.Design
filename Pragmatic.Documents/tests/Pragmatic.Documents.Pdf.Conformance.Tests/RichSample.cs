@@ -13,6 +13,9 @@ internal static class RichSample
 
     public static PdfResources Resources => new() { ["png"] = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", "interlaced.png")) };
 
+    /// <summary>The same image name bound to a JPEG, which has no alpha channel: for PDF/A-1b, which allows no transparency.</summary>
+    public static PdfResources OpaqueResources => new() { ["png"] = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", "big.jpg")) };
+
     public static DocumentModel Build(string? alt = "A small interlaced test image")
     {
         var model = new DocumentBuilder()

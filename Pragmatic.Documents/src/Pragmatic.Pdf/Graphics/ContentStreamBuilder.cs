@@ -12,7 +12,7 @@ namespace Pragmatic.Pdf.Graphics;
 ///     (<see cref="EmbeddedFont" />). <see cref="ShowGlyphs(ReadOnlySpan{ushort}, ReadOnlySpan{int})" />
 ///     takes kerning as per-glyph adjustments in thousandths of the text space unit, the way <c>TJ</c> wants them.
 /// </remarks>
-internal sealed class ContentStreamBuilder : IDisposable
+internal sealed partial class ContentStreamBuilder : IDisposable
 {
     private byte[] _buffer;
     private int _length;
@@ -38,28 +38,6 @@ internal sealed class ContentStreamBuilder : IDisposable
     {
         Number(width);
         Op("w"u8);
-    }
-
-    public void SetFillColor(double r, double g, double b)
-    {
-        Number(r);
-        Number(g);
-        Number(b);
-        Op("rg"u8);
-    }
-
-    public void SetStrokeColor(double r, double g, double b)
-    {
-        Number(r);
-        Number(g);
-        Number(b);
-        Op("RG"u8);
-    }
-
-    public void SetFillGray(double gray)
-    {
-        Number(gray);
-        Op("g"u8);
     }
 
     /// <summary>A dash pattern of <paramref name="on" /> drawn and <paramref name="off" /> skipped, in user units, from the start of the path.</summary>

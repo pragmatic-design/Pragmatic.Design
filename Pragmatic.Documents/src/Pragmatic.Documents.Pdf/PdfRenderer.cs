@@ -1,6 +1,7 @@
 using Pragmatic.Documents.Model;
 using Pragmatic.Documents.Pdf.Layout;
 using Pragmatic.Imaging.Codecs.Fonts;
+using Pragmatic.Pdf.Archive;
 
 namespace Pragmatic.Documents.Pdf;
 
@@ -40,7 +41,10 @@ public static class PdfRenderer
     private static ManagedPdfRenderOptions Layout(DocumentModel model, PdfRenderOptions options)
     {
         var attachments = DocumentAttachments.Of(model, options);
-        CheckArchive(options, attachments);
+        var invoice = FacturXInvoice.Attach(options, attachments);
+        if (invoice is not null)
+            attachments = [.. attachments, invoice];
+        CheckArchive(model, options, attachments);
         return new ManagedPdfRenderOptions
         {
             Now = options.Now,
@@ -53,21 +57,44 @@ public static class PdfRenderer
             Encryption = options.Encryption,
             Conformance = options.Conformance,
             Attachments = attachments,
+            OutputIntent = options.OutputIntent,
+            FacturX = invoice is null ? null : (options.FacturX!.Profile, invoice.FileName),
         };
     }
 
-    /// <summary>The conformance and the attachments to embed, the model's and the options', checked together before anything is laid out.</summary>
-    private static void CheckArchive(PdfRenderOptions options, IReadOnlyList<Pragmatic.Pdf.PdfAttachment> attachments)
+    /// <summary>The conformance, its output intent and the attachments to embed, the model's and the options', checked together before anything is laid out.</summary>
+    private static void CheckArchive(DocumentModel model, PdfRenderOptions options, IReadOnlyList<Pragmatic.Pdf.PdfAttachment> attachments)
     {
-        if (!Enum.IsDefined(options.Conformance))
-            throw new PdfRenderException($"PdfRenderOptions.Conformance {(int)options.Conformance} is not a conformance.");
+        var conformance = options.Conformance;
+        if (!Enum.IsDefined(conformance))
+            throw new PdfRenderException($"PdfRenderOptions.Conformance {(int)conformance} is not a conformance.");
 
-        if (!ConformanceLevel.IsPdfA(options.Conformance))
+        var pdfX = ConformanceLevel.IsPdfX(conformance);
+        if (options.OutputIntent is { } intent)
+        {
+            if (!pdfX)
+                throw new PdfRenderException($"PdfRenderOptions.OutputIntent is for PDF/X-4: under {ConformanceLevel.Name(conformance)} the output intent, when there is one, is sRGB.");
+            if (intent.Profile is not { Length: >= 128 } || !IccProfiles.IsCmykOutput(intent.Profile))
+                throw new PdfRenderException("PdfRenderOptions.OutputIntent.Profile is not an ICC profile of a CMYK output device: PDF/X-4 reads every colour against the press's CMYK.");
+            if (string.IsNullOrWhiteSpace(intent.Identifier))
+                throw new PdfRenderException("PdfRenderOptions.OutputIntent.Identifier is empty: name the printing condition, such as FOGRA39.");
+        }
+        else if (pdfX)
+        {
+            throw new PdfRenderException("A PDF/X-4 file needs PdfRenderOptions.OutputIntent: the CMYK profile of the press it is printed on.");
+        }
+
+        if (!ConformanceLevel.IsPdfA(conformance) && !pdfX)
             return;
+        var name = ConformanceLevel.Name(conformance);
         if (options.Encryption is not null)
-            throw new PdfRenderException("A PDF/A file cannot be encrypted: drop the encryption or the conformance.");
-        if (ConformanceLevel.PdfAPart(options.Conformance) == 2 && attachments.Count > 0)
-            throw new PdfRenderException($"{ConformanceLevel.Name(options.Conformance)} allows no embedded files: use PDF/A-3{ConformanceLevel.PdfALevel(options.Conformance)!.ToLowerInvariant()} for a document with attachments.");
+            throw new PdfRenderException($"A {name} file cannot be encrypted: drop the encryption or the conformance.");
+        if (attachments.Count > 0 && !ConformanceLevel.AllowsAttachments(conformance))
+            throw new PdfRenderException(ConformanceLevel.PdfAPart(conformance) == 2
+                ? $"{name} allows no embedded files: use PDF/A-3{ConformanceLevel.PdfALevel(conformance)!.ToLowerInvariant()} for a document with attachments."
+                : $"{name} allows no embedded files: use PDF/A-3b for a document with attachments.");
+        if (pdfX && string.IsNullOrWhiteSpace(model.Title))
+            throw new PdfRenderException("A PDF/X-4 file needs a title: set the document's Title.");
     }
 
     /// <summary>

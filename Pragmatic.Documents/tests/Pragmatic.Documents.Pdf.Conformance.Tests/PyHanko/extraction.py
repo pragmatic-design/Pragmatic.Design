@@ -10,9 +10,15 @@ Usage:
   extraction.py fields FILE        every form field widget MuPDF finds, page by page: its field's full name, type and value as
                                    MuPDF reads them, its on-state, the text MuPDF extracts inside its box with the appearances
                                    drawn, and how many pixels of its box are not white when MuPDF renders the page with them
+  extraction.py print FILE         what a press reads of page 1 as MuPDF parses it: the media, bleed and trim boxes as the file
+                                   states them, each colour space the page's resources name with its definition, the output
+                                   intents, the colours MuPDF draws the page in (RGB, each channel rounded to a multiple of 8,
+                                   with its pixel count, the 12 most frequent), and the warnings MuPDF gave while reading and
+                                   drawing the file
 """
 
 import json
+import re
 import sys
 
 import pymupdf
@@ -67,7 +73,79 @@ def fields(path):
     return {'fields': found}
 
 
+def dict_keys(text):
+    """The keys of a dictionary MuPDF wrote out as text: the names at its top level that stand where a key goes."""
+    keys, depth, i, expecting_key = [], 0, 0, True
+    while i < len(text):
+        if text.startswith('<<', i):
+            depth += 1
+            i += 2
+            if depth > 1:
+                expecting_key = False
+            continue
+        if text.startswith('>>', i):
+            depth -= 1
+            i += 2
+            if depth == 1:
+                expecting_key = True
+            continue
+        c = text[i]
+        if c == '[':
+            depth += 1
+            expecting_key = False
+        elif c == ']':
+            depth -= 1
+            if depth == 1:
+                expecting_key = True
+        elif c == '/' and depth == 1:
+            j = i + 1
+            while j < len(text) and text[j] not in ' /[]<>()\n\r\t':
+                j += 1
+            if expecting_key:
+                keys.append(text[i + 1:j])
+            expecting_key = not expecting_key
+            i = j
+            continue
+        elif depth == 1 and not expecting_key and not c.isspace():
+            # A value that is not a name, array or dictionary: a number or a reference, which ends at the next key.
+            j = i
+            while j < len(text) and text[j] not in '/>':
+                j += 1
+            expecting_key = True
+            i = j
+            continue
+        i += 1
+    return keys
+
+
+def press(path):
+    pymupdf.TOOLS.mupdf_warnings()  # clear what an earlier call left
+    document = pymupdf.open(path)
+    page = document[0]
+    boxes = {key: document.xref_get_key(page.xref, key)[1] for key in ('MediaBox', 'BleedBox', 'TrimBox')}
+    spaces = {}
+    kind, value = document.xref_get_key(page.xref, 'Resources')
+    resources = int(value.split()[0]) if kind == 'xref' else page.xref
+    space_kind, space_value = document.xref_get_key(resources, 'ColorSpace')
+    if space_kind == 'dict':
+        for key in dict_keys(space_value):
+            entry_kind, entry = document.xref_get_key(resources, 'ColorSpace/' + key)
+            spaces[key] = document.xref_object(int(entry.split()[0])) if entry_kind == 'xref' else entry
+    intents = [document.xref_object(int(ref.split()[0])) for ref in
+               re.findall(r'\d+ 0 R', document.xref_get_key(document.pdf_catalog(), 'OutputIntents')[1])]
+    pixmap = page.get_pixmap(dpi=72, colorspace=pymupdf.csRGB, alpha=False)
+    counts = {}
+    samples = pixmap.samples
+    for i in range(0, len(samples), 3):
+        colour = (samples[i] // 8 * 8, samples[i + 1] // 8 * 8, samples[i + 2] // 8 * 8)
+        counts[colour] = counts.get(colour, 0) + 1
+    colours = sorted(counts.items(), key=lambda item: -item[1])[:12]
+    return {'boxes': boxes, 'spaces': spaces, 'intents': intents,
+            'colours': [{'rgb': list(rgb), 'pixels': n} for rgb, n in colours],
+            'warnings': pymupdf.TOOLS.mupdf_warnings()}
+
+
 if __name__ == '__main__':
     mode, args = sys.argv[1], sys.argv[2:]
-    handlers = {'chars': chars, 'labels': labels, 'fields': fields}
+    handlers = {'chars': chars, 'labels': labels, 'fields': fields, 'print': press}
     print(json.dumps(handlers[mode](*args)))
