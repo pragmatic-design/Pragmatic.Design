@@ -14,6 +14,9 @@ public sealed record DocumentPage
     /// <summary>Optional page-level override for margins.</summary>
     public Margins? Margins { get; init; }
 
+    /// <summary>Optional page-level override for the bleed, in millimetres; see <see cref="DocumentModel.Bleed" />.</summary>
+    public double? Bleed { get; init; }
+
     /// <summary>Page header nodes (rendered at top of each page).</summary>
     public IReadOnlyList<DocumentNode>? Header { get; init; }
 

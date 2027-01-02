@@ -7,7 +7,7 @@ namespace Pragmatic.Documents.Pdf.Layout;
 // an edge are artifacts.
 internal sealed partial class PageComposer
 {
-    public void DrawRule(double x, double y, double width, double thickness, Rgb color)
+    public void DrawRule(double x, double y, double width, double thickness, Paint color)
     {
         MarkArtifact();
         Fill(x, y, width, thickness, color);
@@ -21,12 +21,12 @@ internal sealed partial class PageComposer
     }
 
     /// <summary>Strokes a rectangle; the stroke colour and width are set only when they change.</summary>
-    public void StrokeRectangle(double x, double y, double width, double height, double lineWidth, Rgb color)
+    public void StrokeRectangle(double x, double y, double width, double height, double lineWidth, Paint color)
     {
         MarkArtifact();
         if (_stroke != color)
         {
-            _body.SetStrokeColor(color.R, color.G, color.B);
+            color.Stroke(_body);
             _stroke = color;
         }
 
@@ -41,24 +41,24 @@ internal sealed partial class PageComposer
     }
 
     /// <summary>Fills a rectangle as content of the current element, as a barcode's modules are.</summary>
-    public void FillRectangle(double x, double y, double width, double height, Rgb color)
+    public void FillRectangle(double x, double y, double width, double height, Paint color)
     {
         MarkContent();
         Fill(x, y, width, height, color);
     }
 
     /// <summary>Fills a rectangle as an artifact, as a table cell's background is.</summary>
-    public void FillBackground(double x, double y, double width, double height, Rgb color)
+    public void FillBackground(double x, double y, double width, double height, Paint color)
     {
         MarkArtifact();
         Fill(x, y, width, height, color);
     }
 
-    private void Fill(double x, double y, double width, double height, Rgb color)
+    private void Fill(double x, double y, double width, double height, Paint color)
     {
         if (_fill != color)
         {
-            _body.SetFillColor(color.R, color.G, color.B);
+            color.Fill(_body);
             _fill = color;
         }
 
@@ -82,7 +82,7 @@ internal sealed partial class PageComposer
     ///     Typst's grid; dashed and dotted by a dash pattern, double as two strokes a third as wide with a
     ///     third between them.
     /// </summary>
-    public void StrokeEdges(double x, double y, double width, double height, double lineWidth, BorderStyle style, Rgb color, bool top, bool right, bool bottom, bool left, bool centred = false)
+    public void StrokeEdges(double x, double y, double width, double height, double lineWidth, BorderStyle style, Paint color, bool top, bool right, bool bottom, bool left, bool centred = false)
     {
         if (style == BorderStyle.None || lineWidth <= 0)
             return;
@@ -100,7 +100,7 @@ internal sealed partial class PageComposer
 
         if (_stroke != color)
         {
-            _body.SetStrokeColor(color.R, color.G, color.B);
+            color.Stroke(_body);
             _stroke = color;
         }
 

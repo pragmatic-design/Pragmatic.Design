@@ -188,6 +188,9 @@ internal sealed class PdfIncrementalUpdate : IPdfObjectWriter
 
     private static byte[] Deflate(ReadOnlySpan<byte> data, PdfCompression compression)
     {
+        // The compressor writes nothing for nothing, which is not a zlib stream.
+        if (data.IsEmpty)
+            return PdfFileWriter.EmptyZlib.ToArray();
         using var output = new MemoryStream(data.Length / 2 + 64);
         using (var zlib = new ZLibStream(output, compression == PdfCompression.FlateFastest ? CompressionLevel.Fastest : CompressionLevel.Optimal, leaveOpen: true))
             zlib.Write(data);

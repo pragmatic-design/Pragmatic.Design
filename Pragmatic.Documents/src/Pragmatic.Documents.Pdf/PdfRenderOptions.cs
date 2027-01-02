@@ -61,10 +61,26 @@ public sealed record PdfRenderOptions
     /// The archival profile the file conforms to. Default: <see cref="Pragmatic.Pdf.PdfConformance.None" />.
     /// </summary>
     /// <remarks>
-    /// Under PDF/A a CMYK image fails the render with a <see cref="PdfRenderException" />, since the output intent is sRGB;
-    /// so does an <see cref="Encryption" />, and attachments under PDF/A-2b, which allows none.
+    /// Under PDF/A a CMYK image or colour and a spot colour fail the render with a <see cref="PdfRenderException" />, since
+    /// the output intent is sRGB; so does an <see cref="Encryption" />, and attachments under PDF/A-1b and PDF/A-2, which
+    /// allow none. PDF/A-1b refuses transparency as well: a watermark with an opacity below 1, an image with an alpha
+    /// channel. PDF/X-4 needs an <see cref="OutputIntent" /> and a document title, and refuses encryption and attachments.
     /// </remarks>
     public Pragmatic.Pdf.PdfConformance Conformance { get; init; }
+
+    /// <summary>
+    /// The printing condition a PDF/X-4 file is made for: its CMYK profile and name. Required under
+    /// <see cref="Pragmatic.Pdf.PdfConformance.PdfX4" />, refused under any other conformance, whose output intent, when it
+    /// has one, is sRGB.
+    /// </summary>
+    public Pragmatic.Pdf.PdfOutputIntent? OutputIntent { get; init; }
+
+    /// <summary>
+    /// A Factur-X (ZUGFeRD 2) invoice: its XML is attached as <c>factur-x.xml</c> (<c>xrechnung.xml</c> for XRechnung) and
+    /// declared in the XMP metadata. Needs <see cref="Pragmatic.Pdf.PdfConformance.PdfA3b" />, <c>PdfA3u</c> or
+    /// <c>PdfA3a</c>; an XML whose guideline identifier is not the profile's fails the render.
+    /// </summary>
+    public Pragmatic.Pdf.PdfFacturX? FacturX { get; init; }
 
     /// <summary>
     /// Files embedded in the document and associated with it, such as an invoice's XML for Factur-X. A file with no

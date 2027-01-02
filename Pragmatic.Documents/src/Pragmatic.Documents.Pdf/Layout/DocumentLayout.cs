@@ -40,7 +40,7 @@ internal sealed partial class DocumentLayout : IDisposable
     {
         _options = options;
         // Objects in compressed object streams, unless nothing is to be compressed: then the file stays one to read as text.
-        _document = new PdfDocumentWriter(output, options.Compression == PdfCompression.None ? null : options.Compression);
+        _document = new PdfDocumentWriter(output, options.Compression == PdfCompression.None ? null : options.Compression, ConformanceLevel.Version(options.Conformance));
         if (options.Encryption is { } encryption)
         {
             encryption.Check();
@@ -62,6 +62,7 @@ internal sealed partial class DocumentLayout : IDisposable
         _author = model.Author;
         _documentWatermark = model.Watermark;
         CheckWatermarks(model);
+        BeginConformance(model);
 
         // The headings, in order, before anything is laid out: a table of contents lists them before they
         // are reached, and a heading's page is a late field like a page number.
@@ -81,7 +82,7 @@ internal sealed partial class DocumentLayout : IDisposable
             StartPage(model, new DocumentPage(), firstOfSection: true);
         ClosePage();
         FinishLatePages();
-        _fonts.Finish(_images, GraphicsStates());
+        _fonts.Finish(_images, GraphicsStates(), ColourSpaces());
         FinishNavigation();
         if (_labelRanges.Count > 0)
             _document.Catalog.Set("PageLabels", PageLabels());
@@ -94,7 +95,7 @@ internal sealed partial class DocumentLayout : IDisposable
     private const string Producer = "Pragmatic.Pdf (managed)";
 
     /// <summary>The information dictionary, with the model's custom entries; the same metadata as XMP, and the language, into the catalog.</summary>
-    private PdfDictionary Information(DocumentModel model)
+    private PdfDictionary? Information(DocumentModel model)
     {
         var info = new PdfDictionary().SetText("Producer", Producer);
         if (model.Title is { } title)
@@ -110,7 +111,7 @@ internal sealed partial class DocumentLayout : IDisposable
         if (model.Keywords is { } keywords)
             info.SetText("Keywords", keywords);
         if (model.CreatedDate is { } created)
-            info.Set("CreationDate", new PdfString(System.Text.Encoding.ASCII.GetBytes(created.ToString("'D:'yyyyMMddHHmmss", CultureInfo.InvariantCulture) + Offset(created))));
+            info.Set("CreationDate", PdfDate(created));
         if (model.Metadata is { } custom)
         {
             foreach (var (key, value) in custom)
@@ -122,34 +123,17 @@ internal sealed partial class DocumentLayout : IDisposable
 
         if (model.Language is { } language && language.Length > 0)
             _document.Catalog.SetText("Lang", language);
-        var part = ConformanceLevel.PdfAPart(_options.Conformance);
-        _document.Catalog.Set("Metadata", XmpMetadata.Write(_document.File, model.Title, model.Author, model.Subject, model.Keywords, model.CreatedDate, Producer,
-            part, ConformanceLevel.PdfALevel(_options.Conformance) ?? "B", ConformanceLevel.IsPdfUA(_options.Conformance) ? 1 : 0));
-        if (_options.Attachments.Count > 0)
-            EmbedAttachments();
-        if (part > 0)
-        {
-            // The output intent every device colour in the file is read against: sRGB, from the profile built in.
-            var profile = _document.File.WriteStream(new PdfDictionary().Set("N", 3), SrgbProfile.Bytes);
-            var intent = _document.File.Write(new PdfDictionary()
-                .Set("Type", "OutputIntent")
-                .Set("S", "GTS_PDFA1")
-                .SetText("OutputConditionIdentifier", SrgbProfile.Description)
-                .SetText("Info", SrgbProfile.Description)
-                .SetText("RegistryName", "http://www.color.org")
-                .Set("DestOutputProfile", profile));
-            _document.Catalog.Set("OutputIntents", new PdfArray().Add(intent));
-        }
+        return Archive(model, info);
+    }
 
-        return info;
-
-        static string Offset(DateTimeOffset date)
-        {
-            var offset = date.Offset;
-            if (offset == TimeSpan.Zero)
-                return "Z";
-            return string.Create(CultureInfo.InvariantCulture, $"{(offset < TimeSpan.Zero ? '-' : '+')}{Math.Abs(offset.Hours):00}'{Math.Abs(offset.Minutes):00}'");
-        }
+    /// <summary>A date as the information dictionary writes it (§7.9.4): <c>D:YYYYMMDDHHmmSS</c> and the offset.</summary>
+    private static PdfString PdfDate(DateTimeOffset date)
+    {
+        var offset = date.Offset;
+        var zone = offset == TimeSpan.Zero
+            ? "Z"
+            : string.Create(CultureInfo.InvariantCulture, $"{(offset < TimeSpan.Zero ? '-' : '+')}{Math.Abs(offset.Hours):00}'{Math.Abs(offset.Minutes):00}'");
+        return new PdfString(System.Text.Encoding.ASCII.GetBytes(date.ToString("'D:'yyyyMMddHHmmss", CultureInfo.InvariantCulture) + zone));
     }
 
     /// <summary>The attachments: in the catalog's embedded files tree, in name order, and associated with the document.</summary>
@@ -179,6 +163,7 @@ internal sealed partial class DocumentLayout : IDisposable
         var geometry = PageGeometry.From(section.PageSize ?? model.PageSize, section.Orientation ?? model.Orientation, section.Margins ?? model.Margins);
         _pageCount++;
         _page = new PageComposer(geometry, _pageCount, _document.File.Allocate(), _tree);
+        Prepare(_page.Content);
         _firstPageOfSection = firstOfSection;
         if (firstOfSection)
             BeginSection(section, _pageCount);
@@ -195,6 +180,7 @@ internal sealed partial class DocumentLayout : IDisposable
         ClosePage(placePendingHeadings: !keepPendingHeadings);
         _pageCount++;
         _page = new PageComposer(geometry, _pageCount, _document.File.Allocate(), _tree);
+        Prepare(_page.Content);
         _firstPageOfSection = false;
         DrawWatermarkBehind();
     }
@@ -221,7 +207,8 @@ internal sealed partial class DocumentLayout : IDisposable
             useFirst ? _section.FirstPageFooter : _section.Footer,
             _page.LateFields,
             WatermarkOf(_section) is { Layer: WatermarkLayer.OverContent } over ? over : null));
-        _page.Close(_document, _fonts.Resources, late, _options.Compression);
+        _page.Close(_document, _fonts.Resources, late, _options.Compression, Bleed());
+        CollectColourSpaces(_page.Content);
         _page.Dispose();
         _page = null;
     }

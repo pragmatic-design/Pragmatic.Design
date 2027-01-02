@@ -52,8 +52,11 @@ internal abstract class PdfImage
         throw new PdfImageException("The image is neither a PNG nor a JPEG.");
     }
 
-    /// <summary>Writes the image (and its soft mask) and returns the XObject's reference.</summary>
-    public PdfReference Write(IPdfObjectWriter file)
+    /// <summary>
+    ///     Writes the image (and its soft mask) and returns the XObject's reference; <paramref name="rgbSpace" />, when given,
+    ///     stands for DeviceRGB, the palette's base included, as a file whose output intent is not RGB needs.
+    /// </summary>
+    public PdfReference Write(IPdfObjectWriter file, PdfObject? rgbSpace = null)
     {
         PdfReference? mask = null;
         if (SoftMask is { } alpha)
@@ -72,7 +75,7 @@ internal abstract class PdfImage
             .Set("Subtype", "Image")
             .Set("Width", Width)
             .Set("Height", Height)
-            .Set("ColorSpace", ColorSpace)
+            .Set("ColorSpace", rgbSpace is null ? ColorSpace : WithRgb(ColorSpace, rgbSpace))
             .Set("BitsPerComponent", BitsPerComponent);
         if (DecodeParms is { } parms)
             dictionary.Set("DecodeParms", parms);
@@ -91,4 +94,12 @@ internal abstract class PdfImage
 
         return file.WriteStream(dictionary, Data);
     }
+
+    private static PdfObject WithRgb(PdfObject space, PdfObject rgb) => space switch
+    {
+        PdfName { Value: "DeviceRGB" } => rgb,
+        PdfArray { Count: 4 } indexed when indexed[0] is PdfName { Value: "Indexed" } && indexed[1] is PdfName { Value: "DeviceRGB" }
+            => new PdfArray(indexed[0], rgb, indexed[2], indexed[3]),
+        _ => space,
+    };
 }

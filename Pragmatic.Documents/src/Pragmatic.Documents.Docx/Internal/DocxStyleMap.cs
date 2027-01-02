@@ -105,7 +105,7 @@ internal static class DocxStyleMap
         if (style.Color is not null)
         {
             w.WriteStartElement("w", "color", Ns.W);
-            w.WriteAttributeString("w", "val", Ns.W, style.Color.TrimStart('#'));
+            w.WriteAttributeString("w", "val", Ns.W, DocxColors.Value(style.Color));
             w.WriteEndElement();
         }
 

@@ -336,7 +336,7 @@ internal sealed partial class DocumentLayout
                         var run = col;
                         while (run < qr.Size && qr[run, row])
                             run++;
-                        _page.FillRectangle(originX + col * module, originY + row * module, (run - col) * module, module, Rgb.Black);
+                        _page.FillRectangle(originX + col * module, originY + row * module, (run - col) * module, module, Paint.Black);
                         col = run;
                     }
                 }
@@ -359,7 +359,7 @@ internal sealed partial class DocumentLayout
                 for (var i = 0; i < widths.Length; i++)
                 {
                     if (i % 2 == 0)
-                        _page.FillRectangle(barX, top, widths[i] * module, codeHeight, Rgb.Black);
+                        _page.FillRectangle(barX, top, widths[i] * module, codeHeight, Paint.Black);
                     barX += widths[i] * module;
                 }
             }

@@ -776,8 +776,82 @@ already repeats the document information), a CIDSet in every font subset, and pr
 embedded either way. PDF/A-3 is PDF/A-2 with embedded files. The levels `u` (`PdfA2u`, `PdfA3u`: text that maps to
 Unicode) and `a` (`PdfA2a`, `PdfA3a`: a tagged, accessible file) claim more of the same file, since every render is
 tagged and maps its text to Unicode ([Tagged structure](/modules/documents/pdf-rendering/#tagged-structure)). What a profile forbids fails
-the render with a `PdfRenderException` before anything is written: a CMYK image (the output intent is sRGB), an
-encryption, and attachments under PDF/A-2. A file opened with `PdfDocument` is not converted to PDF/A: its conformance is what its writer made it.
+the render with a `PdfRenderException` before anything is written: a CMYK image or colour (the output intent is sRGB),
+an encryption, and attachments under PDF/A-2.
+
+`PdfA1b` (ISO 19005-1) is written as PDF 1.4, with no object streams, and refuses transparency: a translucent watermark
+or an image with an alpha channel fails the render, and so does an attachment. `PdfA4` (ISO 19005-4) is PDF 2.0: the
+XMP names the revision (`pdfaid:rev`) in place of a level, and the information dictionary, which PDF 2.0 deprecates, is
+left out; attachments are allowed, as under PDF/A-3.
+
+veraPDF validates a sample rendered at `PdfA1b`, `PdfA2b` and `PdfA4`, and the invoice below at `PdfA3b`, in
+`Pragmatic.Documents.Pdf.Conformance.Tests`.
+
+### Factur-X and ZUGFeRD invoices
+
+A Factur-X (or ZUGFeRD, or XRechnung) invoice is a PDF/A-3 file with the invoice's Cross Industry Invoice XML embedded.
+`PdfRenderOptions.FacturX` embeds it, under the name the standard gives (`factur-x.xml`, `xrechnung.xml` for XRechnung),
+with the relationship the profile asks for (`Data` for MINIMUM and BASIC WL, `Alternative` otherwise), and declares it
+in the `fx` XMP schema with the extension schema PDF/A needs to accept it:
+
+```csharp
+var pdf = PdfRenderer.Render(model, options: new PdfRenderOptions
+{
+    Conformance = PdfConformance.PdfA3b,
+    FacturX = new PdfFacturX { Xml = ciiXml, Profile = PdfFacturXProfile.EN16931 },
+});
+```
+
+The XML is the caller's: the renderer embeds it, it does not write CII. It reads the guideline identifier the XML
+declares (`ExchangedDocumentContext/GuidelineSpecifiedDocumentContextParameter/ID`) and refuses a profile that is not
+that one, XML that is not well formed, and a conformance other than PDF/A-3. Mustang, the open Factur-X validator,
+passes an EN 16931 invoice rendered here, and rejects the same invoice with totals that do not add up.
+
+### Print files (PDF/X-4)
+
+`PdfX4` writes for a press (ISO 15930-7): PDF 1.6, the press's CMYK ICC profile as a `GTS_PDFX` output intent, a
+`TrimBox` on every page (with the bleed, a `BleedBox` and `MediaBox` wider by `DocumentModel.Bleed`), the `pdfxid`
+schema, the trapping state and the document identifiers in XMP. RGB is written against an embedded sRGB ICC profile,
+not as DeviceRGB, and a neutral grey goes to the black ink alone; CMYK and spot colours
+([Styles](/modules/documents/pdf-rendering/#styles-and-fonts)) go as they are.
+
+```csharp
+var pdf = PdfRenderer.Render(model, options: new PdfRenderOptions
+{
+    Conformance = PdfConformance.PdfX4,
+    OutputIntent = new PdfOutputIntent { Profile = File.ReadAllBytes("press.icc"), Identifier = "FOGRA39" },
+});
+```
+
+The render fails without a title, without the output intent or with one that is not a CMYK output profile, and with
+an encryption or attachments. No open validator checks PDF/X (veraPDF validates PDF/A and PDF/UA only), so the tests
+check what the file's structure shows against the standard, and read the boxes, the output intent and the `Separation`
+of a spot colour back with MuPDF, which draws the spot through its alternate.
+
+### Converting an existing file to PDF/A-2b
+
+A file opened with `PdfDocument` can be written again as PDF/A-2b, as far as a conversion can take it:
+
+```csharp
+var report = document.ConvertToPdfA2b().Value;
+if (report.Converted)
+    File.WriteAllBytes("archived.pdf", report.File!);
+else
+    foreach (var reason in report.Blocked)
+        Console.WriteLine(reason);   // "The font 'Symbol' (object 12, first on page 1) is a symbolic font the file does not embed: …"
+```
+
+What it changes is listed in `report.Changed`: a standard font the file does not embed gets the metric-compatible
+Liberation face embedded in its place (whole, as a TrueType font with its encoding kept), an output intent is added
+(sRGB, or `PdfArchiveOptions.OutputIntent` for a file that paints in CMYK), the XMP identifies the file and the
+information dictionary is brought in line with it, scripts and the actions PDF/A forbids are removed, and annotations
+are set to print. An encryption is removed when the file was opened with its owner password, or grants every
+permission.
+
+What it cannot fix is named in `report.Blocked`, and then no file is written: an encryption that withholds permissions,
+a symbolic or composite font the file does not embed, a device colour the output intent cannot read, an annotation of a
+kind PDF/A forbids or with no appearance, an embedded file, a stream compressed with LZW. veraPDF passes a converted
+file in the conformance suite. The conversion targets PDF/A-2b only: it does not flatten transparency for PDF/A-1b.
 
 ## Save
 

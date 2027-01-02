@@ -16,9 +16,10 @@ internal sealed class PdfDocumentWriter : IDisposable
 
     /// <param name="output">Where the file goes.</param>
     /// <param name="objectStreams">How to compress the object streams every object but a stream goes into; null for a classic file.</param>
-    public PdfDocumentWriter(Stream output, PdfCompression? objectStreams = null)
+    /// <param name="version">The version the header declares: <c>1.7</c> by default.</param>
+    public PdfDocumentWriter(Stream output, PdfCompression? objectStreams = null, string version = "1.7")
     {
-        _file = new PdfFileWriter(output, objectStreams);
+        _file = new PdfFileWriter(output, objectStreams, version);
         // Allocated first, so every page can name its parent; written last, when the kids are known.
         _pagesRoot = _file.Allocate();
     }

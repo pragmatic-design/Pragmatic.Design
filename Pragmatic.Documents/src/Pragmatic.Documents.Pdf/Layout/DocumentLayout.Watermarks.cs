@@ -71,7 +71,7 @@ internal sealed partial class DocumentLayout
         var textSize = watermark.Size ?? WatermarkTextSize;
         if (watermark.Text is { } text)
         {
-            var style = TextStyle.Default with { FontSize = textSize, Color = Rgb.Parse(watermark.Color ?? "#808080") };
+            var style = TextStyle.Default with { FontSize = textSize, Color = Paint.Parse(watermark.Color ?? "#808080") };
             var items = _pool.RentItems();
             _shaper.Shape(text, style, items);
             line = _pool.RentLine();
@@ -119,7 +119,7 @@ internal sealed partial class DocumentLayout
         {
             EmbeddedFont? font = null;
             var size = -1.0;
-            Rgb? fill = null;
+            Paint? fill = null;
             // Drawn in the box's own space, whose origin is its centre: a page height of zero makes the baseline given the PDF y's negative.
             PageComposer.DrawLine(content, line, -width / 2, textSize * WatermarkBaselineDrop, 0, ref font, ref size, ref fill);
             _pool.Return([line]);

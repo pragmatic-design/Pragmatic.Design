@@ -26,6 +26,9 @@ internal sealed class DocumentImages
 
     public int Count => _images.Count;
 
+    /// <summary>The colour space RGB images are written in when the output intent is not RGB, an ICC-based sRGB; null for DeviceRGB.</summary>
+    public PdfObject? RgbSpace { get; set; }
+
     /// <summary>The image a node's source names, written on first use: <c>resource:name</c> from the resources, or a <c>data:</c> URI.</summary>
     public (string Name, PdfImage Image) Get(string source)
     {
@@ -45,9 +48,11 @@ internal sealed class DocumentImages
 
         if (ConformanceLevel.IsPdfA(_options.Conformance) && image.ColorSpace is PdfName { Value: "DeviceCMYK" })
             throw new PdfRenderException($"The image '{Describe(source)}' is CMYK: a PDF/A file, whose output intent is sRGB, cannot hold it. Convert it to RGB first.");
+        if (_options.Conformance == Pragmatic.Pdf.PdfConformance.PdfA1b && image.SoftMask is not null)
+            throw new PdfRenderException($"The image '{Describe(source)}' has an alpha channel: PDF/A-1b allows no transparency. Flatten it onto a background first, or use PDF/A-2b.");
 
         var name = "Im" + (_images.Count + 1);
-        var reference = image.Write(_file);
+        var reference = image.Write(_file, RgbSpace);
         _images[source] = (name, reference, image);
         return (name, image);
     }

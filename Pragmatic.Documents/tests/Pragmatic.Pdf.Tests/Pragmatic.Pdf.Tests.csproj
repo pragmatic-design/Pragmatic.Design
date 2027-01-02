@@ -9,6 +9,8 @@
 
   <ItemGroup>
     <None Include="Fixtures\**" CopyToOutputDirectory="PreserveNewest" />
+    <!-- A CMYK output profile, the intent a conversion of a file painting in CMYK is given. -->
+    <None Include="..\..\..\Pragmatic.Imaging\tests\Pragmatic.Imaging.Tests\References\Icc\Cmyk-mft2-Lab-v2-B2A-mft2.icc" Link="Fixtures\cmyk-press.icc" CopyToOutputDirectory="PreserveNewest" />
     <!-- The CCITT streams libtiff coded and the images they hold, with their provenance: one copy, kept by the decoder's own tests. -->
     <None Include="..\..\..\Pragmatic.Imaging\tests\Pragmatic.Imaging.Codecs.Tests\References\Ccitt\*.fax;..\..\..\Pragmatic.Imaging\tests\Pragmatic.Imaging.Codecs.Tests\References\Ccitt\*.bits"
           Link="References\Ccitt\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />

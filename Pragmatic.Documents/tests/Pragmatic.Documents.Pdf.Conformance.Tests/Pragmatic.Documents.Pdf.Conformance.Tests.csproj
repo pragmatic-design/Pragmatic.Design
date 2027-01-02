@@ -12,6 +12,11 @@
 
   <ItemGroup>
     <None Include="..\Pragmatic.Pdf.Tests\Fixtures\interlaced.png" Link="Fixtures\interlaced.png" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\Pragmatic.Pdf.Tests\Fixtures\big.jpg" Link="Fixtures\big.jpg" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The EN 16931 invoice the Factur-X tests attach, written for the renderer's own tests. -->
+    <None Include="..\Pragmatic.Documents.Pdf.Tests\References\FacturX\en16931-invoice.xml" Link="Fixtures\en16931-invoice.xml" CopyToOutputDirectory="PreserveNewest" />
+    <!-- A CMYK output profile for a PDF/X output intent: the imaging tests' own, written by scripts/visual-references.py. -->
+    <None Include="..\..\..\Pragmatic.Imaging\tests\Pragmatic.Imaging.Tests\References\Icc\Cmyk-mft2-Lab-v2-B2A-mft2.icc" Link="Fixtures\cmyk-press.icc" CopyToOutputDirectory="PreserveNewest" />
     <!-- Files of four producers whose character boxes are checked against PyMuPDF's. -->
     <None Include="..\Pragmatic.Pdf.Tests\Fixtures\typst-1000.pdf" Link="Fixtures\typst-1000.pdf" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\Pragmatic.Pdf.Tests\Fixtures\migradoc-1000.pdf" Link="Fixtures\migradoc-1000.pdf" CopyToOutputDirectory="PreserveNewest" />
@@ -26,6 +31,7 @@
     <None Include="PyHanko\**" CopyToOutputDirectory="PreserveNewest" />
     <!-- The SoftHSM image the PKCS#11 signing sample runs in, built by SoftHsmFixture. -->
     <None Include="SoftHsm\**" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Mustang\**" CopyToOutputDirectory="PreserveNewest" />
     <!-- The committed SASLprep tables, compared with what saslprep_tables.py builds from Python's stringprep. -->
     <None Include="..\..\src\Pragmatic.Pdf\Security\SaslPrepTables.cs" Link="Expected\SaslPrepTables.cs" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

@@ -84,6 +84,31 @@ public class PdfFileWriterTests
         Assert.Equal(["re", "S"], operations);
     }
 
+    /// <summary>
+    ///     An empty stream compressed is still a zlib stream: a header and an empty final block. The compressor writes nothing
+    ///     when it is given nothing, and a <c>/FlateDecode</c> stream of no bytes is one MuPDF reports as truncated.
+    /// </summary>
+    [Fact]
+    public void An_empty_stream_compressed_is_a_whole_zlib_stream()
+    {
+        using var output = new MemoryStream();
+        using (var writer = new PdfDocumentWriter(output))
+        {
+            var stream = writer.File.WriteStream(new PdfDictionary(), []);
+            writer.AddPage(new PdfDictionary()
+                .Set("MediaBox", PdfArray.OfNumbers(0, 0, A4Width, A4Height))
+                .Set("Contents", stream));
+            writer.Finish();
+        }
+
+        var text = System.Text.Encoding.Latin1.GetString(output.ToArray());
+        Assert.DoesNotContain("/Length 0", text, StringComparison.Ordinal);
+        var reader = PdfDocumentReader.Open(output.ToArray());
+        var contents = (PdfStream)reader.Resolve(reader.Pages[0].Dictionary["Contents"])!;
+        using var inflated = new System.IO.Compression.ZLibStream(new MemoryStream(contents.Raw.ToArray()), System.IO.Compression.CompressionMode.Decompress);
+        Assert.Equal(-1, inflated.ReadByte());
+    }
+
     [Fact]
     public void Refuses_to_finish_with_an_allocated_object_never_written()
     {

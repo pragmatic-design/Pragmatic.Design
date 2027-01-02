@@ -198,6 +198,16 @@ public class DocumentSerializerTests
     }
 
     [Fact]
+    public void Serialize_DocumentWithoutBleed_WritesNoBleed()
+    {
+        // A document that sets no bleed serializes as it did before bleed existed, so what was recorded from it still matches.
+        var json = DocumentSerializer.Serialize(new DocumentModel { Title = "Only Title" });
+
+        json.Should().NotContain("\"bleed\"");
+        DocumentSerializer.Deserialize(DocumentSerializer.Serialize(new DocumentModel { Bleed = 3 }))!.Bleed.Should().Be(3);
+    }
+
+    [Fact]
     public void Serialize_ContainsTypeDiscriminator()
     {
         var doc = new DocumentModel

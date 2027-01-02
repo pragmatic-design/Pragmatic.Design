@@ -18,8 +18,8 @@ internal sealed partial class PageComposer : IDisposable
     private readonly ContentStreamBuilder _body = new();
     private EmbeddedFont? _font;
     private double _fontSize = -1;
-    private Rgb? _fill;
-    private Rgb? _stroke;
+    private Paint? _fill;
+    private Paint? _stroke;
     private double _lineWidth = -1;
 
     private readonly StructureTree _tree;
@@ -74,7 +74,7 @@ internal sealed partial class PageComposer : IDisposable
     private bool _translated;
     private double _originX;
     private double _originTop;
-    private (EmbeddedFont? Font, double FontSize, Rgb? Fill, Rgb? Stroke, double LineWidth, BorderStyle Dash) _saved;
+    private (EmbeddedFont? Font, double FontSize, Paint? Fill, Paint? Stroke, double LineWidth, BorderStyle Dash) _saved;
 
     /// <summary>Starts drawing relative to (<paramref name="x" />, <paramref name="top" />), page coordinates from the top-left, inside a saved graphics state.</summary>
     public void BeginOrigin(double x, double top)
@@ -156,11 +156,11 @@ internal sealed partial class PageComposer : IDisposable
     }
 
     /// <summary>Paints a whole line into any content stream: shared by the page body and the late header and footer streams.</summary>
-    public static void DrawLine(ContentStreamBuilder content, Line line, double x, double baseline, double pageHeight, ref EmbeddedFont? font, ref double fontSize, ref Rgb? fill)
+    public static void DrawLine(ContentStreamBuilder content, Line line, double x, double baseline, double pageHeight, ref EmbeddedFont? font, ref double fontSize, ref Paint? fill)
         => DrawLine(content, line, x, baseline, pageHeight, ref font, ref fontSize, ref fill, 0, line.Items.Count);
 
     /// <summary>Paints items <paramref name="from" /> to <paramref name="to" /> (exclusive) of a line, at their places on it.</summary>
-    private static void DrawLine(ContentStreamBuilder content, Line line, double x, double baseline, double pageHeight, ref EmbeddedFont? font, ref double fontSize, ref Rgb? fill, int from, int to)
+    private static void DrawLine(ContentStreamBuilder content, Line line, double x, double baseline, double pageHeight, ref EmbeddedFont? font, ref double fontSize, ref Paint? fill, int from, int to)
     {
         var pdfBaseline = pageHeight - baseline;
 
@@ -173,7 +173,7 @@ internal sealed partial class PageComposer : IDisposable
             if (item.Runs.Count == 0)
                 continue;
             var size = item.Style.FontSize;
-            content.SetFillColor(highlight.R, highlight.G, highlight.B);
+            highlight.Fill(content);
             fill = highlight;
             content.Rectangle(x + line.Offsets[i], pdfBaseline - size * 0.25, item.Width, size * 1.05);
             content.Fill();
@@ -209,7 +209,7 @@ internal sealed partial class PageComposer : IDisposable
 
                     if (fill != run.Style.Color)
                     {
-                        content.SetFillColor(run.Style.Color.R, run.Style.Color.G, run.Style.Color.B);
+                        run.Style.Color.Fill(content);
                         fill = run.Style.Color;
                     }
 
@@ -246,7 +246,7 @@ internal sealed partial class PageComposer : IDisposable
             var color = item.Style.Color;
             if (fill != color)
             {
-                content.SetFillColor(color.R, color.G, color.B);
+                color.Fill(content);
                 fill = color;
             }
 
@@ -266,15 +266,27 @@ internal sealed partial class PageComposer : IDisposable
 
     /// <summary>
     ///     Writes the page: its body stream now, and a page object whose contents are the body followed by
-    ///     the late stream the caller will write at the end.
+    ///     the late stream the caller will write at the end. With a <paramref name="bleed" />, in points, the page is the trim
+    ///     box and the media box runs that far past it on every side, as the bleed box (ISO 32000-1 §14.11.2).
     /// </summary>
-    public void Close(PdfDocumentWriter document, PdfReference resources, PdfReference lateContent, PdfCompression compression)
+    public void Close(PdfDocumentWriter document, PdfReference resources, PdfReference lateContent, PdfCompression compression, double? bleed = null)
     {
         EndMarking();
         var body = document.File.WriteStream(new PdfDictionary(), _body.Written, compression);
-        var page = new PdfDictionary()
-            .Set("MediaBox", PdfArray.OfNumbers(0, 0, Geometry.Width, Geometry.Height))
-            .Set("Resources", resources)
+        var page = new PdfDictionary();
+        if (bleed is { } b)
+        {
+            var media = PdfArray.OfNumbers(-b, -b, Geometry.Width + b, Geometry.Height + b);
+            page.Set("MediaBox", media)
+                .Set("BleedBox", PdfArray.OfNumbers(-b, -b, Geometry.Width + b, Geometry.Height + b))
+                .Set("TrimBox", PdfArray.OfNumbers(0, 0, Geometry.Width, Geometry.Height));
+        }
+        else
+        {
+            page.Set("MediaBox", PdfArray.OfNumbers(0, 0, Geometry.Width, Geometry.Height));
+        }
+
+        page.Set("Resources", resources)
             .Set("Contents", new PdfArray().Add(body).Add(lateContent))
             .Set("StructParents", _structParents);
         _tree.EndPage();

@@ -26,13 +26,14 @@ internal sealed partial class DocumentLayout
     private void FinishLatePages()
     {
         using var content = new ContentStreamBuilder();
+        Prepare(content);
         var items = _pool.RentItems();
         foreach (var late in _latePages)
         {
             content.Reset();
             EmbeddedFont? font = null;
             var size = -1.0;
-            Rgb? fill = null;
+            Paint? fill = null;
             var pageNumber = _document.PageNumberOf(late.Page);
             var (sectionPage, sectionPages) = SectionPosition(pageNumber);
             var fields = new FieldContext(pageNumber, _pageCount, sectionPage, sectionPages);
@@ -97,6 +98,7 @@ internal sealed partial class DocumentLayout
             _document.File.WriteStream(late.Content, new PdfDictionary(), content.Written, _options.Compression);
         }
 
+        CollectColourSpaces(content);
         _pool.Return(items);
     }
 
@@ -123,7 +125,7 @@ internal sealed partial class DocumentLayout
     /// <summary>The space between two blocks of a header or footer: the body's paragraph spacing.</summary>
     private static double RunningGap => TextStyle.Default.FontSize * LayoutDefaults.ParagraphSpacing;
 
-    private void DrawRunning(ContentStreamBuilder content, List<List<Line>> blocks, PageGeometry geometry, ref double y, ref EmbeddedFont? font, ref double size, ref Rgb? fill)
+    private void DrawRunning(ContentStreamBuilder content, List<List<Line>> blocks, PageGeometry geometry, ref double y, ref EmbeddedFont? font, ref double size, ref Paint? fill)
     {
         for (var i = 0; i < blocks.Count; i++)
         {
@@ -134,7 +136,7 @@ internal sealed partial class DocumentLayout
         }
     }
 
-    private static void DrawLines(ContentStreamBuilder content, List<Line> lines, TextStyle style, double x, ref double y, double pageHeight, ref EmbeddedFont? font, ref double size, ref Rgb? fill)
+    private static void DrawLines(ContentStreamBuilder content, List<Line> lines, TextStyle style, double x, ref double y, double pageHeight, ref EmbeddedFont? font, ref double size, ref Paint? fill)
     {
         for (var i = 0; i < lines.Count; i++)
         {

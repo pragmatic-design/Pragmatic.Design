@@ -117,8 +117,20 @@ page.Add(new ParagraphNode
 ```
 
 `Color` is a hex value, with or without the `#` (`#666`, `1F4E79`). `HighlightColor` is a hex value or
-an OOXML highlight name (`yellow`, `lightGray`, `none`). A colour that is neither fails the render with
-a `PdfRenderException` instead of being dropped.
+an OOXML highlight name (`yellow`, `lightGray`, `none`). For print, every colour property also takes
+process CMYK and spot colours, each ink from 0 to 1 or as a percentage:
+
+```csharp
+new NodeStyle { Color = "cmyk(1, 0, 0, 0)" }                                        // process cyan
+new NodeStyle { BackgroundColor = "spot(\"PANTONE 185 C\", 40%, cmyk(0, 91%, 76%, 0))" }  // the ink at 40% tint
+```
+
+A spot colour names its ink (in double quotes when the name holds a comma), the tint, and the CMYK that
+stands for the ink at full tint. The PDF writes CMYK with `k`/`K`, and a spot as a `Separation` colour
+space with that CMYK as its alternate, so a press with the ink uses it and any other reader shows the
+alternate; one ink given two different alternates fails the render. Under PDF/A, whose output intent is
+sRGB, a CMYK or spot colour fails the render. DOCX shows both converted to RGB without a profile. A
+colour that is none of these fails the render with a `PdfRenderException` instead of being dropped.
 
 The layout half of `NodeStyle` applies too: `LetterSpacing`, `LineHeight` and `FirstLineIndent` on a
 paragraph; margins, padding, borders and background on a block or a container; and on a table the
@@ -168,8 +180,10 @@ compare byte for byte.
 | `Compression` | How content, font and image streams are compressed (default `Flate`). Compressed, the file's other objects go into object streams under a cross-reference stream (PDF 1.5); with `None` every object is written on its own, under a classic cross-reference table, so the file reads as text |
 | `PreferPackagedFonts` | Resolve every family through the packaged Noto Sans first |
 | `Encryption` | Writes the file under AES-256 with the passwords and permissions given (a `PdfEncryption` from `Pragmatic.Pdf`); plain when null |
-| `Conformance` | `PdfA2b`, `PdfA2u`, `PdfA2a` or their PDF/A-3 forms for an archival file: an sRGB output intent, the `pdfaid` schema in XMP, a CIDSet in every font, printable annotations. A CMYK image or an `Encryption` then fails the render ([Archival files](pdf-files.md#archival-files-pdfa)). `PdfUA1` for an accessible file: the `pdfuaid` schema, and a render that fails on a document without a title or a language, or an image without `Alt` ([Accessible files](#accessible-files-pdfua)) |
-| `Attachments` | Files embedded in the document and associated with it (`PdfAttachment` from `Pragmatic.Pdf`), such as an invoice's XML, after the model's own `DocumentModel.Attachments` (a name given twice is listed once, with the later file, and both stay associated); refused under PDF/A-2, which allows none |
+| `Conformance` | `PdfA1b`, `PdfA2b`, `PdfA2u`, `PdfA2a`, their PDF/A-3 forms, or `PdfA4` for an archival file: an sRGB output intent, the `pdfaid` schema in XMP, a CIDSet in every font, printable annotations. A CMYK image or colour, or an `Encryption`, then fails the render ([Archival files](pdf-files.md#archival-files-pdfa)). `PdfX4` for print: a CMYK output intent, trim and bleed boxes, the `pdfxid` schema ([Print files](pdf-files.md#print-files-pdfx-4)). `PdfUA1` for an accessible file: the `pdfuaid` schema, and a render that fails on a document without a title or a language, or an image without `Alt` ([Accessible files](#accessible-files-pdfua)) |
+| `OutputIntent` | The press's CMYK ICC profile and its condition's name (a `PdfOutputIntent`), which `PdfX4` requires and nothing else takes |
+| `FacturX` | A Factur-X or ZUGFeRD invoice: its CII XML, embedded as `factur-x.xml` and declared in the `fx` XMP schema, under `PdfA3b` ([Factur-X](pdf-files.md#factur-x-and-zugferd-invoices)) |
+| `Attachments` | Files embedded in the document and associated with it (`PdfAttachment` from `Pragmatic.Pdf`), such as an invoice's XML, after the model's own `DocumentModel.Attachments` (a name given twice is listed once, with the later file, and both stay associated); refused under PDF/A-1, PDF/A-2 and PDF/X-4, which allow none here |
 
 ---
 
@@ -188,6 +202,11 @@ Margins and node dimensions are in **millimetres**. `PageSize.A4` is 210 × 297 
 
 A `DocumentPage` can set its own `PageSize` and `Orientation`; its pages then take that size, and the
 document's applies to the rest.
+
+`DocumentModel.Bleed` (and a page's own `DocumentPage.Bleed`) is the margin, in millimetres, that
+artwork runs past the trimmed edge. A page with a bleed is written with a `TrimBox` at the page size and
+a `BleedBox` and `MediaBox` that bleed wider on every side; under PDF/X-4 every page has a `TrimBox`,
+with or without one.
 
 ### Headers and footers
 
