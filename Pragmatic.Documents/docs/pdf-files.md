@@ -53,8 +53,14 @@ public sealed class PdfDocument
 What opening does:
 
 - **Damaged files are repaired**, as readers do: when the cross-reference data is missing or points at the wrong
-  offsets, the file is scanned for its objects and the table rebuilt. `WasRepaired` says so; the document is then what
-  a reader shows, which may not be all the writer meant.
+  offsets, the file is scanned for its objects and the table rebuilt, and so it is when the table leads to a page tree
+  with no page (an entry marked free, an xref stream that decodes out of step). `WasRepaired` says so; the document is
+  then what a reader shows, which may not be all the writer meant. A file whose `/Encrypt` entry is not a dictionary is
+  refused as damaged, where MuPDF opens it as not encrypted: its streams are still encrypted, so read as plain they
+  would be noise, and a blank page would pass for the document.
+- **Streams are decoded** in every standard filter (Flate and LZW with their predictors, ASCIIHex, ASCII85, RunLength,
+  CCITT fax, JBIG2; JPEG and JPEG 2000 images are decoded when drawn), and in `BrotliDecode`, the proposed extension to
+  ISO 32000-2, with the predictors of Flate.
 - **Encrypted files are decrypted** with the standard security handler: RC4 (40 and 128 bit), AES-128 and AES-256. A
   file encrypted only to carry permissions, with an empty user password, opens without one; otherwise pass the user or
   the owner password in `PdfOpenOptions.Password`. An AES-256 password is prepared with SASLprep (RFC 4013), as ISO
@@ -276,7 +282,12 @@ Type 3 fonts, whose glyphs are content streams of their own. Every text-state se
 spacing, horizontal scaling, leading, rise, `TJ` adjustments), horizontal and vertical writing, and each render mode,
 fill, stroke, invisible and the clipping ones. A font the file does not embed, or embeds too damaged to read, is drawn in
 a face the package carries: Liberation Sans, Serif or Mono (metric-compatible with Helvetica, Times and Courier), in the
-weight and slant its name and descriptor ask for, each glyph stretched to the width the file states for it.
+weight and slant its name and descriptor ask for, each glyph stretched to the width the file states for it. A
+`CIDFontType2` the file does not embed, in the Identity ordering and with no ToUnicode map, names its glyphs by their ids
+in the face it was written in: those are read in the order of the 258 standard Macintosh glyph names, less the no-break
+space and the Apple logo for the Windows core faces (Arial, Times New Roman, Courier New), which leave those two out. A
+glyph past that order draws nothing. A ToUnicode entry that names `Identity-H` instead of holding a CMap, which the
+standard does not define, makes each code its own character, as MuPDF reads it.
 
 Annotations and form fields are drawn when `Annotations` is set, and only then: by default a page is what its content
 draws. Each is drawn from its normal appearance stream (the state `/AS` names, for a checkbox or a radio button), its

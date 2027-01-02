@@ -69,6 +69,37 @@ public class TextFontTests
         AssertSameImage(named, fallen);
     }
 
+    [Theory]
+    [InlineData("Arial", 207)] // the Windows core faces leave the no-break space out of the standard order: O acute is 207
+    [InlineData("CenturyGothic", 208)] // other faces keep the standard order, O acute at 208
+    public void A_CIDFontType2_not_embedded_without_ToUnicode_draws_its_CIDs_in_the_order_the_named_face_numbers_its_glyphs(string baseFont, int oAcute)
+    {
+        // A file writing Identity-H with no program and no ToUnicode uses the face's glyph ids as its CIDs: the Latin letters
+        // follow the standard Macintosh names, 'A' at 36 and 'a' at 68, each 29 below its ASCII code.
+        var advances = WinAnsiWidths(LiberationSans);
+        var cids = Words.Select(c => c - 29).Append(oAcute).ToArray();
+        var codes = "<" + string.Concat(cids.Select(cid => cid.ToString("X4", System.Globalization.CultureInfo.InvariantCulture))) + ">";
+        using var byGlyph = Render(Page($"BT /F1 24 Tf 10 50 Td {codes} Tj ET",
+            file => Fonts(("F1", NotEmbeddedComposite(file, baseFont, null, cid => cid == oAcute ? advances(0xD3) : cid is >= 3 and <= 97 ? advances(cid + 29) : 0)))));
+        using var named = Render(Page($"BT /F1 24 Tf 10 50 Td ({Words}\\323) Tj ET", file => Fonts(("F1", Standard(file, "Helvetica")))));
+
+        Assert.True(Count(named, 0, 0, 0) > 300);
+        AssertSameImage(named, byGlyph);
+    }
+
+    [Fact]
+    public void A_ToUnicode_named_Identity_H_makes_each_code_of_a_font_not_embedded_its_character()
+    {
+        var advances = WinAnsiWidths(LiberationSans);
+        var codes = "<" + string.Concat((Words + "Ó").Select(c => ((int)c).ToString("X4", System.Globalization.CultureInfo.InvariantCulture))) + ">";
+        using var byCharacter = Render(Page($"BT /F1 24 Tf 10 50 Td {codes} Tj ET",
+            file => Fonts(("F1", NotEmbeddedComposite(file, "TestFont", "Identity-H", cid => cid == 0xD3 ? advances(0xD3) : cid is >= 32 and <= 126 ? advances(cid) : 0)))));
+        using var named = Render(Page($"BT /F1 24 Tf 10 50 Td ({Words}\\323) Tj ET", file => Fonts(("F1", Standard(file, "Helvetica")))));
+
+        Assert.True(Count(named, 0, 0, 0) > 300);
+        AssertSameImage(named, byCharacter);
+    }
+
     [Fact]
     public void Symbol_not_embedded_draws_nothing_but_still_advances()
     {
@@ -179,6 +210,28 @@ public class TextFontTests
 
         Assert.Fail("No (1,0) cmap subtable.");
         return data;
+    }
+
+    /// <summary>
+    ///     A Type 0 font in Identity-H over a CIDFontType2 in the Identity ordering with no program, and a ToUnicode entry only
+    ///     when <paramref name="toUnicodeName" /> names one.
+    /// </summary>
+    private static PdfReference NotEmbeddedComposite(PdfFileWriter file, string baseFont, string? toUnicodeName, Func<int, double> widthOf)
+    {
+        var descriptor = file.Write(new PdfDictionary().Set("Type", "FontDescriptor").Set("FontName", baseFont).Set("Flags", 32)
+            .Set("FontBBox", PdfArray.OfNumbers(-200, -300, 1200, 1000)).Set("ItalicAngle", 0).Set("Ascent", 900).Set("Descent", -250)
+            .Set("CapHeight", 700).Set("StemV", 80));
+        var widths = new double[258];
+        for (var cid = 0; cid < widths.Length; cid++)
+            widths[cid] = widthOf(cid);
+        var cidFont = new PdfDictionary().Set("Type", "Font").Set("Subtype", "CIDFontType2").Set("BaseFont", baseFont)
+            .Set("CIDSystemInfo", new PdfDictionary().SetText("Registry", "Adobe").SetText("Ordering", "Identity").Set("Supplement", 0))
+            .Set("FontDescriptor", descriptor).Set("W", new PdfArray().Add(0).Add(PdfArray.OfNumbers(widths)));
+        var font = new PdfDictionary().Set("Type", "Font").Set("Subtype", "Type0").Set("BaseFont", baseFont).Set("Encoding", "Identity-H")
+            .Set("DescendantFonts", new PdfArray().Add(file.Write(cidFont)));
+        if (toUnicodeName is not null)
+            font.Set("ToUnicode", toUnicodeName);
+        return file.Write(font);
     }
 
     private static byte[] ModePage(int mode) =>

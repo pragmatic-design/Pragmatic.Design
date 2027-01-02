@@ -13,6 +13,9 @@ internal static class TrueTypeGlyphNames
 {
     private static readonly Lazy<string[]> Macintosh = new(() => MacintoshGlyphOrderTable.Names.Split(' '));
 
+    /// <summary>The standard Macintosh name of glyph <paramref name="glyph" />, or null past the 258.</summary>
+    public static string? Standard(int glyph) => glyph >= 0 && glyph < Macintosh.Value.Length ? Macintosh.Value[glyph] : null;
+
     /// <summary>The name of each glyph, null where the table names none; null when it names no glyph at all.</summary>
     public static string?[]? Read(TrueTypeFont font)
     {

@@ -8,7 +8,8 @@ namespace Pragmatic.Pdf.Reading;
 
 /// <summary>
 ///     The standard stream filters of ISO 32000-1 §7.4 that decode to bytes: Flate and LZW with the
-///     PNG and TIFF predictors, ASCIIHex, ASCII85, RunLength, and CCITTFax and JBIG2 to one-bit samples. The
+///     PNG and TIFF predictors, ASCIIHex, ASCII85, RunLength, and CCITTFax and JBIG2 to one-bit samples;
+///     and Brotli, a proposed extension, with the predictors too. The
 ///     other image filters (DCT, JPX) are not decoded here: the data stops at the first of them and its name
 ///     is reported.
 ///     Damaged data decodes as far as it goes, as readers do, rather than failing the whole stream.
@@ -31,6 +32,9 @@ internal static partial class PdfFilters
             {
                 case "FlateDecode" or "Fl":
                     current = Predictor(Flate(current, budget), parms);
+                    break;
+                case "BrotliDecode":
+                    current = Predictor(Brotli(current, budget), parms);
                     break;
                 case "LZWDecode" or "LZW":
                     current = Predictor(Lzw(current.Span, IntegerOf(parms, "EarlyChange", 1), budget), parms);

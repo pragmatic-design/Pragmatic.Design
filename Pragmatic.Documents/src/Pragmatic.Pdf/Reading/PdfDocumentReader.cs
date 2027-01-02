@@ -258,7 +258,19 @@ internal sealed class PdfDocumentReader
     public int PageCount => Pages.Count;
 
     /// <summary>The pages in order, each with the attributes it inherits from the tree.</summary>
-    public IReadOnlyList<PdfPage> Pages => _pages ??= CollectPages();
+    public IReadOnlyList<PdfPage> Pages => _pages ??= CollectPagesOrRebuild();
+
+    // A page tree that gives no page is damage in the cross-reference data, which can point each object somewhere that parses
+    // (an entry marked free, an xref stream decoded out of step): the objects themselves are found by scanning the file.
+    private List<PdfPage> CollectPagesOrRebuild()
+    {
+        var pages = CollectPages();
+        if (pages.Count > 0 || _xref.Rebuilt)
+            return pages;
+        _xref.Rebuild(_parser);
+        _cache.Clear();
+        return CollectPages();
+    }
 
     private List<PdfPage> CollectPages()
     {

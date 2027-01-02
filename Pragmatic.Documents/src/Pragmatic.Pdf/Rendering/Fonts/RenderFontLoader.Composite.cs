@@ -54,14 +54,34 @@ internal static partial class RenderFontLoader
                 var flags = (int)Number(reader, descriptor, "Flags", 0);
                 var baseFont = reader.Get<PdfName>(descendant, "BaseFont")?.Value ?? reader.Get<PdfName>(font, "BaseFont")?.Value;
                 var substitute = SubstituteFonts.For(baseFont, flags, Number(reader, descriptor, "FontWeight", 400), Number(reader, descriptor, "ItalicAngle", 0));
-                var toUnicode = reader.Get<PdfStream>(font, "ToUnicode") is { } unicodeStream ? TryParseCMap(unicodeStream) : null;
+                var toUnicodeObject = reader.Resolve(font["ToUnicode"]);
+                var toUnicode = toUnicodeObject is PdfStream unicodeStream ? TryParseCMap(unicodeStream) : null;
+                // A ToUnicode named Identity-H (or -V), which the standard does not define, is read as MuPDF reads it: each code
+                // is the character.
+                var codesAreText = toUnicodeObject is PdfName { Value: "Identity-H" or "Identity-V" or "Identity" };
+                // With no ToUnicode at all, a CIDFontType2 in the Identity ordering names glyphs of the face it was written in:
+                // the order that face numbers its glyphs in gives the character.
+                var glyphIds = toUnicodeObject is null && reader.Get<PdfName>(descendant, "Subtype")?.Value == "CIDFontType2"
+                               && reader.Get<PdfString>(reader.Get<PdfDictionary>(descendant, "CIDSystemInfo"), "Ordering") is { } ordering
+                               && ordering.Bytes.Span.SequenceEqual("Identity"u8);
+                var cidMap = glyphIds ? reader.Get<PdfStream>(descendant, "CIDToGIDMap")?.Decode().ToArray() : null;
                 program = substitute is null ? null : new TrueTypeProgram(substitute);
-                glyphOfCid = (_, code) => substitute is not null && CodePointOfText(toUnicode?.ToText(code)) is >= 0 and var codePoint ? substitute.GlyphId(codePoint) : -1;
+                glyphOfCid = (cid, code) =>
+                {
+                    if (substitute is null)
+                        return -1;
+                    var text = codesAreText ? CharacterOfCode(code)
+                        : glyphIds ? UnembeddedGlyphOrder.Text(cidMap is null ? cid : GlyphInMap(cidMap, cid), baseFont)
+                        : toUnicode?.ToText(code);
+                    return CodePointOfText(text) is >= 0 and var codePoint ? substitute.GlyphId(codePoint) : -1;
+                };
                 break;
         }
 
         return new CompositeFont(program, encoding, glyphOfCid, widths, defaultWidth, (verticalOriginY, verticalAdvance)) { IsVertical = vertical };
     }
+
+    private static string? CharacterOfCode(int code) => code is > 0 and <= 0x10FFFF and not (>= 0xD800 and <= 0xDFFF) ? char.ConvertFromUtf32(code) : null;
 
     // The glyph a CIDToGIDMap stream gives a CID, two big-endian bytes each; a CID past its end is glyph 0.
     private static int GlyphInMap(byte[] map, int cid) => cid >= 0 && cid * 2 + 1 < map.Length ? (map[cid * 2] << 8) | map[cid * 2 + 1] : 0;

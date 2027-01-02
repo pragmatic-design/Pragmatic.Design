@@ -168,6 +168,24 @@ public class ReaderTests
         Assert.Equal(new byte[] { 1, 2, 3, 2, 3, 4 }, PdfFilters.Predictor(predicted, parms).ToArray());
     }
 
+    [Fact]
+    public void A_stream_in_BrotliDecode_decodes_with_the_predictors_of_flate_and_keeps_a_truncated_tail()
+    {
+        var text = Encoding.ASCII.GetBytes(string.Concat(Enumerable.Repeat("The quick brown fox. ", 50)));
+        using var compressed = new MemoryStream();
+        using (var brotli = new System.IO.Compression.BrotliStream(compressed, System.IO.Compression.CompressionLevel.Optimal, leaveOpen: true))
+            brotli.Write(text);
+        Assert.Equal(text, PdfFilters.Decode(compressed.ToArray(), ["BrotliDecode"], [null], out _).ToArray());
+        var truncated = PdfFilters.Decode(compressed.ToArray().AsMemory(0, (int)compressed.Length / 2), ["BrotliDecode"], [null], out _);
+        Assert.True(truncated.Length < text.Length);
+
+        using var rows = new MemoryStream();
+        using (var brotli = new System.IO.Compression.BrotliStream(rows, System.IO.Compression.CompressionLevel.Optimal, leaveOpen: true))
+            brotli.Write([0, 1, 2, 3, 2, 1, 1, 1]);
+        var parms = new PdfDictionary().Set("Predictor", 12).Set("Columns", 3);
+        Assert.Equal(new byte[] { 1, 2, 3, 2, 3, 4 }, PdfFilters.Decode(rows.ToArray(), ["BrotliDecode"], [parms], out _).ToArray());
+    }
+
     private static string Ascii85Encode(byte[] data)
     {
         var output = new StringBuilder();
@@ -188,6 +206,23 @@ public class ReaderTests
         }
 
         return output.ToString();
+    }
+
+    [Fact]
+    public void A_cross_reference_that_leaves_the_page_tree_without_a_page_is_rebuilt_from_the_objects()
+    {
+        // The table marks the page tree free, as an xref stream decoded out of step does: every object is still in the file.
+        var body = "%PDF-1.7\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n"
+                   + "3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 100] >>\nendobj\n";
+        var catalog = body.IndexOf("1 0 obj", StringComparison.Ordinal);
+        var page = body.IndexOf("3 0 obj", StringComparison.Ordinal);
+        var table = $"xref\n0 4\n0000000000 65535 f \n{catalog:D10} 00000 n \n0000000000 00000 f \n{page:D10} 00000 n \n"
+                    + $"trailer\n<< /Size 4 /Root 1 0 R >>\nstartxref\n{body.Length}\n%%EOF\n";
+
+        var reader = PdfDocumentReader.Open(Encoding.ASCII.GetBytes(body + table), (string?)null);
+
+        Assert.Equal(1, reader.PageCount);
+        Assert.True(reader.WasRepaired);
     }
 
     [Fact]
