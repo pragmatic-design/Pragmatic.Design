@@ -13,7 +13,13 @@ namespace Pragmatic.Pdf.Tests.Rendering;
 /// <remarks>
 ///     This finds what a broken file does to the code the suite already reaches. The coverage-guided harness
 ///     (<c>pdf-render</c> in <c>scripts/fuzz.mjs</c>) searches further, in the nightly run.
+///     <para>
+///         The time of an input leaves out the garbage collector's pauses, which stop this thread for what the whole process
+///         allocated: on a busy runner an input that takes 52 ms here was measured at 3.9 s. A hang burns its own time, which
+///         stays counted.
+///     </para>
 /// </remarks>
+[Collection(TimedRenderingCollection.Name)]
 public class ChangedFileRenderingTests(ITestOutputHelper output)
 {
     private const int MutationsPerSeed = 1000;
@@ -38,6 +44,7 @@ public class ChangedFileRenderingTests(ITestOutputHelper output)
         for (var i = 0; i < MutationsPerSeed; i++)
         {
             var input = Mutator.Mutate(original, random);
+            var paused = GC.GetTotalPauseDuration();
             var clock = Stopwatch.StartNew();
             try
             {
@@ -48,10 +55,12 @@ public class ChangedFileRenderingTests(ITestOutputHelper output)
                 throw; // not reached: the filter writes the input and lets the exception go on to the runner
             }
 
-            if (clock.Elapsed >= Hang)
-                Assert.Fail($"{seed} #{i} took {clock.Elapsed.TotalSeconds:F1} s; the input is in {Keep(input, seed, i)}");
-            if (clock.Elapsed > slowest.Time)
-                slowest = (i, clock.Elapsed);
+            var taken = clock.Elapsed - (GC.GetTotalPauseDuration() - paused);
+            if (taken >= Hang)
+                Assert.Fail($"{seed} #{i} took {taken.TotalSeconds:F1} s, {clock.Elapsed.TotalSeconds:F1} s with the collector's pauses; " +
+                            $"the input is in {Keep(input, seed, i)}");
+            if (taken > slowest.Time)
+                slowest = (i, taken);
         }
 
         output.WriteLine($"{seed}: {MutationsPerSeed} changed files, {refused} refused with a typed error; the slowest, #{slowest.Index}, " +
